@@ -12,7 +12,7 @@
     "esModuleInterop": true,
     "types": ["vitest/globals"],
     "paths": {
-      "@ohmyrayyo/batfish/modules/*": ["./src/webpack/public/*"]
+      "@israyyo/batfish/modules/*": ["./src/webpack/public/*"]
     }
   },
   "include": ["src", "test", "types.d.ts"],

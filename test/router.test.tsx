@@ -8,7 +8,7 @@ import React from 'react';
 import { shallow } from 'enzyme';
 import { mount } from 'enzyme';
 import { Router } from '../src/webpack/router';
-import { routeTo } from '@ohmyrayyo/batfish/modules/route-to';
+import { routeTo } from '@israyyo/batfish/modules/route-to';
 import scrollRestorer from '@mapbox/scroll-restorer';
 import linkHijacker from '@mapbox/link-hijacker';
 import linkToLocation from '@mapbox/link-to-location';
@@ -16,13 +16,13 @@ import * as getWindowModule from '../src/webpack/get-window';
 import { changePage } from '../src/webpack/change-page';
 import { findMatchingRoute } from '../src/webpack/find-matching-route';
 
-vi.mock('@ohmyrayyo/batfish/modules/route-to', () => {
+vi.mock('@israyyo/batfish/modules/route-to', () => {
   const routeTo = vi.fn();
   routeTo._setRouteToHandler = vi.fn();
   return { routeTo };
 });
 
-vi.mock('@ohmyrayyo/batfish/modules/prefix-url', () => {
+vi.mock('@israyyo/batfish/modules/prefix-url', () => {
   const prefixUrl = vi.fn();
   prefixUrl._configure = vi.fn();
   return { prefixUrl };

@@ -62,8 +62,8 @@ exports[`createWebpackConfigBase > default Webpack config 1`] = `
             "options": {
               "headings": true,
               "prependJs": [
-                "import { prefixUrl, prefixUrlAbsolute } from '@ohmyrayyo/batfish/modules/prefix-url';",
-                "import { routeTo, routeToPrefixed } from '@ohmyrayyo/batfish/modules/route-to';",
+                "import { prefixUrl, prefixUrlAbsolute } from '@israyyo/batfish/modules/prefix-url';",
+                "import { routeTo, routeToPrefixed } from '@israyyo/batfish/modules/route-to';",
               ],
             },
           },
@@ -123,7 +123,7 @@ exports[`createWebpackConfigBase > default Webpack config 1`] = `
   "plugins": [],
   "resolve": {
     "alias": {
-      "@ohmyrayyo/batfish/data": "e:\\code\\@gis\\batfish\\_batfish_tmp\\data",
+      "@israyyo/batfish/data": "e:\\code\\@gis\\batfish\\_batfish_tmp\\data",
       "batfish-internal/application-wrapper": "e:\\code\\@gis\\batfish\\src\\webpack\\empty-application-wrapper.ts",
       "batfish-internal/context": "fake/batfish-context.js",
     },
@@ -209,8 +209,8 @@ exports[`createWebpackConfigBase > default production Webpack config 1`] = `
             "options": {
               "headings": true,
               "prependJs": [
-                "import { prefixUrl, prefixUrlAbsolute } from '@ohmyrayyo/batfish/modules/prefix-url';",
-                "import { routeTo, routeToPrefixed } from '@ohmyrayyo/batfish/modules/route-to';",
+                "import { prefixUrl, prefixUrlAbsolute } from '@israyyo/batfish/modules/prefix-url';",
+                "import { routeTo, routeToPrefixed } from '@israyyo/batfish/modules/route-to';",
               ],
             },
           },
@@ -274,7 +274,7 @@ exports[`createWebpackConfigBase > default production Webpack config 1`] = `
   "plugins": [],
   "resolve": {
     "alias": {
-      "@ohmyrayyo/batfish/data": "e:\\code\\@gis\\batfish\\_batfish_tmp\\data",
+      "@israyyo/batfish/data": "e:\\code\\@gis\\batfish\\_batfish_tmp\\data",
       "batfish-internal/application-wrapper": "e:\\code\\@gis\\batfish\\src\\webpack\\empty-application-wrapper.ts",
       "batfish-internal/context": "fake/batfish-context.js",
     },
@@ -371,8 +371,8 @@ exports[`createWebpackConfigBase > with all Batfish config options that make a d
               "prependJs": [
                 "const add = (x, y) => x + y;",
                 "import egg from 'chicken';",
-                "import { prefixUrl, prefixUrlAbsolute } from '@ohmyrayyo/batfish/modules/prefix-url';",
-                "import { routeTo, routeToPrefixed } from '@ohmyrayyo/batfish/modules/route-to';",
+                "import { prefixUrl, prefixUrlAbsolute } from '@israyyo/batfish/modules/prefix-url';",
+                "import { routeTo, routeToPrefixed } from '@israyyo/batfish/modules/route-to';",
               ],
               "remarkPlugins": [
                 [Function],
@@ -444,7 +444,7 @@ exports[`createWebpackConfigBase > with all Batfish config options that make a d
   "plugins": [],
   "resolve": {
     "alias": {
-      "@ohmyrayyo/batfish/data": "e:\\code\\@gis\\batfish\\test\\fake\\temporary\\directory\\data",
+      "@israyyo/batfish/data": "e:\\code\\@gis\\batfish\\test\\fake\\temporary\\directory\\data",
       "batfish-internal/application-wrapper": "e:\\code\\@gis\\batfish\\test\\fixtures\\empty-component.js",
       "batfish-internal/context": "fake/batfish-context.js",
     },

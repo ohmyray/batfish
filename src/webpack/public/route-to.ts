@@ -20,7 +20,7 @@ function routeToPrefixed(url: string) {
 
 // Used by the Router to provide the function that actually does the routing.
 // This slight awkwardness is just to enable the user to
-// `require('@ohmyrayyo/batfish/modules/route-to')`.
+// `require('@israyyo/batfish/modules/route-to')`.
 routeTo._setRouteToHandler = (handler: any) => {
   routeToHandler = handler;
   if (delayed) {

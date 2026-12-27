@@ -1,5 +1,5 @@
 import React from 'react';
-import holidaysData from '@ohmyrayyo/batfish/data/holidays-data';
+import holidaysData from '@israyyo/batfish/data/holidays-data';
 import PageShell from './page-shell';
 import SidebarNavigation from './sidebar-navigation';
 

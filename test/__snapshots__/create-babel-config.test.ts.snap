@@ -82,7 +82,7 @@ exports[`createBabelConfig > with Batfish config that affects Babel 2`] = `
   [
     "./..\\node_modules\\@mapbox\\babel-plugin-transform-jsxtreme-markdown\\index.js",
     {
-      "packageName": "@ohmyrayyo/batfish/modules/md",
+      "packageName": "@israyyo/batfish/modules/md",
       "rehypePlugins": [
         "rehype-plugin-a",
         "rehype-plugin-b",
@@ -142,7 +142,7 @@ exports[`createBabelConfig > with defaults 2`] = `
   [
     "./..\\node_modules\\@mapbox\\babel-plugin-transform-jsxtreme-markdown\\index.js",
     {
-      "packageName": "@ohmyrayyo/batfish/modules/md",
+      "packageName": "@israyyo/batfish/modules/md",
       "rehypePlugins": undefined,
       "remarkPlugins": undefined,
     },

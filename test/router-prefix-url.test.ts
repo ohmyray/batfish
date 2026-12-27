@@ -1,9 +1,9 @@
 // @ts-nocheck
 'use strict';
 
-import { prefixUrl } from '@ohmyrayyo/batfish/modules/prefix-url';
+import { prefixUrl } from '@israyyo/batfish/modules/prefix-url';
 
-vi.mock('@ohmyrayyo/batfish/modules/prefix-url', () => {
+vi.mock('@israyyo/batfish/modules/prefix-url', () => {
   const prefixUrl = vi.fn();
   prefixUrl._configure = vi.fn();
   return { prefixUrl };
@@ -21,8 +21,8 @@ vi.mock('batfish-internal/context', () => {
   };
 });
 
-vi.mock('@ohmyrayyo/batfish/modules/route-to', () => ({ routeTo: vi.fn() }));
-vi.mock('@ohmyrayyo/batfish/modules/route-change-listeners', () => ({}));
+vi.mock('@israyyo/batfish/modules/route-to', () => ({ routeTo: vi.fn() }));
+vi.mock('@israyyo/batfish/modules/route-change-listeners', () => ({}));
 
 test('when Router is required, it configures prefixUrl', async () => {
   expect(prefixUrl._configure).toHaveBeenCalledTimes(0);

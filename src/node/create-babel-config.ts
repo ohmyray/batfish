@@ -46,7 +46,7 @@ function createBabelConfig(batfishConfig: BatfishConfig, options: BatfishOptions
     [
       require.resolve('@mapbox/babel-plugin-transform-jsxtreme-markdown'),
       {
-        packageName: '@ohmyrayyo/batfish/modules/md',
+        packageName: '@israyyo/batfish/modules/md',
         remarkPlugins: batfishConfig.jsxtremeMarkdownOptions.remarkPlugins,
         rehypePlugins: batfishConfig.jsxtremeMarkdownOptions.rehypePlugins
       }

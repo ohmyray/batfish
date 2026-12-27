@@ -6,7 +6,7 @@ month: 09
 ---*/
 
 import React from 'react';
-import md from '@ohmyrayyo/batfish/modules/md';
+import md from '@israyyo/batfish/modules/md';
 import HolidayWrapper from '../../components/holiday-wrapper';
 import HolidayImage from '../../components/holiday-image';
 

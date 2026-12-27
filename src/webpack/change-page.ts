@@ -4,7 +4,7 @@ import { scrollToFragment } from './scroll-to-fragment';
 import {
   _invokeRouteChangeStartCallbacks,
   _invokeRouteChangeEndCallbacks
-} from '@ohmyrayyo/batfish/modules/route-change-listeners';
+} from '@israyyo/batfish/modules/route-change-listeners';
 import { getCurrentLocation } from './get-current-location';
 import { getWindow } from './get-window';
 
