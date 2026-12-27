@@ -51,6 +51,9 @@
     ]
   },
   "prettier": "@mapbox/prettier-config-docs",
+  "overrides": {
+    "glob-parent": "6.0.2"
+  },
   "babel": {
     "presets": [
       "@babel/preset-env",
@@ -102,7 +105,6 @@
     "got": "^11.8.2",
     "gray-matter": "^4.0.2",
     "hasha": "^5.2.2",
-    "html-webpack-plugin": "^4.5.2",
     "ignore-loader": "^0.1.2",
     "indefinite": "^2.4.1",
     "is-absolute-url": "^3.0.3",
@@ -147,6 +149,7 @@
     "@vitejs/plugin-react": "^4.7.0",
     "argv": "0.0.2",
     "babel-plugin-add-module-exports": "^1.0.4",
+    "cheerio": "^1.0.0-rc.12",
     "cpy-cli": "^4.2.0",
     "enzyme": "^3.11.0",
     "enzyme-adapter-react-16": "^1.15.6",
@@ -181,9 +184,6 @@
     "vite": "^5.4.21",
     "vitest": "^2.1.9",
     "webpack-merge": "^4.2.2"
-  },
-  "overrides": {
-    "glob-parent": "6.0.2"
   },
   "engines": {
     "node": "^20.19.0 || >=22.12.0",

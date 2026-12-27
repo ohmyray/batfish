@@ -134,3 +134,4 @@ declare module 'react-helmet';
 declare module 'serve-static';
 declare module 'slugg';
 declare module 'webpack-merge';
+declare module 'uglify-js';

@@ -1,11 +1,10 @@
 'use strict';
 
 import _ from 'lodash';
-import { rspack } from '@rspack/core';
+import { rspack, HtmlRspackPlugin } from '@rspack/core';
 import path from 'path';
 import chalk from 'chalk';
 import webpackMerge from 'webpack-merge';
-import HtmlWebpackPlugin from 'html-webpack-plugin';
 import appendTaskTime from './append-task-time';
 import errorTypes from './error-types';
 import wrapError from './wrap-error';
@@ -30,7 +29,7 @@ function watchWebpack(batfishConfig: BatfishConfig, options: BatfishWatcherOptio
     .then((clientConfig: any) => {
       // Create an HTML file to load the assets in the browser.
       const config = webpackMerge(clientConfig, {
-        plugins: [new HtmlWebpackPlugin(htmlWebpackPluginOptions)]
+        plugins: [new HtmlRspackPlugin(htmlWebpackPluginOptions)]
       });
 
       let compiler;

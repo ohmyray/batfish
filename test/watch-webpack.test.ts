@@ -13,7 +13,7 @@ vi.mock('@rspack/core', () => {
   };
   const mockRspack = vi.fn(() => compiler);
   mockRspack.compiler = compiler;
-  return { rspack: mockRspack };
+  return { rspack: mockRspack, HtmlRspackPlugin: vi.fn() };
 });
 
 vi.mock('../src/node/create-webpack-config-client', () => {
