@@ -1,5 +1,3 @@
-// @flow
-
 export function getWindow() {
   if (typeof window === 'undefined') {
     throw new Error(

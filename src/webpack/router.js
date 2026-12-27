@@ -1,4 +1,3 @@
-// @flow
 import React from 'react';
 import PropTypes from 'prop-types';
 import linkHijacker from '@mapbox/link-hijacker';
@@ -26,23 +25,10 @@ const {
 // rendering of HTML.
 prefixUrl._configure(siteBasePath, siteOrigin);
 
-type Props = {
-  startingPath: string,
-  startingComponent: React$ComponentType<*>,
-  startingProps: Object
-};
-
-export type RouterState = {
-  path: string,
-  PageComponent: React$ComponentType<*>,
-  pageProps: Object,
-  location: BatfishLocation
-};
-
-class Router extends React.PureComponent<Props, RouterState> {
-  constructor(props: Props) {
+class Router extends React.PureComponent {
+  constructor(props) {
     super(props);
-    const location: BatfishLocation = {
+    const location = {
       pathname: this.props.startingPath
     };
     if (typeof window !== 'undefined') {
@@ -105,9 +91,9 @@ class Router extends React.PureComponent<Props, RouterState> {
   // Converts input to a location object.
   // If it matches a route, go there dynamically and scroll to the top of the viewport.
   // If it doesn't match a route, go there non-dynamically.
-  routeTo = (input: string | HTMLAnchorElement) => {
+  routeTo = (input) => {
     const win = getWindow();
-    const targetLocation: BatfishLocation = linkToLocation(input);
+    const targetLocation = linkToLocation(input);
     if (findMatchingRoute(targetLocation.pathname).is404) {
       return win.location.assign(input);
     }

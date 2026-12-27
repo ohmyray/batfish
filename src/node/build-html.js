@@ -1,4 +1,3 @@
-// @flow
 'use strict';
 
 const _ = require('lodash');
@@ -11,22 +10,7 @@ const wrapError = require('./wrap-error');
 const UglifyJs = require('uglify-js');
 const getWebpackAssetAbsolutePath = require('./get-webpack-asset-absolute-path');
 
-// We need to define this type because Flow can't understand the non-literal
-// require that pulls in static-render-pages.js below.
-declare type StaticRenderPagesFunction = (
-  BatfishConfiguration,
-  {
-    vendor: { js: string },
-    app: { js: string }
-  },
-  string,
-  cssUrl?: string
-) => Promise<void>;
-
-function buildHtml(
-  batfishConfig: BatfishConfiguration,
-  cssFilename?: string
-): Promise<void> {
+function buildHtml(batfishConfig, cssFilename) {
   return pTry(() => {
     const assetsDirectory = path.join(
       batfishConfig.outputDirectory,
@@ -39,11 +23,7 @@ function buildHtml(
       path.join(assetsDirectory, 'assets.json'),
       'utf8'
     );
-    const assets: {
-      manifest: { js: string },
-      app: { js: string },
-      vendor: { js: string }
-    } = Object.freeze(JSON.parse(rawAssets));
+    const assets = Object.freeze(JSON.parse(rawAssets));
     const manifestJs = fs.readFileSync(
       getWebpackAssetAbsolutePath(batfishConfig, assets.manifest.js),
       'utf8'
@@ -51,7 +31,7 @@ function buildHtml(
 
     const uglified = UglifyJs.minify(manifestJs);
     if (uglified.error) throw uglified.error;
-    const uglifiedManifestJs: string = uglified.code;
+    const uglifiedManifestJs = uglified.code;
 
     let cssUrl;
     if (!_.isEmpty(batfishConfig.stylesheets) && cssFilename) {
@@ -63,7 +43,7 @@ function buildHtml(
     }
 
     try {
-      const staticRenderPages: StaticRenderPagesFunction = require(path.join(
+      const staticRenderPages = require(path.join(
         assetsDirectory,
         'static-render-pages.js'
       )).default;

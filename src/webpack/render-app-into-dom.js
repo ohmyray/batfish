@@ -1,7 +1,6 @@
-// @flow
 import ReactDOM from 'react-dom';
 
-export function renderAppIntoDom(AppElement: *) {
+export function renderAppIntoDom(AppElement) {
   const container = document.getElementById('batfish-content');
   if (!container) return;
   // React 16 has ReactDOM.hydrate for hydrating server-rendered markdup.

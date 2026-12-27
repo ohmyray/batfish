@@ -81,7 +81,7 @@ Besides installing this package, you'll want to do a few things:
   ```
   npm install --save react react-dom react-helmet
   ```
-- Add `_batfish*` to your `.gitignore`, and maybe other ignore files (e.g. `.eslintignore`).
+- Add `_batfish*` to your `.gitignore`, and maybe other ignore files (e.g. `.oxlintrc.json`).
   Batfish generates files and puts them in `_batfish_site` and `_batfish_tmp`.
 
 ```

@@ -1,4 +1,3 @@
-// @flow
 'use strict';
 
 const chokidar = require('chokidar');
@@ -6,12 +5,7 @@ const writeContextModule = require('./write-context-module');
 const constants = require('./constants');
 
 // Rebuild the context module when there are changes that would require that.
-function watchContext(
-  batfishConfig: BatfishConfiguration,
-  options: {
-    onError: (Error) => any
-  }
-) {
+function watchContext(batfishConfig, options) {
   const pageWatcher = chokidar.watch(`**/*.${constants.PAGE_EXT_GLOB}`, {
     ignoreInitial: true,
     cwd: batfishConfig.pagesDirectory

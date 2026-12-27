@@ -1,19 +1,10 @@
-// @flow
 'use strict';
 
 const _ = require('lodash');
 const constants = require('./constants');
 const getEnvBrowserslist = require('./get-env-browserslist');
 
-function createBabelConfig(
-  batfishConfig: BatfishConfiguration,
-  options: {
-    target?: 'browser' | 'node'
-  } = {}
-): {
-  presets: Array<*>,
-  plugins: Array<*>
-} {
+function createBabelConfig(batfishConfig, options = {}) {
   const target = options.target || constants.TARGET_BROWSER;
 
   let presetEnvOptions;

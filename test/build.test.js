@@ -542,5 +542,5 @@ describe('build', () => {
 });
 
 function logEmitterError(error) {
-  console.error(error.stack); // eslint-disable-line no-console
+  console.error(error.stack);
 }

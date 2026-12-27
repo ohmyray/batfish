@@ -1,6 +1,5 @@
-// @flow
 'use strict';
 
-module.exports = function now(): number {
+module.exports = function now() {
   return Date.now();
 };

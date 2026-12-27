@@ -1,11 +1,10 @@
-// @flow
 'use strict';
 
 const PrettyError = require('pretty-error');
 
 const prettyError = new PrettyError();
 
-function renderPrettyErrorStack(error: Error): string {
+function renderPrettyErrorStack(error) {
   return prettyError.render(error);
 }
 

@@ -1,17 +1,7 @@
-// @flow
 import React from 'react';
 
-type Props = {
-  content?: React$Node,
-  htmlAttributes?: Object,
-  bodyAttributes?: Object,
-  appendToHead?: Array<string>,
-  appendToBody?: Array<string>,
-  rawAppHtml?: string
-};
-
 // This component is used by static-render-pages to create an HTML document.
-class StaticHtmlPage extends React.Component<Props> {
+class StaticHtmlPage extends React.Component {
   // This should never be updated by React
   shouldComponentUpdate() {
     return false;

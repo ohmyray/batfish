@@ -1,4 +1,4 @@
-/* eslint-disable */
+/* oxlint-disable */
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';
 import IndexPage from '../pages/index';

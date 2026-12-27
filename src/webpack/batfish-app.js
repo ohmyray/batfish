@@ -1,17 +1,8 @@
-// @flow
 import React from 'react';
 import { Router } from './router';
 import ApplicationWrapper from 'batfish-internal/application-wrapper';
 
-type Props = {
-  startingPath: string,
-  pageModule: {
-    component: React$ComponentType<*>,
-    props: Object
-  }
-};
-
-export class BatfishApp extends React.Component<Props> {
+export class BatfishApp extends React.Component {
   shouldComponentUpdate() {
     return false;
   }

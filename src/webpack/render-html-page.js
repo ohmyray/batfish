@@ -1,4 +1,3 @@
-// @flow
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';
 import { Helmet } from 'react-helmet';
@@ -7,13 +6,7 @@ import { BatfishSpaApp } from './batfish-spa-app';
 import { StaticHtmlPage } from './static-html-page';
 import constants from '../node/constants';
 
-export function renderHtmlPage(options: {
-  route: BatfishRouteData,
-  inlineJsScripts: string,
-  css: string,
-  appendToBody: Array<string>,
-  spa: boolean
-}): Promise<string> {
+export function renderHtmlPage(options) {
   return options.route.getPage().then((pageModule) => {
     // We render the page content separately from the StaticHtmlPage, because
     // the page content is what will be re-rendered when the bundled JS loads

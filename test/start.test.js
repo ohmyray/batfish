@@ -304,5 +304,5 @@ describe('start', () => {
 });
 
 function logEmitterError(error) {
-  console.error(error); // eslint-disable-line no-console
+  console.error(error);
 }

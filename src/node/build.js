@@ -1,4 +1,3 @@
-// @flow
 'use strict';
 
 const _ = require('lodash');
@@ -20,14 +19,14 @@ const buildHtml = require('./build-html');
 const webpackCompilePromise = require('./webpack-compile-promise');
 const now = require('./now');
 
-function build(rawConfig?: Object, projectDirectory?: string): EventEmitter {
+function build(rawConfig, projectDirectory) {
   // Default production to true when building.
   rawConfig = Object.assign({ production: true }, rawConfig);
   const emitter = new EventEmitter();
-  const emitError = (error: Error) => {
+  const emitError = (error) => {
     emitter.emit(constants.EVENT_ERROR, error);
   };
-  const emitNotification = (message: string) => {
+  const emitNotification = (message) => {
     emitter.emit(constants.EVENT_NOTIFICATION, message);
   };
 
@@ -54,7 +53,7 @@ function build(rawConfig?: Object, projectDirectory?: string): EventEmitter {
     outputDirectory: assetsDirectory
   });
 
-  const buildClient = (): Promise<void> => {
+  const buildClient = () => {
     emitNotification('Bundling files for the browser ...');
     return createWebpackConfigClient(tailoredBatfishConfig)
       .then(webpackCompilePromise)
@@ -72,7 +71,7 @@ function build(rawConfig?: Object, projectDirectory?: string): EventEmitter {
       });
   };
 
-  const buildStatic = (): Promise<void> => {
+  const buildStatic = () => {
     emitNotification('Processing files for static HTML ...');
     return createWebpackConfigStatic(tailoredBatfishConfig)
       .then(webpackCompilePromise)
@@ -91,7 +90,7 @@ function build(rawConfig?: Object, projectDirectory?: string): EventEmitter {
   // production build or not. So it needs to be a variable.
   let cssFilename;
 
-  const inlineCssInHtml = (): Promise<void> => {
+  const inlineCssInHtml = () => {
     if (!cssFilename) {
       return Promise.resolve();
     }
@@ -101,10 +100,7 @@ function build(rawConfig?: Object, projectDirectory?: string): EventEmitter {
     });
   };
 
-  const logTask = (
-    description: string,
-    task: () => Promise<void>
-  ): Promise<void> => {
+  const logTask = (description, task) => {
     emitNotification(`${_.capitalize(description)} ...`);
     const startTime = now();
     return task().then(() => {
@@ -112,7 +108,7 @@ function build(rawConfig?: Object, projectDirectory?: string): EventEmitter {
     });
   };
 
-  const buildCss = (): Promise<void> => {
+  const buildCss = () => {
     return compileStylesheets(batfishConfig, assetsDirectory).then(
       (filename) => {
         cssFilename = filename;

@@ -1,25 +1,16 @@
-// @flow
 'use strict';
 
 const fasterror = require('fasterror');
 
 const errorTypes = Object.freeze({
-  ConfigFatalError: (fasterror('ConfigFatalError'): Class<WrappedError>),
-  ConfigValidationError: (fasterror(
-    'ConfigValidationErrors'
-  ): Class<ConfigValidationError>),
-  WebpackFatalError: (fasterror('WebpackFatalError'): Class<WrappedError>),
-  WebpackCompilationError: (fasterror(
-    'WebpackCompilationError'
-  ): Class<WebpackCompilationError>),
-  WebpackNodeParseError: (fasterror(
-    'WebpackNodeParseError'
-  ): Class<WrappedError>),
-  WebpackNodeExecutionError: (fasterror(
-    'WebpackNodeExecutionError'
-  ): Class<WrappedError>),
-  CssCompilationError: (fasterror('CssCompilationError'): Class<WrappedError>),
-  FrontMatterError: (fasterror('FrontMatterError'): Class<WrappedError>)
+  ConfigFatalError: fasterror('ConfigFatalError'),
+  ConfigValidationError: fasterror('ConfigValidationErrors'),
+  WebpackFatalError: fasterror('WebpackFatalError'),
+  WebpackCompilationError: fasterror('WebpackCompilationError'),
+  WebpackNodeParseError: fasterror('WebpackNodeParseError'),
+  WebpackNodeExecutionError: fasterror('WebpackNodeExecutionError'),
+  CssCompilationError: fasterror('CssCompilationError'),
+  FrontMatterError: fasterror('FrontMatterError')
 });
 
 module.exports = errorTypes;

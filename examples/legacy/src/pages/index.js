@@ -1,4 +1,4 @@
-/* eslint-disable react/display-name */
+/* oxlint-disable no-unused-vars */
 var React = require('react');
 var createClass = require('create-react-class');
 

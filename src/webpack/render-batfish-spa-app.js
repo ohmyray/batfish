@@ -1,4 +1,3 @@
-// @flow
 import React from 'react';
 import { batfishContext } from 'batfish-internal/context';
 import { renderAppIntoDom } from './render-app-into-dom';

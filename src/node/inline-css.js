@@ -1,4 +1,3 @@
-// @flow
 'use strict';
 
 const path = require('path');
@@ -10,7 +9,7 @@ const errorTypes = require('./error-types');
 
 // When errors emerge from the worker farm, they retain their name but lose
 // their type.
-function reTypeError(error: *): Error {
+function reTypeError(error) {
   if (error.name === 'CssCompilationError') {
     return wrapError(error, errorTypes.CssCompilationError, {
       originalError: error.originalError
@@ -20,32 +19,24 @@ function reTypeError(error: *): Error {
 }
 
 // Inline CSS in static HTML pages.
-//
 // The pages are divided up according to the number of cpus available,
 // then each group of pages is processed by a child process.
-//
 // Returned Promise resolves when all the inlining is complete.
-function inlineCss(
-  htmlRoot: string,
-  cssPath: string,
-  options: {
-    onNotification: (string) => void,
-    verbose?: boolean
-  }
-): Promise<void> {
+function inlineCss(htmlRoot, cssPath, options) {
   const { onNotification, verbose } = options;
   // This number is determined below, after the glob is analyzed.
   let totalHtmlFiles;
   let processesStarted = 0;
   // Accumulate errors and log them all at the end.
-  const processPage = (htmlPath: string): Promise<void> => {
+  const processPage = (htmlPath) => {
     processesStarted += 1;
     const isLastChunk = processesStarted === totalHtmlFiles;
+    /** @type {Promise<void>} */
     return new Promise((resolve, reject) => {
       if (verbose) {
         onNotification(`Inline CSS for ${htmlPath}.`);
       }
-      workers(htmlPath, cssPath, (error: Error, output: string) => {
+      workers(htmlPath, cssPath, (error, output) => {
         if (isLastChunk) {
           workerFarm.end(workers);
         }

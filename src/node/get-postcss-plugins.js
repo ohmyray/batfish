@@ -1,4 +1,3 @@
-// @flow
 'use strict';
 
 const postcssUrl = require('postcss-url');
@@ -6,9 +5,7 @@ const postcssCsso = require('postcss-csso');
 const url = require('url');
 const joinUrlParts = require('./join-url-parts');
 
-function getPostcssPlugins(
-  batfishConfig: BatfishConfiguration
-): Array<Function> {
+function getPostcssPlugins(batfishConfig) {
   let list = [
     // Copy all url-referenced assets to the outputDirectory.
     postcssUrl({

@@ -1,14 +1,10 @@
-// @flow
 'use strict';
 
 const path = require('path');
 
 // Get the absolute path to an asset referenced by a relative path in
 // assets.json, which Webpack generates.
-function getWebpackAssetAbsolutePath(
-  batfishConfig: BatfishConfiguration,
-  assetPath: string
-): string {
+function getWebpackAssetAbsolutePath(batfishConfig, assetPath) {
   let pathWithoutBase = assetPath;
   if (batfishConfig.siteBasePath) {
     pathWithoutBase = assetPath.replace(

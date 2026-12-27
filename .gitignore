@@ -8,5 +8,4 @@ _batfish_tmp
 coverage
 modules
 dist
-flow-coverage
 examples/**/.babelrc

@@ -1,5 +1,3 @@
-// @flow
-
 // This weirdness, combined with the _configure function below, exists because
 // we don't want a public module to import 'batfish-internal/context' directly.
 // That will make any files that use it incapable of executing outside of
@@ -8,11 +6,11 @@ let siteBasePath = '';
 let siteOrigin;
 
 // Crude heuristic but probably ok.
-function isAbsoluteUrl(url: string): boolean {
+function isAbsoluteUrl(url) {
   return /^https?:/.test(url);
 }
 
-function prefixUrl(url: string): string {
+function prefixUrl(url) {
   if (isAbsoluteUrl(url)) {
     return url;
   }
@@ -23,7 +21,7 @@ function prefixUrl(url: string): string {
   return siteBasePath + url;
 }
 
-function prefixUrlAbsolute(url: string): string {
+function prefixUrlAbsolute(url) {
   if (isAbsoluteUrl(url)) {
     return url;
   }
@@ -39,11 +37,11 @@ function prefixUrlAbsolute(url: string): string {
   return siteOrigin + siteBasePath + url;
 }
 
-function isUrlPrefixed(url: string): boolean {
+function isUrlPrefixed(url) {
   return url.indexOf(siteBasePath) === 0;
 }
 
-prefixUrl._configure = (a?: string, b?: string) => {
+prefixUrl._configure = (a, b) => {
   siteBasePath = a || '';
   siteOrigin = b;
 };

@@ -1,13 +1,10 @@
-// @flow
 'use strict';
 
 const historyApiFallback = require('connect-history-api-fallback');
 const stripSiteBasePath = require('./strip-site-base-path');
 
-function startMiddleware(
-  batfishConfig: BatfishConfiguration
-): Array<MiddlewareFn> {
-  const stripAssets = (req: { url: string }, res: Object, next: Function) => {
+function startMiddleware(batfishConfig) {
+  const stripAssets = (req, res, next) => {
     if (req.url.startsWith(batfishConfig.publicAssetsPath)) {
       req.url = req.url.replace(batfishConfig.publicAssetsPath, '') || '/';
     }

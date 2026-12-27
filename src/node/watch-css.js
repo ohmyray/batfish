@@ -1,4 +1,3 @@
-// @flow
 'use strict';
 
 const _ = require('lodash');
@@ -7,13 +6,7 @@ const appendTaskTime = require('./append-task-time');
 const compileStylesheets = require('./compile-stylesheets');
 const now = require('./now');
 
-function watchCss(
-  batfishConfig: BatfishConfiguration,
-  options: {
-    onError: (Error) => void,
-    onNotification?: (string) => void
-  }
-) {
+function watchCss(batfishConfig, options) {
   const { onError, onNotification } = options;
   if (_.isEmpty(batfishConfig.stylesheets)) return;
 

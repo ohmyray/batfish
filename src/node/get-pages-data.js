@@ -1,4 +1,3 @@
-// @flow
 'use strict';
 
 const fs = require('fs');
@@ -13,17 +12,14 @@ const wrapError = require('./wrap-error');
 
 // Get data about pages. Reads the pagesDirectory, figures out URL paths, parses
 // front matter.
-//
 // Return Promise resolves with an object whose keys are page paths and values
 // are page data. See type definition for BatfishPageData.
-function getPagesData(
-  batfishConfig: BatfishConfiguration
-): Promise<{ [string]: BatfishPageData }> {
+function getPagesData(batfishConfig) {
   const base = batfishConfig.siteBasePath;
   const notFoundPath = joinUrlParts(base, '404', '');
 
   // Convert a page's file path to its URL path.
-  const pageFilePathToUrlPath = (filePath: string): string => {
+  const pageFilePathToUrlPath = (filePath) => {
     const relativePath = path.relative(batfishConfig.pagesDirectory, filePath);
     if (/^index\.(js|md)$/.test(relativePath)) {
       if (base === '/') return base;
@@ -36,18 +32,20 @@ function getPagesData(
   };
 
   let pagesData = {};
-  const registerPage = (filePath: string): Promise<void> => {
+  const registerPage = (filePath) => {
     const is404 =
       filePath.replace(/\.(js|md)$/, '') ===
       path.join(batfishConfig.pagesDirectory, '404');
 
-    return pify(fs.readFile)(filePath, 'utf8').then((content: string) => {
+    return pify(fs.readFile)(filePath, 'utf8').then((content) => {
       const isMarkdown = path.extname(filePath) === '.md';
+      /** @type {{ delims: [string, string] }} */
       const grayMatterOptions = isMarkdown
         ? { delims: ['---', '---'] }
         : { delims: ['/*---', '---*/'] };
       let parsedFrontMatter;
       try {
+        // @ts-expect-error 沿用原有 delims 选项，避免改变解析行为
         parsedFrontMatter = grayMatter(content, grayMatterOptions);
       } catch (parseError) {
         throw wrapError(parseError, errorTypes.FrontMatterError, {
@@ -58,7 +56,7 @@ function getPagesData(
       if (!published && batfishConfig.production) return;
 
       const pagePath = pageFilePathToUrlPath(filePath);
-      const pageData: BatfishPageData = {
+      const pageData = {
         filePath,
         path: pagePath,
         frontMatter: parsedFrontMatter.data

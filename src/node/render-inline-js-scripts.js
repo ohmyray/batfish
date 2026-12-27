@@ -1,10 +1,9 @@
-// @flow
 'use strict';
 
 const fs = require('fs');
 const UglifyJs = require('uglify-js');
 
-function renderInlineJsScripts(inlineJsEntries?: Array<InlineJsEntry>): string {
+function renderInlineJsScripts(inlineJsEntries) {
   if (!inlineJsEntries) {
     return '';
   }

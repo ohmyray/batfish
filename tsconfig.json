@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": false,
+    "jsx": "react",
+    "target": "ES2018",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "paths": {
+      "@mapbox/batfish/modules/*": ["./src/webpack/public/*"]
+    }
+  },
+  "include": ["src", "types.d.ts"],
+  "exclude": ["node_modules", "dist", "modules", "examples"]
+}

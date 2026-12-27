@@ -1,4 +1,3 @@
-// @flow
 import React from 'react';
 import { findMatchingRoute } from './find-matching-route';
 import { renderAppIntoDom } from './render-app-into-dom';

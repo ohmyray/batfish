@@ -1,33 +1,21 @@
-// @flow
 import { prefixUrl, isUrlPrefixed } from './prefix-url';
 
-type Registry = {
-  [path: string]: Array<Function>
-};
-
-type Remover = (pathname: string, callback?: Function) => void;
-
 const ALL_PATHS = '*';
-const startListeners: Registry = {
+const startListeners = {
   [ALL_PATHS]: []
 };
-const endListeners: Registry = {
+const endListeners = {
   [ALL_PATHS]: []
 };
 
-function normalizePathname(pathname: string): string {
+function normalizePathname(pathname) {
   if (pathname !== ALL_PATHS && !isUrlPrefixed(pathname)) {
     pathname = prefixUrl(pathname);
   }
   return pathname.replace(/\/$/, '');
 }
 
-function addListener(
-  pathnameOrListener: string | Function,
-  maybeListener?: Function,
-  registry: Registry,
-  remover: Remover
-): Remover {
+function addListener(pathnameOrListener, maybeListener, registry, remover) {
   let listener;
   let pathname;
   if (typeof pathnameOrListener === 'function') {
@@ -45,11 +33,7 @@ function addListener(
   return () => remover(pathname, listener);
 }
 
-function removeListener(
-  pathnameOrListener?: string | Function,
-  maybeListener?: Function,
-  registry: Registry
-) {
+function removeListener(pathnameOrListener, maybeListener, registry) {
   let listener;
   let pathname;
   if (typeof pathnameOrListener === 'function' || !pathnameOrListener) {
@@ -73,10 +57,7 @@ function removeListener(
   }
 }
 
-export function invokeCallbacks(
-  nextPathname: string,
-  registery: Registry
-): Promise<*> {
+export function invokeCallbacks(nextPathname, registery) {
   nextPathname = normalizePathname(nextPathname);
   let promisesToKeep = [Promise.resolve()];
   if (registery[nextPathname]) {
@@ -90,10 +71,7 @@ export function invokeCallbacks(
   return Promise.all(promisesToKeep);
 }
 
-export function addRouteChangeStartListener(
-  pathnameOrListener: string | Function,
-  maybeListener?: Function
-): Remover {
+export function addRouteChangeStartListener(pathnameOrListener, maybeListener) {
   return addListener(
     pathnameOrListener,
     maybeListener,
@@ -103,16 +81,13 @@ export function addRouteChangeStartListener(
 }
 
 export function removeRouteChangeStartListener(
-  pathnameOrListener?: string | Function,
-  maybeListener?: Function
+  pathnameOrListener,
+  maybeListener
 ) {
   removeListener(pathnameOrListener, maybeListener, startListeners);
 }
 
-export function addRouteChangeEndListener(
-  pathnameOrListener: string | Function,
-  maybeListener?: Function
-): Remover {
+export function addRouteChangeEndListener(pathnameOrListener, maybeListener) {
   return addListener(
     pathnameOrListener,
     maybeListener,
@@ -122,21 +97,17 @@ export function addRouteChangeEndListener(
 }
 
 export function removeRouteChangeEndListener(
-  pathnameOrListener?: string | Function,
-  maybeListener?: Function
+  pathnameOrListener,
+  maybeListener
 ) {
   removeListener(pathnameOrListener, maybeListener, endListeners);
 }
 
-export function _invokeRouteChangeStartCallbacks(
-  nextPathname: string
-): Promise<*> {
+export function _invokeRouteChangeStartCallbacks(nextPathname) {
   return invokeCallbacks(nextPathname, startListeners);
 }
 
-export function _invokeRouteChangeEndCallbacks(
-  nextPathname: string
-): Promise<*> {
+export function _invokeRouteChangeEndCallbacks(nextPathname) {
   return invokeCallbacks(nextPathname, endListeners);
 }
 

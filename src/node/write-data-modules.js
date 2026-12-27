@@ -1,4 +1,3 @@
-// @flow
 'use strict';
 
 const _ = require('lodash');
@@ -14,13 +13,9 @@ const errorTypes = require('./error-types');
 // Write the return value of each data selector to a module in the data
 // subdirectory of the temporary directory. This directory is aliased by Webpack
 // so these modules can be imported from `@mapbox/batfish/data/*`.
-//
 // Return Promise resolves with an array of filenames for the data modules that
 // were written.
-function writeDataModules(
-  batfishConfig: BatfishConfiguration,
-  siteData: BatfishSiteData
-): Promise<Array<string>> {
+function writeDataModules(batfishConfig, siteData) {
   return pTry(() => {
     const dataOutputDirectory = path.join(
       batfishConfig.temporaryDirectory,
@@ -28,10 +23,7 @@ function writeDataModules(
     );
 
     // Returned Promise resolves with the filename of the data module.
-    const createSingleDataModule = (
-      dataSelector: (BatfishSiteData) => JsonValue,
-      id: string
-    ): Promise<string> => {
+    const createSingleDataModule = (dataSelector, id) => {
       const data = dataSelector(siteData);
 
       let dataString;

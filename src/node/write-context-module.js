@@ -1,4 +1,3 @@
-// @flow
 'use strict';
 
 const _ = require('lodash');
@@ -13,17 +12,12 @@ const writeDataModules = require('./write-data-modules');
 
 // Create a JS module that can be used during Webpack compilation,
 // exposing important things. See the type definition for BatfishContext.
-//
 // The file is written to the temporaryDirectory and made available with a
 // Webpack alias. **Intended for internal use only.**
-//
 // Looking at a generated batfish-context.js file will help a lot if you're
 // trying to understand how this works.
-//
 // Returned Promise resolves with the absolute path to the written module file.
-function writeContextModule(
-  batfishConfig: BatfishConfiguration
-): Promise<string> {
+function writeContextModule(batfishConfig) {
   const filePath = path.join(
     batfishConfig.temporaryDirectory,
     'batfish-context.js'
@@ -32,7 +26,7 @@ function writeContextModule(
   return getPagesData(batfishConfig).then((pagesData) => {
     // Construct a data object for the entire site.
     // Pages can load this data with siteData front-matter
-    const siteData: BatfishSiteData = {
+    const siteData = {
       pages: _.values(pagesData)
     };
     const isSpa = batfishConfig.spa || pagesData.length === 1;
@@ -51,10 +45,7 @@ function writeContextModule(
     // to be written.
     const stringifiedRoutes = [];
     // index is used to keep these routes in the original order
-    const stringifyPageRoute = (
-      pagePath: string,
-      index: number
-    ): Promise<void> => {
+    const stringifyPageRoute = (pagePath, index) => {
       const pageData = pagesData[pagePath];
 
       const pageAllowlist = batfishConfig.includePages;

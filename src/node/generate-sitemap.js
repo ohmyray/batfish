@@ -1,4 +1,3 @@
-// @flow
 'use strict';
 
 const fs = require('fs');
@@ -7,11 +6,12 @@ const sitemapStatic = require('./sitemap-static');
 const joinUrlParts = require('./join-url-parts');
 
 // Build a sitemap cataloging the HTML files in the outputDirectory.
-function generateSitemap(batfishConfig: BatfishConfiguration): Promise<void> {
-  console.log('hello foo')
+function generateSitemap(batfishConfig) {
+  console.log('hello foo');
   const sitemapWriter = fs.createWriteStream(
     path.join(batfishConfig.outputDirectory, 'sitemap.xml')
   );
+  /** @type {Promise<void>} */
   return new Promise((resolve, reject) => {
     sitemapWriter.on('error', reject);
     sitemapWriter.on('finish', () => resolve());

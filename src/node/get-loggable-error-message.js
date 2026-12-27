@@ -1,4 +1,3 @@
-// @flow
 'use strict';
 
 const chalk = require('chalk');
@@ -11,7 +10,7 @@ const renderPrettyErrorStack = require('./render-pretty-error-stack');
 // If the Error is of a known type, convert it to a nice legible string.
 // Otherwise return undefined and expect the consumer to deal with the Error's
 // message.
-function getLoggableErrorMessage(error: Error): string | void {
+function getLoggableErrorMessage(error) {
   let result = chalk.red.bold('Error: ');
 
   if (error instanceof errorTypes.ConfigFatalError) {

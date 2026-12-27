@@ -1,14 +1,10 @@
-// @flow
 'use strict';
 
 const path = require('path');
 const browserSync = require('browser-sync');
 const startMiddleware = require('./server-middleware/start-middleware');
 
-module.exports = function startServer(
-  batfishConfig: BatfishConfiguration,
-  actualPort: number
-): Promise<Object> {
+module.exports = function startServer(batfishConfig, actualPort) {
   return new Promise((resolve, reject) => {
     const bs = browserSync.create();
     const server = bs.init(

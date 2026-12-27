@@ -8,7 +8,7 @@ month: 05
 import React from 'react';
 import md from '@mapbox/batfish/modules/md';
 import HolidayWrapper from '../../components/holiday-wrapper';
-import HolidayImage from '../../components/holiday-image'; // eslint-disable-line no-unused-vars
+import HolidayImage from '../../components/holiday-image'; // oxlint-disable-line no-unused-vars
 
 export default class MemorialDay extends React.Component {
   render() {

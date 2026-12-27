@@ -1,7 +1,6 @@
-// @flow
 import { getWindow } from './get-window';
 
-export function getCurrentLocation(): BatfishLocation {
+export function getCurrentLocation() {
   const win = getWindow();
   let pathname = win.location.pathname;
   if (!/\/$/.test(pathname)) pathname += '/';

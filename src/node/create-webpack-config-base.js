@@ -1,4 +1,3 @@
-// @flow
 'use strict';
 
 const _ = require('lodash');
@@ -13,10 +12,7 @@ const createBabelConfig = require('./create-babel-config');
 let cachedConfig;
 
 // Create the base Webpack configuration, shared by both client and static builds.
-function createWebpackConfigBase(
-  batfishConfig: BatfishConfiguration,
-  options: { target?: 'browser' | 'node' } = {}
-): Promise<webpack$Configuration> {
+function createWebpackConfigBase(batfishConfig, options = {}) {
   if (cachedConfig) return Promise.resolve(cachedConfig);
   const dirname = path.dirname(batfishConfig.pagesDirectory);
 
@@ -150,7 +146,7 @@ function createWebpackConfigBase(
       moduleRules = moduleRules.concat(batfishConfig.webpackLoaders);
     }
 
-    const config: webpack$Configuration = {
+    const config = {
       mode: batfishConfig.production ? 'production' : 'development',
       output: {
         path: batfishConfig.outputDirectory,

@@ -1,6 +1,3 @@
-// @flow
-import type { RouterState } from './router';
-
 import scrollRestorer from '@mapbox/scroll-restorer';
 import { findMatchingRoute } from './find-matching-route';
 import { scrollToFragment } from './scroll-to-fragment';
@@ -12,11 +9,11 @@ import { getCurrentLocation } from './get-current-location';
 import { getWindow } from './get-window';
 
 export function changePage(
-  nextLocation: BatfishLocation,
-  setRouterState: (state: RouterState, callback: () => void) => void,
-  options: { pushState?: boolean, scrollToTop?: boolean } = {},
-  onFinish?: () => mixed
-): Promise<void> {
+  nextLocation,
+  setRouterState,
+  options = {},
+  onFinish
+) {
   const win = getWindow();
   const matchingRoute = findMatchingRoute(nextLocation.pathname);
   const nextUrl = [

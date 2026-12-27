@@ -1,4 +1,3 @@
-// @flow
 'use strict';
 
 const got = require('got');
@@ -20,22 +19,16 @@ const rethrowPostcssError = require('./rethrow-postcss-error');
 const errorTypes = require('./error-types');
 const getPostcssPlugins = require('./get-postcss-plugins');
 
-type StylesheetData = {|
-  locator: string,
-  css: string,
-  map?: string
-|};
-
-const urlCache: Map<string, StylesheetData> = new Map();
+const urlCache = new Map();
 
 // Fetch and concatenate stylesheets, with source maps.
 // Return Promise resolves with the absolute path to the written file.
 function compileStylesheets(
-  batfishConfig: BatfishConfiguration,
+  batfishConfig,
   // Defaults to batfishConfig.outputDirectory.
-  specialCssOutputDirectory?: string
-): Promise<string | void> {
-  const cssOutputDirectory: string =
+  specialCssOutputDirectory
+) {
+  const cssOutputDirectory =
     specialCssOutputDirectory || batfishConfig.outputDirectory;
 
   return pTry(() => {
@@ -49,23 +42,21 @@ function compileStylesheets(
 
     // Get a CSS from a URL and insert it into stylesheetContents
     // at the specified index.
-    const getStylesheetFromUrl = (
-      url: string,
-      index: number
-    ): Promise<void> => {
+    const getStylesheetFromUrl = (url, index) => {
       const cached = urlCache.get(url);
       if (cached) {
         stylesheetContents[index] = cached;
         return Promise.resolve();
       }
 
+      // @ts-expect-error got 的旧版 CJS 类型声明不可调用
       return got(url)
         .catch(() => {
           throw new errorTypes.ConfigValidationError(
             `Stylesheet at ${chalk.yellow(url)} could not be downloaded.`
           );
         })
-        .then((response: { body: string }) => {
+        .then((response) => {
           return (
             postcss()
               // Make all the URLs in the stylesheet absolute so the new local
@@ -75,7 +66,7 @@ function compileStylesheets(
               .catch(rethrowPostcssError)
           );
         })
-        .then((result: { css: string }) => {
+        .then((result) => {
           const contentsItem = {
             locator: url,
             css: result.css,
@@ -86,9 +77,7 @@ function compileStylesheets(
         });
     };
 
-    const processSingleStylesheetFromFs = (
-      filename: string
-    ): Promise<StylesheetData> => {
+    const processSingleStylesheetFromFs = (filename) => {
       return pify(fs.readFile)(filename, 'utf8').then((css) => {
         return postcss(getPostcssPlugins(batfishConfig))
           .process(css, {
@@ -115,10 +104,7 @@ function compileStylesheets(
     // Get the CSS from each file and insert it into stylesheetContents
     // at the specified index. If input is array, that item in stylesheetContents
     // will be an array.
-    const getStylesheetFromFs = (
-      input: string | Array<string>,
-      index: number
-    ): Promise<void> => {
+    const getStylesheetFromFs = (input, index) => {
       return globby(input, { absolute: true })
         .then((filenames) => {
           return Promise.all(filenames.map(processSingleStylesheetFromFs));
@@ -130,7 +116,8 @@ function compileStylesheets(
 
     // Runs after stylesheetContents has been populated. Concatenates the CSS
     // in that order, with source maps. Outputs new CSS and and a new source map.
-    const concatStylesheetContents = (): { css: string, map: string } => {
+    const concatStylesheetContents = () => {
+      // @ts-expect-error concat-with-sourcemaps 缺少构造签名声明
       const concatenator = new Concat(
         true,
         path.join(cssOutputDirectory, constants.BATFISH_CSS_BASENAME),
@@ -168,6 +155,7 @@ function compileStylesheets(
         const finalMap = concatenated.map;
 
         // Add a md5 hash to the filename for production.
+        /** @type {string} */
         let basename = constants.BATFISH_CSS_BASENAME;
         if (batfishConfig.production) {
           const hash = hasha(finalCss, { algorithm: 'md5' });

@@ -1,4 +1,3 @@
-// @flow
 'use strict';
 
 const chalk = require('chalk');
@@ -14,13 +13,13 @@ const devServer = require('./dev-server');
 const nonPageFiles = require('./non-page-files');
 const { getPort, portInUsageMessages } = require('./get-port');
 
-function start(rawConfig?: Object, projectDirectory?: string): EventEmitter {
+function start(rawConfig, projectDirectory) {
   rawConfig = rawConfig || {};
   const emitter = new EventEmitter();
-  const emitError = (error: Error) => {
+  const emitError = (error) => {
     emitter.emit(constants.EVENT_ERROR, error);
   };
-  const emitNotification = (...messages: string[]) => {
+  const emitNotification = (...messages) => {
     messages.forEach((message) =>
       emitter.emit(constants.EVENT_NOTIFICATION, message)
     );

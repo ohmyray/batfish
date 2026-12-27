@@ -1,11 +1,10 @@
-// @flow
 'use strict';
 
 const postcss = require('postcss');
 const loaderUtils = require('loader-utils');
 const rethrowPostcssError = require('./rethrow-postcss-error');
 
-function generateModule(css: string): string {
+function generateModule(css) {
   const js = `
     import React from 'react';
     import { Helmet } from 'react-helmet';
@@ -30,11 +29,9 @@ function generateModule(css: string): string {
 
 // Transform CSS into a simple JS module that writes the CSS to a <style>
 // tag in the <head> of the document.
-function reactHelmetPostcssLoader(css: string) {
+function reactHelmetPostcssLoader(css) {
   const callback = this.async();
-  const options: {
-    postcssPlugins?: Array<Function>
-  } = loaderUtils.getOptions(this);
+  const options = loaderUtils.getOptions(this);
 
   postcss(options.postcssPlugins)
     .process(css, { from: undefined })

@@ -1,4 +1,3 @@
-// @flow
 'use strict';
 
 const chalk = require('chalk');
@@ -9,10 +8,7 @@ const joinUrlParts = require('./join-url-parts');
 // Log some things when BrowserSync starts.
 // Using this to replace BrowserSync's regular logging to ensure the
 // siteBasePath is included and users know where to go.g
-function serverInitMessage(
-  batfishConfig: BatfishConfiguration,
-  actualPort: number
-): string {
+function serverInitMessage(batfishConfig, actualPort) {
   const localUrl = joinUrlParts(
     `http://localhost:${actualPort}`,
     batfishConfig.siteBasePath,

@@ -1,4 +1,3 @@
-// @flow
 'use strict';
 
 const path = require('path');
@@ -15,13 +14,11 @@ const reactComponentStubPath = path.join(
 
 // Create a Webpack configuration that compiles static-render-pages.js,
 // a Node module that will build HTML pages.
-function createWebpackConfigStatic(
-  batfishConfig: BatfishConfiguration
-): Promise<webpack$Configuration> {
+function createWebpackConfigStatic(batfishConfig) {
   return createWebpackConfigBase(batfishConfig, {
     target: constants.TARGET_NODE
   }).then((baseConfig) => {
-    const staticConfig: webpack$Configuration = {
+    const staticConfig = {
       entry: {
         static: path.join(__dirname, '../webpack/static-render-pages.js')
       },

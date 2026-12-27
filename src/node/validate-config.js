@@ -1,4 +1,3 @@
-// @flow
 'use strict';
 
 const _ = require('lodash');
@@ -208,10 +207,7 @@ const configSchema = {
 
 // Add defaults to a raw config object, and validate it.
 // All options and defaults are documented in the README.
-function validateConfig(
-  rawConfig?: Object,
-  projectDirectory?: string
-): BatfishConfiguration {
+function validateConfig(rawConfig, projectDirectory) {
   rawConfig = rawConfig || {};
   projectDirectory = projectDirectory || process.cwd();
   const configErrors = [];
@@ -303,11 +299,7 @@ function validateConfig(
     config.postcssPlugins = defaultPostcssPlugins;
   }
 
-  const validatePropertyType = (
-    propertyName: string,
-    predicate: (any) => boolean,
-    typeDescription: string
-  ) => {
+  const validatePropertyType = (propertyName, predicate, typeDescription) => {
     const value = config[propertyName];
     if (value === undefined) {
       return;
@@ -391,7 +383,6 @@ function validateConfig(
   }
 
   if (config.spa) {
-    // eslint-disable-next-line
     console.warn(
       'The SPA mode is being deprecated in favour of Underreact. Please visit https://github.com/mapbox/underreact for more information.'
     );
@@ -409,32 +400,32 @@ function validateConfig(
 
 module.exports = validateConfig;
 
-function isAbsolutePath(value: *): boolean {
+function isAbsolutePath(value) {
   if (!_.isString(value)) {
     return false;
   }
   return path.isAbsolute(value);
 }
 
-function isArrayOf(itemCheck: (*) => boolean): (*) => boolean {
-  return (value: *) => Array.isArray(value) && value.every(itemCheck);
+function isArrayOf(itemCheck) {
+  return (value) => Array.isArray(value) && value.every(itemCheck);
 }
 
-function isExistingFile(value: *): boolean {
+function isExistingFile(value) {
   if (!_.isString(value)) {
     return false;
   }
   return pathType.isFileSync(value);
 }
 
-function isExistingDirectory(value: *): boolean {
+function isExistingDirectory(value) {
   if (!_.isString(value)) {
     return false;
   }
   return pathType.isDirectorySync(value);
 }
 
-function isValidStylesheetItem(value: *): boolean {
+function isValidStylesheetItem(value) {
   if (Array.isArray(value)) {
     return value.every(isValidStylesheetItem);
   }
@@ -442,14 +433,14 @@ function isValidStylesheetItem(value: *): boolean {
   return isAbsoluteUrl(value) || isAbsolutePath(value);
 }
 
-function isAbsolutePathToExistingFile(value: *): boolean {
+function isAbsolutePathToExistingFile(value) {
   return isAbsolutePath(value) && isExistingFile(value);
 }
 
-function isAbsolutePathToExistingDirectory(value: *): boolean {
+function isAbsolutePathToExistingDirectory(value) {
   return isAbsolutePath(value) && isExistingDirectory(value);
 }
 
-function isBabelSetting(value: *): boolean {
+function isBabelSetting(value) {
   return isAbsolutePath(value) || _.isFunction(value);
 }

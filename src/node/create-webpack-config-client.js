@@ -1,4 +1,3 @@
-// @flow
 'use strict';
 
 const _ = require('lodash');
@@ -12,7 +11,7 @@ const constants = require('./constants');
 
 // We need the directory for the module instead of the filename to its main
 // file.
-function resolveModuleDirectoryFrom(src: string, name: string): string {
+function resolveModuleDirectoryFrom(src, name) {
   return resolveFrom(src, name).replace(
     /node_modules\/([^/]+).*$/,
     'node_modules/$1'
@@ -20,10 +19,7 @@ function resolveModuleDirectoryFrom(src: string, name: string): string {
 }
 
 // Create a Webpack configuration for all the assets that will be loaded by the client.
-function createWebpackConfigClient(
-  batfishConfig: BatfishConfiguration,
-  options?: { devServer?: boolean }
-): Promise<webpack$Configuration> {
+function createWebpackConfigClient(batfishConfig, options) {
   // Resolve these peerDependencies from the pagesDirectory so we are sure
   // to get the same version that the pages are getting. Alias them below.
   const reactPath = resolveModuleDirectoryFrom(
@@ -87,7 +83,7 @@ function createWebpackConfigClient(
       appEntry.push(path.join(__dirname, '../webpack/render-batfish-app.js'));
     }
 
-    const clientConfig: webpack$Configuration = {
+    const clientConfig = {
       entry: {
         app: appEntry,
         vendor: vendorModules

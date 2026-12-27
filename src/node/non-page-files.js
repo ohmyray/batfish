@@ -1,4 +1,3 @@
-// @flow
 'use strict';
 
 const cpy = require('cpy');
@@ -7,9 +6,7 @@ const chokidar = require('chokidar');
 const appendTaskTime = require('./append-task-time');
 const now = require('./now');
 
-function getNonPageFileGlob(
-  batfishConfig: BatfishConfiguration
-): Array<string> {
+function getNonPageFileGlob(batfishConfig) {
   // Don't copy pages files, which are already incorporated into
   // the build in other ways.
   let glob = ['**/*.*', '!**/*.js', '!**/*.md'];
@@ -24,7 +21,7 @@ function getNonPageFileGlob(
   return glob;
 }
 
-function copy(batfishConfig: BatfishConfiguration): Promise<void> {
+function copy(batfishConfig) {
   const nonPageFileGlob = getNonPageFileGlob(batfishConfig);
   return cpy(nonPageFileGlob, batfishConfig.outputDirectory, {
     cwd: batfishConfig.pagesDirectory,
@@ -32,13 +29,7 @@ function copy(batfishConfig: BatfishConfiguration): Promise<void> {
   });
 }
 
-function watch(
-  batfishConfig: BatfishConfiguration,
-  options: {
-    onError: (Error) => void,
-    onNotification?: (string) => void
-  }
-): void {
+function watch(batfishConfig, options) {
   const { onError, onNotification } = options;
 
   const nonPageFileGlob = getNonPageFileGlob(batfishConfig);

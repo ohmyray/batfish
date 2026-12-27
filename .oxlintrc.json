@@ -1,0 +1,32 @@
+{
+  "plugins": ["react", "node"],
+  "categories": {
+    "correctness": "error"
+  },
+  "rules": {
+    "no-unused-vars": ["warn", { "caughtErrors": "none" }],
+    "react/no-did-mount-set-state": "off",
+    "react/jsx-no-undef": "error",
+    "react/jsx-no-duplicate-props": "error",
+    "react/react-in-jsx-scope": "error",
+    "react/no-unknown-property": "error"
+  },
+  "env": {
+    "browser": true,
+    "node": true,
+    "es2021": true,
+    "jest": true
+  },
+  "ignorePatterns": [
+    "babel-cache",
+    "**/_batfish_site",
+    "**/_batfish_tmp",
+    "**/node_modules",
+    "coverage",
+    "modules",
+    "dist",
+    "src/node/static-stubs",
+    "vendor/*",
+    "examples/babelrc-for-tests/src/pages/index.js"
+  ]
+}

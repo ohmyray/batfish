@@ -1,4 +1,3 @@
-// @flow
 'use strict';
 
 const webpack = require('webpack');
@@ -6,9 +5,7 @@ const createWebpackStatsError = require('./create-webpack-stats-error');
 const wrapError = require('./wrap-error');
 const errorTypes = require('./error-types');
 
-function webpackCompilePromise(
-  webpackConfig: webpack$Configuration
-): Promise<webpack$Stats> {
+function webpackCompilePromise(webpackConfig) {
   return new Promise((resolve, reject) => {
     let compiler;
     try {

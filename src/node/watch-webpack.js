@@ -1,4 +1,3 @@
-// @flow
 'use strict';
 
 const _ = require('lodash');
@@ -15,14 +14,7 @@ const createWebpackConfigClient = require('./create-webpack-config-client');
 const createWebpackStatsError = require('./create-webpack-stats-error');
 const watchContext = require('./watch-context');
 
-function watchWebpack(
-  batfishConfig: BatfishConfiguration,
-  options: {
-    onError: (Error) => void,
-    onNotification: (string) => void,
-    onFirstCompile: () => void
-  }
-): void {
+function watchWebpack(batfishConfig, options) {
   const { onError, onNotification, onFirstCompile } = options;
 
   const htmlWebpackPluginOptions = {

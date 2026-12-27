@@ -1,4 +1,3 @@
-// @flow
 'use strict';
 
 const _ = require('lodash');
@@ -10,14 +9,7 @@ const createBabelConfig = require('./create-babel-config');
 const constants = require('./constants');
 const errorTypes = require('./error-types');
 
-function writeBabelrc(
-  rawConfig?: Object,
-  options: {
-    projectDirectory?: string,
-    target?: 'browser' | 'node',
-    outputDirectory?: string
-  } = {}
-): string {
+function writeBabelrc(rawConfig, options = {}) {
   const target = options.target || constants.TARGET_NODE;
   const outputDirectory =
     options.outputDirectory || options.projectDirectory || process.cwd();
@@ -37,9 +29,7 @@ function writeBabelrc(
     );
   }
 
-  const relativizeBabelSetting = (
-    p: string | [string, ?Object]
-  ): string | [string, ?Object] => {
+  const relativizeBabelSetting = (p) => {
     if (!Array.isArray(p)) {
       return `./${path.relative(outputDirectory, p)}`;
     }

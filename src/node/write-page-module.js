@@ -1,4 +1,3 @@
-// @flow
 'use strict';
 
 const fs = require('fs');
@@ -10,12 +9,8 @@ const pTry = require('p-try');
 // It requires the page's component and includes the page's injected data.
 // This is the module that will by built into an async bundle by Webpack,
 // loaded when the page is requested by Router.
-//
 // Return Promise resolves with the absolute path to the written module.
-function writePageModule(
-  batfishConfig: BatfishConfiguration,
-  pageData: BatfishPageData
-): Promise<string> {
+function writePageModule(batfishConfig, pageData) {
   return pTry(() => {
     const pageFileName =
       pageData.path === '/'

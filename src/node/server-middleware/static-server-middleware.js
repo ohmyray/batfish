@@ -1,4 +1,3 @@
-// @flow
 'use strict';
 
 const url = require('url');
@@ -8,11 +7,9 @@ const historyApiFallback = require('connect-history-api-fallback');
 const serveStatic = require('serve-static');
 const stripSiteBasePath = require('./strip-site-base-path');
 
-function getPagesWithInternalRouting(pagesData: {
-  [string]: BatfishPageData
-}): Array<BatfishPageData> {
+function getPagesWithInternalRouting(pagesData) {
   return Object.keys(pagesData).reduce((memo, pagePath) => {
-    const data: BatfishPageData = pagesData[pagePath];
+    const data = pagesData[pagePath];
     if (data.frontMatter.internalRouting) {
       memo.push(data);
     }
@@ -20,10 +17,7 @@ function getPagesWithInternalRouting(pagesData: {
   }, []);
 }
 
-function createInternalRoutingMiddleware(
-  batfishConfig: BatfishConfiguration,
-  pagesData: { [string]: BatfishPageData }
-): ?Array<MiddlewareFn> {
+function createInternalRoutingMiddleware(batfishConfig, pagesData) {
   const pagesWithInternalRouting = getPagesWithInternalRouting(pagesData);
 
   if (batfishConfig.spa) {
@@ -32,7 +26,7 @@ function createInternalRoutingMiddleware(
 
   if (pagesWithInternalRouting.length !== 0) {
     return pagesWithInternalRouting.map((pageData) => {
-      return (req: { url: string }, res: Object, next: Function) => {
+      return (req, res, next) => {
         const parsedUrl = url.parse(req.url);
         if (
           parsedUrl.pathname &&
@@ -47,10 +41,7 @@ function createInternalRoutingMiddleware(
   }
 }
 
-function serverStaticMiddleware(
-  batfishConfig: BatfishConfiguration,
-  pagesData: { [string]: BatfishPageData }
-): Array<MiddlewareFn> {
+function serverStaticMiddleware(batfishConfig, pagesData) {
   let middleware = [stripSiteBasePath(batfishConfig.siteBasePath), nocache()];
 
   const internalRoutingMiddleware = createInternalRoutingMiddleware(

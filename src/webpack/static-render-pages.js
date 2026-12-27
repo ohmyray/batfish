@@ -1,5 +1,3 @@
-// @flow
-
 // **WARNING**
 // This file gets compiled by Webpack before it is executed.
 // So when it is executed, the __dirname will be {outputDirectory}/assets/.
@@ -15,17 +13,8 @@ import renderInlineJsScripts from '../node/render-inline-js-scripts';
 import { renderHtmlPage } from './render-html-page';
 
 // Statically render pages as HTML.
-//
 // Returned Promise resolves when all HTML pages have been rendered and written.
-function staticRenderPages(
-  batfishConfig: BatfishConfiguration,
-  assets: {
-    vendor: { js: string },
-    app: { js: string }
-  },
-  manifestJs: string,
-  cssUrl?: string
-): Promise<Array<void>> {
+function staticRenderPages(batfishConfig, assets, manifestJs, cssUrl) {
   const inlineJsScripts = renderInlineJsScripts(batfishConfig.inlineJs);
 
   // Load the full stylesheet lazily, after DOMContentLoaded. The page will
@@ -47,7 +36,7 @@ function staticRenderPages(
     `<script src="${assets.app.js}"></script>`
   ];
 
-  const writePage = (route: BatfishRouteData): Promise<void> => {
+  const writePage = (route) => {
     return renderHtmlPage({
       route,
       inlineJsScripts,

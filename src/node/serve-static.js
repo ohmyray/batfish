@@ -1,4 +1,3 @@
-// @flow
 'use strict';
 
 const EventEmitter = require('events');
@@ -11,16 +10,13 @@ const staticServerMiddleware = require('./server-middleware/static-server-middle
 const serverInitMessage = require('./server-init-message');
 const { getPort, portInUsageMessages } = require('./get-port');
 
-function serveStatic(
-  rawConfig?: Object,
-  projectDirectory?: string
-): EventEmitter {
+function serveStatic(rawConfig, projectDirectory) {
   rawConfig = rawConfig || {};
   const emitter = new EventEmitter();
   const emitError = (error) => {
     emitter.emit(constants.EVENT_ERROR, error);
   };
-  const emitNotification = (...messages: string[]) => {
+  const emitNotification = (...messages) => {
     messages.forEach((message) =>
       emitter.emit(constants.EVENT_NOTIFICATION, message)
     );

@@ -1,4 +1,3 @@
-// @flow
 'use strict';
 
 const fs = require('fs');
@@ -10,11 +9,7 @@ const constants = require('./constants');
 const rethrowPostcssError = require('./rethrow-postcss-error');
 
 // A worker script invoked by inline-css.js
-function inlineCssWorker(
-  htmlPath: string,
-  cssPath: string,
-  callback: (error?: Error) => mixed
-) {
+function inlineCssWorker(htmlPath, cssPath, callback) {
   Promise.all([
     pify(fs.readFile)(cssPath, 'utf8'),
     pify(fs.readFile)(htmlPath, 'utf8')
@@ -27,7 +22,7 @@ function inlineCssWorker(
         .use(postcssCsso())
         .process(css, { from: cssPath, to: cssPath })
         .catch(rethrowPostcssError)
-        .then((result: { css: string }) => {
+        .then((result) => {
           return html.replace(
             constants.INLINE_CSS_MARKER,
             `<style>${result.css}</style>`
