@@ -2,7 +2,7 @@
 
 exports[`validateConfig > defaults 1`] = `
 {
-  "applicationWrapperPath": "<PROJECT_ROOT>\\src\\webpack\\empty-application-wrapper.ts",
+  "applicationWrapperPath": "<PROJECT_ROOT>/src/webpack/empty-application-wrapper.ts",
   "babelExclude": <NODE_MODULES>,
   "babelInclude": [],
   "babelPlugins": [],
@@ -35,9 +35,9 @@ exports[`validateConfig > defaults 1`] = `
   "includePromisePolyfill": true,
   "jsxtremeMarkdownOptions": {},
   "manageScrollRestoration": true,
-  "outputDirectory": "\\my-project\\_batfish_site",
+  "outputDirectory": "/my-project/_batfish_site",
   "pageSpecificCss": true,
-  "pagesDirectory": "\\my-project\\src\\pages",
+  "pagesDirectory": "/my-project/src/pages",
   "port": 8080,
   "postcssPlugins": [
     [Function],
@@ -50,7 +50,7 @@ exports[`validateConfig > defaults 1`] = `
   "spa": false,
   "staticHtmlInlineDeferCss": true,
   "stylesheets": [],
-  "temporaryDirectory": "\\my-project\\_batfish_tmp",
+  "temporaryDirectory": "/my-project/_batfish_tmp",
   "verbose": false,
   "webpackStaticStubReactComponent": [],
   "webpackStats": false,

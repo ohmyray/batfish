@@ -35,6 +35,10 @@ vi.mock('../src/node/create-babel-config', () => {
   };
 });
 
+// JSON escapes Windows path separators as `\\`; normalize them so snapshots
+// are identical on Windows and macOS.
+const normalizeSnapshotPaths = (content) => content.replace(/\\\\/g, '/');
+
 const createMockBabelConfig = (outputDirectory) => {
   return {
     presets: [
@@ -127,20 +131,26 @@ describe('writeBabelrc', () => {
   test('relativizes absolute paths in .babelrc content', () => {
     createBabelConfig.mockReturnValue(createMockBabelConfig(process.cwd()));
     writeBabelrc();
-    expect(fs.writeFileSync.mock.calls[0][1]).toMatchSnapshot();
+    expect(
+      normalizeSnapshotPaths(fs.writeFileSync.mock.calls[0][1])
+    ).toMatchSnapshot();
   });
 
   test('relativizes absolute paths in .babelrc content if options.projectDirectory is set', () => {
     const projectDirectory = path.join(process.cwd(), 'eggs');
     createBabelConfig.mockReturnValue(createMockBabelConfig(projectDirectory));
     writeBabelrc({ projectDirectory });
-    expect(fs.writeFileSync.mock.calls[0][1]).toMatchSnapshot();
+    expect(
+      normalizeSnapshotPaths(fs.writeFileSync.mock.calls[0][1])
+    ).toMatchSnapshot();
   });
 
   test('relativizes absolute paths in .babelrc content if options.outputDirectory is set', () => {
     const outputDirectory = path.join(process.cwd(), 'eggs');
     createBabelConfig.mockReturnValue(createMockBabelConfig(outputDirectory));
     writeBabelrc({ outputDirectory });
-    expect(fs.writeFileSync.mock.calls[0][1]).toMatchSnapshot();
+    expect(
+      normalizeSnapshotPaths(fs.writeFileSync.mock.calls[0][1])
+    ).toMatchSnapshot();
   });
 });

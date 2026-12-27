@@ -5,21 +5,21 @@ exports[`createWebpackConfigStatic > default Webpack config 1`] = `
   "createdWebpackConfigBase": true,
   "devtool": "source-map",
   "entry": {
-    "static": "<PROJECT_ROOT>\\src\\webpack\\static-render-pages.js",
+    "static": "<PROJECT_ROOT>/src/webpack/static-render-pages.js",
   },
   "externals": {
-    "@mapbox/link-hijacker": "<PROJECT_ROOT>\\node_modules\\@mapbox\\link-hijacker\\index.js",
-    "@mapbox/link-to-location": "<PROJECT_ROOT>\\node_modules\\@mapbox\\link-to-location\\index.js",
-    "@mapbox/scroll-restorer": "<PROJECT_ROOT>\\node_modules\\@mapbox\\scroll-restorer\\index.js",
+    "@mapbox/link-hijacker": "<PROJECT_ROOT>/node_modules/@mapbox/link-hijacker/index.js",
+    "@mapbox/link-to-location": "<PROJECT_ROOT>/node_modules/@mapbox/link-to-location/index.js",
+    "@mapbox/scroll-restorer": "<PROJECT_ROOT>/node_modules/@mapbox/scroll-restorer/index.js",
     "electron": "electron",
-    "mkdirp": "<PROJECT_ROOT>\\node_modules\\mkdirp\\index.js",
-    "pify": "<PROJECT_ROOT>\\node_modules\\pify\\index.js",
+    "mkdirp": "<PROJECT_ROOT>/node_modules/mkdirp/index.js",
+    "pify": "<PROJECT_ROOT>/node_modules/pify/index.js",
     "react": "react",
     "react-dom": "react-dom",
     "react-dom/server": "react-dom/server",
     "react-helmet": "react-helmet",
-    "source-map-support/register": "<PROJECT_ROOT>\\node_modules\\source-map-support\\register.js",
-    "uglify-js": "<PROJECT_ROOT>\\node_modules\\uglify-js\\tools\\node.js",
+    "source-map-support/register": "<PROJECT_ROOT>/node_modules/source-map-support/register.js",
+    "uglify-js": "<PROJECT_ROOT>/node_modules/uglify-js/tools/node.js",
   },
   "node": {
     "__dirname": false,
@@ -52,21 +52,21 @@ exports[`createWebpackConfigStatic > with all Batfish config options that make a
   "createdWebpackConfigBase": true,
   "devtool": "source-map",
   "entry": {
-    "static": "<PROJECT_ROOT>\\src\\webpack\\static-render-pages.js",
+    "static": "<PROJECT_ROOT>/src/webpack/static-render-pages.js",
   },
   "externals": {
-    "@mapbox/link-hijacker": "<PROJECT_ROOT>\\node_modules\\@mapbox\\link-hijacker\\index.js",
-    "@mapbox/link-to-location": "<PROJECT_ROOT>\\node_modules\\@mapbox\\link-to-location\\index.js",
-    "@mapbox/scroll-restorer": "<PROJECT_ROOT>\\node_modules\\@mapbox\\scroll-restorer\\index.js",
+    "@mapbox/link-hijacker": "<PROJECT_ROOT>/node_modules/@mapbox/link-hijacker/index.js",
+    "@mapbox/link-to-location": "<PROJECT_ROOT>/node_modules/@mapbox/link-to-location/index.js",
+    "@mapbox/scroll-restorer": "<PROJECT_ROOT>/node_modules/@mapbox/scroll-restorer/index.js",
     "electron": "electron",
-    "mkdirp": "<PROJECT_ROOT>\\node_modules\\mkdirp\\index.js",
-    "pify": "<PROJECT_ROOT>\\node_modules\\pify\\index.js",
+    "mkdirp": "<PROJECT_ROOT>/node_modules/mkdirp/index.js",
+    "pify": "<PROJECT_ROOT>/node_modules/pify/index.js",
     "react": "react",
     "react-dom": "react-dom",
     "react-dom/server": "react-dom/server",
     "react-helmet": "react-helmet",
-    "source-map-support/register": "<PROJECT_ROOT>\\node_modules\\source-map-support\\register.js",
-    "uglify-js": "<PROJECT_ROOT>\\node_modules\\uglify-js\\tools\\node.js",
+    "source-map-support/register": "<PROJECT_ROOT>/node_modules/source-map-support/register.js",
+    "uglify-js": "<PROJECT_ROOT>/node_modules/uglify-js/tools/node.js",
   },
   "module": {
     "rules": [
@@ -103,7 +103,7 @@ exports[`createWebpackConfigStatic > with all Batfish config options that make a
     NormalModuleReplacementPlugin {
       "_args": [
         /\\\\/path\\\\/to\\\\/component\\\\/a/,
-        "<PROJECT_ROOT>\\src\\node\\static-stubs\\react-component.js",
+        "<PROJECT_ROOT>/src/node/static-stubs/react-component.js",
       ],
       "affectedHooks": undefined,
       "name": "NormalModuleReplacementPlugin",
@@ -111,7 +111,7 @@ exports[`createWebpackConfigStatic > with all Batfish config options that make a
     NormalModuleReplacementPlugin {
       "_args": [
         /\\\\/path\\\\/to\\\\/component\\\\/b/,
-        "<PROJECT_ROOT>\\src\\node\\static-stubs\\react-component.js",
+        "<PROJECT_ROOT>/src/node/static-stubs/react-component.js",
       ],
       "affectedHooks": undefined,
       "name": "NormalModuleReplacementPlugin",

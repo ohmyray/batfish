@@ -13,8 +13,8 @@ import constants from './constants';
 // file.
 function resolveModuleDirectoryFrom(src: any, name: any) {
   return resolveFrom(src, name).replace(
-    /node_modules\/([^/]+).*$/,
-    'node_modules/$1'
+    /node_modules[\\/]([^\\/]+).*$/,
+    `node_modules${path.sep}$1`
   );
 }
 

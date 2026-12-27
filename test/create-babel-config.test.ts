@@ -14,11 +14,16 @@ const defaultBatfishConfig = () => ({
   production: true
 });
 
+const relativize = (p) => {
+  const relativePath = path.relative(__dirname, p).split(path.sep).join('/');
+  return `./${relativePath}`;
+};
+
 const relativizeBabelSetting = (p) => {
   if (!Array.isArray(p)) {
-    return `./${path.relative(__dirname, p)}`;
+    return relativize(p);
   }
-  return [`./${path.relative(__dirname, p[0])}`, p[1]];
+  return [relativize(p[0]), p[1]];
 };
 
 describe('createBabelConfig', () => {

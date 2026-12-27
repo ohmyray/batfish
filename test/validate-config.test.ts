@@ -12,6 +12,7 @@ import validateConfig from '../src/node/validate-config';
 import errorTypes from '../src/node/error-types';
 import projectRootSerializer from './test-util/project-root-serializer';
 import nodeModulesPathSerializer from './test-util/node-modules-path-serializer';
+import normalizeSnapshotPaths from './test-util/normalize-snapshot-paths';
 
 expect.addSnapshotSerializer(projectRootSerializer);
 expect.addSnapshotSerializer(nodeModulesPathSerializer);
@@ -64,7 +65,7 @@ describe('validateConfig', () => {
 
   test('defaults', () => {
     const config = validateConfig(undefined, projectDirectory);
-    expect(config).toMatchSnapshot();
+    expect(normalizeSnapshotPaths(config)).toMatchSnapshot();
   });
 
   test('non-existent configuration properties fails', () => {

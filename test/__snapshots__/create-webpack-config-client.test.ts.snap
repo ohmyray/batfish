@@ -5,17 +5,17 @@ exports[`createWebpackConfigClient > default Webpack config 1`] = `
   "createdWebpackConfigBase": true,
   "entry": {
     "app": [
-      "<PROJECT_ROOT>\\node_modules\\core-js\\modules\\es.promise.js",
-      "<PROJECT_ROOT>\\node_modules\\core-js\\modules\\es.array.iterator.js",
-      "<PROJECT_ROOT>\\src\\webpack\\render-batfish-app.js",
+      "<PROJECT_ROOT>/node_modules/core-js/modules/es.promise.js",
+      "<PROJECT_ROOT>/node_modules/core-js/modules/es.array.iterator.js",
+      "<PROJECT_ROOT>/src/webpack/render-batfish-app.js",
     ],
     "vendor": [
-      "<PROJECT_ROOT>\\node_modules\\es6-promise\\auto.js",
-      "<PROJECT_ROOT>\\node_modules\\react\\index.js",
-      "<PROJECT_ROOT>\\node_modules\\react-dom\\index.js",
-      "<PROJECT_ROOT>\\node_modules\\react-helmet\\lib\\Helmet.js",
-      "<PROJECT_ROOT>\\node_modules\\@mapbox\\scroll-restorer\\index.js",
-      "<PROJECT_ROOT>\\node_modules\\@mapbox\\link-hijacker\\index.js",
+      "<PROJECT_ROOT>/node_modules/es6-promise/auto.js",
+      "<PROJECT_ROOT>/node_modules/react",
+      "<PROJECT_ROOT>/node_modules/react-dom",
+      "<PROJECT_ROOT>/node_modules/react-helmet",
+      "<PROJECT_ROOT>/node_modules/@mapbox/scroll-restorer/index.js",
+      "<PROJECT_ROOT>/node_modules/@mapbox/link-hijacker/index.js",
     ],
   },
   "optimization": {
@@ -52,7 +52,7 @@ exports[`createWebpackConfigClient > default Webpack config 1`] = `
         "integrity": false,
         "keepInMemory": false,
         "manifestFirst": true,
-        "path": "<PROJECT_ROOT>\\_batfish_site",
+        "path": "<PROJECT_ROOT>/_batfish_site",
         "prettyPrint": false,
         "processOutput": [Function],
         "update": false,
@@ -74,9 +74,9 @@ exports[`createWebpackConfigClient > default Webpack config 1`] = `
   ],
   "resolve": {
     "alias": {
-      "react": "<PROJECT_ROOT>\\node_modules\\react\\index.js",
-      "react-dom": "<PROJECT_ROOT>\\node_modules\\react-dom\\index.js",
-      "react-helmet": "<PROJECT_ROOT>\\node_modules\\react-helmet\\lib\\Helmet.js",
+      "react": "<PROJECT_ROOT>/node_modules/react",
+      "react-dom": "<PROJECT_ROOT>/node_modules/react-dom",
+      "react-helmet": "<PROJECT_ROOT>/node_modules/react-helmet",
     },
     "fallback": {
       "child_process": false,
@@ -95,17 +95,17 @@ exports[`createWebpackConfigClient > default production Webpack config 1`] = `
   "createdWebpackConfigBase": true,
   "entry": {
     "app": [
-      "<PROJECT_ROOT>\\node_modules\\core-js\\modules\\es.promise.js",
-      "<PROJECT_ROOT>\\node_modules\\core-js\\modules\\es.array.iterator.js",
-      "<PROJECT_ROOT>\\src\\webpack\\render-batfish-app.js",
+      "<PROJECT_ROOT>/node_modules/core-js/modules/es.promise.js",
+      "<PROJECT_ROOT>/node_modules/core-js/modules/es.array.iterator.js",
+      "<PROJECT_ROOT>/src/webpack/render-batfish-app.js",
     ],
     "vendor": [
-      "<PROJECT_ROOT>\\node_modules\\es6-promise\\auto.js",
-      "<PROJECT_ROOT>\\node_modules\\react\\index.js",
-      "<PROJECT_ROOT>\\node_modules\\react-dom\\index.js",
-      "<PROJECT_ROOT>\\node_modules\\react-helmet\\lib\\Helmet.js",
-      "<PROJECT_ROOT>\\node_modules\\@mapbox\\scroll-restorer\\index.js",
-      "<PROJECT_ROOT>\\node_modules\\@mapbox\\link-hijacker\\index.js",
+      "<PROJECT_ROOT>/node_modules/es6-promise/auto.js",
+      "<PROJECT_ROOT>/node_modules/react",
+      "<PROJECT_ROOT>/node_modules/react-dom",
+      "<PROJECT_ROOT>/node_modules/react-helmet",
+      "<PROJECT_ROOT>/node_modules/@mapbox/scroll-restorer/index.js",
+      "<PROJECT_ROOT>/node_modules/@mapbox/link-hijacker/index.js",
     ],
   },
   "optimization": {
@@ -142,7 +142,7 @@ exports[`createWebpackConfigClient > default production Webpack config 1`] = `
         "integrity": false,
         "keepInMemory": false,
         "manifestFirst": true,
-        "path": "<PROJECT_ROOT>\\_batfish_site",
+        "path": "<PROJECT_ROOT>/_batfish_site",
         "prettyPrint": false,
         "processOutput": [Function],
         "update": false,
@@ -164,9 +164,9 @@ exports[`createWebpackConfigClient > default production Webpack config 1`] = `
   ],
   "resolve": {
     "alias": {
-      "react": "<PROJECT_ROOT>\\node_modules\\react\\index.js",
-      "react-dom": "<PROJECT_ROOT>\\node_modules\\react-dom\\index.js",
-      "react-helmet": "<PROJECT_ROOT>\\node_modules\\react-helmet\\lib\\Helmet.js",
+      "react": "<PROJECT_ROOT>/node_modules/react",
+      "react-dom": "<PROJECT_ROOT>/node_modules/react-dom",
+      "react-helmet": "<PROJECT_ROOT>/node_modules/react-helmet",
     },
     "fallback": {
       "child_process": false,
@@ -185,18 +185,18 @@ exports[`createWebpackConfigClient > with all Batfish config options that make a
   "createdWebpackConfigBase": true,
   "entry": {
     "app": [
-      "<PROJECT_ROOT>\\node_modules\\core-js\\modules\\es.promise.js",
-      "<PROJECT_ROOT>\\node_modules\\core-js\\modules\\es.array.iterator.js",
-      "<PROJECT_ROOT>\\test\\sea-creatures.js",
-      "<PROJECT_ROOT>\\test\\land-creatures.js",
-      "<PROJECT_ROOT>\\src\\webpack\\render-batfish-app.js",
+      "<PROJECT_ROOT>/node_modules/core-js/modules/es.promise.js",
+      "<PROJECT_ROOT>/node_modules/core-js/modules/es.array.iterator.js",
+      "<PROJECT_ROOT>/test/sea-creatures.js",
+      "<PROJECT_ROOT>/test/land-creatures.js",
+      "<PROJECT_ROOT>/src/webpack/render-batfish-app.js",
     ],
     "vendor": [
-      "<PROJECT_ROOT>\\node_modules\\react\\index.js",
-      "<PROJECT_ROOT>\\node_modules\\react-dom\\index.js",
-      "<PROJECT_ROOT>\\node_modules\\react-helmet\\lib\\Helmet.js",
-      "<PROJECT_ROOT>\\node_modules\\@mapbox\\scroll-restorer\\index.js",
-      "<PROJECT_ROOT>\\node_modules\\@mapbox\\link-hijacker\\index.js",
+      "<PROJECT_ROOT>/node_modules/react",
+      "<PROJECT_ROOT>/node_modules/react-dom",
+      "<PROJECT_ROOT>/node_modules/react-helmet",
+      "<PROJECT_ROOT>/node_modules/@mapbox/scroll-restorer/index.js",
+      "<PROJECT_ROOT>/node_modules/@mapbox/link-hijacker/index.js",
       "pigman",
       "revenge-of-pigman",
     ],
@@ -235,7 +235,7 @@ exports[`createWebpackConfigClient > with all Batfish config options that make a
         "integrity": false,
         "keepInMemory": false,
         "manifestFirst": true,
-        "path": "<PROJECT_ROOT>\\test\\fake\\output\\directory",
+        "path": "<PROJECT_ROOT>/test/fake/output/directory",
         "prettyPrint": false,
         "processOutput": [Function],
         "update": false,
@@ -257,9 +257,9 @@ exports[`createWebpackConfigClient > with all Batfish config options that make a
   ],
   "resolve": {
     "alias": {
-      "react": "<PROJECT_ROOT>\\node_modules\\react\\index.js",
-      "react-dom": "<PROJECT_ROOT>\\node_modules\\react-dom\\index.js",
-      "react-helmet": "<PROJECT_ROOT>\\node_modules\\react-helmet\\lib\\Helmet.js",
+      "react": "<PROJECT_ROOT>/node_modules/react",
+      "react-dom": "<PROJECT_ROOT>/node_modules/react-dom",
+      "react-helmet": "<PROJECT_ROOT>/node_modules/react-helmet",
     },
     "fallback": {
       "child_process": false,
