@@ -63,6 +63,29 @@ describe('createWebpackConfigClient', () => {
     });
   });
 
+  test('vendor cache group matches node_modules modules', () => {
+    return createWebpackConfigClient(createBatfishConfig()).then(
+      (webpackConfig) => {
+        const vendorGroup =
+          webpackConfig.optimization.splitChunks.cacheGroups.vendor;
+        expect(
+          vendorGroup.test.test(
+            path.join(
+              path.sep,
+              'project',
+              'node_modules',
+              'react-dom',
+              'index.js'
+            )
+          )
+        ).toBe(true);
+        expect(
+          vendorGroup.test.test(path.join(__dirname, 'fixtures', 'app.js'))
+        ).toBe(false);
+      }
+    );
+  });
+
   test('with all Batfish config options that make a difference', () => {
     const batfishConfig = createBatfishConfig({
       includePromisePolyfill: false,

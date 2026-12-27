@@ -130,7 +130,10 @@ function createWebpackConfigClient(
             vendor: {
               chunks: 'initial',
               name: 'vendor',
-              test: 'vendor',
+              // Pull all initial node_modules modules into the vendor chunk
+              // so shared dependencies (react, react-dom, ...) are not
+              // duplicated across the app and vendor entry chunks.
+              test: /[\\/]node_modules[\\/]/,
               enforce: true
             }
           }
