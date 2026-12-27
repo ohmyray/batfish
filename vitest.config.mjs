@@ -50,15 +50,15 @@ export default defineConfig({
   },
   test: {
     alias: {
-      '@mapbox/batfish/modules/prefix-url': path.join(
+      '@ohmyrayyo/batfish/modules/prefix-url': path.join(
         root,
         'src/webpack/public/prefix-url.ts'
       ),
-      '@mapbox/batfish/modules/route-to': path.join(
+      '@ohmyrayyo/batfish/modules/route-to': path.join(
         root,
         'src/webpack/public/route-to.ts'
       ),
-      '@mapbox/batfish/modules/route-change-listeners': path.join(
+      '@ohmyrayyo/batfish/modules/route-change-listeners': path.join(
         root,
         'src/webpack/public/route-change-listeners.ts'
       ),

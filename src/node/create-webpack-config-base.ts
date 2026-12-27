@@ -42,10 +42,10 @@ function createWebpackConfigBase(batfishConfig: BatfishConfig, options: BatfishO
     }
     const prependJs = jsxtremeMarkdownOptions.prependJs || [];
     prependJs.push(
-      `import { prefixUrl, prefixUrlAbsolute } from '@mapbox/batfish/modules/prefix-url';`
+      `import { prefixUrl, prefixUrlAbsolute } from '@ohmyrayyo/batfish/modules/prefix-url';`
     );
     prependJs.push(
-      `import { routeTo, routeToPrefixed } from '@mapbox/batfish/modules/route-to';`
+      `import { routeTo, routeToPrefixed } from '@ohmyrayyo/batfish/modules/route-to';`
     );
     jsxtremeMarkdownOptions.prependJs = prependJs;
     if (jsxtremeMarkdownOptions.headings === undefined) {
@@ -100,13 +100,13 @@ function createWebpackConfigBase(batfishConfig: BatfishConfig, options: BatfishO
     aliases['batfish-internal/context'] = batfishContextPath;
     aliases['batfish-internal/application-wrapper'] =
       batfishConfig.applicationWrapperPath;
-    aliases['@mapbox/batfish/data'] = path.join(
+    aliases['@ohmyrayyo/batfish/data'] = path.join(
       batfishConfig.temporaryDirectory,
       constants.DATA_DIRECTORY
     );
     if (isExample) {
       // Not necessary for dependents, but necessary for examples
-      aliases['@mapbox/batfish/modules'] = path.join(
+      aliases['@ohmyrayyo/batfish/modules'] = path.join(
         __dirname,
         '../webpack/public'
       );

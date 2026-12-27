@@ -5,8 +5,8 @@ import scrollRestorer from '@mapbox/scroll-restorer';
 import { changePage } from '../src/webpack/change-page';
 import * as findMatchingRouteModule from '../src/webpack/find-matching-route';
 import { scrollToFragment } from '../src/webpack/scroll-to-fragment';
-import { _invokeRouteChangeStartCallbacks } from '@mapbox/batfish/modules/route-change-listeners';
-import { _invokeRouteChangeEndCallbacks } from '@mapbox/batfish/modules/route-change-listeners';
+import { _invokeRouteChangeStartCallbacks } from '@ohmyrayyo/batfish/modules/route-change-listeners';
+import { _invokeRouteChangeEndCallbacks } from '@ohmyrayyo/batfish/modules/route-change-listeners';
 import * as getWindowModule from '../src/webpack/get-window';
 
 vi.mock('../src/webpack/scroll-to-fragment', () => {
@@ -39,7 +39,7 @@ vi.mock('../src/webpack/find-matching-route', () => {
   return mock;
 });
 
-vi.mock('@mapbox/batfish/modules/route-change-listeners', () => {
+vi.mock('@ohmyrayyo/batfish/modules/route-change-listeners', () => {
   return {
     _invokeRouteChangeStartCallbacks: vi.fn(() => Promise.resolve()),
     _invokeRouteChangeEndCallbacks: vi.fn(() => Promise.resolve())
