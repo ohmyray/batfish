@@ -9,7 +9,7 @@ const execSync = require('child_process').execSync;
 // Read the output of batfish --help and write it to a doc.
 
 const output = execSync(
-  `${path.join(__dirname, 'batfish.js')} --help`
+  `"${process.execPath}" "${path.join(__dirname, 'batfish.js')}" --help`
 ).toString();
 
 const tidyOutput = stripAnsi(

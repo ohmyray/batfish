@@ -1,21 +1,27 @@
 import { batfishContext } from 'batfish-internal/context';
 
-// Returns an array of regular expressions that are used to check whether a URL
-// path matches one of the routes.
-function createPathRegExps(routes: any) {
-  return routes.reduce((result: any, route: any) => {
-    // Pages with internal routing aren't just exact matches.
-    const ending = route.internalRouting ? '(/.+)?$' : '$';
-    // ? because the last slash is optional
-    result[route.path] = new RegExp(
-      `^${route.path.replace(/\//g, '[/]')}?${ending}`
-    );
-    return result;
-  }, {});
+const MAX_URL_CACHE = 500;
+
+function escapeRegExp(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-let pathRegExpsCache: any;
-let urlPathsCache: any = {};
+function createRouteMatchers(routes: any) {
+  return [...routes]
+    .sort((a, b) => b.path.length - a.path.length)
+    .map((route: any) => {
+      // Pages with internal routing aren't just exact matches.
+      const ending = route.internalRouting ? '(/.+)?$' : '$';
+      const pattern = `^${escapeRegExp(route.path).replace(
+        /\//g,
+        '[/]'
+      )}?${ending}`;
+      return { route, regExp: new RegExp(pattern) };
+    });
+}
+
+let routeMatchersCache: any;
+let urlPathsCache: Record<string, any> = Object.create(null);
 
 // Find the route data that matches a URL path.
 // Returns the matching route, or the not-found route if no matching route exists.
@@ -27,28 +33,25 @@ export function findMatchingRoute(urlPath: string, options?: any) {
     return urlPathsCache[urlPath];
   }
 
-  let pathRegExps;
-  if (useCache && pathRegExpsCache) {
-    pathRegExps = pathRegExpsCache;
-  } else {
-    pathRegExps = createPathRegExps(batfishContext.routes);
-    pathRegExpsCache = pathRegExps;
-  }
+  const matchers =
+    useCache && routeMatchersCache
+      ? routeMatchersCache
+      : createRouteMatchers(batfishContext.routes);
+  if (useCache) routeMatchersCache = matchers;
 
-  let result;
-
-  for (let i = 0; i < batfishContext.routes.length; i++) {
-    const route = batfishContext.routes[i];
-    if (pathRegExps[route.path].test(urlPath)) {
-      result = route;
+  let result = batfishContext.notFoundRoute;
+  for (let i = 0; i < matchers.length; i++) {
+    if (matchers[i].regExp.test(urlPath)) {
+      result = matchers[i].route;
       break;
     }
   }
 
-  if (!result) {
-    result = batfishContext.notFoundRoute;
+  if (useCache) {
+    if (Object.keys(urlPathsCache).length >= MAX_URL_CACHE) {
+      urlPathsCache = Object.create(null);
+    }
+    urlPathsCache[urlPath] = result;
   }
-
-  urlPathsCache[urlPath] = result;
   return result;
 }

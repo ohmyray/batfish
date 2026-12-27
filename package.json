@@ -21,11 +21,11 @@
     "lint": "run-p --aggregate-output lint-js lint-types lint-md",
     "pretest": "npm run lint",
     "test": "vitest run",
-    "build-webpack-modules": "del-cli modules && babel src/webpack/public --out-dir modules --extensions .ts,.tsx,.js --copy-files --quiet",
+    "build-webpack-modules": "del-cli modules && cpy \"dist/webpack/public/*\" modules --flat",
     "build-dist": "del-cli dist && babel src --out-dir dist --extensions .ts,.tsx,.js --copy-files --quiet --plugins babel-plugin-add-module-exports",
-    "build": "run-p build-webpack-modules build-dist",
+    "build": "run-s build-dist build-webpack-modules",
     "prepublishOnly": "npm run build",
-    "prepare": "npx husky install"
+    "prepare": "husky"
   },
   "repository": {
     "type": "git",
@@ -150,6 +150,7 @@
     "del-cli": "^3.0.1",
     "enzyme": "^3.11.0",
     "enzyme-to-json": "^3.6.2",
+    "husky": "^9.1.7",
     "jsdom": "^31.3.0",
     "lint-staged": "^10.5.4",
     "lorem-ipsum": "^2.0.3",

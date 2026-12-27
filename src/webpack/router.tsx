@@ -13,12 +13,8 @@ import { getWindow } from './get-window';
 import { changePage } from './change-page';
 import { getCurrentLocation } from './get-current-location';
 
-const {
-  siteBasePath,
-  siteOrigin,
-  manageScrollRestoration,
-  hijackLinks
-} = batfishContext.selectedConfig;
+const { siteBasePath, siteOrigin, manageScrollRestoration, hijackLinks } =
+  batfishContext.selectedConfig;
 
 // See explanation for this weirdness in prefix-url.js.
 // This happens outside the component lifecycle so it can be used during
@@ -27,6 +23,9 @@ prefixUrl._configure(siteBasePath, siteOrigin);
 
 class Router extends React.PureComponent<any, any> {
   static childContextTypes: any;
+  _popstateHandler: any = null;
+  _unhijackLinks: any = null;
+  _scrollRestorerStarted = false;
   constructor(props: Record<string, any>) {
     super(props);
     const location: BatfishLocation = {
@@ -52,6 +51,7 @@ class Router extends React.PureComponent<any, any> {
   componentDidMount() {
     if (manageScrollRestoration) {
       scrollRestorer.start({ autoRestore: false });
+      this._scrollRestorerStarted = true;
     }
 
     const win = getWindow();
@@ -62,7 +62,7 @@ class Router extends React.PureComponent<any, any> {
     }
 
     routeTo._setRouteToHandler(this.routeTo);
-    win.addEventListener('popstate', (event: any) => {
+    this._popstateHandler = (event: any) => {
       event.preventDefault();
       changePage(
         {
@@ -72,10 +72,11 @@ class Router extends React.PureComponent<any, any> {
         },
         this.setState.bind(this)
       );
-    });
+    };
+    win.addEventListener('popstate', this._popstateHandler);
 
     if (hijackLinks) {
-      linkHijacker.hijack(
+      this._unhijackLinks = linkHijacker.hijack(
         {
           skipFilter: (link: any) =>
             querySelectorContainsNode('[data-batfish-no-hijack]', link)
@@ -84,9 +85,35 @@ class Router extends React.PureComponent<any, any> {
       );
     }
 
-    this.setState({
-      location: getCurrentLocation()
-    });
+    const currentLocation = getCurrentLocation();
+    const prev = this.state.location;
+    if (
+      prev.pathname !== currentLocation.pathname ||
+      prev.hash !== currentLocation.hash ||
+      prev.search !== currentLocation.search
+    ) {
+      this.setState({ location: currentLocation });
+    }
+  }
+
+  componentWillUnmount() {
+    const win = getWindow();
+    if (this._popstateHandler) {
+      win.removeEventListener?.('popstate', this._popstateHandler);
+      this._popstateHandler = null;
+    }
+    if (typeof this._unhijackLinks === 'function') {
+      this._unhijackLinks();
+      this._unhijackLinks = null;
+    }
+    if (
+      this._scrollRestorerStarted &&
+      typeof scrollRestorer.end === 'function'
+    ) {
+      scrollRestorer.end();
+      this._scrollRestorerStarted = false;
+    }
+    routeTo._setRouteToHandler(null);
   }
 
   // Converts input to a location object.

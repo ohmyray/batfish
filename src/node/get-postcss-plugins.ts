@@ -2,7 +2,6 @@
 
 import postcssUrl from 'postcss-url';
 import postcssCsso from 'postcss-csso';
-import url from 'url';
 import joinUrlParts from './join-url-parts';
 
 function getPostcssPlugins(batfishConfig: BatfishConfig) {
@@ -20,15 +19,15 @@ function getPostcssPlugins(batfishConfig: BatfishConfig) {
     // inlined CSS (in the static build) and the stylesheet itself.
     postcssUrl({
       url: (asset: any) => {
-        const parsedUrl = url.parse(decodeURIComponent(asset.url));
-        // skip absolute paths and hashes
-        if (parsedUrl.protocol || parsedUrl.hash === parsedUrl.href) {
+        const decodedUrl = decodeURIComponent(asset.url);
+        // Skip absolute URLs, protocol-relative URLs, and hashes.
+        if (/^(?:[a-z][a-z\d+\-.]*:|\/\/|#)/i.test(decodedUrl)) {
           return asset.url;
         }
         return joinUrlParts(
           batfishConfig.siteBasePath,
           batfishConfig.publicAssetsPath,
-          asset.url
+          decodedUrl
         );
       }
     })

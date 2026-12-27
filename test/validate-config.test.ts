@@ -122,6 +122,14 @@ describe('validateConfig', () => {
     );
   });
 
+  test('skips temporaryDirectory cleanup when requested', () => {
+    validateConfig(undefined, projectDirectory, {
+      prepareTemporaryDirectory: false
+    });
+    expect(mkdirp.sync).not.toHaveBeenCalled();
+    expect(del.sync).not.toHaveBeenCalled();
+  });
+
   test('processed siteOrigin does not end with a slash', () => {
     expect(
       validateConfig(

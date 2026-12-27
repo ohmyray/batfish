@@ -235,4 +235,21 @@ describe('changePage', () => {
       expect(onFinish).toHaveBeenCalledWith();
     });
   });
+
+  test('pushes search before hash in the URL', () => {
+    const locationWithBoth = {
+      pathname: '/bar/baz/',
+      search: '?a=1',
+      hash: '#sec'
+    };
+    return changePage(locationWithBoth, setRouterState, {
+      pushState: true
+    }).then(() => {
+      expect(mockWindow.history.pushState).toHaveBeenCalledWith(
+        {},
+        null,
+        '/bar/baz/?a=1#sec'
+      );
+    });
+  });
 });

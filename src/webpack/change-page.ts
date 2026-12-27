@@ -8,6 +8,8 @@ import {
 import { getCurrentLocation } from './get-current-location';
 import { getWindow } from './get-window';
 
+let navigationToken = 0;
+
 export function changePage(
   nextLocation: BatfishLocation,
   setRouterState: any,
@@ -15,6 +17,7 @@ export function changePage(
   onFinish?: any
 ) {
   const win = getWindow();
+  const token = ++navigationToken;
   const matchingRoute = findMatchingRoute(nextLocation.pathname);
   const nextUrl = [
     nextLocation.pathname,
@@ -30,6 +33,7 @@ export function changePage(
       return startChange.then(() => pageModule);
     })
     .then((pageModule: any) => {
+      if (token !== navigationToken) return;
       if (options.pushState) {
         win.history.pushState({}, null as any, nextUrl);
       }

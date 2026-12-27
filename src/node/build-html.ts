@@ -43,10 +43,12 @@ function buildHtml(batfishConfig: BatfishConfig, cssFilename: any) {
     }
 
     try {
-      const staticRenderPagesModule = require(path.join(
+      const staticRenderPagesPath = path.join(
         assetsDirectory,
         'static-render-pages.js'
-      ));
+      );
+      delete require.cache[staticRenderPagesPath];
+      const staticRenderPagesModule = require(staticRenderPagesPath);
       const staticRenderPages =
         staticRenderPagesModule.default || staticRenderPagesModule;
       return staticRenderPages(

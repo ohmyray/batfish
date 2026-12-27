@@ -45,7 +45,7 @@ batfish write-babelrc
 ```
 
 The above command will write a `.babelrc` file to the same directory as your Batfish configuration file.
-Then Jest or Ava or whatever it is can readthe `.babelrc` file and interpret your source code correctly.
+Then Vitest or Jest or whatever it is can read the `.babelrc` file and interpret your source code correctly.
 
 For more information about options for `write-babelrc`, run `batfish --help`.
 

@@ -16,7 +16,7 @@ function renderInlineJsScripts(inlineJsEntries: any) {
         if (uglified.error) throw uglified.error;
         code = uglified.code;
       }
-      return `<script>${code}</script>`;
+      return `<script>${code.replace(/<\/script/gi, '<\\/script')}</script>`;
     })
     .join('\n');
 }

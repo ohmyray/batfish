@@ -23,6 +23,19 @@ vi.mock('batfish-internal/context', () => {
           getPage: () => Promise.resolve(),
           internalRouting: true
         },
+        {
+          path: '/v1.0/',
+          getPage: () => Promise.resolve()
+        },
+        {
+          path: '/parent/',
+          getPage: () => Promise.resolve(),
+          internalRouting: true
+        },
+        {
+          path: '/parent/child/',
+          getPage: () => Promise.resolve()
+        },
         // Deals with 404.
         {
           path: '/404/',
@@ -56,5 +69,15 @@ describe('findMatchingRoute', () => {
 
   test('if no match is found, returns 404 route', () => {
     expect(findMatchingRoute('/bar/')).toBe(batfishContext.notFoundRoute);
+  });
+
+  test('escapes regex metacharacters in route paths', () => {
+    expect(findMatchingRoute('/v1.0/')).toBe(batfishContext.routes[3]);
+    expect(findMatchingRoute('/v1x0/')).toBe(batfishContext.notFoundRoute);
+  });
+
+  test('prefers a specific child route over a parent internalRouting route', () => {
+    expect(findMatchingRoute('/parent/child/')).toBe(batfishContext.routes[5]);
+    expect(findMatchingRoute('/parent/other/')).toBe(batfishContext.routes[4]);
   });
 });

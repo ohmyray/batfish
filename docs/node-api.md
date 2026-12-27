@@ -62,7 +62,7 @@ writeBabelrc(batfishConfig?: Object, options?: {
 
 Write a `.babelrc` file based on Batfish's Babel defaults and your Batfish config file.
 This `.babelrc` file can be used for other processes that run Babel and want to understand the source files that you write for Batfish (which end up going fed through Rspack).
-For example, you may want to generate a `.babelrc` file before running Jest tests against your client-side JS, so Jest can understand the same files that Batfish & Rspack do.
+For example, you may want to generate a `.babelrc` file before running Vitest tests against your client-side JS, so Vitest can understand the same files that Batfish & Rspack do.
 
 `options.outputDirectory` defaults to the directory of your Batfish configuration.
 

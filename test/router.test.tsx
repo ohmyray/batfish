@@ -275,6 +275,28 @@ describe('Router', () => {
     );
   });
 
+  test('on unmount, cleans up listeners and routeTo handler', () => {
+    mockWindow.removeEventListener = vi.fn();
+    const unhijack = vi.fn();
+    linkHijacker.hijack.mockReturnValue(unhijack);
+    scrollRestorer.end = vi.fn();
+    const wrapper = mount(
+      React.createElement(Router, {
+        startingPath: '/magic/',
+        startingComponent: StartingComponent,
+        pageProps: pageProps
+      })
+    );
+    wrapper.unmount();
+    expect(mockWindow.removeEventListener).toHaveBeenCalledWith(
+      'popstate',
+      expect.any(Function)
+    );
+    expect(unhijack).toHaveBeenCalledTimes(1);
+    expect(scrollRestorer.end).toHaveBeenCalledTimes(1);
+    expect(routeTo._setRouteToHandler).toHaveBeenLastCalledWith(null);
+  });
+
   test('instance.routeTo redirects for non-Batfish-matching pages', () => {
     const wrapper = mount(
       React.createElement(Router, {

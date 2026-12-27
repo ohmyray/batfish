@@ -217,7 +217,11 @@ const configSchema = {
 
 // Add defaults to a raw config object, and validate it.
 // All options and defaults are documented in the README.
-function validateConfig(rawConfig: any, projectDirectory?: string): BatfishConfig {
+function validateConfig(
+  rawConfig: any,
+  projectDirectory?: string,
+  options: BatfishOptions = {}
+): BatfishConfig {
   rawConfig = rawConfig || {};
   projectDirectory = projectDirectory || process.cwd();
   const configErrors: any[] = [];
@@ -311,7 +315,11 @@ function validateConfig(rawConfig: any, projectDirectory?: string): BatfishConfi
     config.postcssPlugins = defaultPostcssPlugins;
   }
 
-  const validatePropertyType = (propertyName: any, predicate: any, typeDescription: any) => {
+  const validatePropertyType = (
+    propertyName: any,
+    predicate: any,
+    typeDescription: any
+  ) => {
     const value = config[propertyName];
     if (value === undefined) {
       return;
@@ -402,10 +410,12 @@ function validateConfig(rawConfig: any, projectDirectory?: string): BatfishConfi
     config.manageScrollRestoration = false;
   }
 
-  mkdirp.sync(config.temporaryDirectory);
-  del.sync(path.join(config.temporaryDirectory, '{*.*,.*}'), {
-    force: true
-  });
+  if (options.prepareTemporaryDirectory !== false) {
+    mkdirp.sync(config.temporaryDirectory);
+    del.sync(path.join(config.temporaryDirectory, '{*.*,.*}'), {
+      force: true
+    });
+  }
 
   return config;
 }

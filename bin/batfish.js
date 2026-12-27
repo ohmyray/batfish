@@ -27,7 +27,7 @@ ${chalk.bold('Usage')}
   batfish <command> [options]
 
   You must provide a batfish configuration module, either with
-  batish.config.js in process.cwd() or with the --config option.
+  batfish.config.js in process.cwd() or with the --config option.
 
 ${chalk.bold('Commands')}
   start            Start a development server.
@@ -55,7 +55,7 @@ ${chalk.bold(`${chalk.magenta('start')} options`)}
 ${chalk.bold(`${chalk.magenta('build')} options`)}
   -d, --debug      Build for debugging, not for production.
   --no-clear       Do not clear the destination directory.
-  -s, --stats      Generate Webpack statistics.
+  -s, --stats      Generate Rspack statistics.
 
 ${chalk.bold(`${chalk.magenta('serve-static')} options`)}
   -p, --port       Server port. Default: 8080.

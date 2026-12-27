@@ -1,5 +1,29 @@
 # Changelog
 
+## 2.4.8
+
+- Rename package to `@israyyo/batfish` and declare `@rspack/core` and `webpack-merge` as runtime dependencies
+- Fix IPv6 port conflict detection and server bind errors
+- Keep `ReactDOM.render` fallback for React 16 compatibility, then upgrade to React 18 `createRoot`/`hydrateRoot`
+- Parallelize the build pipeline, cache CSS during inlining, and fix Windows inline CSS path matching
+- Stabilize snapshots across drive-letter casing and tighten CI/Node 22 requirements
+
+## 2.4.7
+
+- Upgrade `webpack-merge` to v6 for Rspack
+
+## 2.4.6
+
+- Declare `@babel/preset-typescript` as a runtime dependency
+
+## 2.4.5
+
+- Migrate source and tests to TypeScript, oxlint, Vitest, and Rspack
+
+## 2.4.4
+
+- Fork from Mapbox Batfish 2.4.3
+
 ## 2.4.3
 
 - Update dependencies `postcss-html-filter`, `scroll-restorer`, `postcss`, `postcss-csso` and `postcss-url`

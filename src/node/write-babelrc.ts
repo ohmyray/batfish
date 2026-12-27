@@ -16,7 +16,8 @@ function writeBabelrc(rawConfig: any, options: BatfishOptions = {}) {
   const filepath = path.join(outputDirectory, '.babelrc');
   const batfishConfig = validateConfig(
     Object.assign({ production: false }, rawConfig),
-    options.projectDirectory
+    options.projectDirectory,
+    { prepareTemporaryDirectory: false }
   );
   const rawBabelConfig = createBabelConfig(batfishConfig, { target });
 

@@ -1,6 +1,6 @@
 {
   "private": true,
   "scripts": {
-    "batfish": "NODE_OPTIONS=--openssl-legacy-provider ../../bin/example-batfish"
+    "batfish": "../../bin/example-batfish"
   }
 }
