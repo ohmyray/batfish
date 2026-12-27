@@ -4,7 +4,7 @@ import { isEmpty } from 'lodash-es';
 import { rspack, HtmlRspackPlugin } from '@rspack/core';
 import path from 'path';
 import chalk from 'chalk';
-import webpackMerge from 'webpack-merge';
+import { merge } from 'webpack-merge';
 import appendTaskTime from './append-task-time';
 import errorTypes from './error-types';
 import wrapError from './wrap-error';
@@ -28,7 +28,7 @@ function watchWebpack(batfishConfig: BatfishConfig, options: BatfishWatcherOptio
   createWebpackConfigClient(batfishConfig, { devServer: true })
     .then((clientConfig: any) => {
       // Create an HTML file to load the assets in the browser.
-      const config = webpackMerge(clientConfig, {
+      const config = merge(clientConfig, {
         plugins: [new HtmlRspackPlugin(htmlWebpackPluginOptions)]
       });
 

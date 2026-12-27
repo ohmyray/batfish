@@ -3,7 +3,7 @@
 import path from 'path';
 import { escapeRegExp, set } from 'lodash-es';
 import { rspack } from '@rspack/core';
-import webpackMerge from 'webpack-merge';
+import { merge } from 'webpack-merge';
 import createWebpackConfigBase from './create-webpack-config-base';
 import constants from './constants';
 
@@ -86,7 +86,7 @@ function createWebpackConfigStatic(batfishConfig: BatfishConfig) {
       );
     });
 
-    let config = webpackMerge(baseConfig, staticConfig);
+    let config = merge(baseConfig, staticConfig);
     if (batfishConfig.webpackConfigStaticTransform) {
       config = batfishConfig.webpackConfigStaticTransform(config);
     }
