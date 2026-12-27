@@ -1,29 +1,29 @@
 'use strict';
 
-const webpack = require('webpack');
+const { rspack } = require('@rspack/core');
 const webpackCompilePromise = require('../src/node/webpack-compile-promise');
 const errorTypes = require('../src/node/error-types');
 
-jest.mock('webpack', () => {
+jest.mock('@rspack/core', () => {
   const compiler = {
     run: jest.fn()
   };
-  const mockWebpack = jest.fn(() => compiler);
-  mockWebpack.compiler = compiler;
-  return mockWebpack;
+  const mockRspack = jest.fn(() => compiler);
+  mockRspack.compiler = compiler;
+  return { rspack: mockRspack };
 });
 
 describe('webpackCompilePromise', () => {
   test('creates a Wepback compiler', () => {
     const webpackConfig = {};
     webpackCompilePromise(webpackConfig);
-    expect(webpack).toHaveBeenCalledTimes(1);
-    expect(webpack).toHaveBeenCalledWith(webpackConfig);
+    expect(rspack).toHaveBeenCalledTimes(1);
+    expect(rspack).toHaveBeenCalledWith(webpackConfig);
   });
 
   test('catches errors while creating the Wepback compiler', () => {
     const expectedError = new Error();
-    webpack.mockImplementationOnce(() => {
+    rspack.mockImplementationOnce(() => {
       throw expectedError;
     });
     return webpackCompilePromise({}).then(
@@ -39,17 +39,17 @@ describe('webpackCompilePromise', () => {
 
   test('runs the compiler', () => {
     webpackCompilePromise({});
-    expect(webpack.compiler.run).toHaveBeenCalledTimes(1);
-    expect(webpack.compiler.run.mock.calls[0][0]).toBeInstanceOf(Function);
+    expect(rspack.compiler.run).toHaveBeenCalledTimes(1);
+    expect(rspack.compiler.run.mock.calls[0][0]).toBeInstanceOf(Function);
   });
 
   test('receives stats after a successful run', () => {
     const result = webpackCompilePromise({});
-    expect(webpack.compiler.run).toHaveBeenCalledTimes(1);
+    expect(rspack.compiler.run).toHaveBeenCalledTimes(1);
     const stats = {
       hasErrors: jest.fn(() => false)
     };
-    webpack.compiler.run.mock.calls[0][0](null, stats);
+    rspack.compiler.run.mock.calls[0][0](null, stats);
     return result.then((resolution) => {
       expect(resolution).toBe(stats);
     });
@@ -58,11 +58,11 @@ describe('webpackCompilePromise', () => {
   test('catches errors from run', () => {
     const expectedError = new Error();
     const result = webpackCompilePromise({});
-    expect(webpack.compiler.run).toHaveBeenCalledTimes(1);
+    expect(rspack.compiler.run).toHaveBeenCalledTimes(1);
     const stats = {
       hasErrors: jest.fn(() => false)
     };
-    webpack.compiler.run.mock.calls[0][0](expectedError, stats);
+    rspack.compiler.run.mock.calls[0][0](expectedError, stats);
     return result.then(
       () => {
         throw new Error('should have errored');
@@ -76,11 +76,11 @@ describe('webpackCompilePromise', () => {
 
   test('catches errors in stats', () => {
     const result = webpackCompilePromise({});
-    expect(webpack.compiler.run).toHaveBeenCalledTimes(1);
+    expect(rspack.compiler.run).toHaveBeenCalledTimes(1);
     const stats = {
       hasErrors: jest.fn(() => true)
     };
-    webpack.compiler.run.mock.calls[0][0](null, stats);
+    rspack.compiler.run.mock.calls[0][0](null, stats);
     return result.then(
       () => {
         throw new Error('should have errored');

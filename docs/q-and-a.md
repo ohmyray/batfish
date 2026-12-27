@@ -2,17 +2,17 @@
 
 ## Table of contents
 
-- [Why not use a Webpack loader and allow import or require for CSS?](#why-not-use-a-webpack-loader-and-allow-import-or-require-for-css)
+- [Why not use a Rspack loader and allow import or require for CSS?](#why-not-use-a-rspack-loader-and-allow-import-or-require-for-css)
 - [Why not use a CSS-in-JS system?](#why-not-use-a-css-in-js-system)
 - [How can I use global constants in Markdown files?](#how-can-i-use-global-constants-in-markdown-files)
 - [How can I expose the Babel configuration that Batfish generates?](#how-can-i-expose-the-babel-configuration-that-batfish-generates)
 - [How can I pass my dependencies through Babel, if they need to be compiled?](#how-can-i-pass-my-dependencies-through-babel-if-they-need-to-be-compiled)
 - [What if I want to use React Router instead of Batfish's router?](#what-if-i-want-to-use-react-router-instead-of-batfishs-router)
 
-## Why not use a Webpack loader and allow `import` or `require` for CSS?
+## Why not use a Rspack loader and allow `import` or `require` for CSS?
 
-We've found that getting CSS to load in the way we want it to (for both the development server and the static build) has been messy, buggy, and slow via existing Webpack patterns; so we decided to step outside of Webpack for this part of the build.
-However, you can add more Webpack loaders and plugins to accomplish this in your preferred way, if you'd like, using the [`webpackLoaders`] and [`webpackPlugins`] configuration options.
+We've found that getting CSS to load in the way we want it to (for both the development server and the static build) has been messy, buggy, and slow via existing Rspack patterns; so we decided to step outside of Rspack for this part of the build.
+However, you can add more Rspack loaders and plugins to accomplish this in your preferred way, if you'd like, using the [`webpackLoaders`] and [`webpackPlugins`] configuration options.
 
 ## Why not use a CSS-in-JS system?
 

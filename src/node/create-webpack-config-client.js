@@ -2,7 +2,7 @@
 
 const _ = require('lodash');
 const path = require('path');
-const webpack = require('webpack');
+const { rspack } = require('@rspack/core');
 const webpackMerge = require('webpack-merge');
 const AssetsPlugin = require('assets-webpack-plugin');
 const resolveFrom = require('resolve-from');
@@ -60,7 +60,7 @@ function createWebpackConfigClient(batfishConfig, options) {
         filename: 'assets.json',
         processOutput: (x) => JSON.stringify(x, null, 2)
       }),
-      new webpack.DefinePlugin({
+      new rspack.DefinePlugin({
         'process.env.DEV_SERVER': (options && options.devServer) || false
       })
     ].concat(batfishConfig.webpackPlugins || []);

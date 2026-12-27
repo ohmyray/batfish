@@ -3,7 +3,6 @@
 const chalk = require('chalk');
 const path = require('path');
 const codeFrame = require('@babel/code-frame');
-const webpackFormatMessages = require('webpack-format-messages');
 const errorTypes = require('./error-types');
 const renderPrettyErrorStack = require('./render-pretty-error-stack');
 
@@ -46,10 +45,12 @@ function getLoggableErrorMessage(error) {
 
   if (error instanceof errorTypes.WebpackCompilationError) {
     result += `Webpack compilation error.\n\n`;
-    const formattedMessages = webpackFormatMessages(error.stats);
-    formattedMessages.errors.forEach((errorMessage) => {
-      result += `${errorMessage}\n`;
-    });
+    result += `${error.stats.toString({
+      all: false,
+      colors: true,
+      errors: true,
+      errorDetails: true
+    })}\n`;
     return result;
   }
 

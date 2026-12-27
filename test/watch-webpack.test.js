@@ -1,18 +1,18 @@
 'use strict';
 
-const webpack = require('webpack');
+const { rspack } = require('@rspack/core');
 const watchWebpack = require('../src/node/watch-webpack');
 const createWebpackConfigClient = require('../src/node/create-webpack-config-client');
 const errorTypes = require('../src/node/error-types');
 const watchContext = require('../src/node/watch-context');
 
-jest.mock('webpack', () => {
+jest.mock('@rspack/core', () => {
   const compiler = {
     watch: jest.fn()
   };
-  const mockWebpack = jest.fn(() => compiler);
-  mockWebpack.compiler = compiler;
-  return mockWebpack;
+  const mockRspack = jest.fn(() => compiler);
+  mockRspack.compiler = compiler;
+  return { rspack: mockRspack };
 });
 
 jest.mock('../src/node/create-webpack-config-client', () => {
@@ -63,7 +63,7 @@ describe('watchWebpack', () => {
 
   test('handles webpack configuration errors', (done) => {
     const webpackError = new Error();
-    webpack.mockImplementationOnce(() => {
+    rspack.mockImplementationOnce(() => {
       throw webpackError;
     });
     watchWebpack(batfishConfig, { onError, onNotification, onFirstCompile });
@@ -80,11 +80,11 @@ describe('watchWebpack', () => {
   test("starts webpack's watch", (done) => {
     watchWebpack(batfishConfig, { onError, onNotification, onFirstCompile });
     process.nextTick(() => {
-      expect(webpack.compiler.watch).toHaveBeenCalledTimes(1);
-      expect(webpack.compiler.watch.mock.calls[0][0]).toEqual({
+      expect(rspack.compiler.watch).toHaveBeenCalledTimes(1);
+      expect(rspack.compiler.watch.mock.calls[0][0]).toEqual({
         ignored: [/node_modules/]
       });
-      expect(webpack.compiler.watch.mock.calls[0][1]).toBeInstanceOf(Function);
+      expect(rspack.compiler.watch.mock.calls[0][1]).toBeInstanceOf(Function);
       done();
     });
   });
@@ -115,9 +115,9 @@ describe('watchWebpack', () => {
     expect.hasAssertions();
     process.nextTick(() => {
       // Invoke the watcher callback twice.
-      webpack.compiler.watch.mock.calls[0][1](null, createMockStats('a'));
+      rspack.compiler.watch.mock.calls[0][1](null, createMockStats('a'));
       expect(onFirstCompile).toHaveBeenCalledTimes(1);
-      webpack.compiler.watch.mock.calls[0][1](null, createMockStats('b'));
+      rspack.compiler.watch.mock.calls[0][1](null, createMockStats('b'));
       done();
     });
   });
@@ -128,7 +128,7 @@ describe('watchWebpack', () => {
     expect.hasAssertions();
     process.nextTick(() => {
       // Invoke the watcher callback with an error.
-      webpack.compiler.watch.mock.calls[0][1](
+      rspack.compiler.watch.mock.calls[0][1](
         expectedError,
         createMockStats('a')
       );

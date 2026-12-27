@@ -71,7 +71,7 @@ function writeContextModule(batfishConfig) {
             path: '${pagePath}',
             getPage: () => import(
               /* webpackChunkName: "${chunkName}" */
-              ${webpackMode}'${pageModuleFilePath}'
+              ${webpackMode}'${pageModuleFilePath.replace(/\\/g, '/')}'
             ),
             ${internalRoutingProperty}
             ${is404Property}

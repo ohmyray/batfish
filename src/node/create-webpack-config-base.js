@@ -24,6 +24,22 @@ function createWebpackConfigBase(batfishConfig, options = {}) {
     const jsxtremeMarkdownOptions = _.clone(
       batfishConfig.jsxtremeMarkdownOptions
     );
+    // Rspack treats Windows drive prefixes in generated import strings as URI schemes.
+    if (typeof jsxtremeMarkdownOptions.wrapper === 'string') {
+      jsxtremeMarkdownOptions.wrapper = jsxtremeMarkdownOptions.wrapper.replace(
+        /\\/g,
+        '/'
+      );
+    }
+    if (typeof jsxtremeMarkdownOptions.getWrapper === 'function') {
+      const getWrapper = jsxtremeMarkdownOptions.getWrapper;
+      jsxtremeMarkdownOptions.getWrapper = (resource) => {
+        const wrapper = getWrapper(resource);
+        return typeof wrapper === 'string'
+          ? wrapper.replace(/\\/g, '/')
+          : wrapper;
+      };
+    }
     const prependJs = jsxtremeMarkdownOptions.prependJs || [];
     prependJs.push(
       `import { prefixUrl, prefixUrlAbsolute } from '@mapbox/batfish/modules/prefix-url';`

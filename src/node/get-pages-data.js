@@ -20,7 +20,9 @@ function getPagesData(batfishConfig) {
 
   // Convert a page's file path to its URL path.
   const pageFilePathToUrlPath = (filePath) => {
-    const relativePath = path.relative(batfishConfig.pagesDirectory, filePath);
+    const relativePath = path
+      .relative(batfishConfig.pagesDirectory, filePath)
+      .replace(/\\/g, '/');
     if (/^index\.(js|md)$/.test(relativePath)) {
       if (base === '/') return base;
       return base + '/';

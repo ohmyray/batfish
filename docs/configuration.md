@@ -8,7 +8,7 @@ module.exports = () => {
 };
 ```
 
-(This format mirrors Webpack's configuration setup, which allows for unlimited flexibility and extensibility.)
+(This format mirrors Rspack's configuration setup, which allows for unlimited flexibility and extensibility.)
 
 By default, the Batfish CLI looks for a `batfish.config.js` file in the current working directory.
 You can specify an alternate location.
@@ -247,9 +247,9 @@ The following things happen:
 - Internal routing is automatically allowed on your landing page (the same as if you set the front matter `internalRouting: true`).
   cf. ["Routing within a page"](./advanced-usage.md#routing-within-a-page).
 
-In SPA mode, you may be able to reduce your build time by using the [`webpackStaticIgnore`] option to reduce the quantity of modules that need to be parsed by Webpack during the build of static HTML files.
+In SPA mode, you may be able to reduce your build time by using the [`webpackStaticIgnore`] option to reduce the quantity of modules that need to be parsed by Rspack during the build of static HTML files.
 For example, if there is loading spinner blocking much of the page until some data is fetched via HTTP, you could put all the content that will replace the spinner (after the data loads) in its own component, then ignore that component during the static build.
-That way, Webpack won't parse the component and all of its dependencies — which may even include *all* of your code, if that component includes your client-side router's route definitions and imports components for every route.
+That way, Rspack won't parse the component and all of its dependencies — which may even include *all* of your code, if that component includes your client-side router's route definitions and imports components for every route.
 
 To accomplish this, the component for your one page might look something like this:
 
@@ -291,8 +291,8 @@ And in your `batfish.config.js` file you'd use [`webpackStaticIgnore`] so the mo
 
 Type: `Array<Object>`.
 
-Additional loader configuration to pass to Webpack during both Webpack builds (client bundling and HTML generating).
-Each object should be a [Webpack Rule](https://webpack.js.org/configuration/module/#rule).
+Additional loader configuration to pass to Rspack during both Rspack builds (client bundling and HTML generating).
+Each object should be a [Rspack Rule](https://webpack.js.org/configuration/module/#rule).
 
 **Warning:** You may need remove the extensions for files your new loader(s) handles from [`fileLoaderExtensions`](#fileloaderextensions).
 
@@ -300,11 +300,11 @@ Each object should be a [Webpack Rule](https://webpack.js.org/configuration/modu
 
 Type: `Array<Object>`.
 
-Additional plugin configuration to pass to Webpack. These plugins will be included in both the client bundling task and the static HTML rendering task.
+Additional plugin configuration to pass to Rspack. These plugins will be included in both the client bundling task and the static HTML rendering task.
 
-For plugins exposed on the `webpack` module itself (e.g. `webpack.DefinePlugin`), **you should use Batfish's version of Webpack instead of installing your own.**
+For plugins exposed on the `rspack` module itself (e.g. `rspack.DefinePlugin`), **you should use Batfish's version of Rspack instead of installing your own.**
 That will prevent any version incompatibilities.
-**The Batfish package exposes its version of Webpack as the `webpack` property of its export.**
+**The Batfish package exposes its version of Rspack as the `rspack` property of its export.**
 
 Here, for example, is how you could use the `DefinePlugin` in your `batfish.config.js`:
 
@@ -313,7 +313,7 @@ const batfish = require('@mapbox/batfish');
 
 module.exports = () => {
   return {
-    webpackPlugins: new batfish.webpack.DefinePlugin(..)
+    webpackPlugins: new batfish.rspack.DefinePlugin(..)
   };
 }
 ```
@@ -322,7 +322,7 @@ module.exports = () => {
 
 Type: `Array<string>`.
 
-An array of absolute paths to React component modules that you would like to stub during the static Webpack build.
+An array of absolute paths to React component modules that you would like to stub during the static Rspack build.
 When these files are `import`ed, what you'll get is a simple React component that renders `null`:
 
 ```js
@@ -339,9 +339,9 @@ For more information about the options for this use case, see ["Minimal builds f
 
 ### webpackStaticIgnore
 
-Type: [Webpack `Condition`].
+Type: [Rspack `Condition`].
 
-Any modules matching this description will be ignored (with the [ignore-loader](https://github.com/cherrry/ignore-loader)) during the static Webpack build.
+Any modules matching this description will be ignored (with the [ignore-loader](https://github.com/cherrry/ignore-loader)) during the static Rspack build.
 **Any dependencies that cannot execute in Node (e.g. because they reference `window` or `document`) should be targeted by this option.**
 You may need to other precautions, as well.
 But most of the time, this will help you use browser-only libraries without breaking your static build.
@@ -365,7 +365,7 @@ Instead, the full stylesheet will be added as a `<link>` to the HTML's `<head>`.
 
 Type: `Array<string>`. Default: `[]`.
 
-Additional plugins to pass to Babel during both Webpack builds (client bundling and HTML generating).
+Additional plugins to pass to Babel during both Rspack builds (client bundling and HTML generating).
 **You should `require.resolve()` your plugins.**
 Otherwise, Babel might end up looking in the wrong place for the npm package.
 
@@ -394,7 +394,7 @@ Plugins you provide are concatenated to the following default plugins:
 
 Type: `Array<string>`. Default: `[]`.
 
-Additional presets to pass to Babel during both Webpack builds (client bundling and HTML generating).
+Additional presets to pass to Babel during both Rspack builds (client bundling and HTML generating).
 **You should `require.resolve()` your presets.**
 Otherwise, Babel might end up looking in the wrong place for the npm package.
 
@@ -425,11 +425,11 @@ It your object will be merged with the defaults — so they will only be overrid
 
 ### babelExclude
 
-Type: [Webpack `Condition`].
+Type: [Rspack `Condition`].
 Default: `/[/\\\\]node_modules[/\\\\]/`. (A nasty regular expression that excludes all nested `node_modules`.)
 
 By default, all packages installed by npm are excluded from Babel compilation (see [`babelExclude`]).
-If you'd like to change that (e.g. to exclude more files), provide a valid [Webpack `Condition`].
+If you'd like to change that (e.g. to exclude more files), provide a valid [Rspack `Condition`].
 
 Make sure your condition somehow excludes the majority of `node_modules` from compilation, or your builds could slow down dramatically.
 
@@ -444,7 +444,7 @@ That's what this option is for.
 
 The easiest way to include an npm package in your compilation is to pass its name as a string.
 
-But if you have more complex needs, any valid [Webpack `Condition`] will work here.
+But if you have more complex needs, any valid [Rspack `Condition`] will work here.
 All conditions will be combined with `test: /\.jsx$/` so only `.js` or `.jsx` files are compiled.
 
 Some examples:
@@ -492,7 +492,7 @@ A transform function is probably preferable if you only need to add or remove an
 Type: `Array<string> | Function`.
 Default: `['jpeg', 'jpg', 'png', 'gif', 'webp', 'mp4', 'webm', 'woff', 'woff2']`.
 
-An array of extensions for files that you would like to Webpack's [file-loader](https://github.com/webpack-contrib/file-loader).
+An array of extensions for files that you would like to Rspack's [file-loader](https://github.com/webpack-contrib/file-loader).
 
 If a function is provided, it will receive the default array as an argument and should return a new array.
 A transform function is probably preferable if you only need to add or remove an item or two from the default array.
@@ -517,7 +517,7 @@ But here are some of the options you are more likely to want to use with Batfish
 Type: `boolean`.
 Default: `true`.
 
-Webpack and Batfish both rely on Promises, so if you want to support IE11 you'll need a Promise polyfill.
+Rspack and Batfish both rely on Promises, so if you want to support IE11 you'll need a Promise polyfill.
 
 By default, [es6-promise](https://github.com/stefanpenner/es6-promise)'s auto-polyfill is inserted at the beginning of the vendor bundle.
 **If you'd like to use your own Promise polyfill, you should set this option to `false`** (e.g. if [core-js](https://github.com/zloirock/core-js) is throwing in polyfills via some Babel tool or other).
@@ -526,9 +526,9 @@ By default, [es6-promise](https://github.com/stefanpenner/es6-promise)'s auto-po
 
 Type: `Array<Object>`.
 
-If you want to inline JS into static HTML before the Webpack bundle, this is the best way to do it.
+If you want to inline JS into static HTML before the Rspack bundle, this is the best way to do it.
 
-On the development server, they will be added at the beginning of the Webpack bundle for debugging (sourcemaps should be available).
+On the development server, they will be added at the beginning of the Rspack bundle for debugging (sourcemaps should be available).
 For the static build, they will be injected directly into the `<head>`.
 
 Each item is an object with the following properties:
@@ -575,16 +575,16 @@ Whether or not to build for production (e.g. minimize files, trim React).
 Type: `string | false`.
 Default: `'cheap-module-source-map'`.
 
-A [Webpack devtool value](https://webpack.js.org/configuration/devtool/#devtool).
-The Webpack docs explain the benefits and drawbacks of each.
+A [Rspack devtool value](https://webpack.js.org/configuration/devtool/#devtool).
+The Rspack docs explain the benefits and drawbacks of each.
 
 ### productionDevtool
 
 Type: `string | false`.
 Default: `false`.
 
-A [Webpack devtool value](https://webpack.js.org/configuration/devtool/#devtool).
-The Webpack docs explain the benefits and drawbacks of each.
+A [Rspack devtool value](https://webpack.js.org/configuration/devtool/#devtool).
+The Rspack docs explain the benefits and drawbacks of each.
 
 ### clearOutputDirectory
 
@@ -612,7 +612,7 @@ Type: `Array<string>`.
 An allow list flag which takes an array of globs indicating the pages of your site you want to build. Note, if left empty it will include all pages.
 
 You can use this option during development to speed up your builds by only building the specified pages.
-Fewer files will be fed into Webpack, which means the build will go faster.
+Fewer files will be fed into Rspack, which means the build will go faster.
 
 This is the option that `batfish start --include` manipulates; typically, you'll interface with this option that way, instead of setting it directly in your configuration.
 
@@ -630,13 +630,13 @@ Sometimes, however, you want to colocate files with your pages and *do not* want
 
 This option allows you to provide globs specifying files in the [`pagesDirectory`] that should *not* be copied.
 
-For example, if you have HTML files in your [`pagesDirectory`] that your JS pages will import with [Webpack's raw-loader], you could prevent them from being copied to the [`outputDirectory`] with `ignoreWithinPagesDirectory: ['**/*.html']`.
+For example, if you have HTML files in your [`pagesDirectory`] that your JS pages will import with [Rspack's raw-loader], you could prevent them from being copied to the [`outputDirectory`] with `ignoreWithinPagesDirectory: ['**/*.html']`.
 
 ### webpackConfigClientTransform
 
 Type: `Function`.
 
-The Webpack config for client-side bundles will be passed through this function before it's used.
+The Rspack config for client-side bundles will be passed through this function before it's used.
 **Only use this option if you know what you're doing!**
 You need to be careful not to change configuration that Batfish relies on.
 
@@ -644,7 +644,7 @@ You need to be careful not to change configuration that Batfish relies on.
 
 Type: `Function`.
 
-The Webpack config for static, server-side bundling will be passed through this function before it's used.
+The Rspack config for static, server-side bundling will be passed through this function before it's used.
 **Only use this option if you know what you're doing!**
 You need to be careful not to change configuration that Batfish relies on.
 
@@ -656,7 +656,7 @@ Default:`true`.
 Set to `false` to disable Batfish's minimal loader for compiling `.css` with PostCSS and transforming them into React components that you can render as needed.
 Read more in ["Page-specific CSS"].
 
-Turning this off will allow you to use different Webpack loaders for `.css` files — whatever suits your preferences.
+Turning this off will allow you to use different Rspack loaders for `.css` files — whatever suits your preferences.
 
 ### port
 

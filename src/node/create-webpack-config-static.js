@@ -2,7 +2,7 @@
 
 const path = require('path');
 const _ = require('lodash');
-const webpack = require('webpack');
+const { rspack } = require('@rspack/core');
 const webpackMerge = require('webpack-merge');
 const createWebpackConfigBase = require('./create-webpack-config-base');
 const constants = require('./constants');
@@ -24,7 +24,7 @@ function createWebpackConfigStatic(batfishConfig) {
       },
       output: {
         filename: './static-render-pages.js',
-        libraryTarget: 'commonjs2'
+        library: { type: 'commonjs2' }
       },
       target: 'node',
       externals: {
@@ -49,12 +49,13 @@ function createWebpackConfigStatic(batfishConfig) {
         // Webpack can't evaluate that so tries to bundle electron and can't find it.
         electron: 'electron'
       },
+      /** @type {any[]} */
       plugins: [
         // Ensure that all files will be grouped into one file,
         // even if they would otherwise be split into separate chunks.
         // Separate chunks serve no purpose in the static build: we need all
         // the information at once.
-        new webpack.optimize.LimitChunkCountPlugin({ maxChunks: 1 })
+        new rspack.optimize.LimitChunkCountPlugin({ maxChunks: 1 })
       ].concat(batfishConfig.webpackPlugins || []),
       devtool: 'source-map',
       // Don't hijack Node's globals: this code will execute in Node.
@@ -79,7 +80,7 @@ function createWebpackConfigStatic(batfishConfig) {
     batfishConfig.webpackStaticStubReactComponent.forEach((original) => {
       if (!staticConfig.plugins) staticConfig.plugins = [];
       staticConfig.plugins.push(
-        new webpack.NormalModuleReplacementPlugin(
+        new rspack.NormalModuleReplacementPlugin(
           new RegExp(_.escapeRegExp(original)),
           reactComponentStubPath
         )

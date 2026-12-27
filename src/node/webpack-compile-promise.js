@@ -1,6 +1,6 @@
 'use strict';
 
-const webpack = require('webpack');
+const { rspack } = require('@rspack/core');
 const createWebpackStatsError = require('./create-webpack-stats-error');
 const wrapError = require('./wrap-error');
 const errorTypes = require('./error-types');
@@ -9,7 +9,7 @@ function webpackCompilePromise(webpackConfig) {
   return new Promise((resolve, reject) => {
     let compiler;
     try {
-      compiler = webpack(webpackConfig);
+      compiler = rspack(webpackConfig);
     } catch (initializationError) {
       return reject(
         wrapError(initializationError, errorTypes.WebpackFatalError)

@@ -1,6 +1,6 @@
 'use strict';
 
-const webpack = require('webpack');
+const { rspack } = require('@rspack/core');
 const batfishStart = require('./start');
 
 module.exports = {
@@ -8,5 +8,5 @@ module.exports = {
   build: require('./build'),
   serveStatic: require('./serve-static'),
   writeBabelrc: require('./write-babelrc'),
-  webpack
+  rspack
 };

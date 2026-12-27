@@ -4,7 +4,7 @@
 
 [![Build Status](https://travis-ci.com/mapbox/batfish.svg?branch=main)](https://travis-ci.com/mapbox/batfish)
 
-A static-site generator powered by React and Webpack.
+A static-site generator powered by React and Rspack.
 
 ![](./batfish-dark.png)
 
@@ -44,7 +44,7 @@ A static-site generator powered by React and Webpack.
 
 ## Goals
 
-Batfish aims to provide *the essentials* for building excellent static websites with React and Webpack.
+Batfish aims to provide *the essentials* for building excellent static websites with React and Rspack.
 
 - **(Universal) React.**
   Use React components as your building blocks.
@@ -62,7 +62,7 @@ Batfish aims to provide *the essentials* for building excellent static websites 
   Though almost every user will want to set a couple of configuration properties, you might not need more than that — and none are required.
 - **Minimal.**
   Batfish does not aim to be an ecosystem unto itself.
-  Instead, we've kept the codebase focused on a finite set of problems, while allowing extensibility by providing clear access to the underlying tools (React, Webpack, and Babel).
+  Instead, we've kept the codebase focused on a finite set of problems, while allowing extensibility by providing clear access to the underlying tools (React, Rspack, and Babel).
   We've also tried to abstract generalizable functionality into independent npm packages, like [jsxtreme-markdown], [link-hijacker], and [scroll-restorer].
   You can use these packages outside of Batfish — they are not coupled to Batfish conventions or configuration.
 
@@ -361,7 +361,7 @@ When you build for [`production`], though, your 404 page will need to be handled
 
 ## Routing
 
-Batfish builds you a minimal client-side router with Webpack bundle splitting by page.
+Batfish builds you a minimal client-side router with Rspack bundle splitting by page.
 
 ### Links
 
@@ -414,7 +414,7 @@ A good pattern is to create a `PageShell` React component that accepts props tha
 
 The development server (for `start` and `serve-static` commands) is a [Browsersync] server, which provides a nice experience for cross-device testing.
 
-When you change a file, Webpack will recompile and the browser will automatically refresh.
+When you change a file, Rspack will recompile and the browser will automatically refresh.
 
 (Why not hot module reloading?
 Seemed like more trouble than it's worth.
@@ -428,7 +428,7 @@ Additional documentation can be found in [`docs/advanced-usage.md`](docs/advance
 
 We built Batfish by systematically addressing a set of problems we've had while building websites with React components.
 We focused first on the problems themselves, trying to develop effective and focused, minimalistic solutions.
-Sometimes this meant we used a popular tool, like Webpack.
+Sometimes this meant we used a popular tool, like Rspack.
 Other times we sidestepped a popular tool, like React Router, and opted to build something more fitted to our needs.
 
 As a result, Batfish is smaller and less ambitious than projects like [Gatsby](https://www.gatsbyjs.org/) and [Next.js](https://github.com/zeit/next.js/).

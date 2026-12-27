@@ -1,7 +1,7 @@
 'use strict';
 
 const _ = require('lodash');
-const webpack = require('webpack');
+const { rspack } = require('@rspack/core');
 const path = require('path');
 const chalk = require('chalk');
 const webpackMerge = require('webpack-merge');
@@ -35,7 +35,7 @@ function watchWebpack(batfishConfig, options) {
 
       let compiler;
       try {
-        compiler = webpack(config);
+        compiler = rspack(config);
       } catch (compilerInitializationError) {
         onError(
           wrapError(compilerInitializationError, errorTypes.WebpackFatalError)

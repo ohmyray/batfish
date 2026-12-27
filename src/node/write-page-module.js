@@ -24,7 +24,7 @@ function writePageModule(batfishConfig, pageData) {
     };
 
     const content = `
-      let Page = require('${pageData.filePath}');
+      let Page = require('${pageData.filePath.replace(/\\/g, '/')}');
       Page = Page.default || Page;
       module.exports = {
         component: Page,

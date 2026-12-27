@@ -73,6 +73,9 @@
     "setupFiles": [
       "<rootDir>/test/test-util/jest-setup.js"
     ],
+    "moduleNameMapper": {
+      "^@rspack/core$": "<rootDir>/test/test-util/rspack-shim.js"
+    },
     "snapshotSerializers": [
       "enzyme-to-json/serializer"
     ]
@@ -145,10 +148,6 @@
     "tempy": "^0.5.0",
     "time-stamp": "^2.2.0",
     "uglify-js": "^3.13.4",
-    "webpack": "^4.46.0",
-    "webpack-cli": "^3.3.12",
-    "webpack-format-messages": "^2.0.6",
-    "webpack-merge": "^4.2.2",
     "worker-farm": "^1.7.0"
   },
   "peerDependencies": {
@@ -159,10 +158,10 @@
   "devDependencies": {
     "@babel/cli": "^7.13.16",
     "@mapbox/prettier-config-docs": "^0.2.1",
+    "@rspack/core": "^2.3.7",
     "@types/node": "^18.19.130",
     "@types/react": "^16.14.72",
     "@types/react-dom": "^16.9.25",
-    "@types/webpack": "^4.41.40",
     "argv": "0.0.2",
     "cpy-cli": "^4.2.0",
     "enzyme": "^3.11.0",
@@ -194,7 +193,8 @@
     "remark-validate-links": "^9.1.0",
     "rimraf": "^3.0.2",
     "strip-ansi": "^6.0.0",
-    "typescript": "^7.1.2"
+    "typescript": "^7.1.2",
+    "webpack-merge": "^4.2.2"
   },
   "overrides": {
     "glob-parent": "6.0.2"
