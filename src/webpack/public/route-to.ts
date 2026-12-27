@@ -1,9 +1,9 @@
 import { prefixUrl } from './prefix-url';
 
-let delayed;
-let routeToHandler;
+let delayed: any;
+let routeToHandler: any;
 
-function routeTo(url) {
+function routeTo(url: string) {
   if (delayed) {
     return;
   }
@@ -14,14 +14,14 @@ function routeTo(url) {
   routeToHandler(url);
 }
 
-function routeToPrefixed(url) {
+function routeToPrefixed(url: string) {
   routeTo(prefixUrl(url));
 }
 
 // Used by the Router to provide the function that actually does the routing.
 // This slight awkwardness is just to enable the user to
 // `require('@mapbox/batfish/modules/route-to')`.
-routeTo._setRouteToHandler = (handler) => {
+routeTo._setRouteToHandler = (handler: any) => {
   routeToHandler = handler;
   if (delayed) {
     routeToHandler(delayed);

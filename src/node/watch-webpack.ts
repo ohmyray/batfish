@@ -14,7 +14,7 @@ import createWebpackConfigClient from './create-webpack-config-client';
 import createWebpackStatsError from './create-webpack-stats-error';
 import watchContext from './watch-context';
 
-function watchWebpack(batfishConfig, options) {
+function watchWebpack(batfishConfig: BatfishConfig, options: BatfishWatcherOptions) {
   const { onError, onNotification, onFirstCompile } = options;
 
   const htmlWebpackPluginOptions = {
@@ -23,11 +23,11 @@ function watchWebpack(batfishConfig, options) {
       ? ''
       : constants.BATFISH_CSS_BASENAME
   };
-  let lastHash;
+  let lastHash: string | undefined;
   let hasCompiled = false;
 
   createWebpackConfigClient(batfishConfig, { devServer: true })
-    .then((clientConfig) => {
+    .then((clientConfig: any) => {
       // Create an HTML file to load the assets in the browser.
       const config = webpackMerge(clientConfig, {
         plugins: [new HtmlWebpackPlugin(htmlWebpackPluginOptions)]
@@ -43,7 +43,7 @@ function watchWebpack(batfishConfig, options) {
         return;
       }
 
-      const onCompilation = (compilationError, stats) => {
+      const onCompilation = (compilationError: any, stats: any) => {
         // Don't do anything if the compilation is just repetition.
         // There's often a series of many compilations with the same output.
         if (stats.hash === lastHash) return;

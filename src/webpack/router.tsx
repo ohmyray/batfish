@@ -27,9 +27,9 @@ prefixUrl._configure(siteBasePath, siteOrigin);
 
 class Router extends React.PureComponent<any, any> {
   static childContextTypes: any;
-  constructor(props) {
+  constructor(props: Record<string, any>) {
     super(props);
-    const location: any = {
+    const location: BatfishLocation = {
       pathname: this.props.startingPath
     };
     if (typeof window !== 'undefined') {
@@ -62,7 +62,7 @@ class Router extends React.PureComponent<any, any> {
     }
 
     routeTo._setRouteToHandler(this.routeTo);
-    win.addEventListener('popstate', (event) => {
+    win.addEventListener('popstate', (event: any) => {
       event.preventDefault();
       changePage(
         {
@@ -77,7 +77,7 @@ class Router extends React.PureComponent<any, any> {
     if (hijackLinks) {
       linkHijacker.hijack(
         {
-          skipFilter: (link) =>
+          skipFilter: (link: any) =>
             querySelectorContainsNode('[data-batfish-no-hijack]', link)
         },
         this.routeTo
@@ -92,7 +92,7 @@ class Router extends React.PureComponent<any, any> {
   // Converts input to a location object.
   // If it matches a route, go there dynamically and scroll to the top of the viewport.
   // If it doesn't match a route, go there non-dynamically.
-  routeTo = (input) => {
+  routeTo = (input: any) => {
     const win = getWindow();
     const targetLocation = linkToLocation(input);
     if (findMatchingRoute(targetLocation.pathname).is404) {

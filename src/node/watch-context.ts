@@ -5,7 +5,7 @@ import writeContextModule from './write-context-module';
 import constants from './constants';
 
 // Rebuild the context module when there are changes that would require that.
-function watchContext(batfishConfig, options) {
+function watchContext(batfishConfig: BatfishConfig, options: BatfishOptions & { onError: BatfishErrorHandler }) {
   const pageWatcher = chokidar.watch(`**/*.${constants.PAGE_EXT_GLOB}`, {
     ignoreInitial: true,
     cwd: batfishConfig.pagesDirectory

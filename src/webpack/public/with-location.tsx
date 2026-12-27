@@ -1,8 +1,8 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 
-export function withLocation(Component) {
-  function WithLocation(props, context) {
+export function withLocation(Component: any) {
+  function WithLocation(props: Record<string, any>, context: any) {
     return <Component location={context.location} {...props} />;
   }
 

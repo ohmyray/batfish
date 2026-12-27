@@ -4,8 +4,8 @@ import path from 'path';
 import browserSync from 'browser-sync';
 import startMiddleware from './server-middleware/start-middleware';
 
-export default function startServer(batfishConfig, actualPort) {
-  return new Promise((resolve, reject) => {
+export default function startServer(batfishConfig: BatfishConfig, actualPort: number) {
+  return new Promise((resolve: any, reject: (reason?: any) => void) => {
     const bs = browserSync.create();
     const server = bs.init(
       {
@@ -22,7 +22,7 @@ export default function startServer(batfishConfig, actualPort) {
         reloadDebounce: 500,
         injectChanges: true
       },
-      (error) => {
+      (error: any) => {
         if (error) {
           reject(error);
         } else {

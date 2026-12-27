@@ -15,7 +15,7 @@ import errorTypes from './error-types';
 // so these modules can be imported from `@mapbox/batfish/data/*`.
 // Return Promise resolves with an array of filenames for the data modules that
 // were written.
-function writeDataModules(batfishConfig, siteData) {
+function writeDataModules(batfishConfig: BatfishConfig, siteData: any) {
   return pTry(() => {
     const dataOutputDirectory = path.join(
       batfishConfig.temporaryDirectory,
@@ -23,7 +23,7 @@ function writeDataModules(batfishConfig, siteData) {
     );
 
     // Returned Promise resolves with the filename of the data module.
-    const createSingleDataModule = (dataSelector, id) => {
+    const createSingleDataModule = (dataSelector: any, id: any) => {
       const data = dataSelector(siteData);
 
       let dataString;

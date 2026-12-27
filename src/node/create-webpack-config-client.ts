@@ -11,7 +11,7 @@ import constants from './constants';
 
 // We need the directory for the module instead of the filename to its main
 // file.
-function resolveModuleDirectoryFrom(src, name) {
+function resolveModuleDirectoryFrom(src: any, name: any) {
   return resolveFrom(src, name).replace(
     /node_modules\/([^/]+).*$/,
     'node_modules/$1'
@@ -19,7 +19,7 @@ function resolveModuleDirectoryFrom(src, name) {
 }
 
 // Create a Webpack configuration for all the assets that will be loaded by the client.
-function createWebpackConfigClient(batfishConfig, options?: any) {
+function createWebpackConfigClient(batfishConfig: BatfishConfig, options?: any) {
   // Resolve these peerDependencies from the pagesDirectory so we are sure
   // to get the same version that the pages are getting. Alias them below.
   const reactPath = resolveModuleDirectoryFrom(
@@ -36,7 +36,7 @@ function createWebpackConfigClient(batfishConfig, options?: any) {
   );
   return createWebpackConfigBase(batfishConfig, {
     target: constants.TARGET_BROWSER
-  }).then((baseConfig) => {
+  }).then((baseConfig: any) => {
     let vendorModules = [
       reactPath,
       reactDomPath,
@@ -58,7 +58,7 @@ function createWebpackConfigClient(batfishConfig, options?: any) {
       new AssetsPlugin({
         path: path.resolve(batfishConfig.outputDirectory),
         filename: 'assets.json',
-        processOutput: (x) => JSON.stringify(x, null, 2)
+        processOutput: (x: any) => JSON.stringify(x, null, 2)
       }),
       new rspack.DefinePlugin({
         'process.env.DEV_SERVER': (options && options.devServer) || false
@@ -70,7 +70,7 @@ function createWebpackConfigClient(batfishConfig, options?: any) {
       require.resolve('core-js/modules/es.array.iterator')
     ];
     if (!batfishConfig.production && batfishConfig.inlineJs) {
-      batfishConfig.inlineJs.forEach((jsData) => {
+      batfishConfig.inlineJs.forEach((jsData: any) => {
         appEntry.push(jsData.filename);
       });
     }

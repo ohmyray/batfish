@@ -11,14 +11,14 @@ import serverInitMessage from './server-init-message';
 import getPortModule from './get-port';
 const { getPort, portInUsageMessages } = getPortModule;
 
-function serveStatic(rawConfig, projectDirectory) {
+function serveStatic(rawConfig: any, projectDirectory: string) {
   rawConfig = rawConfig || {};
   const emitter = new EventEmitter();
-  const emitError = (error) => {
+  const emitError = (error: any) => {
     emitter.emit(constants.EVENT_ERROR, error);
   };
-  const emitNotification = (...messages) => {
-    messages.forEach((message) =>
+  const emitNotification = (...messages: string[]) => {
+    messages.forEach((message: string) =>
       emitter.emit(constants.EVENT_NOTIFICATION, message)
     );
   };
@@ -34,20 +34,20 @@ function serveStatic(rawConfig, projectDirectory) {
     return emitter;
   }
 
-  const checkPort = getPort(batfishConfig.port).then((actualPort) => {
+  const checkPort = getPort(batfishConfig.port).then((actualPort: number) => {
     if (actualPort === batfishConfig.port) {
       return actualPort;
     }
-    return portInUsageMessages(batfishConfig.port).then((messages) => {
+    return portInUsageMessages(batfishConfig.port).then((messages: string[]) => {
       emitNotification(...messages);
       return actualPort;
     });
   });
 
   Promise.all([getPagesData(batfishConfig), checkPort])
-    .then(([pagesData, actualPort]) => {
+    .then(([pagesData, actualPort]: any) => {
       const app = connect();
-      staticServerMiddleware(batfishConfig, pagesData).forEach((middleware) => {
+      staticServerMiddleware(batfishConfig, pagesData).forEach((middleware: any) => {
         app.use(middleware);
       });
       http.createServer(app).listen(actualPort);

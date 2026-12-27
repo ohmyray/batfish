@@ -14,14 +14,14 @@ import nonPageFiles from './non-page-files';
 import getPortModule from './get-port';
 const { getPort, portInUsageMessages } = getPortModule;
 
-function start(rawConfig, projectDirectory) {
+function start(rawConfig: any, projectDirectory: string) {
   rawConfig = rawConfig || {};
   const emitter = new EventEmitter();
-  const emitError = (error) => {
+  const emitError = (error: any) => {
     emitter.emit(constants.EVENT_ERROR, error);
   };
-  const emitNotification = (...messages) => {
-    messages.forEach((message) =>
+  const emitNotification = (...messages: string[]) => {
+    messages.forEach((message: string) =>
       emitter.emit(constants.EVENT_NOTIFICATION, message)
     );
   };
@@ -37,11 +37,11 @@ function start(rawConfig, projectDirectory) {
     return emitter;
   }
 
-  const checkPort = getPort(batfishConfig.port).then((actualPort) => {
+  const checkPort = getPort(batfishConfig.port).then((actualPort: number) => {
     if (actualPort === batfishConfig.port) {
       return actualPort;
     }
-    return portInUsageMessages(batfishConfig.port).then((messages) => {
+    return portInUsageMessages(batfishConfig.port).then((messages: string[]) => {
       emitNotification(...messages);
       return actualPort;
     });
@@ -58,7 +58,7 @@ function start(rawConfig, projectDirectory) {
         nonPageFiles.copy(batfishConfig)
       ]);
     })
-    .then(([actualPort]) => {
+    .then(([actualPort]: any) => {
       return devServer(batfishConfig, actualPort).then(() => {
         watchCss(batfishConfig, {
           onError: emitError,

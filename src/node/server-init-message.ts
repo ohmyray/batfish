@@ -8,7 +8,7 @@ import joinUrlParts from './join-url-parts';
 // Log some things when BrowserSync starts.
 // Using this to replace BrowserSync's regular logging to ensure the
 // siteBasePath is included and users know where to go.g
-function serverInitMessage(batfishConfig, actualPort) {
+function serverInitMessage(batfishConfig: BatfishConfig, actualPort: number) {
   const localUrl = joinUrlParts(
     `http://localhost:${actualPort}`,
     batfishConfig.siteBasePath,

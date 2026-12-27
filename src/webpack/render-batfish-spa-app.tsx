@@ -5,6 +5,6 @@ import { BatfishSpaApp } from './batfish-spa-app';
 
 const matchingRoute = batfishContext.routes[0];
 
-matchingRoute.getPage().then((pageModule) => {
+matchingRoute.getPage().then((pageModule: any) => {
   renderAppIntoDom(<BatfishSpaApp pageModule={pageModule} />);
 });

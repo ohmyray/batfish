@@ -4,7 +4,7 @@ import _ from 'lodash';
 import constants from './constants';
 import getEnvBrowserslist from './get-env-browserslist';
 
-function createBabelConfig(batfishConfig, options: any = {}) {
+function createBabelConfig(batfishConfig: BatfishConfig, options: BatfishOptions = {}) {
   const target = options.target || constants.TARGET_BROWSER;
 
   let presetEnvOptions;

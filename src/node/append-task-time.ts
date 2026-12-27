@@ -3,7 +3,7 @@
 import prettyMs from 'pretty-ms';
 import now from './now';
 
-export default function appendTaskTime(message, startTime?, endTime?) {
+export default function appendTaskTime(message: string, startTime?: any, endTime?: any) {
   if (startTime === undefined) {
     return message;
   }

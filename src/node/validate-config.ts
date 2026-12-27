@@ -40,11 +40,11 @@ const configSchema = {
       'array of absolute file paths or globs, absolute URLs, or arrays of these things'
   },
   browserslist: {
-    validator: (x) => _.isString(x) || isArrayOf(_.isString)(x),
+    validator: (x: any) => _.isString(x) || isArrayOf(_.isString)(x),
     description: 'string or array of strings'
   },
   devBrowserslist: {
-    validator: (x) => _.isString(x) || isArrayOf(_.isString)(x) || x === false,
+    validator: (x: any) => _.isString(x) || isArrayOf(_.isString)(x) || x === false,
     description: 'string, array of strings, or false'
   },
   pagesDirectory: {
@@ -60,7 +60,7 @@ const configSchema = {
     description: 'absolute path'
   },
   dataSelectors: {
-    validator: (x) => _.isPlainObject(x) && _.every(x, _.isFunction),
+    validator: (x: any) => _.isPlainObject(x) && _.every(x, _.isFunction),
     description: 'object whose values are functions'
   },
   vendorModules: {
@@ -114,11 +114,11 @@ const configSchema = {
     validator: _.isArray
   },
   postcssPlugins: {
-    validator: (x) => _.isFunction(x) || isArrayOf(_.isFunction)(x),
+    validator: (x: any) => _.isFunction(x) || isArrayOf(_.isFunction)(x),
     description: 'function or array of functions'
   },
   fileLoaderExtensions: {
-    validator: (x) => isArrayOf(_.isString)(x) || _.isFunction(x),
+    validator: (x: any) => isArrayOf(_.isString)(x) || _.isFunction(x),
     description: 'array of strings or a function'
   },
   jsxtremeMarkdownOptions: {
@@ -138,7 +138,7 @@ const configSchema = {
     description: 'boolean'
   },
   inlineJs: {
-    validator: isArrayOf((x) => {
+    validator: isArrayOf((x: any) => {
       return (
         isAbsolutePathToExistingFile(x.filename) &&
         (x.uglify === undefined || _.isBoolean(x))
@@ -152,11 +152,11 @@ const configSchema = {
     description: 'boolean'
   },
   developmentDevtool: {
-    validator: (x) => _.isString(x) || x === false,
+    validator: (x: any) => _.isString(x) || x === false,
     description: 'string or the boolean value false'
   },
   productionDevtool: {
-    validator: (x) => _.isString(x) || x === false,
+    validator: (x: any) => _.isString(x) || x === false,
     description: 'string or the boolean value false'
   },
   clearOutputDirectory: {
@@ -164,11 +164,11 @@ const configSchema = {
     description: 'boolean'
   },
   unprocessedPageFiles: {
-    validator: isArrayOf((x) => !isAbsolutePath(x)),
+    validator: isArrayOf((x: any) => !isAbsolutePath(x)),
     description: 'globs relative to the pagesDirectory, not absolute paths'
   },
   ignoreWithinPagesDirectory: {
-    validator: isArrayOf((x) => !isAbsolutePath(x)),
+    validator: isArrayOf((x: any) => !isAbsolutePath(x)),
     description: 'globs relative to the pagesDirectory, not absolute paths'
   },
   webpackConfigClientTransform: {
@@ -192,7 +192,7 @@ const configSchema = {
     description: 'boolean'
   },
   sitemap: {
-    validator: (x) => _.isBoolean(x) || _.isPlainObject(x),
+    validator: (x: any) => _.isBoolean(x) || _.isPlainObject(x),
     description: 'boolean or object'
   },
   webpackStats: {
@@ -207,10 +207,10 @@ const configSchema = {
 
 // Add defaults to a raw config object, and validate it.
 // All options and defaults are documented in the README.
-function validateConfig(rawConfig, projectDirectory) {
+function validateConfig(rawConfig: any, projectDirectory?: string): BatfishConfig {
   rawConfig = rawConfig || {};
   projectDirectory = projectDirectory || process.cwd();
-  const configErrors = [];
+  const configErrors: any[] = [];
   if (!_.isPlainObject(rawConfig)) {
     throw new errorTypes.ConfigFatalError(
       'Your Batfish configuration module must export a function the returns a configuration object.'
@@ -301,7 +301,7 @@ function validateConfig(rawConfig, projectDirectory) {
     config.postcssPlugins = defaultPostcssPlugins;
   }
 
-  const validatePropertyType = (propertyName, predicate, typeDescription) => {
+  const validatePropertyType = (propertyName: any, predicate: any, typeDescription: any) => {
     const value = config[propertyName];
     if (value === undefined) {
       return;
@@ -313,8 +313,8 @@ function validateConfig(rawConfig, projectDirectory) {
     }
   };
 
-  Object.keys(config).forEach((propertyName) => {
-    const optionSchema = configSchema[propertyName];
+  Object.keys(config).forEach((propertyName: any) => {
+    const optionSchema = (configSchema as any)[propertyName];
     if (!optionSchema) {
       configErrors.push(
         `${chalk.yellow(propertyName)} is not a valid configuration property.`
@@ -332,7 +332,7 @@ function validateConfig(rawConfig, projectDirectory) {
   // are called. And it's ok if globs don't point to existing files yet.
   // So just check if absolute paths point to existing files.
   if (Array.isArray(config.stylesheets)) {
-    _.flatten(config.stylesheets).forEach((item) => {
+    _.flatten(config.stylesheets).forEach((item: any) => {
       if (isAbsoluteUrl(item)) return;
       if (isGlob(item)) return;
       if (isExistingFile(item)) return;
@@ -367,7 +367,7 @@ function validateConfig(rawConfig, projectDirectory) {
 
   if (config.includePages) {
     config.includePages = config.includePages
-      .map((p) => {
+      .map((p: any) => {
         // Ensure all includePages paths start with / or the siteBasePath.
         if (config.siteBasePath && !p.startsWith(config.siteBasePath)) {
           return joinUrlParts(config.siteBasePath, p);
@@ -375,7 +375,7 @@ function validateConfig(rawConfig, projectDirectory) {
         if (p[0] === '/') return p;
         return `/${p}`;
       })
-      .map((p) => {
+      .map((p: any) => {
         // Ensure all includePages paths that do not end in wildcards
         // or extensions end with /
         if (path.extname(p)) return p;
@@ -402,32 +402,32 @@ function validateConfig(rawConfig, projectDirectory) {
 
 export default validateConfig;
 
-function isAbsolutePath(value) {
+function isAbsolutePath(value: any) {
   if (!_.isString(value)) {
     return false;
   }
   return path.isAbsolute(value);
 }
 
-function isArrayOf(itemCheck) {
-  return (value) => Array.isArray(value) && value.every(itemCheck);
+function isArrayOf(itemCheck: any) {
+  return (value: any) => Array.isArray(value) && value.every(itemCheck);
 }
 
-function isExistingFile(value) {
+function isExistingFile(value: any) {
   if (!_.isString(value)) {
     return false;
   }
   return pathType.isFileSync(value);
 }
 
-function isExistingDirectory(value) {
+function isExistingDirectory(value: any) {
   if (!_.isString(value)) {
     return false;
   }
   return pathType.isDirectorySync(value);
 }
 
-function isValidStylesheetItem(value) {
+function isValidStylesheetItem(value: any) {
   if (Array.isArray(value)) {
     return value.every(isValidStylesheetItem);
   }
@@ -435,14 +435,14 @@ function isValidStylesheetItem(value) {
   return isAbsoluteUrl(value) || isAbsolutePath(value);
 }
 
-function isAbsolutePathToExistingFile(value) {
+function isAbsolutePathToExistingFile(value: any) {
   return isAbsolutePath(value) && isExistingFile(value);
 }
 
-function isAbsolutePathToExistingDirectory(value) {
+function isAbsolutePathToExistingDirectory(value: any) {
   return isAbsolutePath(value) && isExistingDirectory(value);
 }
 
-function isBabelSetting(value) {
+function isBabelSetting(value: any) {
   return isAbsolutePath(value) || _.isFunction(value);
 }

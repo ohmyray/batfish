@@ -6,8 +6,8 @@ import { BatfishSpaApp } from './batfish-spa-app';
 import { StaticHtmlPage } from './static-html-page';
 import constants from '../node/constants';
 
-export function renderHtmlPage(options) {
-  return options.route.getPage().then((pageModule) => {
+export function renderHtmlPage(options: BatfishOptions) {
+  return options.route.getPage().then((pageModule: any) => {
     // We render the page content separately from the StaticHtmlPage, because
     // the page content is what will be re-rendered when the bundled JS loads
     // so it must match exactly what batfish-app.js renders (or you get React

@@ -10,7 +10,7 @@ import wrapError from './wrap-error';
 import UglifyJs from 'uglify-js';
 import getWebpackAssetAbsolutePath from './get-webpack-asset-absolute-path';
 
-function buildHtml(batfishConfig, cssFilename) {
+function buildHtml(batfishConfig: BatfishConfig, cssFilename: any) {
   return pTry(() => {
     const assetsDirectory = path.join(
       batfishConfig.outputDirectory,
@@ -54,7 +54,7 @@ function buildHtml(batfishConfig, cssFilename) {
         assets,
         uglifiedManifestJs,
         cssUrl
-      ).catch((error) => {
+      ).catch((error: any) => {
         throw wrapError(error, errorTypes.WebpackNodeExecutionError);
       });
     } catch (requireError) {

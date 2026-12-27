@@ -9,7 +9,7 @@ import createBabelConfig from './create-babel-config';
 import constants from './constants';
 import errorTypes from './error-types';
 
-function writeBabelrc(rawConfig, options: any = {}) {
+function writeBabelrc(rawConfig: any, options: BatfishOptions = {}) {
   const target = options.target || constants.TARGET_NODE;
   const outputDirectory =
     options.outputDirectory || options.projectDirectory || process.cwd();
@@ -29,7 +29,7 @@ function writeBabelrc(rawConfig, options: any = {}) {
     );
   }
 
-  const relativizeBabelSetting = (p) => {
+  const relativizeBabelSetting = (p: any) => {
     if (!Array.isArray(p)) {
       return `./${path.relative(outputDirectory, p)}`;
     }

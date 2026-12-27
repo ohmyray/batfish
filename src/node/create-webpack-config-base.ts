@@ -9,10 +9,10 @@ import getPostcssPlugins from './get-postcss-plugins';
 import createBabelConfig from './create-babel-config';
 
 // Cache it to ensure we don't do unnecessary work within one process.
-let cachedConfig;
+let cachedConfig: any;
 
 // Create the base Webpack configuration, shared by both client and static builds.
-function createWebpackConfigBase(batfishConfig, options: any = {}) {
+function createWebpackConfigBase(batfishConfig: BatfishConfig, options: BatfishOptions = {}) {
   if (cachedConfig) return Promise.resolve(cachedConfig);
   const dirname = path.dirname(batfishConfig.pagesDirectory);
 
@@ -20,7 +20,7 @@ function createWebpackConfigBase(batfishConfig, options: any = {}) {
     dirname.startsWith(path.join(__dirname, '../../examples')) ||
     dirname.startsWith(path.join(__dirname, '../../test/stress'));
 
-  return writeContextModule(batfishConfig).then((batfishContextPath) => {
+  return writeContextModule(batfishConfig).then((batfishContextPath: any) => {
     const jsxtremeMarkdownOptions = _.clone(
       batfishConfig.jsxtremeMarkdownOptions
     );
@@ -33,7 +33,7 @@ function createWebpackConfigBase(batfishConfig, options: any = {}) {
     }
     if (typeof jsxtremeMarkdownOptions.getWrapper === 'function') {
       const getWrapper = jsxtremeMarkdownOptions.getWrapper;
-      jsxtremeMarkdownOptions.getWrapper = (resource) => {
+      jsxtremeMarkdownOptions.getWrapper = (resource: any) => {
         const wrapper = getWrapper(resource);
         return typeof wrapper === 'string'
           ? wrapper.replace(/\\/g, '/')
@@ -77,7 +77,7 @@ function createWebpackConfigBase(batfishConfig, options: any = {}) {
       { include: /@mapbox\/batfish\/(?!\/node_modules).*/ }
     ];
     if (batfishConfig.babelInclude) {
-      batfishConfig.babelInclude.forEach((condition) => {
+      batfishConfig.babelInclude.forEach((condition: any) => {
         if (typeof condition === 'string' && !path.isAbsolute(condition)) {
           babelOrConditions.push({
             include: new RegExp(`${condition}(?!/node_modules).*`)
@@ -96,7 +96,7 @@ function createWebpackConfigBase(batfishConfig, options: any = {}) {
       ]
     };
 
-    const aliases = {};
+    const aliases: any = {};
     aliases['batfish-internal/context'] = batfishContextPath;
     aliases['batfish-internal/application-wrapper'] =
       batfishConfig.applicationWrapperPath;

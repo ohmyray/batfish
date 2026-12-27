@@ -24,7 +24,7 @@ const urlCache = new Map();
 // Fetch and concatenate stylesheets, with source maps.
 // Return Promise resolves with the absolute path to the written file.
 function compileStylesheets(
-  batfishConfig,
+  batfishConfig: BatfishConfig,
   // Defaults to batfishConfig.outputDirectory.
   specialCssOutputDirectory?: string
 ) {
@@ -38,11 +38,11 @@ function compileStylesheets(
     // Ensure the stylesheets are concatenated in the order specified.
     // Each item will be an object with locator, css, and map properties.
     // After all are accumulated, we'll concatenate them together in that order.
-    const stylesheetContents = [];
+    const stylesheetContents: any[] = [];
 
     // Get a CSS from a URL and insert it into stylesheetContents
     // at the specified index.
-    const getStylesheetFromUrl = (url, index) => {
+    const getStylesheetFromUrl = (url: string, index: number) => {
       const cached = urlCache.get(url);
       if (cached) {
         stylesheetContents[index] = cached;
@@ -55,7 +55,7 @@ function compileStylesheets(
             `Stylesheet at ${chalk.yellow(url)} could not be downloaded.`
           );
         })
-        .then((response) => {
+        .then((response: any) => {
           return (
             postcss()
               // Make all the URLs in the stylesheet absolute so the new local
@@ -65,7 +65,7 @@ function compileStylesheets(
               .catch(rethrowPostcssError)
           );
         })
-        .then((result) => {
+        .then((result: any) => {
           const contentsItem = {
             locator: url,
             css: result.css,
@@ -76,8 +76,8 @@ function compileStylesheets(
         });
     };
 
-    const processSingleStylesheetFromFs = (filename) => {
-      return pify(fs.readFile)(filename, 'utf8').then((css) => {
+    const processSingleStylesheetFromFs = (filename: string) => {
+      return pify(fs.readFile)(filename, 'utf8').then((css: string) => {
         return postcss(getPostcssPlugins(batfishConfig))
           .process(css, {
             from: filename,
@@ -89,7 +89,7 @@ function compileStylesheets(
             }
           })
           .catch(rethrowPostcssError)
-          .then((result) => {
+          .then((result: any) => {
             return {
               locator: filename,
               css: result.css,
@@ -103,12 +103,12 @@ function compileStylesheets(
     // Get the CSS from each file and insert it into stylesheetContents
     // at the specified index. If input is array, that item in stylesheetContents
     // will be an array.
-    const getStylesheetFromFs = (input, index) => {
+    const getStylesheetFromFs = (input: any, index: number) => {
       return globby(input, { absolute: true })
-        .then((filenames) => {
+        .then((filenames: any) => {
           return Promise.all(filenames.map(processSingleStylesheetFromFs));
         })
-        .then((contents) => {
+        .then((contents: any) => {
           stylesheetContents[index] = contents;
         });
     };
@@ -123,8 +123,8 @@ function compileStylesheets(
       );
       // Since items in stylesheets can be an array (fancy glob),
       // we need to be recursive here.
-      const addItems = (list) => {
-        list.forEach((item) => {
+      const addItems = (list: any) => {
+        list.forEach((item: any) => {
           if (Array.isArray(item)) return addItems(item);
           concatenator.add(item.locator, item.css, item.map);
         });
@@ -136,9 +136,9 @@ function compileStylesheets(
       };
     };
 
-    let cssFilePath;
+    let cssFilePath: string;
     return Promise.all(
-      batfishConfig.stylesheets.map((locator, index) => {
+      batfishConfig.stylesheets.map((locator: any, index: number) => {
         if (!Array.isArray(locator) && isAbsoluteUrl(locator)) {
           return getStylesheetFromUrl(locator, index);
         }

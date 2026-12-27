@@ -7,7 +7,7 @@ import path from 'path';
 const header = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`;
 
-function indent(level) {
+function indent(level: any) {
   let space = '    ';
   let str = '';
   for (let i = 0; i < level; i++) {
@@ -16,7 +16,7 @@ function indent(level) {
   return str;
 }
 
-export default function (stream, o: any = {}) {
+export default function (stream: any, o: any = {}) {
   // accepts
   //
   // write - stream writer
@@ -38,16 +38,16 @@ export default function (stream, o: any = {}) {
   if (ignore_file) {
     ignore = require(process.cwd() + '/' + ignore_file);
     ignore_folders = ignore
-      .filter((name) => path.extname(name) !== '.html')
-      .map((name) => new RegExp('^' + name));
+      .filter((name: any) => path.extname(name) !== '.html')
+      .map((name: any) => new RegExp('^' + name));
   }
 
-  finder.on('file', function (file /*, stat */) {
+  finder.on('file', function (file: any /*, stat */) {
     if (file.indexOf('.html') === -1 || ignore.indexOf(file) !== -1) {
       return;
     }
 
-    if (ignore_folders.find((folder) => file.match(folder))) return;
+    if (ignore_folders.find((folder: any) => file.match(folder))) return;
     let filepath = path.relative(o.findRoot, file);
 
     if (pretty) {

@@ -4,9 +4,9 @@
 // And combine the parts.
 // Pass an empty string as the last argument if you want the returned URL
 // to end with a slash.
-function joinUrlParts(...parts) {
+function joinUrlParts(...parts: any[]) {
   let result = '';
-  parts.forEach((part, index) => {
+  parts.forEach((part: any, index: number) => {
     if (index !== 0 && !/\/$/.test(result) && !/^\//.test(part)) {
       result += '/';
     }

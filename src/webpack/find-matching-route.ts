@@ -2,8 +2,8 @@ import { batfishContext } from 'batfish-internal/context';
 
 // Returns an array of regular expressions that are used to check whether a URL
 // path matches one of the routes.
-function createPathRegExps(routes) {
-  return routes.reduce((result, route) => {
+function createPathRegExps(routes: any) {
+  return routes.reduce((result: any, route: any) => {
     // Pages with internal routing aren't just exact matches.
     const ending = route.internalRouting ? '(/.+)?$' : '$';
     // ? because the last slash is optional
@@ -14,12 +14,12 @@ function createPathRegExps(routes) {
   }, {});
 }
 
-let pathRegExpsCache;
-let urlPathsCache = {};
+let pathRegExpsCache: any;
+let urlPathsCache: any = {};
 
 // Find the route data that matches a URL path.
 // Returns the matching route, or the not-found route if no matching route exists.
-export function findMatchingRoute(urlPath, options?: any) {
+export function findMatchingRoute(urlPath: string, options?: any) {
   options = options || {};
   const useCache = options.useCache === undefined ? true : options.useCache;
 

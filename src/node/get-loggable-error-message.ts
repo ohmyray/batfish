@@ -9,7 +9,7 @@ import renderPrettyErrorStack from './render-pretty-error-stack';
 // If the Error is of a known type, convert it to a nice legible string.
 // Otherwise return undefined and expect the consumer to deal with the Error's
 // message.
-function getLoggableErrorMessage(error) {
+function getLoggableErrorMessage(error: any) {
   let result = chalk.red.bold('Error: ');
 
   if (error instanceof errorTypes.ConfigFatalError) {
@@ -21,7 +21,7 @@ function getLoggableErrorMessage(error) {
   if (error instanceof errorTypes.ConfigValidationError) {
     result += 'Invalid configuration.\n\n';
     if (error.messages) {
-      error.messages.forEach((m) => {
+      error.messages.forEach((m: any) => {
         result += `- ${m}\n`;
       });
     } else {
@@ -36,7 +36,7 @@ function getLoggableErrorMessage(error) {
       'webpackPlugins',
       'webpackStaticIgnore'
     ]
-      .map((x) => chalk.yellow(x))
+      .map((x: any) => chalk.yellow(x))
       .join(', ');
     result += `Webpack fatal error. Please check any Batfish configuration options that pass directly into Webpack configuration (${webpackOptions}).\n\n`;
     result += `Error message: ${error.originalError.message}\n`;

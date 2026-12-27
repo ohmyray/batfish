@@ -3,14 +3,14 @@
 // That will make any files that use it incapable of executing outside of
 // Batfish (e.g. they won't work in unit tests).
 let siteBasePath = '';
-let siteOrigin;
+let siteOrigin: string;
 
 // Crude heuristic but probably ok.
-function isAbsoluteUrl(url) {
+function isAbsoluteUrl(url: string) {
   return /^https?:/.test(url);
 }
 
-function prefixUrl(url) {
+function prefixUrl(url: string) {
   if (isAbsoluteUrl(url)) {
     return url;
   }
@@ -21,7 +21,7 @@ function prefixUrl(url) {
   return siteBasePath + url;
 }
 
-function prefixUrlAbsolute(url) {
+function prefixUrlAbsolute(url: string) {
   if (isAbsoluteUrl(url)) {
     return url;
   }
@@ -37,11 +37,11 @@ function prefixUrlAbsolute(url) {
   return siteOrigin + siteBasePath + url;
 }
 
-function isUrlPrefixed(url) {
+function isUrlPrefixed(url: string) {
   return url.indexOf(siteBasePath) === 0;
 }
 
-prefixUrl._configure = (a, b) => {
+prefixUrl._configure = (a: any, b: any) => {
   siteBasePath = a || '';
   siteOrigin = b;
 };

@@ -9,7 +9,7 @@ module.exports = {
   print: () => {
     return '<NODE_MODULES>';
   },
-  test: (value) => {
+  test: (value: any) => {
     return regExp.test(value);
   }
 };

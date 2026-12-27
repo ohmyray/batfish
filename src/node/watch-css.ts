@@ -6,7 +6,7 @@ import appendTaskTime from './append-task-time';
 import compileStylesheets from './compile-stylesheets';
 import now from './now';
 
-function watchCss(batfishConfig, options) {
+function watchCss(batfishConfig: BatfishConfig, options: BatfishWatcherOptions) {
   const { onError, onNotification } = options;
   if (_.isEmpty(batfishConfig.stylesheets)) return;
 

@@ -10,7 +10,7 @@ import pTry from 'p-try';
 // This is the module that will by built into an async bundle by Webpack,
 // loaded when the page is requested by Router.
 // Return Promise resolves with the absolute path to the written module.
-function writePageModule(batfishConfig, pageData) {
+function writePageModule(batfishConfig: BatfishConfig, pageData: BatfishPageData) {
   return pTry(() => {
     const pageFileName =
       pageData.path === '/'

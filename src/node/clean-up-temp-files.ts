@@ -3,7 +3,7 @@
 import path from 'path';
 import del from 'del';
 
-const cleanUpTempFiles = (batfishConfig) => {
+const cleanUpTempFiles = (batfishConfig: BatfishConfig) => {
   return del(
     ['assets.json', 'static-render-pages.js', 'static-render-pages.js.map'],
     {

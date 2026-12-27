@@ -5,14 +5,14 @@ import postcss from 'postcss';
 import postcssUrl from 'postcss-url';
 
 // PostCSS plugin that transforms all the URLs in some CSS to absolute URLs.
-function postcssAbsoluteUrls(options) {
-  const transformUrl = (originalUrl) => {
+function postcssAbsoluteUrls(options: BatfishOptions) {
+  const transformUrl = (originalUrl: any) => {
     if (/^data:/.test(originalUrl)) return originalUrl;
     return url.resolve(options.stylesheetUrl, originalUrl);
   };
 
   return postcssUrl({
-    url: (asset) => transformUrl(asset.url)
+    url: (asset: any) => transformUrl(asset.url)
   });
 }
 

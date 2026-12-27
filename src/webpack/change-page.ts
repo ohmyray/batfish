@@ -9,9 +9,9 @@ import { getCurrentLocation } from './get-current-location';
 import { getWindow } from './get-window';
 
 export function changePage(
-  nextLocation,
-  setRouterState,
-  options: any = {},
+  nextLocation: BatfishLocation,
+  setRouterState: any,
+  options: BatfishOptions = {},
   onFinish?: any
 ) {
   const win = getWindow();
@@ -26,12 +26,12 @@ export function changePage(
   const startChange = _invokeRouteChangeStartCallbacks(nextLocation.pathname);
   return matchingRoute
     .getPage()
-    .then((pageModule) => {
+    .then((pageModule: any) => {
       return startChange.then(() => pageModule);
     })
-    .then((pageModule) => {
+    .then((pageModule: any) => {
       if (options.pushState) {
-        win.history.pushState({}, null, nextUrl);
+        win.history.pushState({}, null as any, nextUrl);
       }
       const nextState = {
         path: matchingRoute.path,

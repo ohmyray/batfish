@@ -1,4 +1,4 @@
 // When the user's config does not provide applicationWrapperPath, we use this.
-export default function EmptyApplicationWrapper(props) {
+export default function EmptyApplicationWrapper(props: Record<string, any>) {
   return props.children;
 }

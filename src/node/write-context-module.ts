@@ -17,13 +17,13 @@ import writeDataModules from './write-data-modules';
 // Looking at a generated batfish-context.js file will help a lot if you're
 // trying to understand how this works.
 // Returned Promise resolves with the absolute path to the written module file.
-function writeContextModule(batfishConfig) {
+function writeContextModule(batfishConfig: BatfishConfig) {
   const filePath = path.join(
     batfishConfig.temporaryDirectory,
     'batfish-context.js'
   );
 
-  return getPagesData(batfishConfig).then((pagesData) => {
+  return getPagesData(batfishConfig).then((pagesData: Record<string, BatfishPageData>) => {
     // Construct a data object for the entire site.
     // Pages can load this data with siteData front-matter
     const siteData = {
@@ -43,9 +43,9 @@ function writeContextModule(batfishConfig) {
     // this array asynchronously (order doesn't matter), then
     // join the items to create the fully stringified list, ready
     // to be written.
-    const stringifiedRoutes = [];
+    const stringifiedRoutes: any[] = [];
     // index is used to keep these routes in the original order
-    const stringifyPageRoute = (pagePath, index) => {
+    const stringifyPageRoute = (pagePath: any, index: number) => {
       const pageData = pagesData[pagePath];
 
       const pageAllowlist = batfishConfig.includePages;
@@ -54,7 +54,7 @@ function writeContextModule(batfishConfig) {
       }
 
       return writePageModule(batfishConfig, pageData).then(
-        (pageModuleFilePath) => {
+        (pageModuleFilePath: any) => {
           const chunkName = pageData.is404
             ? 'not-found'
             : slugg(pagePath) || 'home';

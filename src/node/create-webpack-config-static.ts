@@ -14,10 +14,10 @@ const reactComponentStubPath = path.join(
 
 // Create a Webpack configuration that compiles static-render-pages.js,
 // a Node module that will build HTML pages.
-function createWebpackConfigStatic(batfishConfig) {
+function createWebpackConfigStatic(batfishConfig: BatfishConfig) {
   return createWebpackConfigBase(batfishConfig, {
     target: constants.TARGET_NODE
-  }).then((baseConfig) => {
+  }).then((baseConfig: any) => {
     const staticConfig = {
       entry: {
         static: path.join(__dirname, '../webpack/static-render-pages.js')
@@ -76,7 +76,7 @@ function createWebpackConfigStatic(batfishConfig) {
       });
     }
 
-    batfishConfig.webpackStaticStubReactComponent.forEach((original) => {
+    batfishConfig.webpackStaticStubReactComponent.forEach((original: any) => {
       if (!staticConfig.plugins) staticConfig.plugins = [];
       staticConfig.plugins.push(
         new rspack.NormalModuleReplacementPlugin(

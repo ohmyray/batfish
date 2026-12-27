@@ -10,10 +10,10 @@ const absolutePathRegExp = new RegExp(
 // A custom Jest serializer to make absolute paths in snapshots start with
 // <PROJECT_ROOT>, instead.
 module.exports = {
-  print: (value, serialize) => {
+  print: (value: any, serialize: any) => {
     return serialize(value).replace(absolutePathRegExp, '<PROJECT_ROOT>');
   },
-  test: (value) => {
+  test: (value: any) => {
     return absolutePathRegExp.test(value);
   }
 };

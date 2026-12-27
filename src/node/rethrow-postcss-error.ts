@@ -5,7 +5,7 @@ import wrapError from './wrap-error';
 import errorTypes from './error-types';
 
 // Special logging for PostCSS errors. Makes them very easy to understand.
-function rethrowPostcssError(error): never {
+function rethrowPostcssError(error: any): never {
   error.message = `${chalk.yellow('PostCSS error:')} ${error.message}`;
   if (error.name === 'CssSyntaxError') {
     error.message = error.message + '\n' + error.showSourceCode();

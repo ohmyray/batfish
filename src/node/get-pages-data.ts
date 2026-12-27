@@ -14,12 +14,12 @@ import wrapError from './wrap-error';
 // front matter.
 // Return Promise resolves with an object whose keys are page paths and values
 // are page data. See type definition for BatfishPageData.
-function getPagesData(batfishConfig) {
+function getPagesData(batfishConfig: BatfishConfig) {
   const base = batfishConfig.siteBasePath;
   const notFoundPath = joinUrlParts(base, '404', '');
 
   // Convert a page's file path to its URL path.
-  const pageFilePathToUrlPath = (filePath) => {
+  const pageFilePathToUrlPath = (filePath: string) => {
     const relativePath = path
       .relative(batfishConfig.pagesDirectory, filePath)
       .replace(/\\/g, '/');
@@ -33,13 +33,13 @@ function getPagesData(batfishConfig) {
     return joinUrlParts(base, relativePath.replace(/\.(js|md)$/, ''), '');
   };
 
-  let pagesData = {};
-  const registerPage = (filePath) => {
+  let pagesData: Record<string, BatfishPageData> = {};
+  const registerPage = (filePath: string) => {
     const is404 =
       filePath.replace(/\.(js|md)$/, '') ===
       path.join(batfishConfig.pagesDirectory, '404');
 
-    return pify(fs.readFile)(filePath, 'utf8').then((content) => {
+    return pify(fs.readFile)(filePath, 'utf8').then((content: any) => {
       const isMarkdown = path.extname(filePath) === '.md';
       /** @type {{ delims: [string, string] }} */
       const grayMatterOptions = isMarkdown
@@ -58,7 +58,7 @@ function getPagesData(batfishConfig) {
       if (!published && batfishConfig.production) return;
 
       const pagePath = pageFilePathToUrlPath(filePath);
-      const pageData: any = {
+      const pageData: BatfishPageData = {
         filePath,
         path: pagePath,
         frontMatter: parsedFrontMatter.data
@@ -73,14 +73,14 @@ function getPagesData(batfishConfig) {
 
   const pagesGlob = [`**/*.${constants.PAGE_EXT_GLOB}`];
   if (batfishConfig.unprocessedPageFiles) {
-    pagesGlob.push(...batfishConfig.unprocessedPageFiles.map((g) => `!${g}`));
+    pagesGlob.push(...batfishConfig.unprocessedPageFiles.map((g: any) => `!${g}`));
   }
 
   return globby(pagesGlob, {
     cwd: batfishConfig.pagesDirectory,
     absolute: true
   })
-    .then((pageFilePaths) => {
+    .then((pageFilePaths: any) => {
       if (batfishConfig.spa && pageFilePaths.length > 1) {
         throw new errorTypes.ConfigFatalError(
           'In your Batfish config you set `spa: true`, but you have more than one page. SPA mode only allows one Batfish page.'

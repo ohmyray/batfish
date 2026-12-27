@@ -19,14 +19,14 @@ import buildHtml from './build-html';
 import webpackCompilePromise from './webpack-compile-promise';
 import now from './now';
 
-function build(rawConfig, projectDirectory) {
+function build(rawConfig: any, projectDirectory: string) {
   // Default production to true when building.
   rawConfig = Object.assign({ production: true }, rawConfig);
   const emitter = new EventEmitter();
-  const emitError = (error) => {
+  const emitError = (error: any) => {
     emitter.emit(constants.EVENT_ERROR, error);
   };
-  const emitNotification = (message) => {
+  const emitNotification = (message: string) => {
     emitter.emit(constants.EVENT_NOTIFICATION, message);
   };
 
@@ -57,7 +57,7 @@ function build(rawConfig, projectDirectory) {
     emitNotification('Bundling files for the browser ...');
     return createWebpackConfigClient(tailoredBatfishConfig)
       .then(webpackCompilePromise)
-      .then((stats: any) => {
+      .then((stats: BatfishCompilerStats) => {
         emitNotification(
           appendTaskTime(
             'Finished bundling files for the browser',
@@ -75,7 +75,7 @@ function build(rawConfig, projectDirectory) {
     emitNotification('Processing files for static HTML ...');
     return createWebpackConfigStatic(tailoredBatfishConfig)
       .then(webpackCompilePromise)
-      .then((stats: any) => {
+      .then((stats: BatfishCompilerStats) => {
         emitNotification(
           appendTaskTime(
             'Finished processing files for static HTML',
@@ -88,7 +88,7 @@ function build(rawConfig, projectDirectory) {
 
   // The compiled CSS filename will differ depending on whether this is a
   // production build or not. So it needs to be a variable.
-  let cssFilename;
+  let cssFilename: string | undefined;
 
   const inlineCssInHtml = () => {
     if (!cssFilename) {
@@ -100,7 +100,7 @@ function build(rawConfig, projectDirectory) {
     });
   };
 
-  const logTask = (description, task) => {
+  const logTask = (description: any, task: any) => {
     emitNotification(`${_.capitalize(description)} ...`);
     const startTime = now();
     return task().then(() => {
@@ -110,7 +110,7 @@ function build(rawConfig, projectDirectory) {
 
   const buildCss = () => {
     return compileStylesheets(batfishConfig, assetsDirectory).then(
-      (filename) => {
+      (filename: string | undefined) => {
         cssFilename = filename;
       }
     );

@@ -4,7 +4,7 @@ import postcss from 'postcss';
 import loaderUtils from 'loader-utils';
 import rethrowPostcssError from './rethrow-postcss-error';
 
-function generateModule(css) {
+function generateModule(css: string) {
   const js = `
     import React from 'react';
     import { Helmet } from 'react-helmet';
@@ -29,14 +29,14 @@ function generateModule(css) {
 
 // Transform CSS into a simple JS module that writes the CSS to a <style>
 // tag in the <head> of the document.
-function reactHelmetPostcssLoader(css) {
+function reactHelmetPostcssLoader(this: any, css: string) {
   const callback = this.async();
   const options = loaderUtils.getOptions(this);
 
   postcss(options.postcssPlugins)
     .process(css, { from: undefined })
     .catch(rethrowPostcssError)
-    .then((result) => {
+    .then((result: any) => {
       callback(null, generateModule(result.css));
     })
     .catch(callback);

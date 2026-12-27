@@ -3,13 +3,13 @@
 import fs from 'fs';
 import UglifyJs from 'uglify-js';
 
-function renderInlineJsScripts(inlineJsEntries) {
+function renderInlineJsScripts(inlineJsEntries: any) {
   if (!inlineJsEntries) {
     return '';
   }
 
   return inlineJsEntries
-    .map((jsData) => {
+    .map((jsData: any) => {
       let code = fs.readFileSync(jsData.filename, 'utf8');
       if (jsData.uglify !== false) {
         const uglified = UglifyJs.minify(code);
