@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.4.9
+
+- React 18 `createRoot`/`hydrateRoot` support with React 16/17 fallback, SPA prefix initialization, and navigation/router cleanup
+- Rspack persistent cache, per-target config cache, `compiler.close()`, and corrected `resolve.fallback`
+- Parallel build pipeline, optimized CSS inlining (including Windows glob fix), and debounced watchers
+- Fix sitemap, URL prefix, route matching, string escaping, port detection, and error reporting bugs
+- Stabilize snapshots, tighten Node 22/CI and lint tooling, and add 11 tests
+- Fix `write-cli-doc.js` on Windows, migrate PostCSS plugins and remove legacy URL parsing
+- Fix husky 9 pinning, inline script escaping, and duplicate Babel compilation in build
+
 ## 2.4.8
 
 - Rename package to `@israyyo/batfish` and declare `@rspack/core` and `webpack-merge` as runtime dependencies
