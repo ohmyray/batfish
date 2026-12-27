@@ -124,7 +124,6 @@ declare module 'findit';
 declare module 'indefinite';
 declare module 'is-glob';
 declare module 'loader-utils';
-declare module 'lodash';
 declare module 'micromatch';
 declare module 'mkdirp';
 declare module 'pify';

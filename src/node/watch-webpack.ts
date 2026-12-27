@@ -1,6 +1,6 @@
 'use strict';
 
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { rspack, HtmlRspackPlugin } from '@rspack/core';
 import path from 'path';
 import chalk from 'chalk';

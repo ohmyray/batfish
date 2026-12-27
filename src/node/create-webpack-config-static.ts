@@ -1,7 +1,7 @@
 'use strict';
 
 import path from 'path';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { rspack } from '@rspack/core';
 import webpackMerge from 'webpack-merge';
 import createWebpackConfigBase from './create-webpack-config-base';

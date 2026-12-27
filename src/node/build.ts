@@ -1,6 +1,6 @@
 'use strict';
 
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import path from 'path';
 import EventEmitter from 'events';
 import createWebpackConfigClient from './create-webpack-config-client';

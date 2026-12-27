@@ -1,7 +1,7 @@
 // @ts-nocheck
 'use strict';
 
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import pify from 'pify';
 import fs from 'fs';
 import path from 'path';

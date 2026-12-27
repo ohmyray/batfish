@@ -1,6 +1,6 @@
 'use strict';
 
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import del from 'del';
 import path from 'path';
 import mkdirp from 'mkdirp';

@@ -1,7 +1,7 @@
 // @ts-nocheck
 'use strict';
 
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import path from 'path';
 import createWebpackConfigBase from '../src/node/create-webpack-config-base';
 import createBabelConfig from '../src/node/create-babel-config';

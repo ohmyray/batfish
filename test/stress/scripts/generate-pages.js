@@ -36,7 +36,7 @@ function generateRandomReactComp(index, lastLorem = 100) {
     import React from 'react';
     ${
       Math.random() < 0.3
-        ? `import lodash from 'lodash';x.push(...Object.keys(lodash));`
+        ? `import lodash from 'lodash-es';x.push(...Object.keys(lodash));`
         : ''
     }
     ${

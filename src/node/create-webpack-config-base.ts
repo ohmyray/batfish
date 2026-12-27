@@ -1,6 +1,6 @@
 'use strict';
 
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import path from 'path';
 import writeContextModule from './write-context-module';
 import joinUrlParts from './join-url-parts';

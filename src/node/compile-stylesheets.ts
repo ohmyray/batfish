@@ -4,7 +4,7 @@ import got from 'got';
 import path from 'path';
 import chalk from 'chalk';
 import fs from 'fs';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import pify from 'pify';
 import globby from 'globby';
 import postcss from 'postcss';

@@ -1,7 +1,7 @@
 // @ts-nocheck
 'use strict';
 
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';
 import { renderHtmlPage } from '../src/webpack/render-html-page';
@@ -28,7 +28,7 @@ vi.mock('react-helmet', () => {
 });
 
 vi.mock('batfish-internal/application-wrapper', () => {
-  const _ = require('lodash');
+  const _ = require('lodash-es');
   const React = require('react');
   return {
     default: function ApplicationWrapper(props) {
@@ -43,7 +43,7 @@ vi.mock('batfish-internal/application-wrapper', () => {
 });
 
 vi.mock('../src/webpack/router', () => {
-  const _ = require('lodash');
+  const _ = require('lodash-es');
   const React = require('react');
   return {
     Router: function Router(props) {
@@ -60,7 +60,7 @@ vi.mock('../src/webpack/router', () => {
 });
 
 vi.mock('../src/webpack/static-html-page', () => {
-  const _ = require('lodash');
+  const _ = require('lodash-es');
   const React = require('react');
   return {
     StaticHtmlPage: function StaticHtmlPage(props) {

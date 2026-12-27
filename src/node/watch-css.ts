@@ -1,6 +1,6 @@
 'use strict';
 
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import chokidar from 'chokidar';
 import appendTaskTime from './append-task-time';
 import compileStylesheets from './compile-stylesheets';

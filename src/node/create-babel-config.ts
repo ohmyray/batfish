@@ -1,6 +1,6 @@
 'use strict';
 
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import constants from './constants';
 import getEnvBrowserslist from './get-env-browserslist';
 
