@@ -1,6 +1,6 @@
 'use strict';
 
-import * as _ from 'lodash-es';
+import { isEmpty } from 'lodash-es';
 import { rspack, HtmlRspackPlugin } from '@rspack/core';
 import path from 'path';
 import chalk from 'chalk';
@@ -18,7 +18,7 @@ function watchWebpack(batfishConfig: BatfishConfig, options: BatfishWatcherOptio
 
   const htmlWebpackPluginOptions = {
     template: path.join(__dirname, '../webpack/html-webpack-template.ejs'),
-    cssBasename: _.isEmpty(batfishConfig.stylesheets)
+    cssBasename: isEmpty(batfishConfig.stylesheets)
       ? ''
       : constants.BATFISH_CSS_BASENAME
   };

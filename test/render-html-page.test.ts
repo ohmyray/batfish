@@ -1,7 +1,7 @@
 // @ts-nocheck
 'use strict';
 
-import * as _ from 'lodash-es';
+import { unescape } from 'lodash-es';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';
 import { renderHtmlPage } from '../src/webpack/render-html-page';
@@ -28,14 +28,14 @@ vi.mock('react-helmet', () => {
 });
 
 vi.mock('batfish-internal/application-wrapper', () => {
-  const _ = require('lodash-es');
+  const { omit } = require('lodash-es');
   const React = require('react');
   return {
     default: function ApplicationWrapper(props) {
       return React.createElement(
         'div',
         { id: 'application-wrapper' },
-        JSON.stringify(_.omit(props, ['children']), null, 2),
+        JSON.stringify(omit(props, ['children']), null, 2),
         props.children
       );
     }
@@ -43,7 +43,7 @@ vi.mock('batfish-internal/application-wrapper', () => {
 });
 
 vi.mock('../src/webpack/router', () => {
-  const _ = require('lodash-es');
+  const { omit } = require('lodash-es');
   const React = require('react');
   return {
     Router: function Router(props) {
@@ -51,7 +51,7 @@ vi.mock('../src/webpack/router', () => {
         'div',
         {
           id: 'router',
-          'data-props': JSON.stringify(_.omit(props, ['children']), null, 2)
+          'data-props': JSON.stringify(omit(props, ['children']), null, 2)
         },
         props.children
       );
@@ -60,7 +60,7 @@ vi.mock('../src/webpack/router', () => {
 });
 
 vi.mock('../src/webpack/static-html-page', () => {
-  const _ = require('lodash-es');
+  const { omit } = require('lodash-es');
   const React = require('react');
   return {
     StaticHtmlPage: function StaticHtmlPage(props) {
@@ -68,7 +68,7 @@ vi.mock('../src/webpack/static-html-page', () => {
         'div',
         {
           id: 'static-html-page',
-          'data-props': JSON.stringify(_.omit(props, ['children']), null, 2)
+          'data-props': JSON.stringify(omit(props, ['children']), null, 2)
         },
         props.children
       );
@@ -98,7 +98,7 @@ describe('renderHtmlPage', () => {
       css: 'css',
       appendToBody: ['append', 'to', 'body']
     }).then((html) => {
-      expect(_.unescape(html)).toMatchSnapshot();
+      expect(unescape(html)).toMatchSnapshot();
     });
   });
 
@@ -151,7 +151,7 @@ describe('renderHtmlPage', () => {
       appendToBody: ['append', 'to', 'body'],
       spa: true
     }).then((html) => {
-      expect(_.unescape(html)).toMatchSnapshot();
+      expect(unescape(html)).toMatchSnapshot();
     });
   });
 });

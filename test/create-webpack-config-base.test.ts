@@ -1,7 +1,7 @@
 // @ts-nocheck
 'use strict';
 
-import * as _ from 'lodash-es';
+import { get } from 'lodash-es';
 import path from 'path';
 import createWebpackConfigBase from '../src/node/create-webpack-config-base';
 import createBabelConfig from '../src/node/create-babel-config';
@@ -67,7 +67,7 @@ describe('createWebpackConfigBase', () => {
       expect(writeContextModule).toHaveBeenCalledTimes(1);
       expect(writeContextModule).toHaveBeenCalledWith(batfishConfig);
       expect(
-        _.get(webpackConfig, ['resolve', 'alias', 'batfish-internal/context'])
+        get(webpackConfig, ['resolve', 'alias', 'batfish-internal/context'])
       ).toBe('fake/batfish-context.js');
     });
   });

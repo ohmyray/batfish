@@ -1,6 +1,6 @@
 'use strict';
 
-import * as _ from 'lodash-es';
+import { isEmpty } from 'lodash-es';
 import path from 'path';
 import fs from 'fs';
 import pTry from 'p-try';
@@ -34,7 +34,7 @@ function buildHtml(batfishConfig: BatfishConfig, cssFilename: any) {
     const uglifiedManifestJs = uglified.code;
 
     let cssUrl;
-    if (!_.isEmpty(batfishConfig.stylesheets) && cssFilename) {
+    if (!isEmpty(batfishConfig.stylesheets) && cssFilename) {
       cssUrl = joinUrlParts(
         batfishConfig.siteBasePath,
         batfishConfig.publicAssetsPath,

@@ -1,7 +1,7 @@
 // @ts-nocheck
 'use strict';
 
-import * as _ from 'lodash-es';
+import { defaults, values } from 'lodash-es';
 import del from 'del';
 import pify from 'pify';
 import fs from 'fs';
@@ -33,9 +33,9 @@ describe('writeContextModule', () => {
 
   const createAndReadContextModule = (batfishConfig = {}) => {
     tmp = tempy.directory();
-    // _.defaults keeps the object reference the same so we can use that for
+    // defaults keeps the object reference the same so we can use that for
     // tests below.
-    _.defaults(batfishConfig, {
+    defaults(batfishConfig, {
       temporaryDirectory: tmp,
       pagesDirectory: 'fake/pages/directory',
       siteBasePath: '/fake/site/base/path',
@@ -111,7 +111,7 @@ describe('writeContextModule', () => {
       });
       expect(writeDataModules).toHaveBeenCalledTimes(1);
       expect(writeDataModules).toHaveBeenCalledWith(config, {
-        pages: _.values(pagesData)
+        pages: values(pagesData)
       });
     });
   });

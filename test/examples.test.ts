@@ -1,7 +1,7 @@
 // @ts-nocheck
 'use strict';
 
-import * as _ from 'lodash-es';
+import { get } from 'lodash-es';
 import pify from 'pify';
 import fs from 'fs';
 import path from 'path';
@@ -61,7 +61,7 @@ describe('examples', () => {
               );
             }
             if (
-              _.get(pkg, 'scripts.batfish', '').indexOf(
+              get(pkg, 'scripts.batfish', '').indexOf(
                 '../../bin/example-batfish'
               ) === -1
             ) {

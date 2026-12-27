@@ -1,6 +1,16 @@
 'use strict';
 
-import * as _ from 'lodash-es';
+import {
+  every,
+  flatten,
+  isArray,
+  isBoolean,
+  isFunction,
+  isNumber,
+  isObject,
+  isPlainObject,
+  isString
+} from 'lodash-es';
 import del from 'del';
 import path from 'path';
 import mkdirp from 'mkdirp';
@@ -19,15 +29,15 @@ import getEnvBrowserslist from './get-env-browserslist';
 // you'll need to add it to this schema.
 const configSchema = {
   siteBasePath: {
-    validator: _.isString,
+    validator: isString,
     description: 'string'
   },
   siteOrigin: {
-    validator: _.isString,
+    validator: isString,
     description: 'string'
   },
   publicAssetsPath: {
-    validator: _.isString,
+    validator: isString,
     description: 'string'
   },
   applicationWrapperPath: {
@@ -40,11 +50,11 @@ const configSchema = {
       'array of absolute file paths or globs, absolute URLs, or arrays of these things'
   },
   browserslist: {
-    validator: (x: any) => _.isString(x) || isArrayOf(_.isString)(x),
+    validator: (x: any) => isString(x) || isArrayOf(isString)(x),
     description: 'string or array of strings'
   },
   devBrowserslist: {
-    validator: (x: any) => _.isString(x) || isArrayOf(_.isString)(x) || x === false,
+    validator: (x: any) => isString(x) || isArrayOf(isString)(x) || x === false,
     description: 'string, array of strings, or false'
   },
   pagesDirectory: {
@@ -60,27 +70,27 @@ const configSchema = {
     description: 'absolute path'
   },
   dataSelectors: {
-    validator: (x: any) => _.isPlainObject(x) && _.every(x, _.isFunction),
+    validator: (x: any) => isPlainObject(x) && every(x, isFunction),
     description: 'object whose values are functions'
   },
   vendorModules: {
-    validator: isArrayOf(_.isString),
+    validator: isArrayOf(isString),
     description: 'array of strings'
   },
   hijackLinks: {
-    validator: _.isBoolean,
+    validator: isBoolean,
     description: 'boolean'
   },
   manageScrollRestoration: {
-    validator: _.isBoolean,
+    validator: isBoolean,
     description: 'boolean'
   },
   webpackLoaders: {
-    validator: isArrayOf(_.isPlainObject),
+    validator: isArrayOf(isPlainObject),
     description: 'array of Webpack Rule objects'
   },
   webpackPlugins: {
-    validator: isArrayOf(_.isObject),
+    validator: isArrayOf(isObject),
     description: 'array of Webpack plugins'
   },
   // No good way to validate this, which is a Webpack Condition
@@ -102,7 +112,7 @@ const configSchema = {
     description: 'array of absolute paths (require.resolve your presets)'
   },
   babelPresetEnvOptions: {
-    validator: _.isPlainObject,
+    validator: isPlainObject,
     description: 'object'
   },
   // No good way to validate babelExclude, which is a Webpack Condition
@@ -111,56 +121,56 @@ const configSchema = {
     validator: () => true
   },
   babelInclude: {
-    validator: _.isArray
+    validator: isArray
   },
   postcssPlugins: {
-    validator: (x: any) => _.isFunction(x) || isArrayOf(_.isFunction)(x),
+    validator: (x: any) => isFunction(x) || isArrayOf(isFunction)(x),
     description: 'function or array of functions'
   },
   fileLoaderExtensions: {
-    validator: (x: any) => isArrayOf(_.isString)(x) || _.isFunction(x),
+    validator: (x: any) => isArrayOf(isString)(x) || isFunction(x),
     description: 'array of strings or a function'
   },
   jsxtremeMarkdownOptions: {
-    validator: _.isPlainObject,
+    validator: isPlainObject,
     description: 'object'
   },
   pageSpecificCss: {
-    validator: _.isBoolean,
+    validator: isBoolean,
     description: 'boolean'
   },
   staticHtmlInlineDeferCss: {
-    validator: _.isBoolean,
+    validator: isBoolean,
     description: 'boolean'
   },
   includePromisePolyfill: {
-    validator: _.isBoolean,
+    validator: isBoolean,
     description: 'boolean'
   },
   inlineJs: {
     validator: isArrayOf((x: any) => {
       return (
         isAbsolutePathToExistingFile(x.filename) &&
-        (x.uglify === undefined || _.isBoolean(x))
+        (x.uglify === undefined || isBoolean(x))
       );
     }),
     description:
       'array of objects with an absolute path for the "filename" prop, and an optional "boolean" uglify prop'
   },
   production: {
-    validator: _.isBoolean,
+    validator: isBoolean,
     description: 'boolean'
   },
   developmentDevtool: {
-    validator: (x: any) => _.isString(x) || x === false,
+    validator: (x: any) => isString(x) || x === false,
     description: 'string or the boolean value false'
   },
   productionDevtool: {
-    validator: (x: any) => _.isString(x) || x === false,
+    validator: (x: any) => isString(x) || x === false,
     description: 'string or the boolean value false'
   },
   clearOutputDirectory: {
-    validator: _.isBoolean,
+    validator: isBoolean,
     description: 'boolean'
   },
   unprocessedPageFiles: {
@@ -172,35 +182,35 @@ const configSchema = {
     description: 'globs relative to the pagesDirectory, not absolute paths'
   },
   webpackConfigClientTransform: {
-    validator: _.isFunction,
+    validator: isFunction,
     description: 'function'
   },
   webpackConfigStaticTransform: {
-    validator: _.isFunction,
+    validator: isFunction,
     description: 'function'
   },
   port: {
-    validator: _.isNumber,
+    validator: isNumber,
     description: 'number'
   },
   verbose: {
-    validator: _.isBoolean,
+    validator: isBoolean,
     description: 'boolean'
   },
   spa: {
-    validator: _.isBoolean,
+    validator: isBoolean,
     description: 'boolean'
   },
   sitemap: {
-    validator: (x: any) => _.isBoolean(x) || _.isPlainObject(x),
+    validator: (x: any) => isBoolean(x) || isPlainObject(x),
     description: 'boolean or object'
   },
   webpackStats: {
-    validator: _.isBoolean,
+    validator: isBoolean,
     description: 'boolean'
   },
   includePages: {
-    validator: isArrayOf(_.isString),
+    validator: isArrayOf(isString),
     description: 'globs relative to the pagesDirectory, not absolute paths'
   }
 };
@@ -211,7 +221,7 @@ function validateConfig(rawConfig: any, projectDirectory?: string): BatfishConfi
   rawConfig = rawConfig || {};
   projectDirectory = projectDirectory || process.cwd();
   const configErrors: any[] = [];
-  if (!_.isPlainObject(rawConfig)) {
+  if (!isPlainObject(rawConfig)) {
     throw new errorTypes.ConfigFatalError(
       'Your Batfish configuration module must export a function the returns a configuration object.'
     );
@@ -332,7 +342,7 @@ function validateConfig(rawConfig: any, projectDirectory?: string): BatfishConfi
   // are called. And it's ok if globs don't point to existing files yet.
   // So just check if absolute paths point to existing files.
   if (Array.isArray(config.stylesheets)) {
-    _.flatten(config.stylesheets).forEach((item: any) => {
+    flatten(config.stylesheets).forEach((item: any) => {
       if (isAbsoluteUrl(item)) return;
       if (isGlob(item)) return;
       if (isExistingFile(item)) return;
@@ -403,7 +413,7 @@ function validateConfig(rawConfig: any, projectDirectory?: string): BatfishConfi
 export default validateConfig;
 
 function isAbsolutePath(value: any) {
-  if (!_.isString(value)) {
+  if (!isString(value)) {
     return false;
   }
   return path.isAbsolute(value);
@@ -414,14 +424,14 @@ function isArrayOf(itemCheck: any) {
 }
 
 function isExistingFile(value: any) {
-  if (!_.isString(value)) {
+  if (!isString(value)) {
     return false;
   }
   return pathType.isFileSync(value);
 }
 
 function isExistingDirectory(value: any) {
-  if (!_.isString(value)) {
+  if (!isString(value)) {
     return false;
   }
   return pathType.isDirectorySync(value);
@@ -431,7 +441,7 @@ function isValidStylesheetItem(value: any) {
   if (Array.isArray(value)) {
     return value.every(isValidStylesheetItem);
   }
-  if (!_.isString(value)) return false;
+  if (!isString(value)) return false;
   return isAbsoluteUrl(value) || isAbsolutePath(value);
 }
 
@@ -444,5 +454,5 @@ function isAbsolutePathToExistingDirectory(value: any) {
 }
 
 function isBabelSetting(value: any) {
-  return isAbsolutePath(value) || _.isFunction(value);
+  return isAbsolutePath(value) || isFunction(value);
 }

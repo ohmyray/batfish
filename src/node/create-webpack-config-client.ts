@@ -1,6 +1,6 @@
 'use strict';
 
-import * as _ from 'lodash-es';
+import { get } from 'lodash-es';
 import path from 'path';
 import { rspack } from '@rspack/core';
 import webpackMerge from 'webpack-merge';
@@ -97,7 +97,7 @@ function createWebpackConfigClient(batfishConfig: BatfishConfig, options?: any) 
           : '[name]-[chunkhash].chunk.js'
       },
       resolve: {
-        alias: Object.assign({}, _.get(baseConfig, 'resolve.alias'), {
+        alias: Object.assign({}, get(baseConfig, 'resolve.alias'), {
           react: reactPath,
           'react-dom': reactDomPath,
           'react-helmet': reactHelmetPath

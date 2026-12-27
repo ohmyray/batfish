@@ -1,6 +1,6 @@
 'use strict';
 
-import * as _ from 'lodash-es';
+import { compact, values } from 'lodash-es';
 import fs from 'fs';
 import path from 'path';
 import pify from 'pify';
@@ -27,7 +27,7 @@ function writeContextModule(batfishConfig: BatfishConfig) {
     // Construct a data object for the entire site.
     // Pages can load this data with siteData front-matter
     const siteData = {
-      pages: _.values(pagesData)
+      pages: values(pagesData)
     };
     const isSpa = batfishConfig.spa || (pagesData as any).length === 1;
 
@@ -97,7 +97,7 @@ function writeContextModule(batfishConfig: BatfishConfig) {
         );
       })
       .then(() => {
-        const stringifiedRoutesArray = `[${_.compact(stringifiedRoutes).join(
+        const stringifiedRoutesArray = `[${compact(stringifiedRoutes).join(
           ','
         )}]`;
         // Webpack fills it with ansi colors so it's hard

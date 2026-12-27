@@ -1,6 +1,6 @@
 'use strict';
 
-import * as _ from 'lodash-es';
+import { kebabCase, map } from 'lodash-es';
 import fs from 'fs';
 import path from 'path';
 import pify from 'pify';
@@ -38,7 +38,7 @@ function writeDataModules(batfishConfig: BatfishConfig, siteData: any) {
       }
 
       const code = `module.exports = ${dataString};`;
-      const filename = path.join(dataOutputDirectory, `${_.kebabCase(id)}.js`);
+      const filename = path.join(dataOutputDirectory, `${kebabCase(id)}.js`);
       return pify(fs.writeFile)(filename, code).then(() => filename);
     };
 
@@ -47,7 +47,7 @@ function writeDataModules(batfishConfig: BatfishConfig, siteData: any) {
     }
     return mkdirp(dataOutputDirectory).then(() => {
       return Promise.all(
-        _.map(batfishConfig.dataSelectors, createSingleDataModule)
+        map(batfishConfig.dataSelectors, createSingleDataModule)
       );
     });
   });

@@ -4,7 +4,7 @@ import got from 'got';
 import path from 'path';
 import chalk from 'chalk';
 import fs from 'fs';
-import * as _ from 'lodash-es';
+import { isEmpty } from 'lodash-es';
 import pify from 'pify';
 import globby from 'globby';
 import postcss from 'postcss';
@@ -32,7 +32,7 @@ function compileStylesheets(
     specialCssOutputDirectory || batfishConfig.outputDirectory;
 
   return pTry(() => {
-    if (_.isEmpty(batfishConfig.stylesheets)) return;
+    if (isEmpty(batfishConfig.stylesheets)) return;
     const cssTarget = path.join(cssOutputDirectory, 'batfish-styles.css');
 
     // Ensure the stylesheets are concatenated in the order specified.

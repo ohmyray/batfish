@@ -1,6 +1,6 @@
 'use strict';
 
-import * as _ from 'lodash-es';
+import { isString } from 'lodash-es';
 import fs from 'fs';
 import path from 'path';
 import mkdirp from 'mkdirp';
@@ -21,8 +21,8 @@ function writeBabelrc(rawConfig: any, options: BatfishOptions = {}) {
   const rawBabelConfig = createBabelConfig(batfishConfig, { target });
 
   if (
-    !batfishConfig.babelPlugins.every(_.isString) ||
-    !batfishConfig.babelPresets.every(_.isString)
+    !batfishConfig.babelPlugins.every(isString) ||
+    !batfishConfig.babelPresets.every(isString)
   ) {
     throw new errorTypes.ConfigFatalError(
       'To write a .babelrc file you must use absolute paths for the babelPlugins and babelPresets in your Batfish config'

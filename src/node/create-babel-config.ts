@@ -1,6 +1,6 @@
 'use strict';
 
-import * as _ from 'lodash-es';
+import { get, set } from 'lodash-es';
 import constants from './constants';
 import getEnvBrowserslist from './get-env-browserslist';
 
@@ -28,8 +28,8 @@ function createBabelConfig(batfishConfig: BatfishConfig, options: BatfishOptions
       presetEnvOptions.corejs = 3;
     }
     presetEnvOptions.modules = false;
-    if (_.get(presetEnvOptions, ['targets', 'browsers']) === undefined) {
-      _.set(presetEnvOptions, ['targets', 'browsers'], envBrowserslist);
+    if (get(presetEnvOptions, ['targets', 'browsers']) === undefined) {
+      set(presetEnvOptions, ['targets', 'browsers'], envBrowserslist);
     }
   }
 

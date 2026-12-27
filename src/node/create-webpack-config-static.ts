@@ -1,7 +1,7 @@
 'use strict';
 
 import path from 'path';
-import * as _ from 'lodash-es';
+import { escapeRegExp, set } from 'lodash-es';
 import { rspack } from '@rspack/core';
 import webpackMerge from 'webpack-merge';
 import createWebpackConfigBase from './create-webpack-config-base';
@@ -70,7 +70,7 @@ function createWebpackConfigStatic(batfishConfig: BatfishConfig) {
     };
 
     if (batfishConfig.webpackStaticIgnore) {
-      _.set(staticConfig, 'module.rules[0]', {
+      set(staticConfig, 'module.rules[0]', {
         test: batfishConfig.webpackStaticIgnore,
         loader: 'ignore-loader'
       });
@@ -80,7 +80,7 @@ function createWebpackConfigStatic(batfishConfig: BatfishConfig) {
       if (!staticConfig.plugins) staticConfig.plugins = [];
       staticConfig.plugins.push(
         new rspack.NormalModuleReplacementPlugin(
-          new RegExp(_.escapeRegExp(original)),
+          new RegExp(escapeRegExp(original)),
           reactComponentStubPath
         )
       );

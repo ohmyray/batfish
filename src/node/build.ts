@@ -1,6 +1,6 @@
 'use strict';
 
-import * as _ from 'lodash-es';
+import { capitalize, isEmpty } from 'lodash-es';
 import path from 'path';
 import EventEmitter from 'events';
 import createWebpackConfigClient from './create-webpack-config-client';
@@ -41,7 +41,7 @@ function build(rawConfig: any, projectDirectory: string) {
     return emitter;
   }
 
-  const stylesheetsIsEmpty = _.isEmpty(batfishConfig.stylesheets);
+  const stylesheetsIsEmpty = isEmpty(batfishConfig.stylesheets);
   const outputDirectory = batfishConfig.outputDirectory;
   const assetsDirectory = path.join(
     outputDirectory,
@@ -101,7 +101,7 @@ function build(rawConfig: any, projectDirectory: string) {
   };
 
   const logTask = (description: any, task: any) => {
-    emitNotification(`${_.capitalize(description)} ...`);
+    emitNotification(`${capitalize(description)} ...`);
     const startTime = now();
     return task().then(() => {
       emitNotification(appendTaskTime(`Finished ${description}`, startTime));

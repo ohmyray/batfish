@@ -1,6 +1,6 @@
 'use strict';
 
-import * as _ from 'lodash-es';
+import { clone, escapeRegExp } from 'lodash-es';
 import path from 'path';
 import writeContextModule from './write-context-module';
 import joinUrlParts from './join-url-parts';
@@ -21,7 +21,7 @@ function createWebpackConfigBase(batfishConfig: BatfishConfig, options: BatfishO
     dirname.startsWith(path.join(__dirname, '../../test/stress'));
 
   return writeContextModule(batfishConfig).then((batfishContextPath: any) => {
-    const jsxtremeMarkdownOptions = _.clone(
+    const jsxtremeMarkdownOptions = clone(
       batfishConfig.jsxtremeMarkdownOptions
     );
     // Rspack treats Windows drive prefixes in generated import strings as URI schemes.
@@ -119,7 +119,7 @@ function createWebpackConfigBase(batfishConfig: BatfishConfig, options: BatfishO
       },
       {
         test: new RegExp(
-          _.escapeRegExp(batfishConfig.pagesDirectory) + '.*\\.md$'
+          escapeRegExp(batfishConfig.pagesDirectory) + '.*\\.md$'
         ),
         use: [
           babelLoaderConfig,
@@ -147,7 +147,7 @@ function createWebpackConfigBase(batfishConfig: BatfishConfig, options: BatfishO
     if (batfishConfig.pageSpecificCss) {
       moduleRules.push({
         test: new RegExp(
-          _.escapeRegExp(batfishConfig.pagesDirectory) + '.*\\.css$'
+          escapeRegExp(batfishConfig.pagesDirectory) + '.*\\.css$'
         ),
         use: [
           babelLoaderConfig,
