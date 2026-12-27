@@ -1,12 +1,19 @@
 'use strict';
 
 import { cloneDeep, escapeRegExp } from 'lodash-es';
+import fs from 'fs';
 import path from 'path';
 import writeContextModule from './write-context-module';
 import joinUrlParts from './join-url-parts';
 import constants from './constants';
 import getPostcssPlugins from './get-postcss-plugins';
 import createBabelConfig from './create-babel-config';
+
+// Tie the persistent cache to the package version so upgrading Batfish never
+// reuses a cache created by an older release.
+const packageVersion: string = JSON.parse(
+  fs.readFileSync(path.join(__dirname, '../../package.json'), 'utf8')
+).version;
 
 // Cache per configuration identity so client and static targets don't share Babel settings.
 const cachedConfigs = new Map<string, Promise<any>>();
@@ -231,7 +238,7 @@ function createWebpackConfigBase(
           ? batfishConfig.developmentDevtool
           : batfishConfig.productionDevtool,
         cache: batfishConfig.production
-          ? { type: 'persistent', version: '2.4.8' }
+          ? { type: 'persistent', version: packageVersion }
           : true,
         // Don't attempt to continue if there are any errors during
         // production build.
