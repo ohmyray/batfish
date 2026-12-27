@@ -48,7 +48,7 @@ export default function (stream: any, o: any = {}) {
     }
 
     if (ignore_folders.find((folder: any) => file.match(folder))) return;
-    let filepath = path.relative(o.findRoot, file);
+    let filepath = path.relative(o.findRoot, file).replace(/\\/g, '/');
 
     if (pretty) {
       if (path.basename(filepath) === 'index.html') {
@@ -66,6 +66,10 @@ export default function (stream: any, o: any = {}) {
 ${indent(1)}<url>
 ${indent(2)}<loc>${prefix}${filepath}</loc>
 ${indent(1)}</url>`);
+  });
+
+  finder.on('error', function (error: Error) {
+    stream.emit('error', error);
   });
 
   finder.on('end', function () {

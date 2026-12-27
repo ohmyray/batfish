@@ -193,7 +193,7 @@ The returned component exposes the original, wrapped component on the `WrappedCo
 ### with-location example
 
 ```js
-const withLocation = require('@israyyo/batfish/modules/with-location');
+const { withLocation } = require('@israyyo/batfish/modules/with-location');
 
 class MyPage extends React.Component {
   render() {

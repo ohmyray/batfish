@@ -19,7 +19,10 @@ function resolveModuleDirectoryFrom(src: any, name: any) {
 }
 
 // Create a Webpack configuration for all the assets that will be loaded by the client.
-function createWebpackConfigClient(batfishConfig: BatfishConfig, options?: any) {
+function createWebpackConfigClient(
+  batfishConfig: BatfishConfig,
+  options?: any
+) {
   // Resolve these peerDependencies from the pagesDirectory so we are sure
   // to get the same version that the pages are getting. Alias them below.
   const reactPath = resolveModuleDirectoryFrom(
@@ -37,13 +40,13 @@ function createWebpackConfigClient(batfishConfig: BatfishConfig, options?: any) 
   return createWebpackConfigBase(batfishConfig, {
     target: constants.TARGET_BROWSER
   }).then((baseConfig: any) => {
-    let vendorModules = [
-      reactPath,
-      reactDomPath,
-      reactHelmetPath,
-      require.resolve('@mapbox/scroll-restorer'),
-      require.resolve('@mapbox/link-hijacker')
-    ];
+    let vendorModules = [reactPath, reactDomPath, reactHelmetPath];
+    if (!batfishConfig.spa) {
+      vendorModules.push(
+        require.resolve('@mapbox/scroll-restorer'),
+        require.resolve('@mapbox/link-hijacker')
+      );
+    }
     if (batfishConfig.includePromisePolyfill) {
       vendorModules.unshift(require.resolve('es6-promise/auto'));
     }
@@ -61,7 +64,11 @@ function createWebpackConfigClient(batfishConfig: BatfishConfig, options?: any) 
         processOutput: (x: any) => JSON.stringify(x, null, 2)
       }),
       new rspack.DefinePlugin({
-        'process.env.DEV_SERVER': (options && options.devServer) || false
+        'process.env.DEV_SERVER': (options && options.devServer) || false,
+        'process.env.BATFISH_SPA': String(Boolean(batfishConfig.spa)),
+        'process.env.BATFISH_STATIC_STUB': String(
+          batfishConfig.webpackStaticStubReactComponent.length > 0
+        )
       })
     ].concat(batfishConfig.webpackPlugins || []);
 
@@ -101,18 +108,18 @@ function createWebpackConfigClient(batfishConfig: BatfishConfig, options?: any) 
           react: reactPath,
           'react-dom': reactDomPath,
           'react-helmet': reactHelmetPath
-        })
+        }),
+        // Rspack 2 ignores Webpack 4's `node: { ...: 'empty' }` keys.
+        fallback: {
+          dgram: false,
+          fs: false,
+          net: false,
+          tls: false,
+          child_process: false
+        }
       },
       target: 'web',
       plugins: clientPlugins,
-      // This helps us import more libraries with fewer errors.
-      node: {
-        dgram: 'empty',
-        fs: 'empty',
-        net: 'empty',
-        tls: 'empty',
-        child_process: 'empty'
-      },
       optimization: {
         moduleIds: 'hashed',
         runtimeChunk: {

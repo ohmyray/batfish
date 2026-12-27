@@ -76,9 +76,6 @@ exports[`createBabelConfig > with Batfish config that affects Babel 1`] = `
 
 exports[`createBabelConfig > with Batfish config that affects Babel 2`] = `
 [
-  "./..\\node_modules\\@babel\\plugin-syntax-dynamic-import\\lib\\index.js",
-  "./..\\node_modules\\@babel\\plugin-proposal-class-properties\\lib\\index.js",
-  "./..\\node_modules\\@babel\\plugin-proposal-object-rest-spread\\lib\\index.js",
   [
     "./..\\node_modules\\@mapbox\\babel-plugin-transform-jsxtreme-markdown\\index.js",
     {
@@ -136,9 +133,6 @@ exports[`createBabelConfig > with defaults 1`] = `
 
 exports[`createBabelConfig > with defaults 2`] = `
 [
-  "./..\\node_modules\\@babel\\plugin-syntax-dynamic-import\\lib\\index.js",
-  "./..\\node_modules\\@babel\\plugin-proposal-class-properties\\lib\\index.js",
-  "./..\\node_modules\\@babel\\plugin-proposal-object-rest-spread\\lib\\index.js",
   [
     "./..\\node_modules\\@mapbox\\babel-plugin-transform-jsxtreme-markdown\\index.js",
     {

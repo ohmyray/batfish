@@ -45,12 +45,16 @@ function getLoggableErrorMessage(error: any) {
 
   if (error instanceof errorTypes.WebpackCompilationError) {
     result += `Webpack compilation error.\n\n`;
-    result += `${error.stats.toString({
-      all: false,
-      colors: true,
-      errors: true,
-      errorDetails: true
-    })}\n`;
+    if (error.stats && typeof error.stats.toString === 'function') {
+      result += `${error.stats.toString({
+        all: false,
+        colors: true,
+        errors: true,
+        errorDetails: true
+      })}\n`;
+    } else {
+      result += `${error.message}\n`;
+    }
     return result;
   }
 

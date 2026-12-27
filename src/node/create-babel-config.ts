@@ -1,10 +1,13 @@
 'use strict';
 
-import { get, set } from 'lodash-es';
+import { cloneDeep, get, set } from 'lodash-es';
 import constants from './constants';
 import getEnvBrowserslist from './get-env-browserslist';
 
-function createBabelConfig(batfishConfig: BatfishConfig, options: BatfishOptions = {}) {
+function createBabelConfig(
+  batfishConfig: BatfishConfig,
+  options: BatfishOptions = {}
+) {
   const target = options.target || constants.TARGET_BROWSER;
 
   let presetEnvOptions;
@@ -22,7 +25,7 @@ function createBabelConfig(batfishConfig: BatfishConfig, options: BatfishOptions
       batfishConfig.devBrowserslist,
       batfishConfig.production
     );
-    presetEnvOptions = batfishConfig.babelPresetEnvOptions || {};
+    presetEnvOptions = cloneDeep(batfishConfig.babelPresetEnvOptions || {});
     if (presetEnvOptions.useBuiltIns === undefined) {
       presetEnvOptions.useBuiltIns = 'entry';
       presetEnvOptions.corejs = 3;
@@ -39,10 +42,7 @@ function createBabelConfig(batfishConfig: BatfishConfig, options: BatfishOptions
     require.resolve('@babel/preset-typescript')
   ].concat(batfishConfig.babelPresets);
 
-  const plugins = [
-    require.resolve('@babel/plugin-syntax-dynamic-import'),
-    require.resolve('@babel/plugin-proposal-class-properties'),
-    require.resolve('@babel/plugin-proposal-object-rest-spread'),
+  const plugins: any[] = [
     [
       require.resolve('@mapbox/babel-plugin-transform-jsxtreme-markdown'),
       {

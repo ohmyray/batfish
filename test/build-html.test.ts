@@ -116,7 +116,7 @@ describe('buildHtml', () => {
         return '';
       }
     });
-    expect(buildHtml(batfishConfig)).rejects.toBe(expectedError);
+    return expect(buildHtml(batfishConfig)).rejects.toBe(expectedError);
   });
 
   test('handles errors when reading man', () => {
@@ -128,7 +128,7 @@ describe('buildHtml', () => {
         throw expectedError;
       }
     });
-    expect(buildHtml(batfishConfig)).rejects.toBe(expectedError);
+    return expect(buildHtml(batfishConfig)).rejects.toBe(expectedError);
   });
 
   test('if there are no stylesheets, no cssUrl argument is passed to staticRenderPages', () => {

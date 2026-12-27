@@ -23,7 +23,7 @@ exports[`createWebpackConfigBase > default Webpack config 1`] = `
                 {
                   "or": [
                     {
-                      "include": /@mapbox\\\\/batfish\\\\/\\(\\?!\\\\/node_modules\\)\\.\\*/,
+                      "include": /@israyyo\\\\/batfish\\\\/\\(\\?!\\\\/node_modules\\)\\.\\*/,
                     },
                   ],
                 },
@@ -45,7 +45,7 @@ exports[`createWebpackConfigBase > default Webpack config 1`] = `
         ],
       },
       {
-        "test": /e:\\\\\\\\code\\\\\\\\@gis\\\\\\\\batfish\\\\\\\\test\\\\\\\\fixtures\\\\\\\\get-pages-data\\.\\*\\\\\\.md\\$/,
+        "test": /<PROJECT_ROOT>\\\\test\\\\fixtures\\\\get-pages-data.*\\.md$/,
         "use": [
           {
             "loader": "babel-loader",
@@ -79,7 +79,7 @@ exports[`createWebpackConfigBase > default Webpack config 1`] = `
         "test": /\\\\\\.\\(jpeg\\|jpg\\|png\\|gif\\|webp\\|mp4\\|webm\\|woff\\|woff2\\)\\$/,
       },
       {
-        "test": /e:\\\\\\\\code\\\\\\\\@gis\\\\\\\\batfish\\\\\\\\test\\\\\\\\fixtures\\\\\\\\get-pages-data\\.\\*\\\\\\.css\\$/,
+        "test": /<PROJECT_ROOT>\\\\test\\\\fixtures\\\\get-pages-data.*\\.css$/,
         "use": [
           {
             "loader": "babel-loader",
@@ -113,7 +113,7 @@ exports[`createWebpackConfigBase > default Webpack config 1`] = `
   },
   "output": {
     "filename": "[name].js",
-    "path": "e:\\code\\@gis\\batfish\\_batfish_site",
+    "path": "<PROJECT_ROOT>\\_batfish_site",
     "pathinfo": true,
     "publicPath": "/assets/",
   },
@@ -123,8 +123,8 @@ exports[`createWebpackConfigBase > default Webpack config 1`] = `
   "plugins": [],
   "resolve": {
     "alias": {
-      "@israyyo/batfish/data": "e:\\code\\@gis\\batfish\\_batfish_tmp\\data",
-      "batfish-internal/application-wrapper": "e:\\code\\@gis\\batfish\\src\\webpack\\empty-application-wrapper.ts",
+      "@israyyo/batfish/data": "<PROJECT_ROOT>\\_batfish_tmp\\data",
+      "batfish-internal/application-wrapper": "<PROJECT_ROOT>\\src\\webpack\\empty-application-wrapper.ts",
       "batfish-internal/context": "fake/batfish-context.js",
     },
     "extensions": [
@@ -137,10 +137,10 @@ exports[`createWebpackConfigBase > default Webpack config 1`] = `
   },
   "resolveLoader": {
     "alias": {
-      "react-helmet-postcss-loader": "e:\\code\\@gis\\batfish\\src\\node\\react-helmet-postcss-loader.js",
+      "react-helmet-postcss-loader": "<PROJECT_ROOT>\\src\\node\\react-helmet-postcss-loader.js",
     },
     "modules": [
-      "e:\\code\\@gis\\batfish\\node_modules",
+      "<PROJECT_ROOT>\\node_modules",
       "node_modules",
     ],
   },
@@ -150,7 +150,10 @@ exports[`createWebpackConfigBase > default Webpack config 1`] = `
 exports[`createWebpackConfigBase > default production Webpack config 1`] = `
 {
   "bail": true,
-  "cache": false,
+  "cache": {
+    "type": "persistent",
+    "version": "2.4.8",
+  },
   "devtool": false,
   "mode": "production",
   "module": {
@@ -170,7 +173,7 @@ exports[`createWebpackConfigBase > default production Webpack config 1`] = `
                 {
                   "or": [
                     {
-                      "include": /@mapbox\\\\/batfish\\\\/\\(\\?!\\\\/node_modules\\)\\.\\*/,
+                      "include": /@israyyo\\\\/batfish\\\\/\\(\\?!\\\\/node_modules\\)\\.\\*/,
                     },
                   ],
                 },
@@ -183,7 +186,7 @@ exports[`createWebpackConfigBase > default production Webpack config 1`] = `
             "loader": "babel-loader",
             "options": {
               "babelrc": false,
-              "cacheDirectory": false,
+              "cacheDirectory": true,
               "compact": true,
               "plugins": "mock-babe-plugins",
               "presets": "mock-babel-presets",
@@ -192,13 +195,13 @@ exports[`createWebpackConfigBase > default production Webpack config 1`] = `
         ],
       },
       {
-        "test": /e:\\\\\\\\code\\\\\\\\@gis\\\\\\\\batfish\\\\\\\\test\\\\\\\\fixtures\\\\\\\\get-pages-data\\.\\*\\\\\\.md\\$/,
+        "test": /<PROJECT_ROOT>\\\\test\\\\fixtures\\\\get-pages-data.*\\.md$/,
         "use": [
           {
             "loader": "babel-loader",
             "options": {
               "babelrc": false,
-              "cacheDirectory": false,
+              "cacheDirectory": true,
               "compact": true,
               "plugins": "mock-babe-plugins",
               "presets": "mock-babel-presets",
@@ -226,13 +229,13 @@ exports[`createWebpackConfigBase > default production Webpack config 1`] = `
         "test": /\\\\\\.\\(jpeg\\|jpg\\|png\\|gif\\|webp\\|mp4\\|webm\\|woff\\|woff2\\)\\$/,
       },
       {
-        "test": /e:\\\\\\\\code\\\\\\\\@gis\\\\\\\\batfish\\\\\\\\test\\\\\\\\fixtures\\\\\\\\get-pages-data\\.\\*\\\\\\.css\\$/,
+        "test": /<PROJECT_ROOT>\\\\test\\\\fixtures\\\\get-pages-data.*\\.css$/,
         "use": [
           {
             "loader": "babel-loader",
             "options": {
               "babelrc": false,
-              "cacheDirectory": false,
+              "cacheDirectory": true,
               "compact": true,
               "plugins": "mock-babe-plugins",
               "presets": "mock-babel-presets",
@@ -264,7 +267,7 @@ exports[`createWebpackConfigBase > default production Webpack config 1`] = `
   },
   "output": {
     "filename": "[name].js",
-    "path": "e:\\code\\@gis\\batfish\\_batfish_site",
+    "path": "<PROJECT_ROOT>\\_batfish_site",
     "pathinfo": false,
     "publicPath": "/assets/",
   },
@@ -274,8 +277,8 @@ exports[`createWebpackConfigBase > default production Webpack config 1`] = `
   "plugins": [],
   "resolve": {
     "alias": {
-      "@israyyo/batfish/data": "e:\\code\\@gis\\batfish\\_batfish_tmp\\data",
-      "batfish-internal/application-wrapper": "e:\\code\\@gis\\batfish\\src\\webpack\\empty-application-wrapper.ts",
+      "@israyyo/batfish/data": "<PROJECT_ROOT>\\_batfish_tmp\\data",
+      "batfish-internal/application-wrapper": "<PROJECT_ROOT>\\src\\webpack\\empty-application-wrapper.ts",
       "batfish-internal/context": "fake/batfish-context.js",
     },
     "extensions": [
@@ -288,10 +291,10 @@ exports[`createWebpackConfigBase > default production Webpack config 1`] = `
   },
   "resolveLoader": {
     "alias": {
-      "react-helmet-postcss-loader": "e:\\code\\@gis\\batfish\\src\\node\\react-helmet-postcss-loader.js",
+      "react-helmet-postcss-loader": "<PROJECT_ROOT>\\src\\node\\react-helmet-postcss-loader.js",
     },
     "modules": [
-      "e:\\code\\@gis\\batfish\\node_modules",
+      "<PROJECT_ROOT>\\node_modules",
       "node_modules",
     ],
   },
@@ -321,7 +324,7 @@ exports[`createWebpackConfigBase > with all Batfish config options that make a d
                 {
                   "or": [
                     {
-                      "include": /@mapbox\\\\/batfish\\\\/\\(\\?!\\\\/node_modules\\)\\.\\*/,
+                      "include": /@israyyo\\\\/batfish\\\\/\\(\\?!\\\\/node_modules\\)\\.\\*/,
                     },
                     {
                       "include": /p-queue\\(\\?!\\\\/node_modules\\)\\.\\*/,
@@ -352,7 +355,7 @@ exports[`createWebpackConfigBase > with all Batfish config options that make a d
         ],
       },
       {
-        "test": /e:\\\\\\\\code\\\\\\\\@gis\\\\\\\\batfish\\\\\\\\test\\\\\\\\fixtures\\\\\\\\get-pages-data\\.\\*\\\\\\.md\\$/,
+        "test": /<PROJECT_ROOT>\\\\test\\\\fixtures\\\\get-pages-data.*\\.md$/,
         "use": [
           {
             "loader": "babel-loader",
@@ -392,7 +395,7 @@ exports[`createWebpackConfigBase > with all Batfish config options that make a d
         "test": /\\\\\\.\\(txt\\|config\\)\\$/,
       },
       {
-        "test": /e:\\\\\\\\code\\\\\\\\@gis\\\\\\\\batfish\\\\\\\\test\\\\\\\\fixtures\\\\\\\\get-pages-data\\.\\*\\\\\\.css\\$/,
+        "test": /<PROJECT_ROOT>\\\\test\\\\fixtures\\\\get-pages-data.*\\.css$/,
         "use": [
           {
             "loader": "babel-loader",
@@ -434,7 +437,7 @@ exports[`createWebpackConfigBase > with all Batfish config options that make a d
   },
   "output": {
     "filename": "[name].js",
-    "path": "e:\\code\\@gis\\batfish\\_batfish_site",
+    "path": "<PROJECT_ROOT>\\_batfish_site",
     "pathinfo": true,
     "publicPath": "/site/base/path/assets/",
   },
@@ -444,8 +447,8 @@ exports[`createWebpackConfigBase > with all Batfish config options that make a d
   "plugins": [],
   "resolve": {
     "alias": {
-      "@israyyo/batfish/data": "e:\\code\\@gis\\batfish\\test\\fake\\temporary\\directory\\data",
-      "batfish-internal/application-wrapper": "e:\\code\\@gis\\batfish\\test\\fixtures\\empty-component.js",
+      "@israyyo/batfish/data": "<PROJECT_ROOT>\\test\\fake\\temporary\\directory\\data",
+      "batfish-internal/application-wrapper": "<PROJECT_ROOT>\\test\\fixtures\\empty-component.js",
       "batfish-internal/context": "fake/batfish-context.js",
     },
     "extensions": [
@@ -458,10 +461,10 @@ exports[`createWebpackConfigBase > with all Batfish config options that make a d
   },
   "resolveLoader": {
     "alias": {
-      "react-helmet-postcss-loader": "e:\\code\\@gis\\batfish\\src\\node\\react-helmet-postcss-loader.js",
+      "react-helmet-postcss-loader": "<PROJECT_ROOT>\\src\\node\\react-helmet-postcss-loader.js",
     },
     "modules": [
-      "e:\\code\\@gis\\batfish\\node_modules",
+      "<PROJECT_ROOT>\\node_modules",
       "node_modules",
     ],
   },

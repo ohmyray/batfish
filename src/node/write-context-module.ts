@@ -23,90 +23,93 @@ function writeContextModule(batfishConfig: BatfishConfig) {
     'batfish-context.js'
   );
 
-  return getPagesData(batfishConfig).then((pagesData: Record<string, BatfishPageData>) => {
-    // Construct a data object for the entire site.
-    // Pages can load this data with siteData front-matter
-    const siteData = {
-      pages: values(pagesData)
-    };
-    const isSpa = batfishConfig.spa || (pagesData as any).length === 1;
+  return getPagesData(batfishConfig).then(
+    (pagesData: Record<string, BatfishPageData>) => {
+      // Construct a data object for the entire site.
+      // Pages can load this data with siteData front-matter
+      const siteData = {
+        pages: values(pagesData)
+      };
+      const isSpa = batfishConfig.spa;
 
-    // This will be overridden if the user has defined a 404 file.
-    let notFoundStringifiedRouteData = `{
+      // This will be overridden if the user has defined a 404 file.
+      let notFoundStringifiedRouteData = `{
       path: '',
       getPage: () => { throw new Error('No matching route.'); },
       is404: true
     }`;
 
-    // Our aim is to write a file, not create a JS data structure.
-    // So we stringify each item as we build it. We'll accumulate
-    // this array asynchronously (order doesn't matter), then
-    // join the items to create the fully stringified list, ready
-    // to be written.
-    const stringifiedRoutes: any[] = [];
-    // index is used to keep these routes in the original order
-    const stringifyPageRoute = (pagePath: any, index: number) => {
-      const pageData = pagesData[pagePath];
+      // Our aim is to write a file, not create a JS data structure.
+      // So we stringify each item as we build it. We'll accumulate
+      // this array asynchronously (order doesn't matter), then
+      // join the items to create the fully stringified list, ready
+      // to be written.
+      const stringifiedRoutes: any[] = [];
+      // index is used to keep these routes in the original order
+      const stringifyPageRoute = (pagePath: any, index: number) => {
+        const pageData = pagesData[pagePath];
 
-      const pageAllowlist = batfishConfig.includePages;
-      if (pageAllowlist && !micromatch.any(pageData.path, pageAllowlist)) {
-        return Promise.resolve();
-      }
+        const pageAllowlist = batfishConfig.includePages;
+        if (pageAllowlist && !micromatch.any(pageData.path, pageAllowlist)) {
+          return Promise.resolve();
+        }
 
-      return writePageModule(batfishConfig, pageData).then(
-        (pageModuleFilePath: any) => {
-          const chunkName = pageData.is404
-            ? 'not-found'
-            : slugg(pagePath) || 'home';
-          const is404Property = pageData.is404 ? 'is404: true,' : '';
-          // "eager" mode (as opposed to the default "lazy" mode) means the import
-          // will not create a separate async chunk, but will be bundled up with
-          // its parent.
-          const webpackMode = isSpa ? '/* webpackMode: "eager" */\n' : '';
-          const internalRoutingProperty = pageData.frontMatter.internalRouting
-            ? 'internalRouting: true,'
-            : '';
+        return writePageModule(batfishConfig, pageData).then(
+          (pageModuleFilePath: any) => {
+            const chunkName = pageData.is404
+              ? 'not-found'
+              : slugg(pagePath) || 'home';
+            const is404Property = pageData.is404 ? 'is404: true,' : '';
+            // "eager" mode (as opposed to the default "lazy" mode) means the import
+            // will not create a separate async chunk, but will be bundled up with
+            // its parent.
+            const webpackMode = isSpa ? '/* webpackMode: "eager" */\n' : '';
+            const internalRoutingProperty = pageData.frontMatter.internalRouting
+              ? 'internalRouting: true,'
+              : '';
 
-          const stringifiedRouteData = `{
-            path: '${pagePath}',
+            const stringifiedRouteData = `{
+            path: ${JSON.stringify(pagePath)},
             getPage: () => import(
-              /* webpackChunkName: "${chunkName}" */
-              ${webpackMode}'${pageModuleFilePath.replace(/\\/g, '/')}'
+              /* webpackChunkName: ${JSON.stringify(chunkName)} */
+              ${webpackMode}${JSON.stringify(
+              pageModuleFilePath.replace(/\\/g, '/')
+            )}
             ),
             ${internalRoutingProperty}
             ${is404Property}
           }`;
 
-          if (pageData.is404) {
-            notFoundStringifiedRouteData = stringifiedRouteData;
+            if (pageData.is404) {
+              notFoundStringifiedRouteData = stringifiedRouteData;
+            }
+
+            // Maintain order to avoid unnecessary cache busting.
+            stringifiedRoutes[index] = stringifiedRouteData;
           }
-
-          // Maintain order to avoid unnecessary cache busting.
-          stringifiedRoutes[index] = stringifiedRouteData;
-        }
-      );
-    };
-
-    return writeDataModules(batfishConfig, siteData)
-      .then(() => {
-        // Sort before mapping to get the paths in a deterministic order.
-        // (There cannot be duplicate paths, so no need to worry about unstable
-        // sorts.)
-        return Promise.all(
-          Object.keys(pagesData).sort().map(stringifyPageRoute)
         );
-      })
-      .then(() => {
-        const stringifiedRoutesArray = `[${compact(stringifiedRoutes).join(
-          ','
-        )}]`;
-        // Webpack fills it with ansi colors so it's hard
-        // to read in the devtools console. Strip those colors.
-        const content = `
+      };
+
+      return writeDataModules(batfishConfig, siteData)
+        .then(() => {
+          // Sort before mapping to get the paths in a deterministic order.
+          // (There cannot be duplicate paths, so no need to worry about unstable
+          // sorts.)
+          return Promise.all(
+            Object.keys(pagesData).sort().map(stringifyPageRoute)
+          );
+        })
+        .then(() => {
+          const stringifiedRoutesArray = `[${compact(stringifiedRoutes).join(
+            ','
+          )}]`;
+          // Webpack fills it with ansi colors so it's hard
+          // to read in the devtools console. Strip those colors.
+          const content = `
           export const batfishContext = {
             selectedConfig: {
-              siteBasePath: '${batfishConfig.siteBasePath || ''}',
-              siteOrigin: '${batfishConfig.siteOrigin || ''}',
+              siteBasePath: ${JSON.stringify(batfishConfig.siteBasePath || '')},
+              siteOrigin: ${JSON.stringify(batfishConfig.siteOrigin || '')},
               hijackLinks: ${String(batfishConfig.hijackLinks)},
               manageScrollRestoration: ${String(
                 batfishConfig.manageScrollRestoration
@@ -115,10 +118,11 @@ function writeContextModule(batfishConfig: BatfishConfig) {
             routes: ${stringifiedRoutesArray},
             notFoundRoute: ${notFoundStringifiedRouteData}
           };`;
-        return pify(fs.writeFile)(filePath, content);
-      })
-      .then(() => filePath);
-  });
+          return pify(fs.writeFile)(filePath, content);
+        })
+        .then(() => filePath);
+    }
+  );
 }
 
 export default writeContextModule;

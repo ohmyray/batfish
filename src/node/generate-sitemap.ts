@@ -7,7 +7,6 @@ import joinUrlParts from './join-url-parts';
 
 // Build a sitemap cataloging the HTML files in the outputDirectory.
 function generateSitemap(batfishConfig: BatfishConfig) {
-  console.log('hello foo');
   const sitemapWriter = fs.createWriteStream(
     path.join(batfishConfig.outputDirectory, 'sitemap.xml')
   );

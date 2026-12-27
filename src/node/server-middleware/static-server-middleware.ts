@@ -5,9 +5,11 @@ import path from 'path';
 import nocache from 'nocache';
 import historyApiFallback from 'connect-history-api-fallback';
 import serveStatic from 'serve-static';
-import stripSiteBasePath from './strip-site-base-path';
+import stripSiteBasePath, { stripUrlPrefix } from './strip-site-base-path';
 
-function getPagesWithInternalRouting(pagesData: Record<string, BatfishPageData>) {
+function getPagesWithInternalRouting(
+  pagesData: Record<string, BatfishPageData>
+) {
   return Object.keys(pagesData).reduce((memo: any, pagePath: any) => {
     const data = pagesData[pagePath];
     if (data.frontMatter.internalRouting) {
@@ -17,7 +19,10 @@ function getPagesWithInternalRouting(pagesData: Record<string, BatfishPageData>)
   }, []);
 }
 
-function createInternalRoutingMiddleware(batfishConfig: BatfishConfig, pagesData: Record<string, BatfishPageData>) {
+function createInternalRoutingMiddleware(
+  batfishConfig: BatfishConfig,
+  pagesData: Record<string, BatfishPageData>
+) {
   const pagesWithInternalRouting = getPagesWithInternalRouting(pagesData);
 
   if (batfishConfig.spa) {
@@ -33,7 +38,7 @@ function createInternalRoutingMiddleware(batfishConfig: BatfishConfig, pagesData
           parsedUrl.pathname.startsWith(pageData.path) &&
           !path.extname(req.url)
         ) {
-          req.url = pageData.path;
+          req.url = stripUrlPrefix(pageData.path, batfishConfig.siteBasePath);
         }
         next();
       };
@@ -41,7 +46,10 @@ function createInternalRoutingMiddleware(batfishConfig: BatfishConfig, pagesData
   }
 }
 
-function serverStaticMiddleware(batfishConfig: BatfishConfig, pagesData: Record<string, BatfishPageData>) {
+function serverStaticMiddleware(
+  batfishConfig: BatfishConfig,
+  pagesData: Record<string, BatfishPageData>
+) {
   let middleware = [stripSiteBasePath(batfishConfig.siteBasePath), nocache()];
 
   const internalRoutingMiddleware = createInternalRoutingMiddleware(

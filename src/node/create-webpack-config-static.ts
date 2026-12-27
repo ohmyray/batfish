@@ -59,13 +59,9 @@ function createWebpackConfigStatic(batfishConfig: BatfishConfig) {
       devtool: 'source-map',
       // Don't hijack Node's globals: this code will execute in Node.
       node: {
-        console: false,
         global: false,
-        process: false,
         __filename: false,
-        __dirname: false,
-        Buffer: false,
-        setImmediate: false
+        __dirname: false
       }
     };
 

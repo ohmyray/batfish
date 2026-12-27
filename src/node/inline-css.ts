@@ -1,9 +1,9 @@
 'use strict';
 
-import path from 'path';
+import fs from 'fs';
 import globby from 'globby';
+import pify from 'pify';
 import workerFarm from 'worker-farm';
-const workers = workerFarm(require.resolve('./inline-css-worker'));
 import wrapError from './wrap-error';
 import errorTypes from './error-types';
 
@@ -23,46 +23,44 @@ function reTypeError(error: any) {
 // then each group of pages is processed by a child process.
 // Returned Promise resolves when all the inlining is complete.
 function inlineCss(htmlRoot: any, cssPath: any, options: BatfishOptions) {
-  const { onNotification, verbose } = options;
-  // This number is determined below, after the glob is analyzed.
-  let totalHtmlFiles: number;
-  let processesStarted = 0;
-  // Accumulate errors and log them all at the end.
-  const processPage = (htmlPath: any) => {
-    processesStarted += 1;
-    const isLastChunk = processesStarted === totalHtmlFiles;
-    return new Promise<void>((resolve: any, reject: (reason?: any) => void) => {
-      if (verbose) {
-        onNotification?.(`Inline CSS for ${htmlPath}.`);
-      }
-      workers(htmlPath, cssPath, (error: any, output: any) => {
-        if (isLastChunk) {
-          workerFarm.end(workers);
-        }
-        if (error) {
-          return reject(error);
-        }
-        if (output && verbose) {
-          onNotification?.(output);
-        }
-        resolve();
-      });
-    });
-  };
+  const { onNotification, verbose, minified } = options;
+  const workers = workerFarm(require.resolve('./inline-css-worker'));
+  // fast-glob treats backslashes as escapes on Windows.
+  const pagesGlob = '**/*.html';
 
-  const pagesGlob = path.join(htmlRoot, '**/*.html');
-
-  return globby(pagesGlob)
-    .then((htmlPaths: any) => {
-      totalHtmlFiles = htmlPaths.length;
-      return Promise.all(htmlPaths.map(processPage));
+  // Read CSS once instead of once per HTML page in every worker.
+  return Promise.all([
+    globby(pagesGlob, { cwd: htmlRoot, absolute: true }),
+    pify(fs.readFile)(cssPath, 'utf8')
+  ])
+    .then(([htmlPaths, cssContent]: [any, string]) => {
+      return Promise.all(
+        htmlPaths.map((htmlPath: any) => {
+          return new Promise<void>(
+            (resolve: any, reject: (reason?: any) => void) => {
+              if (verbose) {
+                onNotification?.(`Inline CSS for ${htmlPath}.`);
+              }
+              const done = (error: any, output: any) => {
+                if (error) return reject(error);
+                if (output && verbose) onNotification?.(output);
+                resolve();
+              };
+              workers(htmlPath, cssPath, cssContent, Boolean(minified), done);
+            }
+          );
+        })
+      );
     })
     .then(
       () => {},
       (error: any) => {
         throw reTypeError(error);
       }
-    );
+    )
+    .finally(() => {
+      workerFarm.end(workers);
+    });
 }
 
 export default inlineCss;

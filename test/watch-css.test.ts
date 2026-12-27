@@ -41,7 +41,9 @@ describe('watchCss', () => {
       { stylesheets: ['foo.css', 'bar.css'] },
       { onError, afterCompilation }
     );
-    expect(chokidar.watch).toHaveBeenCalledWith(['foo.css', 'bar.css']);
+    expect(chokidar.watch).toHaveBeenCalledWith(['foo.css', 'bar.css'], {
+      awaitWriteFinish: { stabilityThreshold: 100, pollInterval: 20 }
+    });
   });
 
   test('handles errors', () => {

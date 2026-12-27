@@ -1,8 +1,4 @@
-## Note:  As of April 2024, Batfish is no longer maintained and docs.mapbox.com has transitioned to a custom Docusaurus based infrastructure.  Find our more at [https://hey.mapbox.com/documentation/](https://hey.mapbox.com/documentation/)
-
 # Batfish
-
-[![Build Status](https://travis-ci.com/mapbox/batfish.svg?branch=main)](https://travis-ci.com/mapbox/batfish)
 
 A static-site generator powered by React and Rspack.
 
@@ -70,8 +66,8 @@ Batfish aims to provide *the essentials* for building excellent static websites 
 
 You will need:
 
-- Node 10
-- npm 6
+- Node 20.19+ or 22.12+
+- npm 9+
 
 If you're not sure if your Node and NPM versions are up to date, run `nvm use` before installing dependencies. If you don't have NVM installed, you can [find installation instructions here](https://github.com/nvm-sh/nvm/blob/master/README.md#installing-and-updating).
 
@@ -322,8 +318,8 @@ List lines of `import` or `require` statements that define variables you can use
 
 By default, the following lines are always specified:
 
-- `import prefixUrl from '@israyyo/batfish/modules/prefix-url'`: See [Prefixing URLs].
-- `import routeTo from '@israyyo/batfish/modules/route-to')`: See docs for the [`route-to`] module.
+- `import { prefixUrl } from '@israyyo/batfish/modules/prefix-url'`: See [Prefixing URLs].
+- `import { routeTo } from '@israyyo/batfish/modules/route-to'`: See docs for the [`route-to`] module.
 
 This means that those functions can be used with no additional configuration.
 Import your own modules and do more things.

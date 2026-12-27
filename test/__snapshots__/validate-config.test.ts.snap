@@ -2,7 +2,7 @@
 
 exports[`validateConfig > defaults 1`] = `
 {
-  "applicationWrapperPath": "e:\\code\\@gis\\batfish\\src\\webpack\\empty-application-wrapper.ts",
+  "applicationWrapperPath": "<PROJECT_ROOT>\\src\\webpack\\empty-application-wrapper.ts",
   "babelExclude": <NODE_MODULES>,
   "babelInclude": [],
   "babelPlugins": [],

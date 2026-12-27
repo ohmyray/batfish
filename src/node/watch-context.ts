@@ -4,14 +4,38 @@ import chokidar from 'chokidar';
 import writeContextModule from './write-context-module';
 import constants from './constants';
 
+const AWAIT_WRITE_FINISH = {
+  stabilityThreshold: 100,
+  pollInterval: 20
+};
+
 // Rebuild the context module when there are changes that would require that.
-function watchContext(batfishConfig: BatfishConfig, options: BatfishOptions & { onError: BatfishErrorHandler }) {
+function watchContext(
+  batfishConfig: BatfishConfig,
+  options: BatfishOptions & { onError: BatfishErrorHandler }
+) {
   const pageWatcher = chokidar.watch(`**/*.${constants.PAGE_EXT_GLOB}`, {
     ignoreInitial: true,
-    cwd: batfishConfig.pagesDirectory
+    cwd: batfishConfig.pagesDirectory,
+    awaitWriteFinish: AWAIT_WRITE_FINISH
   });
+  let inFlight = false;
+  let pending = false;
   const rebuildPages = () => {
-    writeContextModule(batfishConfig).catch(options.onError);
+    if (inFlight) {
+      pending = true;
+      return;
+    }
+    inFlight = true;
+    writeContextModule(batfishConfig)
+      .catch(options.onError)
+      .then(() => {
+        inFlight = false;
+        if (pending) {
+          pending = false;
+          rebuildPages();
+        }
+      });
   };
   pageWatcher.on('change', rebuildPages);
   pageWatcher.on('unlink', rebuildPages);

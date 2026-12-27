@@ -6,19 +6,60 @@ import appendTaskTime from './append-task-time';
 import compileStylesheets from './compile-stylesheets';
 import now from './now';
 
-function watchCss(batfishConfig: BatfishConfig, options: BatfishWatcherOptions) {
+const AWAIT_WRITE_FINISH = {
+  stabilityThreshold: 100,
+  pollInterval: 20
+};
+
+function watchCss(
+  batfishConfig: BatfishConfig,
+  options: BatfishWatcherOptions
+) {
   const { onError, onNotification } = options;
   if (isEmpty(batfishConfig.stylesheets)) return;
 
-  const cssWatcher = chokidar.watch(batfishConfig.stylesheets);
-  cssWatcher.on('change', () => {
-    let startTime = now();
-    compileStylesheets(batfishConfig).then(() => {
-      if (onNotification !== undefined) {
-        onNotification(appendTaskTime('CSS compiled', startTime));
-      }
-    }, onError);
+  // Chokidar cannot watch remote URLs.
+  const localStylesheets = batfishConfig.stylesheets.filter(
+    (stylesheet: string) => !/^https?:\/\//i.test(stylesheet)
+  );
+  if (isEmpty(localStylesheets)) return;
+
+  const cssWatcher = chokidar.watch(localStylesheets, {
+    awaitWriteFinish: AWAIT_WRITE_FINISH
   });
+  let inFlight = false;
+  let pending = false;
+  const recompile = () => {
+    if (inFlight) {
+      pending = true;
+      return;
+    }
+    inFlight = true;
+    const startTime = now();
+    compileStylesheets(batfishConfig).then(
+      () => {
+        inFlight = false;
+        if (onNotification !== undefined) {
+          onNotification(appendTaskTime('CSS compiled', startTime));
+        }
+        if (pending) {
+          pending = false;
+          recompile();
+        }
+      },
+      (error: any) => {
+        inFlight = false;
+        onError(error);
+        if (pending) {
+          pending = false;
+          recompile();
+        }
+      }
+    );
+  };
+  cssWatcher.on('change', recompile);
+  cssWatcher.on('add', recompile);
+  cssWatcher.on('unlink', recompile);
   cssWatcher.on('error', onError);
 }
 

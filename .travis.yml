@@ -1,9 +1,12 @@
 dist: jammy
 language: node_js
 node_js:
-  - 18
-cache: false
+  - 22
+cache: npm
 install:
   - npm ci
 before_script:
   - npm run build
+script:
+  - npm run lint
+  - npm test

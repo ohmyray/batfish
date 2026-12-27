@@ -9,18 +9,21 @@ import constants from './constants';
 import rethrowPostcssError from './rethrow-postcss-error';
 
 // A worker script invoked by inline-css.js
-function inlineCssWorker(htmlPath: any, cssPath: any, callback: any) {
-  Promise.all([
-    pify(fs.readFile)(cssPath, 'utf8'),
-    pify(fs.readFile)(htmlPath, 'utf8')
-  ])
-    .then((data: any) => {
-      const css = data[0];
-      const html = data[1];
-      return postcss()
-        .use(postcssHtmlFilter({ html }))
-        .use(postcssCsso())
-        .process(css, { from: cssPath, to: cssPath })
+function inlineCssWorker(
+  htmlPath: any,
+  cssPath: any,
+  cssContent: string,
+  minified: boolean,
+  callback: any
+) {
+  pify(fs.readFile)(htmlPath, 'utf8')
+    .then((html: string) => {
+      let processor = postcss().use(postcssHtmlFilter({ html }));
+      if (!minified) {
+        processor = processor.use(postcssCsso());
+      }
+      return processor
+        .process(cssContent, { from: cssPath, to: cssPath })
         .catch(rethrowPostcssError)
         .then((result: any) => {
           return html.replace(

@@ -2,14 +2,14 @@
 
 exports[`build > order of notifications, *with* CSS inlining and sitemap 1`] = `
 [
-  "Compiling css ...",
-  "Finished compiling css in 0ms",
   "Bundling files for the browser ...",
-  "Finished bundling files for the browser in 5ms",
   "Processing files for static HTML ...",
-  "Finished processing files for static HTML in 5ms",
   "Copying non-page files ...",
+  "Compiling css ...",
   "Finished copying non-page files in 0ms",
+  "Finished compiling css in 0ms",
+  "Finished bundling files for the browser in 5ms",
+  "Finished processing files for static HTML in 5ms",
   "Writing static html ...",
   "Finished writing static HTML in 0ms",
   "Inlining css in static html ...",
@@ -28,11 +28,11 @@ exports[`build > order of notifications, *with* CSS inlining and sitemap 1`] = `
 exports[`build > order of notifications, without CSS inlining or sitemap 1`] = `
 [
   "Bundling files for the browser ...",
-  "Finished bundling files for the browser in 5ms",
   "Processing files for static HTML ...",
-  "Finished processing files for static HTML in 5ms",
   "Copying non-page files ...",
   "Finished copying non-page files in 0ms",
+  "Finished bundling files for the browser in 5ms",
+  "Finished processing files for static HTML in 5ms",
   "Writing static html ...",
   "Finished writing static HTML in 0ms",
   "Cleaning up temporary files ...",

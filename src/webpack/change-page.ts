@@ -18,8 +18,8 @@ export function changePage(
   const matchingRoute = findMatchingRoute(nextLocation.pathname);
   const nextUrl = [
     nextLocation.pathname,
-    nextLocation.hash,
-    nextLocation.search
+    nextLocation.search,
+    nextLocation.hash
   ].join('');
   // Call the change-start callbacks immediately, not after the page chunk
   // has already been fetched.

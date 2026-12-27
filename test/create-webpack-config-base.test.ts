@@ -7,8 +7,6 @@ import createWebpackConfigBase from '../src/node/create-webpack-config-base';
 import createBabelConfig from '../src/node/create-babel-config';
 import writeContextModule from '../src/node/write-context-module';
 import validateConfig from '../src/node/validate-config';
-import projectRootSerializer from './test-util/project-root-serializer';
-import nodeModulesPathSerializer from './test-util/node-modules-path-serializer';
 
 vi.mock('../src/node/write-context-module', () => {
   return { default: vi.fn(() => Promise.resolve('fake/batfish-context.js')) };
@@ -25,9 +23,6 @@ vi.mock('../src/node/create-babel-config', () => {
 
 // Mock mkdirp so validateConfig does not create a temporary directory.
 vi.mock('mkdirp', () => ({ default: { sync: vi.fn() } }));
-
-expect.addSnapshotSerializer(projectRootSerializer);
-expect.addSnapshotSerializer(nodeModulesPathSerializer);
 
 function createBatfishConfig(options) {
   return validateConfig(

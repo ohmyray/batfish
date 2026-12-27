@@ -33,7 +33,8 @@ describe('watchContext', () => {
     watchContext({ pagesDirectory: 'src/pages/' }, { onError });
     expect(chokidar.watch).toHaveBeenCalledWith('**/*.{js,md}', {
       ignoreInitial: true,
-      cwd: 'src/pages/'
+      cwd: 'src/pages/',
+      awaitWriteFinish: { stabilityThreshold: 100, pollInterval: 20 }
     });
   });
 

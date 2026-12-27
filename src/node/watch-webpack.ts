@@ -13,7 +13,10 @@ import createWebpackConfigClient from './create-webpack-config-client';
 import createWebpackStatsError from './create-webpack-stats-error';
 import watchContext from './watch-context';
 
-function watchWebpack(batfishConfig: BatfishConfig, options: BatfishWatcherOptions) {
+function watchWebpack(
+  batfishConfig: BatfishConfig,
+  options: BatfishWatcherOptions
+) {
   const { onError, onNotification, onFirstCompile } = options;
 
   const htmlWebpackPluginOptions = {
@@ -43,10 +46,25 @@ function watchWebpack(batfishConfig: BatfishConfig, options: BatfishWatcherOptio
       }
 
       const onCompilation = (compilationError: any, stats: any) => {
+        if (compilationError || !stats) {
+          onError(
+            wrapError(
+              compilationError || new Error('Compilation failed'),
+              errorTypes.WebpackCompilationError
+            )
+          );
+          return;
+        }
+
         // Don't do anything if the compilation is just repetition.
         // There's often a series of many compilations with the same output.
         if (stats.hash === lastHash) return;
         lastHash = stats.hash;
+
+        if (stats.hasErrors()) {
+          onError(createWebpackStatsError(stats));
+          return;
+        }
 
         if (!hasCompiled) {
           hasCompiled = true;
@@ -54,17 +72,6 @@ function watchWebpack(batfishConfig: BatfishConfig, options: BatfishWatcherOptio
           if (onFirstCompile) {
             onFirstCompile();
           }
-        }
-
-        if (compilationError) {
-          onError(
-            wrapError(compilationError, errorTypes.WebpackCompilationError)
-          );
-          return;
-        }
-
-        if (stats.hasErrors()) {
-          onError(createWebpackStatsError(stats));
         }
 
         if (batfishConfig.verbose) {

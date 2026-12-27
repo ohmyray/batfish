@@ -2,6 +2,7 @@
 
 import cpy from 'cpy';
 import del from 'del';
+import { escapeRegExp } from 'lodash-es';
 import chokidar from 'chokidar';
 import appendTaskTime from './append-task-time';
 import now from './now';
@@ -36,7 +37,11 @@ function watch(batfishConfig: BatfishConfig, options: BatfishWatcherOptions) {
 
   const watcher = chokidar.watch(nonPageFileGlob, {
     ignoreInitial: true,
-    cwd: batfishConfig.pagesDirectory
+    cwd: batfishConfig.pagesDirectory,
+    awaitWriteFinish: {
+      stabilityThreshold: 100,
+      pollInterval: 20
+    }
   });
 
   const handleChangeAdd = (filename: string) => {
@@ -53,11 +58,15 @@ function watch(batfishConfig: BatfishConfig, options: BatfishWatcherOptions) {
 
   const handleUnlink = (filename: string) => {
     const startTime = now();
-    del(filename, { cwd: batfishConfig.outputDirectory }).then(() => {
-      if (onNotification !== undefined) {
-        onNotification(appendTaskTime(`${filename} deleted`, startTime));
-      }
-    }, onError);
+    // Escape glob metacharacters so filenames like "a[1].png" delete literally.
+    del(escapeRegExp(filename), { cwd: batfishConfig.outputDirectory }).then(
+      () => {
+        if (onNotification !== undefined) {
+          onNotification(appendTaskTime(`${filename} deleted`, startTime));
+        }
+      },
+      onError
+    );
   };
 
   watcher.on('change', handleChangeAdd);

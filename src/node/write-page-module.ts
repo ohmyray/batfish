@@ -10,7 +10,10 @@ import pTry from 'p-try';
 // This is the module that will by built into an async bundle by Webpack,
 // loaded when the page is requested by Router.
 // Return Promise resolves with the absolute path to the written module.
-function writePageModule(batfishConfig: BatfishConfig, pageData: BatfishPageData) {
+function writePageModule(
+  batfishConfig: BatfishConfig,
+  pageData: BatfishPageData
+) {
   return pTry(() => {
     const pageFileName =
       pageData.path === '/'
@@ -24,7 +27,9 @@ function writePageModule(batfishConfig: BatfishConfig, pageData: BatfishPageData
     };
 
     const content = `
-      let Page = require('${pageData.filePath.replace(/\\/g, '/')}');
+      let Page = require(${JSON.stringify(
+        pageData.filePath.replace(/\\/g, '/')
+      )});
       Page = Page.default || Page;
       module.exports = {
         component: Page,

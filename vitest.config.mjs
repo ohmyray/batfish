@@ -23,7 +23,7 @@ const jsxInJs = () => ({
 
 const aliases = [
   {
-    find: /^@mapbox\/batfish\/modules\/(.*)$/,
+    find: /^@israyyo\/batfish\/modules\/(.*)$/,
     replacement: path.join(root, 'src/webpack/public') + '/$1'
   },
   {
@@ -49,28 +49,7 @@ export default defineConfig({
     }
   },
   test: {
-    alias: {
-      '@israyyo/batfish/modules/prefix-url': path.join(
-        root,
-        'src/webpack/public/prefix-url.ts'
-      ),
-      '@israyyo/batfish/modules/route-to': path.join(
-        root,
-        'src/webpack/public/route-to.ts'
-      ),
-      '@israyyo/batfish/modules/route-change-listeners': path.join(
-        root,
-        'src/webpack/public/route-change-listeners.ts'
-      ),
-      'batfish-internal/context': path.join(
-        root,
-        'test/test-util/batfish-context-stub.ts'
-      ),
-      'batfish-internal/application-wrapper': path.join(
-        root,
-        'src/webpack/empty-application-wrapper.ts'
-      )
-    },
+    alias: aliases,
     globals: true,
     environment: 'node',
     clearMocks: true,

@@ -96,6 +96,7 @@ function build(rawConfig: any, projectDirectory: string) {
     }
     return inlineCss(outputDirectory, cssFilename, {
       verbose: batfishConfig.verbose,
+      minified: batfishConfig.production,
       onNotification: emitNotification
     });
   };
@@ -123,15 +124,17 @@ function build(rawConfig: any, projectDirectory: string) {
 
   maybeClearOutputDirectory(batfishConfig)
     .then(() => {
-      if (stylesheetsIsEmpty) return;
-      return logTask('compiling css', buildCss);
-    })
-    .then(() => buildClient())
-    .then(() => buildStatic())
-    .then(() => {
-      return logTask('copying non-page files', () => {
-        return nonPageFiles.copy(batfishConfig);
-      });
+      const tasks: Promise<any>[] = [
+        buildClient(),
+        buildStatic(),
+        logTask('copying non-page files', () => {
+          return nonPageFiles.copy(batfishConfig);
+        })
+      ];
+      if (!stylesheetsIsEmpty) {
+        tasks.unshift(logTask('compiling css', buildCss));
+      }
+      return Promise.all(tasks);
     })
     .then(() => {
       return logTask('writing static HTML', () => {
