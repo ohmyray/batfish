@@ -1,6 +1,6 @@
 {
   "name": "@israyyo/batfish",
-  "version": "2.4.3",
+  "version": "2.4.4",
   "description": "The React-powered static-site generator you didn't know you wanted",
   "main": "dist/node/index.js",
   "bin": {
@@ -74,6 +74,7 @@
     "@babel/plugin-transform-react-jsx-source": "^7.12.13",
     "@babel/preset-env": "^7.13.15",
     "@babel/preset-react": "^7.13.13",
+    "@babel/preset-typescript": "^7.29.17",
     "@mapbox/babel-plugin-transform-jsxtreme-markdown": "^3.0.2",
     "@mapbox/jsxtreme-markdown-loader": "^3.0.2",
     "@mapbox/link-hijacker": "^1.1.0",
@@ -140,7 +141,6 @@
   },
   "devDependencies": {
     "@babel/cli": "^7.13.16",
-    "@babel/preset-typescript": "^7.29.17",
     "@cfaester/enzyme-adapter-react-18": "^0.8.0",
     "@mapbox/prettier-config-docs": "^0.2.1",
     "@rspack/core": "^2.3.7",
