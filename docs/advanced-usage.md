@@ -219,7 +219,7 @@ module.exports = () => {
 
 ## Markdown within JS
 
-You can use [jsxtreme-markdown](https://github.com/mapbox/jsxtreme-markdown) within JS, as well as in `.md` page files.
+You can use [jsxtreme-markdown](https://github.com/ohmyray/jsxtreme-markdown) within JS, as well as in `.md` page files.
 It is compiled by Babel, so your browser bundle will not need to include a Markdown parser!
 
 Batfish exposes [babel-plugin-transform-jsxtreme-markdown] as `@mapbox/batfish/modules/md`.
@@ -302,7 +302,7 @@ Set the [`pageSpecificCss`] option to `false`.
 ## Generating tables of contents for Markdown pages
 
 The front matter of Markdown pages is automatically augmented with a `headings` property that includes data about the headings in the Markdown file.
-(This is [a feature of jsxtreme-markdown](https://github.com/mapbox/jsxtreme-markdown/tree/master/packages/jsxtreme-markdown#headings).)
+(This is [a feature of jsxtreme-markdown](https://github.com/ohmyray/jsxtreme-markdown/tree/master/packages/jsxtreme-markdown#headings).)
 
 You can use this data in your Markdown wrapper to automatically generate a table of contents!
 The value `headings` is an an array of objects; each object has the following properties:
@@ -317,7 +317,7 @@ For example, [`examples/table-of-contents/`](../examples/table-of-contents) incl
 
 [`route-change-listeners`]: ./batfish-modules.md#route-change-listeners
 
-[babel-plugin-transform-jsxtreme-markdown]: https://github.com/mapbox/babel-plugin-transform-jsxtreme-markdown
+[babel-plugin-transform-jsxtreme-markdown]: https://github.com/ohmyray/babel-plugin-transform-jsxtreme-markdown
 
 [`stylesheets`]: ./configuration.md#stylesheets
 

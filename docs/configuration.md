@@ -232,7 +232,7 @@ If you have a single-page app that completely handles routing and scroll managem
 Type: `boolean`.
 Default: `false`.
 
-**🚨 This option is DEPRECATED, please use [Underreact](https://github.com/mapbox/underreact/).** ️
+**🚨 This option is DEPRECATED, please use [Underreact](https://github.com/ohmyray/underreact/).** ️
 
 **Set this option to `true` if you do not need multiple Batfish pages, so do not need Batfish's router.**
 
@@ -383,7 +383,7 @@ Plugins you provide are concatenated to the following default plugins:
   - [@babel/plugin-syntax-dynamic-import](https://babeljs.io/docs/plugins/syntax-dynamic-import/)
   - [@babel/plugin-proposal-class-properties](https://babeljs.io/docs/plugins/transform-class-properties/)
   - [@babel/plugin-proposal-object-rest-spread](https://babeljs.io/docs/plugins/transform-object-rest-spread/)
-  - [@mapbox/babel-plugin-transform-jsxtreme-markdown](https://github.com/mapbox/jsxtreme-markdown/tree/master/packages/babel-plugin-transform-jsxtreme-markdown): See [`jsxtremeMarkdownOptions`].
+  - [@mapbox/babel-plugin-transform-jsxtreme-markdown](https://github.com/ohmyray/jsxtreme-markdown/tree/master/packages/babel-plugin-transform-jsxtreme-markdown): See [`jsxtremeMarkdownOptions`].
 - Development only
   - [@babel/plugin-transform-react-jsx-source](https://github.com/babel/babel/tree/master/packages/@babel/plugin-transform-react-jsx-source)
   - [@babel/plugin-transform-react-jsx-self](https://github.com/babel/babel/tree/master/packages/@babel/plugin-transform-react-jsx-self)
@@ -501,10 +501,10 @@ A transform function is probably preferable if you only need to add or remove an
 
 Type: `Object`.
 
-Markdown pages are passed through [jsxtreme-markdown-loader](https://github.com/mapbox/jsxtreme-markdown-loader), which runs the Markdown through [`jsxtremeMarkdown.toComponentModule`].
+Markdown pages are passed through [jsxtreme-markdown-loader](https://github.com/ohmyray/jsxtreme-markdown-loader), which runs the Markdown through [`jsxtremeMarkdown.toComponentModule`].
 This option is passed directly to [`jsxtremeMarkdown.toComponentModule`].
 
-Please read the documentation for [`jsxtremeMarkdown.toComponentModule`'s `options`](https://github.com/mapbox/jsxtreme-markdown#options-1) for complete details.
+Please read the documentation for [`jsxtremeMarkdown.toComponentModule`'s `options`](https://github.com/ohmyray/jsxtreme-markdown#options-1) for complete details.
 But here are some of the options you are more likely to want to use with Batfish:
 
 - `remarkPlugins` and `rehypePlugins` allow you provide [remark](https://github.com/wooorm/remark) and [rehype](https://github.com/wooorm/rehype) plugins, which get applied as your Markdown is converted to a React component.
@@ -699,9 +699,9 @@ If `true`, more information will be logged to the console.
 
 ["page-specific css"]: ./advanced-usage.md#page-specific-css
 
-[`jsxtrememarkdown.tocomponentmodule`]: https://github.com/mapbox/jsxtreme-markdown#tocomponentmodule
+[`jsxtrememarkdown.tocomponentmodule`]: https://github.com/ohmyray/jsxtreme-markdown#tocomponentmodule
 
-[link-hijacker]: https://github.com/mapbox/link-hijacker
+[link-hijacker]: https://github.com/ohmyray/link-hijacker
 
 [webpack `condition`]: https://webpack.js.org/configuration/module/#condition
 
@@ -717,7 +717,7 @@ If `true`, more information will be logged to the console.
 
 [webpack's raw-loader]: https://github.com/webpack-contrib/raw-loader
 
-[scroll-restorer]: https://github.com/mapbox/scroll-restorer
+[scroll-restorer]: https://github.com/ohmyray/scroll-restorer
 
 [`webpackstaticignore`]: #webpackstaticignore
 

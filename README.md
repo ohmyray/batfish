@@ -317,7 +317,7 @@ See [`examples/miscellany/`](examples/miscellany) and [`examples/table-of-conten
 
 #### Import JS modules into jsxtreme-markdown
 
-In jsxtreme-markdown components, you can specify JS modules to import and use within the interpolated code using [`prependJs` front matter](https://github.com/mapbox/jsxtreme-markdown/tree/master/packages/jsxtreme-markdown#prependjs).
+In jsxtreme-markdown components, you can specify JS modules to import and use within the interpolated code using [`prependJs` front matter](https://github.com/ohmyray/jsxtreme-markdown/tree/master/packages/jsxtreme-markdown#prependjs).
 List lines of `import` or `require` statements that define variables you can use in your interpolated JS and JSX.
 
 By default, the following lines are always specified:
@@ -470,17 +470,17 @@ Please let us know what you think!
 
 [`webpackplugins`]: docs/configuration.md#webpackplugins
 
-[jsxtreme-markdown]: https://github.com/mapbox/jsxtreme-markdown
+[jsxtreme-markdown]: https://github.com/ohmyray/jsxtreme-markdown
 
-[link-hijacker]: https://github.com/mapbox/link-hijacker
+[link-hijacker]: https://github.com/ohmyray/link-hijacker
 
-[scroll-restorer]: https://github.com/mapbox/scroll-restorer
+[scroll-restorer]: https://github.com/ohmyray/scroll-restorer
 
 [react-helmet]: https://github.com/nfl/react-helmet
 
 [browsersync]: https://www.browsersync.io/
 
-[postcss-html-filter]: https://github.com/mapbox/postcss-html-filter
+[postcss-html-filter]: https://github.com/ohmyray/postcss-html-filter
 
 [postcss]: http://postcss.org/
 

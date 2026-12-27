@@ -384,7 +384,7 @@ function validateConfig(rawConfig, projectDirectory) {
 
   if (config.spa) {
     console.warn(
-      'The SPA mode is being deprecated in favour of Underreact. Please visit https://github.com/mapbox/underreact for more information.'
+      'The SPA mode is being deprecated in favour of Underreact. Please visit https://github.com/ohmyray/underreact for more information.'
     );
     config.hijackLinks = false;
     config.manageScrollRestoration = false;

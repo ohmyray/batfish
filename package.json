@@ -29,14 +29,14 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/mapbox/batfish.git"
+    "url": "git+https://github.com/ohmyray/batfish.git"
   },
   "author": "Mapbox",
   "license": "ISC",
   "bugs": {
-    "url": "https://github.com/mapbox/batfish/issues"
+    "url": "https://github.com/ohmyray/batfish/issues"
   },
-  "homepage": "https://github.com/mapbox/batfish#readme",
+  "homepage": "https://github.com/ohmyray/batfish#readme",
   "lint-staged": {
     "*.js": [
       "oxlint",
