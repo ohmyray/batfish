@@ -50,8 +50,12 @@ function serveStatic(rawConfig: any, projectDirectory: string) {
       staticServerMiddleware(batfishConfig, pagesData).forEach((middleware: any) => {
         app.use(middleware);
       });
-      http.createServer(app).listen(actualPort);
-      emitNotification(serverInitMessage(batfishConfig, actualPort));
+      const server = http.createServer(app);
+      server.on('error', emitError);
+      server.on('listening', () => {
+        emitNotification(serverInitMessage(batfishConfig, actualPort));
+      });
+      server.listen(actualPort);
     })
     .catch(emitError);
 

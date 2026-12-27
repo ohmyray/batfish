@@ -1,5 +1,6 @@
 'use strict';
 
+import net from 'net';
 import { exec } from 'child_process';
 import pify from 'pify';
 import chalk from 'chalk';
@@ -23,11 +24,27 @@ function getProcessForPort(port: number) {
   );
 }
 
+function isAvailableOnIPv6(port: number): Promise<boolean> {
+  return new Promise((resolve: any) => {
+    const server = net.createServer();
+    server.unref();
+    server.on('error', () => resolve(false));
+    server.listen({ port, host: '::' }, () => {
+      server.close(() => resolve(true));
+    });
+  });
+}
+
 function getPort(port: number) {
   // adding ipv4 host is necessary as node defaults
   // to using ipv6 host which leads to false positives
   // ref: https://github.com/sindresorhus/get-port/issues/8
-  return getIPv4Port({ port, host: '0.0.0.0' });
+  return getIPv4Port({ port, host: '0.0.0.0' }).then((availablePort: number) => {
+    if (availablePort !== port) return availablePort;
+    return isAvailableOnIPv6(port).then((available: boolean) =>
+      available ? port : getIPv4Port({ port: 0, host: '0.0.0.0' })
+    );
+  });
 }
 
 function portInUsageMessages(port: number) {
