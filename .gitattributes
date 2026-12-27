@@ -1,1 +1,2 @@
 CHANGELOG.md merge=union
+test/fixtures/stylesheets/fonts/*.woff2 text eol=lf

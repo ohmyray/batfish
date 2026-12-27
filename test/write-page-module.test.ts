@@ -19,6 +19,7 @@ describe('writePageModule', () => {
 
   const createAndReadPageModule = (batfishConfig, pageData) => {
     tmp = tempy.directory();
+    batfishConfig.temporaryDirectory = tmp;
     return mkdirp(tmp)
       .then(() => writePageModule(batfishConfig, pageData))
       .then((filePath) => nativeRequire(filePath));
@@ -34,9 +35,7 @@ describe('writePageModule', () => {
 
   test('home without any front matter', () => {
     return createAndReadPageModule(
-      {
-        temporaryDirectory: '/tmp'
-      },
+      {},
       {
         path: '/',
         filePath: pageComponentPath

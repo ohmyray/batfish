@@ -104,7 +104,12 @@ function compileStylesheets(
     // at the specified index. If input is array, that item in stylesheetContents
     // will be an array.
     const getStylesheetFromFs = (input: any, index: number) => {
-      return globby(input, { absolute: true })
+      const normalizeGlob = (g: any) =>
+        typeof g === 'string' ? g.replace(/\\/g, '/') : g;
+      const glob = Array.isArray(input)
+        ? input.map(normalizeGlob)
+        : normalizeGlob(input);
+      return globby(glob, { absolute: true })
         .then((filenames: any) => {
           return Promise.all(filenames.map(processSingleStylesheetFromFs));
         })

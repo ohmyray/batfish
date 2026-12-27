@@ -36,8 +36,8 @@ function getPagesData(batfishConfig: BatfishConfig) {
   let pagesData: Record<string, BatfishPageData> = {};
   const registerPage = (filePath: string) => {
     const is404 =
-      filePath.replace(/\.(js|md)$/, '') ===
-      path.join(batfishConfig.pagesDirectory, '404');
+      filePath.replace(/\.(js|md)$/, '').replace(/\\/g, '/') ===
+      path.join(batfishConfig.pagesDirectory, '404').replace(/\\/g, '/');
 
     return pify(fs.readFile)(filePath, 'utf8').then((content: any) => {
       const isMarkdown = path.extname(filePath) === '.md';

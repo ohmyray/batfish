@@ -1,6 +1,7 @@
 // @ts-nocheck
 'use strict';
 
+import path from 'path';
 import stripAnsi from 'strip-ansi';
 import build from '../src/node/build';
 import constants from '../src/node/constants';
@@ -132,7 +133,7 @@ describe('build', () => {
         try {
           expect(createWebpackConfigClient).toHaveBeenCalledTimes(1);
           expect(createWebpackConfigClient).toHaveBeenCalledWith({
-            outputDirectory: '/mock/output/site_assets',
+            outputDirectory: path.join('/mock/output', 'site_assets'),
             publicAssetsPath: 'site_assets'
           });
           done();
@@ -153,7 +154,7 @@ describe('build', () => {
       process.nextTick(() => {
         expect(createWebpackConfigStatic).toHaveBeenCalledTimes(1);
         expect(createWebpackConfigStatic).toHaveBeenCalledWith({
-          outputDirectory: '/mock/output/site_assets',
+          outputDirectory: path.join('/mock/output', 'site_assets'),
           publicAssetsPath: 'site_assets'
         });
         done();
@@ -190,7 +191,7 @@ describe('build', () => {
         expect(compileStylesheets).toHaveBeenCalledTimes(1);
         expect(compileStylesheets).toHaveBeenCalledWith(
           validateConfig.mockValidatedConfig,
-          '/mock/output/assets'
+          path.join('/mock/output', 'assets')
         );
         done();
       });
@@ -227,7 +228,7 @@ describe('build', () => {
         expect(createWebpackConfigClient).toHaveBeenCalledTimes(1);
         expect(createWebpackConfigClient).toHaveBeenCalledWith(
           Object.assign({}, validateConfig.mockValidatedConfig, {
-            outputDirectory: '/mock/output/assets',
+            outputDirectory: path.join('/mock/output', 'assets'),
             production: true
           })
         );
@@ -304,7 +305,7 @@ describe('build', () => {
         expect(createWebpackConfigStatic).toHaveBeenCalledTimes(1);
         expect(createWebpackConfigStatic).toHaveBeenCalledWith(
           Object.assign({}, validateConfig.mockValidatedConfig, {
-            outputDirectory: '/mock/output/assets',
+            outputDirectory: path.join('/mock/output', 'assets'),
             production: true
           })
         );

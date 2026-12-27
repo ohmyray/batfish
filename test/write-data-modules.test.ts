@@ -21,7 +21,7 @@ describe('writeDataModules', () => {
       .then((filePaths) => {
         const result = new Map();
         filePaths.forEach((p) => {
-          result.set(path.relative(tmp, p), nativeRequire(p));
+          result.set(path.relative(tmp, p).replace(/\\/g, '/'), nativeRequire(p));
         });
         return result;
       });

@@ -7,7 +7,12 @@ exports[`compileStylesheets > minimizes in production 1`] = `
         src: url('https://www.mapbox.com/assets/mock-style.woff') format('woff2');
       }
       .mock-style { color: brown; }
-    /*# sourceMappingURL=batfish-styles-0146df3dd486f70cc14860c016fa899d.css.map */"
+    
+@font-face{font-family:'a';src:url(/mock/base/path/assets/a_994d9585.woff2) format('woff2')}.a{color:pink}
+.b{color:orange}
+a.mapboxgl-ctrl-logo{width:88px;height:23px;margin:0 0 -4px -4px;display:block;background-repeat:no-repeat;cursor:pointer;overflow:hidden;background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg mask='url(%23clip)'")}
+@font-face{font-family:'c';src:url(/mock/base/path/assets/c_675d172a.woff2) format('woff2')}.c{color:purple}
+@font-face{font-family:'e';src:url(/mock/base/path/assets/e_24153b0b.woff2) format('woff2')}.e{color:gray}/*# sourceMappingURL=batfish-styles-832d6b401a65f3d5b345c40f7fc06430.css.map */"
 `;
 
 exports[`compileStylesheets > writes expected CSS file 1`] = `
@@ -17,5 +22,39 @@ exports[`compileStylesheets > writes expected CSS file 1`] = `
         src: url('https://www.mapbox.com/assets/mock-style.woff') format('woff2');
       }
       .mock-style { color: brown; }
-    /*# sourceMappingURL=batfish-styles.css.map */"
+    
+@font-face {
+  font-family: 'a';
+  src: url('/mock/base/path/assets/a_994d9585.woff2') format('woff2');
+}
+
+.a { color: pink; }
+
+.b { color: orange; }
+
+a.mapboxgl-ctrl-logo {
+  width: 88px;
+  height: 23px;
+  margin: 0 0 -4px -4px;
+  display: block;
+  background-repeat: no-repeat;
+  cursor: pointer;
+  overflow: hidden;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg mask='url(%23clip)'");
+}
+
+@font-face {
+  font-family: 'c';
+  src: url('/mock/base/path/assets/c_675d172a.woff2') format('woff2');
+}
+
+.c { color: purple; }
+
+@font-face {
+  font-family: 'e';
+  src: url('/mock/base/path/assets/e_24153b0b.woff2') format('woff2');
+}
+
+.e { color: grey; }
+/*# sourceMappingURL=batfish-styles.css.map */"
 `;
