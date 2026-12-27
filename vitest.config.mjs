@@ -28,11 +28,11 @@ const aliases = [
   },
   {
     find: /^batfish-internal\/context$/,
-    replacement: path.join(root, 'test/test-util/batfish-context-stub.js')
+    replacement: path.join(root, 'test/test-util/batfish-context-stub.ts')
   },
   {
     find: /^batfish-internal\/application-wrapper$/,
-    replacement: path.join(root, 'src/webpack/empty-application-wrapper.js')
+    replacement: path.join(root, 'src/webpack/empty-application-wrapper.ts')
   }
 ];
 
@@ -44,6 +44,7 @@ export default defineConfig({
   },
   ssr: {
     resolve: {
+      extensions: ['.mjs', '.js', '.mts', '.ts', '.jsx', '.tsx', '.json'],
       alias: aliases
     }
   },
@@ -51,35 +52,35 @@ export default defineConfig({
     alias: {
       '@mapbox/batfish/modules/prefix-url': path.join(
         root,
-        'src/webpack/public/prefix-url.js'
+        'src/webpack/public/prefix-url.ts'
       ),
       '@mapbox/batfish/modules/route-to': path.join(
         root,
-        'src/webpack/public/route-to.js'
+        'src/webpack/public/route-to.ts'
       ),
       '@mapbox/batfish/modules/route-change-listeners': path.join(
         root,
-        'src/webpack/public/route-change-listeners.js'
+        'src/webpack/public/route-change-listeners.ts'
       ),
       'batfish-internal/context': path.join(
         root,
-        'test/test-util/batfish-context-stub.js'
+        'test/test-util/batfish-context-stub.ts'
       ),
       'batfish-internal/application-wrapper': path.join(
         root,
-        'src/webpack/empty-application-wrapper.js'
+        'src/webpack/empty-application-wrapper.ts'
       )
     },
     globals: true,
     environment: 'node',
     clearMocks: true,
-    include: ['test/**/*.test.js'],
+    include: ['test/**/*.test.{js,ts,tsx}'],
     exclude: ['test/fixtures/**', 'test/stress/**', 'node_modules/**'],
-    setupFiles: ['./test/test-util/vitest-setup.js'],
+    setupFiles: ['./test/test-util/vitest-setup.ts'],
     snapshotSerializers: [
       'enzyme-to-json/serializer',
-      './test/test-util/project-root-serializer.js',
-      './test/test-util/node-modules-path-serializer.js'
+      './test/test-util/project-root-serializer.ts',
+      './test/test-util/node-modules-path-serializer.ts'
     ]
   }
 });

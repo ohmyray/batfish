@@ -10,10 +10,11 @@
     "moduleResolution": "bundler",
     "skipLibCheck": true,
     "esModuleInterop": true,
+    "types": ["vitest/globals"],
     "paths": {
       "@mapbox/batfish/modules/*": ["./src/webpack/public/*"]
     }
   },
-  "include": ["src", "types.d.ts"],
-  "exclude": ["node_modules", "dist", "modules", "examples"]
+  "include": ["src", "test", "types.d.ts"],
+  "exclude": ["node_modules", "dist", "modules", "examples", "test/stress"]
 }

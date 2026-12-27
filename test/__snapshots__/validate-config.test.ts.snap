@@ -1,0 +1,58 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`validateConfig > defaults 1`] = `
+{
+  "applicationWrapperPath": "e:\\code\\@gis\\batfish\\src\\webpack\\empty-application-wrapper.ts",
+  "babelExclude": <NODE_MODULES>,
+  "babelInclude": [],
+  "babelPlugins": [],
+  "babelPresets": [],
+  "browserslist": [
+    "> 5%",
+    "last 2 versions",
+  ],
+  "clearOutputDirectory": true,
+  "devBrowserslist": [
+    "Edge >= 88",
+    "Firefox >= 85",
+    "Chrome >= 88",
+    "Safari >= 14",
+    "iOS >= 14.4",
+  ],
+  "developmentDevtool": "source-map",
+  "fileLoaderExtensions": [
+    "jpeg",
+    "jpg",
+    "png",
+    "gif",
+    "webp",
+    "mp4",
+    "webm",
+    "woff",
+    "woff2",
+  ],
+  "hijackLinks": true,
+  "includePromisePolyfill": true,
+  "jsxtremeMarkdownOptions": {},
+  "manageScrollRestoration": true,
+  "outputDirectory": "\\my-project\\_batfish_site",
+  "pageSpecificCss": true,
+  "pagesDirectory": "\\my-project\\src\\pages",
+  "port": 8080,
+  "postcssPlugins": [
+    [Function],
+  ],
+  "production": false,
+  "productionDevtool": false,
+  "publicAssetsPath": "/assets",
+  "siteBasePath": "",
+  "sitemap": true,
+  "spa": false,
+  "staticHtmlInlineDeferCss": true,
+  "stylesheets": [],
+  "temporaryDirectory": "\\my-project\\_batfish_tmp",
+  "verbose": false,
+  "webpackStaticStubReactComponent": [],
+  "webpackStats": false,
+}
+`;

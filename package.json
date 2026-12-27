@@ -14,15 +14,15 @@
   ],
   "scripts": {
     "lint-js": "oxlint",
-    "format": "prettier --write '**/*.js'",
+    "format": "prettier --write '**/*.{js,ts,tsx}'",
     "test-vitest": "vitest run",
     "lint-md": "remark docs/*.md ./*.md",
     "lint-types": "tsc --noEmit",
     "lint": "run-p --aggregate-output lint-js lint-types",
     "pretest": "npm run lint",
     "test": "vitest run",
-    "build-webpack-modules": "del-cli modules && babel src/webpack/public --out-dir modules --quiet",
-    "build-dist": "del-cli dist && babel src --out-dir dist --extensions .js --copy-files --quiet --plugins babel-plugin-add-module-exports",
+    "build-webpack-modules": "del-cli modules && babel src/webpack/public --out-dir modules --extensions .ts,.tsx,.js --copy-files --quiet",
+    "build-dist": "del-cli dist && babel src --out-dir dist --extensions .ts,.tsx,.js --copy-files --quiet --plugins babel-plugin-add-module-exports",
     "build": "run-p build-webpack-modules build-dist",
     "prepublishOnly": "npm run build",
     "prepare": "npx husky install"
@@ -54,7 +54,8 @@
   "babel": {
     "presets": [
       "@babel/preset-env",
-      "@babel/preset-react"
+      "@babel/preset-react",
+      "@babel/preset-typescript"
     ],
     "plugins": [
       "@babel/plugin-proposal-class-properties"
@@ -137,6 +138,7 @@
   },
   "devDependencies": {
     "@babel/cli": "^7.13.16",
+    "@babel/preset-typescript": "^7.29.17",
     "@mapbox/prettier-config-docs": "^0.2.1",
     "@rspack/core": "^2.3.7",
     "@types/node": "^22.20.8",

@@ -1,0 +1,469 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`createWebpackConfigBase > default Webpack config 1`] = `
+{
+  "bail": false,
+  "cache": true,
+  "devtool": "source-map",
+  "mode": "development",
+  "module": {
+    "rules": [
+      {
+        "resource": {
+          "or": [
+            {
+              "exclude": <NODE_MODULES>,
+              "test": /\\\\\\.\\[jt\\]sx\\?\\$/,
+            },
+            {
+              "and": [
+                {
+                  "test": /\\\\\\.\\[jt\\]sx\\?\\$/,
+                },
+                {
+                  "or": [
+                    {
+                      "include": /@mapbox\\\\/batfish\\\\/\\(\\?!\\\\/node_modules\\)\\.\\*/,
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        "use": [
+          {
+            "loader": "babel-loader",
+            "options": {
+              "babelrc": false,
+              "cacheDirectory": true,
+              "compact": true,
+              "plugins": "mock-babe-plugins",
+              "presets": "mock-babel-presets",
+            },
+          },
+        ],
+      },
+      {
+        "test": /e:\\\\\\\\code\\\\\\\\@gis\\\\\\\\batfish\\\\\\\\test\\\\\\\\fixtures\\\\\\\\get-pages-data\\.\\*\\\\\\.md\\$/,
+        "use": [
+          {
+            "loader": "babel-loader",
+            "options": {
+              "babelrc": false,
+              "cacheDirectory": true,
+              "compact": true,
+              "plugins": "mock-babe-plugins",
+              "presets": "mock-babel-presets",
+            },
+          },
+          {
+            "loader": "@mapbox/jsxtreme-markdown-loader",
+            "options": {
+              "headings": true,
+              "prependJs": [
+                "import { prefixUrl, prefixUrlAbsolute } from '@mapbox/batfish/modules/prefix-url';",
+                "import { routeTo, routeToPrefixed } from '@mapbox/batfish/modules/route-to';",
+              ],
+            },
+          },
+        ],
+      },
+      {
+        "loader": "file-loader",
+        "options": {
+          "digest": "hex",
+          "hash": "sha512",
+          "name": "[name].[ext]",
+        },
+        "test": /\\\\\\.\\(jpeg\\|jpg\\|png\\|gif\\|webp\\|mp4\\|webm\\|woff\\|woff2\\)\\$/,
+      },
+      {
+        "test": /e:\\\\\\\\code\\\\\\\\@gis\\\\\\\\batfish\\\\\\\\test\\\\\\\\fixtures\\\\\\\\get-pages-data\\.\\*\\\\\\.css\\$/,
+        "use": [
+          {
+            "loader": "babel-loader",
+            "options": {
+              "babelrc": false,
+              "cacheDirectory": true,
+              "compact": true,
+              "plugins": "mock-babe-plugins",
+              "presets": "mock-babel-presets",
+            },
+          },
+          {
+            "loader": "react-helmet-postcss-loader",
+            "options": {
+              "postcssPlugins": [
+                [Function],
+                {
+                  "Once": [Function],
+                  "postcssPlugin": "postcss-url",
+                },
+                {
+                  "Once": [Function],
+                  "postcssPlugin": "postcss-url",
+                },
+              ],
+            },
+          },
+        ],
+      },
+    ],
+  },
+  "output": {
+    "filename": "[name].js",
+    "path": "e:\\code\\@gis\\batfish\\_batfish_site",
+    "pathinfo": true,
+    "publicPath": "/assets/",
+  },
+  "performance": {
+    "hints": false,
+  },
+  "plugins": [],
+  "resolve": {
+    "alias": {
+      "@mapbox/batfish/data": "e:\\code\\@gis\\batfish\\_batfish_tmp\\data",
+      "batfish-internal/application-wrapper": "e:\\code\\@gis\\batfish\\src\\webpack\\empty-application-wrapper.ts",
+      "batfish-internal/context": "fake/batfish-context.js",
+    },
+    "extensions": [
+      ".js",
+      ".jsx",
+      ".ts",
+      ".tsx",
+      ".json",
+    ],
+  },
+  "resolveLoader": {
+    "alias": {
+      "react-helmet-postcss-loader": "e:\\code\\@gis\\batfish\\src\\node\\react-helmet-postcss-loader.js",
+    },
+    "modules": [
+      "e:\\code\\@gis\\batfish\\node_modules",
+      "node_modules",
+    ],
+  },
+}
+`;
+
+exports[`createWebpackConfigBase > default production Webpack config 1`] = `
+{
+  "bail": true,
+  "cache": false,
+  "devtool": false,
+  "mode": "production",
+  "module": {
+    "rules": [
+      {
+        "resource": {
+          "or": [
+            {
+              "exclude": <NODE_MODULES>,
+              "test": /\\\\\\.\\[jt\\]sx\\?\\$/,
+            },
+            {
+              "and": [
+                {
+                  "test": /\\\\\\.\\[jt\\]sx\\?\\$/,
+                },
+                {
+                  "or": [
+                    {
+                      "include": /@mapbox\\\\/batfish\\\\/\\(\\?!\\\\/node_modules\\)\\.\\*/,
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        "use": [
+          {
+            "loader": "babel-loader",
+            "options": {
+              "babelrc": false,
+              "cacheDirectory": false,
+              "compact": true,
+              "plugins": "mock-babe-plugins",
+              "presets": "mock-babel-presets",
+            },
+          },
+        ],
+      },
+      {
+        "test": /e:\\\\\\\\code\\\\\\\\@gis\\\\\\\\batfish\\\\\\\\test\\\\\\\\fixtures\\\\\\\\get-pages-data\\.\\*\\\\\\.md\\$/,
+        "use": [
+          {
+            "loader": "babel-loader",
+            "options": {
+              "babelrc": false,
+              "cacheDirectory": false,
+              "compact": true,
+              "plugins": "mock-babe-plugins",
+              "presets": "mock-babel-presets",
+            },
+          },
+          {
+            "loader": "@mapbox/jsxtreme-markdown-loader",
+            "options": {
+              "headings": true,
+              "prependJs": [
+                "import { prefixUrl, prefixUrlAbsolute } from '@mapbox/batfish/modules/prefix-url';",
+                "import { routeTo, routeToPrefixed } from '@mapbox/batfish/modules/route-to';",
+              ],
+            },
+          },
+        ],
+      },
+      {
+        "loader": "file-loader",
+        "options": {
+          "digest": "hex",
+          "hash": "sha512",
+          "name": "[name]-[hash].[ext]",
+        },
+        "test": /\\\\\\.\\(jpeg\\|jpg\\|png\\|gif\\|webp\\|mp4\\|webm\\|woff\\|woff2\\)\\$/,
+      },
+      {
+        "test": /e:\\\\\\\\code\\\\\\\\@gis\\\\\\\\batfish\\\\\\\\test\\\\\\\\fixtures\\\\\\\\get-pages-data\\.\\*\\\\\\.css\\$/,
+        "use": [
+          {
+            "loader": "babel-loader",
+            "options": {
+              "babelrc": false,
+              "cacheDirectory": false,
+              "compact": true,
+              "plugins": "mock-babe-plugins",
+              "presets": "mock-babel-presets",
+            },
+          },
+          {
+            "loader": "react-helmet-postcss-loader",
+            "options": {
+              "postcssPlugins": [
+                [Function],
+                {
+                  "Once": [Function],
+                  "postcssPlugin": "postcss-url",
+                },
+                {
+                  "Once": [Function],
+                  "postcssPlugin": "postcss-url",
+                },
+                {
+                  "OnceExit": [Function],
+                  "postcssPlugin": "postcss-csso",
+                },
+              ],
+            },
+          },
+        ],
+      },
+    ],
+  },
+  "output": {
+    "filename": "[name].js",
+    "path": "e:\\code\\@gis\\batfish\\_batfish_site",
+    "pathinfo": false,
+    "publicPath": "/assets/",
+  },
+  "performance": {
+    "hints": false,
+  },
+  "plugins": [],
+  "resolve": {
+    "alias": {
+      "@mapbox/batfish/data": "e:\\code\\@gis\\batfish\\_batfish_tmp\\data",
+      "batfish-internal/application-wrapper": "e:\\code\\@gis\\batfish\\src\\webpack\\empty-application-wrapper.ts",
+      "batfish-internal/context": "fake/batfish-context.js",
+    },
+    "extensions": [
+      ".js",
+      ".jsx",
+      ".ts",
+      ".tsx",
+      ".json",
+    ],
+  },
+  "resolveLoader": {
+    "alias": {
+      "react-helmet-postcss-loader": "e:\\code\\@gis\\batfish\\src\\node\\react-helmet-postcss-loader.js",
+    },
+    "modules": [
+      "e:\\code\\@gis\\batfish\\node_modules",
+      "node_modules",
+    ],
+  },
+}
+`;
+
+exports[`createWebpackConfigBase > with all Batfish config options that make a difference 1`] = `
+{
+  "bail": false,
+  "cache": true,
+  "devtool": "source-map",
+  "mode": "development",
+  "module": {
+    "rules": [
+      {
+        "resource": {
+          "or": [
+            {
+              "exclude": /node_modules\\\\/nothing/,
+              "test": /\\\\\\.\\[jt\\]sx\\?\\$/,
+            },
+            {
+              "and": [
+                {
+                  "test": /\\\\\\.\\[jt\\]sx\\?\\$/,
+                },
+                {
+                  "or": [
+                    {
+                      "include": /@mapbox\\\\/batfish\\\\/\\(\\?!\\\\/node_modules\\)\\.\\*/,
+                    },
+                    {
+                      "include": /p-queue\\(\\?!\\\\/node_modules\\)\\.\\*/,
+                    },
+                    {
+                      "include": {
+                        "exclude": "/foo/bar",
+                        "include": "/foo",
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        "use": [
+          {
+            "loader": "babel-loader",
+            "options": {
+              "babelrc": false,
+              "cacheDirectory": true,
+              "compact": true,
+              "plugins": "mock-babe-plugins",
+              "presets": "mock-babel-presets",
+            },
+          },
+        ],
+      },
+      {
+        "test": /e:\\\\\\\\code\\\\\\\\@gis\\\\\\\\batfish\\\\\\\\test\\\\\\\\fixtures\\\\\\\\get-pages-data\\.\\*\\\\\\.md\\$/,
+        "use": [
+          {
+            "loader": "babel-loader",
+            "options": {
+              "babelrc": false,
+              "cacheDirectory": true,
+              "compact": true,
+              "plugins": "mock-babe-plugins",
+              "presets": "mock-babel-presets",
+            },
+          },
+          {
+            "loader": "@mapbox/jsxtreme-markdown-loader",
+            "options": {
+              "headings": true,
+              "prependJs": [
+                "const add = (x, y) => x + y;",
+                "import egg from 'chicken';",
+                "import { prefixUrl, prefixUrlAbsolute } from '@mapbox/batfish/modules/prefix-url';",
+                "import { routeTo, routeToPrefixed } from '@mapbox/batfish/modules/route-to';",
+              ],
+              "remarkPlugins": [
+                [Function],
+                [Function],
+              ],
+            },
+          },
+        ],
+      },
+      {
+        "loader": "file-loader",
+        "options": {
+          "digest": "hex",
+          "hash": "sha512",
+          "name": "[name].[ext]",
+        },
+        "test": /\\\\\\.\\(txt\\|config\\)\\$/,
+      },
+      {
+        "test": /e:\\\\\\\\code\\\\\\\\@gis\\\\\\\\batfish\\\\\\\\test\\\\\\\\fixtures\\\\\\\\get-pages-data\\.\\*\\\\\\.css\\$/,
+        "use": [
+          {
+            "loader": "babel-loader",
+            "options": {
+              "babelrc": false,
+              "cacheDirectory": true,
+              "compact": true,
+              "plugins": "mock-babe-plugins",
+              "presets": "mock-babel-presets",
+            },
+          },
+          {
+            "loader": "react-helmet-postcss-loader",
+            "options": {
+              "postcssPlugins": [
+                [Function],
+                {
+                  "Once": [Function],
+                  "postcssPlugin": "postcss-url",
+                },
+                {
+                  "Once": [Function],
+                  "postcssPlugin": "postcss-url",
+                },
+              ],
+            },
+          },
+        ],
+      },
+      {
+        "test": /\\\\\\.jpg\\$/,
+        "use": "jpg-loader",
+      },
+      {
+        "test": /\\\\\\.png\\$/,
+        "use": "png-loader",
+      },
+    ],
+  },
+  "output": {
+    "filename": "[name].js",
+    "path": "e:\\code\\@gis\\batfish\\_batfish_site",
+    "pathinfo": true,
+    "publicPath": "/site/base/path/assets/",
+  },
+  "performance": {
+    "hints": "warning",
+  },
+  "plugins": [],
+  "resolve": {
+    "alias": {
+      "@mapbox/batfish/data": "e:\\code\\@gis\\batfish\\test\\fake\\temporary\\directory\\data",
+      "batfish-internal/application-wrapper": "e:\\code\\@gis\\batfish\\test\\fixtures\\empty-component.js",
+      "batfish-internal/context": "fake/batfish-context.js",
+    },
+    "extensions": [
+      ".js",
+      ".jsx",
+      ".ts",
+      ".tsx",
+      ".json",
+    ],
+  },
+  "resolveLoader": {
+    "alias": {
+      "react-helmet-postcss-loader": "e:\\code\\@gis\\batfish\\src\\node\\react-helmet-postcss-loader.js",
+    },
+    "modules": [
+      "e:\\code\\@gis\\batfish\\node_modules",
+      "node_modules",
+    ],
+  },
+}
+`;
