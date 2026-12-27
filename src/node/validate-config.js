@@ -1,18 +1,18 @@
 'use strict';
 
-const _ = require('lodash');
-const del = require('del');
-const path = require('path');
-const mkdirp = require('mkdirp');
-const chalk = require('chalk');
-const a = require('indefinite');
-const isGlob = require('is-glob');
-const isAbsoluteUrl = require('is-absolute-url');
-const pathType = require('path-type');
-const autoprefixer = require('autoprefixer');
-const errorTypes = require('./error-types');
-const joinUrlParts = require('./join-url-parts');
-const getEnvBrowserslist = require('./get-env-browserslist');
+import _ from 'lodash';
+import del from 'del';
+import path from 'path';
+import mkdirp from 'mkdirp';
+import chalk from 'chalk';
+import a from 'indefinite';
+import isGlob from 'is-glob';
+import isAbsoluteUrl from 'is-absolute-url';
+import pathType from 'path-type';
+import autoprefixer from 'autoprefixer';
+import errorTypes from './error-types';
+import joinUrlParts from './join-url-parts';
+import getEnvBrowserslist from './get-env-browserslist';
 
 // !!!
 // Whenever you add a new configuration property,
@@ -398,7 +398,7 @@ function validateConfig(rawConfig, projectDirectory) {
   return config;
 }
 
-module.exports = validateConfig;
+export default validateConfig;
 
 function isAbsolutePath(value) {
   if (!_.isString(value)) {

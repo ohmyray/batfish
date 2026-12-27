@@ -1,9 +1,9 @@
 'use strict';
 
-const { rspack } = require('@rspack/core');
-const batfishStart = require('./start');
+import { rspack } from '@rspack/core';
+import batfishStart from './start';
 
-module.exports = {
+export default {
   start: batfishStart,
   build: require('./build'),
   serveStatic: require('./serve-static'),

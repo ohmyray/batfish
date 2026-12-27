@@ -1,9 +1,9 @@
 'use strict';
 
-const { rspack } = require('@rspack/core');
-const createWebpackStatsError = require('./create-webpack-stats-error');
-const wrapError = require('./wrap-error');
-const errorTypes = require('./error-types');
+import { rspack } from '@rspack/core';
+import createWebpackStatsError from './create-webpack-stats-error';
+import wrapError from './wrap-error';
+import errorTypes from './error-types';
 
 function webpackCompilePromise(webpackConfig) {
   return new Promise((resolve, reject) => {
@@ -27,4 +27,4 @@ function webpackCompilePromise(webpackConfig) {
   });
 }
 
-module.exports = webpackCompilePromise;
+export default webpackCompilePromise;

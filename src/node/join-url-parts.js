@@ -15,4 +15,4 @@ function joinUrlParts(...parts) {
   return result;
 }
 
-module.exports = joinUrlParts;
+export default joinUrlParts;

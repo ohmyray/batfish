@@ -1,14 +1,14 @@
 'use strict';
 
-const { rspack } = require('@rspack/core');
-const webpackCompilePromise = require('../src/node/webpack-compile-promise');
-const errorTypes = require('../src/node/error-types');
+import { rspack } from '@rspack/core';
+import webpackCompilePromise from '../src/node/webpack-compile-promise';
+import errorTypes from '../src/node/error-types';
 
-jest.mock('@rspack/core', () => {
+vi.mock('@rspack/core', () => {
   const compiler = {
-    run: jest.fn()
+    run: vi.fn()
   };
-  const mockRspack = jest.fn(() => compiler);
+  const mockRspack = vi.fn(() => compiler);
   mockRspack.compiler = compiler;
   return { rspack: mockRspack };
 });
@@ -47,7 +47,7 @@ describe('webpackCompilePromise', () => {
     const result = webpackCompilePromise({});
     expect(rspack.compiler.run).toHaveBeenCalledTimes(1);
     const stats = {
-      hasErrors: jest.fn(() => false)
+      hasErrors: vi.fn(() => false)
     };
     rspack.compiler.run.mock.calls[0][0](null, stats);
     return result.then((resolution) => {
@@ -60,7 +60,7 @@ describe('webpackCompilePromise', () => {
     const result = webpackCompilePromise({});
     expect(rspack.compiler.run).toHaveBeenCalledTimes(1);
     const stats = {
-      hasErrors: jest.fn(() => false)
+      hasErrors: vi.fn(() => false)
     };
     rspack.compiler.run.mock.calls[0][0](expectedError, stats);
     return result.then(
@@ -78,7 +78,7 @@ describe('webpackCompilePromise', () => {
     const result = webpackCompilePromise({});
     expect(rspack.compiler.run).toHaveBeenCalledTimes(1);
     const stats = {
-      hasErrors: jest.fn(() => true)
+      hasErrors: vi.fn(() => true)
     };
     rspack.compiler.run.mock.calls[0][0](null, stats);
     return result.then(

@@ -1,6 +1,6 @@
 'use strict';
 
-const getWebpackAssetAbsolutePath = require('../src/node/get-webpack-asset-absolute-path');
+import getWebpackAssetAbsolutePath from '../src/node/get-webpack-asset-absolute-path';
 
 describe('getWebpackAssetAbsolutePath', () => {
   test('strips siteBasePath from start and joins path to outputDirectory', () => {

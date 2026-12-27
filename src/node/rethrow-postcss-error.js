@@ -1,8 +1,8 @@
 'use strict';
 
-const chalk = require('chalk');
-const wrapError = require('./wrap-error');
-const errorTypes = require('./error-types');
+import chalk from 'chalk';
+import wrapError from './wrap-error';
+import errorTypes from './error-types';
 
 // Special logging for PostCSS errors. Makes them very easy to understand.
 /** @returns {never} */
@@ -15,4 +15,4 @@ function rethrowPostcssError(error) {
   throw typedError;
 }
 
-module.exports = rethrowPostcssError;
+export default rethrowPostcssError;

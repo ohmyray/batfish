@@ -1,9 +1,9 @@
 'use strict';
 
-const { exec } = require('child_process');
-const pify = require('pify');
-const chalk = require('chalk');
-const getIPv4Port = require('get-port');
+import { exec } from 'child_process';
+import pify from 'pify';
+import chalk from 'chalk';
+import getIPv4Port from 'get-port';
 
 function getProcessIdOnPort(port) {
   return pify(exec)('lsof -i:' + port + ' -P -t -sTCP:LISTEN').then((r) =>
@@ -45,7 +45,7 @@ function portInUsageMessages(port) {
     () => []
   );
 }
-module.exports = {
+export default {
   getPort,
   portInUsageMessages
 };

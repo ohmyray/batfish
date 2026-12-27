@@ -1,14 +1,15 @@
 'use strict';
 
-const EventEmitter = require('events');
-const connect = require('connect');
-const http = require('http');
-const validateConfig = require('./validate-config');
-const getPagesData = require('./get-pages-data');
-const constants = require('./constants');
-const staticServerMiddleware = require('./server-middleware/static-server-middleware');
-const serverInitMessage = require('./server-init-message');
-const { getPort, portInUsageMessages } = require('./get-port');
+import EventEmitter from 'events';
+import connect from 'connect';
+import http from 'http';
+import validateConfig from './validate-config';
+import getPagesData from './get-pages-data';
+import constants from './constants';
+import staticServerMiddleware from './server-middleware/static-server-middleware';
+import serverInitMessage from './server-init-message';
+import getPortModule from './get-port';
+const { getPort, portInUsageMessages } = getPortModule;
 
 function serveStatic(rawConfig, projectDirectory) {
   rawConfig = rawConfig || {};
@@ -57,4 +58,4 @@ function serveStatic(rawConfig, projectDirectory) {
   return emitter;
 }
 
-module.exports = serveStatic;
+export default serveStatic;

@@ -1,14 +1,14 @@
 'use strict';
 
-const _ = require('lodash');
-const fs = require('fs');
-const path = require('path');
-const pify = require('pify');
-const mkdirp = require('mkdirp');
-const chalk = require('chalk');
-const pTry = require('p-try');
-const constants = require('./constants');
-const errorTypes = require('./error-types');
+import _ from 'lodash';
+import fs from 'fs';
+import path from 'path';
+import pify from 'pify';
+import mkdirp from 'mkdirp';
+import chalk from 'chalk';
+import pTry from 'p-try';
+import constants from './constants';
+import errorTypes from './error-types';
 
 // Write the return value of each data selector to a module in the data
 // subdirectory of the temporary directory. This directory is aliased by Webpack
@@ -53,4 +53,4 @@ function writeDataModules(batfishConfig, siteData) {
   });
 }
 
-module.exports = writeDataModules;
+export default writeDataModules;

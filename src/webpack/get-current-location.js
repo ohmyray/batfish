@@ -1,4 +1,4 @@
-import { getWindow } from './get-window';
+import { getWindow } from './get-window.js';
 
 export function getCurrentLocation() {
   const win = getWindow();

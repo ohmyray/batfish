@@ -1,15 +1,15 @@
 'use strict';
 
-const got = require('got');
-const fs = require('fs');
-const pify = require('pify');
-const path = require('path');
-const del = require('del');
-const tempy = require('tempy');
-const compileStylesheets = require('../src/node/compile-stylesheets');
+import got from 'got';
+import fs from 'fs';
+import pify from 'pify';
+import path from 'path';
+import del from 'del';
+import tempy from 'tempy';
+import compileStylesheets from '../src/node/compile-stylesheets';
 
-jest.mock('got', () => {
-  return jest.fn();
+vi.mock('got', () => {
+  return { default: vi.fn() };
 });
 
 describe('compileStylesheets', () => {

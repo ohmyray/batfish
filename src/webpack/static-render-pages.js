@@ -9,8 +9,8 @@ import pify from 'pify';
 import mkdirp from 'mkdirp';
 import path from 'path';
 import { batfishContext } from 'batfish-internal/context';
-import renderInlineJsScripts from '../node/render-inline-js-scripts';
-import { renderHtmlPage } from './render-html-page';
+import renderInlineJsScripts from '../node/render-inline-js-scripts.js';
+import { renderHtmlPage } from './render-html-page.js';
 
 // Statically render pages as HTML.
 // Returned Promise resolves when all HTML pages have been rendered and written.

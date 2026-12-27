@@ -1,8 +1,7 @@
 'use strict';
 
-const prefixUrl = require('../src/webpack/public/prefix-url').prefixUrl;
-const prefixUrlAbsolute = require('../src/webpack/public/prefix-url')
-  .prefixUrlAbsolute;
+import { prefixUrl } from '../src/webpack/public/prefix-url';
+import { prefixUrlAbsolute } from '../src/webpack/public/prefix-url';
 
 describe('prefixUrl', () => {
   beforeEach(() => {

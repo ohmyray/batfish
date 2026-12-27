@@ -1,10 +1,10 @@
 'use strict';
 
-const path = require('path');
-const browserSync = require('browser-sync');
-const startMiddleware = require('./server-middleware/start-middleware');
+import path from 'path';
+import browserSync from 'browser-sync';
+import startMiddleware from './server-middleware/start-middleware';
 
-module.exports = function startServer(batfishConfig, actualPort) {
+export default function startServer(batfishConfig, actualPort) {
   return new Promise((resolve, reject) => {
     const bs = browserSync.create();
     const server = bs.init(
@@ -31,4 +31,4 @@ module.exports = function startServer(batfishConfig, actualPort) {
       }
     );
   });
-};
+}

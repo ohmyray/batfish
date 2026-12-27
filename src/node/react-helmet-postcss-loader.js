@@ -1,8 +1,8 @@
 'use strict';
 
-const postcss = require('postcss');
-const loaderUtils = require('loader-utils');
-const rethrowPostcssError = require('./rethrow-postcss-error');
+import postcss from 'postcss';
+import loaderUtils from 'loader-utils';
+import rethrowPostcssError from './rethrow-postcss-error';
 
 function generateModule(css) {
   const js = `
@@ -42,4 +42,4 @@ function reactHelmetPostcssLoader(css) {
     .catch(callback);
 }
 
-module.exports = reactHelmetPostcssLoader;
+export default reactHelmetPostcssLoader;

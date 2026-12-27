@@ -15,14 +15,14 @@
   "scripts": {
     "lint-js": "oxlint",
     "format": "prettier --write '**/*.js'",
-    "test-jest": "jest",
+    "test-vitest": "vitest run",
     "lint-md": "remark docs/*.md ./*.md",
     "lint-types": "tsc --noEmit",
     "lint": "run-p --aggregate-output lint-js lint-types",
     "pretest": "npm run lint",
-    "test": "jest",
+    "test": "vitest run",
     "build-webpack-modules": "del-cli modules && babel src/webpack/public --out-dir modules --quiet",
-    "build-dist": "del-cli dist && cpy \"src/**/*.*\" ./dist --parents",
+    "build-dist": "del-cli dist && babel src --out-dir dist --extensions .js --copy-files --quiet --plugins babel-plugin-add-module-exports",
     "build": "run-p build-webpack-modules build-dist",
     "prepublishOnly": "npm run build",
     "prepare": "npx husky install"
@@ -58,26 +58,6 @@
     ],
     "plugins": [
       "@babel/plugin-proposal-class-properties"
-    ]
-  },
-  "jest": {
-    "coverageReporters": [
-      "text",
-      "html"
-    ],
-    "roots": [
-      "./test"
-    ],
-    "testEnvironment": "node",
-    "clearMocks": true,
-    "setupFiles": [
-      "<rootDir>/test/test-util/jest-setup.js"
-    ],
-    "moduleNameMapper": {
-      "^@rspack/core$": "<rootDir>/test/test-util/rspack-shim.js"
-    },
-    "snapshotSerializers": [
-      "enzyme-to-json/serializer"
     ]
   },
   "dependencies": {
@@ -159,15 +139,17 @@
     "@babel/cli": "^7.13.16",
     "@mapbox/prettier-config-docs": "^0.2.1",
     "@rspack/core": "^2.3.7",
-    "@types/node": "^18.19.130",
+    "@types/node": "^22.20.8",
     "@types/react": "^16.14.72",
     "@types/react-dom": "^16.9.25",
+    "@vitejs/plugin-react": "^4.7.0",
     "argv": "0.0.2",
+    "babel-plugin-add-module-exports": "^1.0.4",
     "cpy-cli": "^4.2.0",
     "enzyme": "^3.11.0",
     "enzyme-adapter-react-16": "^1.15.6",
     "enzyme-to-json": "^3.6.2",
-    "jest": "^26.6.3",
+    "jsdom": "^31.3.0",
     "lint-staged": "^10.5.4",
     "lorem-ipsum": "^2.0.3",
     "npm-run-all": "^4.1.5",
@@ -194,6 +176,8 @@
     "rimraf": "^3.0.2",
     "strip-ansi": "^6.0.0",
     "typescript": "^7.1.2",
+    "vite": "^5.4.21",
+    "vitest": "^2.1.9",
     "webpack-merge": "^4.2.2"
   },
   "overrides": {

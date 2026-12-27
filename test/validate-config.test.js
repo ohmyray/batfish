@@ -1,41 +1,47 @@
 'use strict';
 
-const mkdirp = require('mkdirp');
-const del = require('del');
-const path = require('path');
-const fs = require('fs');
-const stripAnsi = require('strip-ansi');
-const pathType = require('path-type');
-const autoprefixer = require('autoprefixer');
-const validateConfig = require('../src/node/validate-config');
-const errorTypes = require('../src/node/error-types');
-const projectRootSerializer = require('./test-util/project-root-serializer');
-const nodeModulesPathSerializer = require('./test-util/node-modules-path-serializer');
+import mkdirp from 'mkdirp';
+import del from 'del';
+import path from 'path';
+import fs from 'fs';
+import stripAnsi from 'strip-ansi';
+import pathType from 'path-type';
+import autoprefixer from 'autoprefixer';
+import validateConfig from '../src/node/validate-config';
+import errorTypes from '../src/node/error-types';
+import projectRootSerializer from './test-util/project-root-serializer';
+import nodeModulesPathSerializer from './test-util/node-modules-path-serializer';
 
 expect.addSnapshotSerializer(projectRootSerializer);
 expect.addSnapshotSerializer(nodeModulesPathSerializer);
 
-jest.mock('mkdirp', () => {
+vi.mock('mkdirp', () => {
   return {
-    sync: jest.fn()
+    default: {
+      sync: vi.fn()
+    }
   };
 });
 
-jest.mock('del', () => {
+vi.mock('del', () => {
   return {
-    sync: jest.fn()
+    default: {
+      sync: vi.fn()
+    }
   };
 });
 
-jest.mock('path-type', () => {
+vi.mock('path-type', () => {
   return {
-    isDirectorySync: jest.fn(() => true),
-    isFileSync: jest.fn(() => true)
+    default: {
+      isDirectorySync: vi.fn(() => true),
+      isFileSync: vi.fn(() => true)
+    }
   };
 });
 
 // Mock autoprefixer so we can check which arguments it is passed.
-jest.mock('autoprefixer', () => jest.fn(() => () => {}));
+vi.mock('autoprefixer', () => ({ default: vi.fn(() => () => {}) }));
 
 describe('validateConfig', () => {
   const projectDirectory = '/my-project';
@@ -43,7 +49,7 @@ describe('validateConfig', () => {
   beforeEach(() => {
     const realFsExistsSync = fs.existsSync;
     // Allow for the test projectDirectory to work when checking if files exist.
-    jest.spyOn(fs, 'existsSync').mockImplementation((input) => {
+    vi.spyOn(fs, 'existsSync').mockImplementation((input) => {
       if (input === `${projectDirectory}/src/pages`) {
         return true;
       }

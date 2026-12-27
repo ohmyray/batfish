@@ -1,47 +1,42 @@
 'use strict';
 
-const findMatchingRoute = require('../src/webpack/find-matching-route')
-  .findMatchingRoute;
+import { findMatchingRoute } from '../src/webpack/find-matching-route';
 // This gets the mock value defined below.
-const batfishContext = require('batfish-internal/context').batfishContext;
+import { batfishContext } from 'batfish-internal/context';
 
-jest.mock(
-  'batfish-internal/context',
-  () => {
-    return {
-      batfishContext: {
-        routes: [
-          {
-            path: '/foo/',
-            getPage: () => Promise.resolve()
-          },
-          {
-            path: '/foo/bar/',
-            getPage: () => Promise.resolve()
-          },
-          // Deals with internal routing.
-          {
-            path: '/foo/bar/baz/',
-            getPage: () => Promise.resolve(),
-            internalRouting: true
-          },
-          // Deals with 404.
-          {
-            path: '/404/',
-            getPage: () => Promise.resolve(),
-            is404: true
-          }
-        ],
-        notFoundRoute: {
+vi.mock('batfish-internal/context', () => {
+  return {
+    batfishContext: {
+      routes: [
+        {
+          path: '/foo/',
+          getPage: () => Promise.resolve()
+        },
+        {
+          path: '/foo/bar/',
+          getPage: () => Promise.resolve()
+        },
+        // Deals with internal routing.
+        {
+          path: '/foo/bar/baz/',
+          getPage: () => Promise.resolve(),
+          internalRouting: true
+        },
+        // Deals with 404.
+        {
           path: '/404/',
           getPage: () => Promise.resolve(),
           is404: true
         }
+      ],
+      notFoundRoute: {
+        path: '/404/',
+        getPage: () => Promise.resolve(),
+        is404: true
       }
-    };
-  },
-  { virtual: true }
-);
+    }
+  };
+});
 
 describe('findMatchingRoute', () => {
   test('exact match', () => {

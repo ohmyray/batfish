@@ -1,146 +1,146 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`createBabelConfig false devBrowserslist is not used in non-production 1`] = `
-Array [
-  Array [
-    "./../node_modules/@babel/preset-env/lib/index.js",
-    Object {
+exports[`createBabelConfig > false devBrowserslist is not used in non-production 1`] = `
+[
+  [
+    "./..\\node_modules\\@babel\\preset-env\\lib\\index.js",
+    {
       "corejs": 3,
       "modules": false,
-      "targets": Object {
+      "targets": {
         "browsers": "mock-browserslist",
       },
       "useBuiltIns": "entry",
     },
   ],
-  "./../node_modules/@babel/preset-react/lib/index.js",
+  "./..\\node_modules\\@babel\\preset-react\\lib\\index.js",
 ]
 `;
 
-exports[`createBabelConfig non-false devBrowserslist is not used in production 1`] = `
-Array [
-  Array [
-    "./../node_modules/@babel/preset-env/lib/index.js",
-    Object {
+exports[`createBabelConfig > non-false devBrowserslist is not used in production 1`] = `
+[
+  [
+    "./..\\node_modules\\@babel\\preset-env\\lib\\index.js",
+    {
       "corejs": 3,
       "modules": false,
-      "targets": Object {
+      "targets": {
         "browsers": "mock-browserslist",
       },
       "useBuiltIns": "entry",
     },
   ],
-  "./../node_modules/@babel/preset-react/lib/index.js",
+  "./..\\node_modules\\@babel\\preset-react\\lib\\index.js",
 ]
 `;
 
-exports[`createBabelConfig non-false devBrowserslist is used in non-production 1`] = `
-Array [
-  Array [
-    "./../node_modules/@babel/preset-env/lib/index.js",
-    Object {
+exports[`createBabelConfig > non-false devBrowserslist is used in non-production 1`] = `
+[
+  [
+    "./..\\node_modules\\@babel\\preset-env\\lib\\index.js",
+    {
       "corejs": 3,
       "modules": false,
-      "targets": Object {
+      "targets": {
         "browsers": "mock-dev-browserslist",
       },
       "useBuiltIns": "entry",
     },
   ],
-  "./../node_modules/@babel/preset-react/lib/index.js",
+  "./..\\node_modules\\@babel\\preset-react\\lib\\index.js",
 ]
 `;
 
-exports[`createBabelConfig with Batfish config that affects Babel 1`] = `
-Array [
-  Array [
-    "./../node_modules/@babel/preset-env/lib/index.js",
-    Object {
+exports[`createBabelConfig > with Batfish config that affects Babel 1`] = `
+[
+  [
+    "./..\\node_modules\\@babel\\preset-env\\lib\\index.js",
+    {
       "corejs": 3,
       "modules": false,
-      "targets": Object {
+      "targets": {
         "browsers": "mock-browserslist",
       },
       "useBuiltIns": "entry",
     },
   ],
-  "./../node_modules/@babel/preset-react/lib/index.js",
-  "./a/b",
+  "./..\\node_modules\\@babel\\preset-react\\lib\\index.js",
+  "./a\\b",
   "./c",
 ]
 `;
 
-exports[`createBabelConfig with Batfish config that affects Babel 2`] = `
-Array [
-  "./../node_modules/@babel/plugin-syntax-dynamic-import/lib/index.js",
-  "./../node_modules/@babel/plugin-proposal-class-properties/lib/index.js",
-  "./../node_modules/@babel/plugin-proposal-object-rest-spread/lib/index.js",
-  Array [
-    "./../node_modules/@mapbox/babel-plugin-transform-jsxtreme-markdown/index.js",
-    Object {
+exports[`createBabelConfig > with Batfish config that affects Babel 2`] = `
+[
+  "./..\\node_modules\\@babel\\plugin-syntax-dynamic-import\\lib\\index.js",
+  "./..\\node_modules\\@babel\\plugin-proposal-class-properties\\lib\\index.js",
+  "./..\\node_modules\\@babel\\plugin-proposal-object-rest-spread\\lib\\index.js",
+  [
+    "./..\\node_modules\\@mapbox\\babel-plugin-transform-jsxtreme-markdown\\index.js",
+    {
       "packageName": "@mapbox/batfish/modules/md",
-      "rehypePlugins": Array [
+      "rehypePlugins": [
         "rehype-plugin-a",
         "rehype-plugin-b",
       ],
-      "remarkPlugins": Array [
+      "remarkPlugins": [
         "remark-plugin-a",
       ],
     },
   ],
-  "./foo/bar",
+  "./foo\\bar",
   "./baz",
-  "./../babel-plugin-transform-react-remove-prop-types",
+  "./..\\babel-plugin-transform-react-remove-prop-types",
 ]
 `;
 
-exports[`createBabelConfig with Node target 1`] = `
-Array [
-  Array [
-    "./../node_modules/@babel/preset-env/lib/index.js",
-    Object {
+exports[`createBabelConfig > with Node target 1`] = `
+[
+  [
+    "./..\\node_modules\\@babel\\preset-env\\lib\\index.js",
+    {
       "corejs": 3,
       "modules": false,
-      "targets": Object {
+      "targets": {
         "node": "current",
       },
       "useBuiltIns": "entry",
     },
   ],
-  "./../node_modules/@babel/preset-react/lib/index.js",
+  "./..\\node_modules\\@babel\\preset-react\\lib\\index.js",
 ]
 `;
 
-exports[`createBabelConfig with defaults 1`] = `
-Array [
-  Array [
-    "./../node_modules/@babel/preset-env/lib/index.js",
-    Object {
+exports[`createBabelConfig > with defaults 1`] = `
+[
+  [
+    "./..\\node_modules\\@babel\\preset-env\\lib\\index.js",
+    {
       "corejs": 3,
       "modules": false,
-      "targets": Object {
+      "targets": {
         "browsers": "mock-browserslist",
       },
       "useBuiltIns": "entry",
     },
   ],
-  "./../node_modules/@babel/preset-react/lib/index.js",
+  "./..\\node_modules\\@babel\\preset-react\\lib\\index.js",
 ]
 `;
 
-exports[`createBabelConfig with defaults 2`] = `
-Array [
-  "./../node_modules/@babel/plugin-syntax-dynamic-import/lib/index.js",
-  "./../node_modules/@babel/plugin-proposal-class-properties/lib/index.js",
-  "./../node_modules/@babel/plugin-proposal-object-rest-spread/lib/index.js",
-  Array [
-    "./../node_modules/@mapbox/babel-plugin-transform-jsxtreme-markdown/index.js",
-    Object {
+exports[`createBabelConfig > with defaults 2`] = `
+[
+  "./..\\node_modules\\@babel\\plugin-syntax-dynamic-import\\lib\\index.js",
+  "./..\\node_modules\\@babel\\plugin-proposal-class-properties\\lib\\index.js",
+  "./..\\node_modules\\@babel\\plugin-proposal-object-rest-spread\\lib\\index.js",
+  [
+    "./..\\node_modules\\@mapbox\\babel-plugin-transform-jsxtreme-markdown\\index.js",
+    {
       "packageName": "@mapbox/batfish/modules/md",
       "rehypePlugins": undefined,
       "remarkPlugins": undefined,
     },
   ],
-  "./../babel-plugin-transform-react-remove-prop-types",
+  "./..\\babel-plugin-transform-react-remove-prop-types",
 ]
 `;

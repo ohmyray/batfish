@@ -1,9 +1,9 @@
 'use strict';
 
-const fs = require('fs');
-const path = require('path');
-const sitemapStatic = require('./sitemap-static');
-const joinUrlParts = require('./join-url-parts');
+import fs from 'fs';
+import path from 'path';
+import sitemapStatic from './sitemap-static';
+import joinUrlParts from './join-url-parts';
 
 // Build a sitemap cataloging the HTML files in the outputDirectory.
 function generateSitemap(batfishConfig) {
@@ -29,4 +29,4 @@ function generateSitemap(batfishConfig) {
   });
 }
 
-module.exports = generateSitemap;
+export default generateSitemap;

@@ -1,9 +1,9 @@
 'use strict';
 
-const fs = require('fs');
-const pify = require('pify');
-const path = require('path');
-const constants = require('./constants');
+import fs from 'fs';
+import pify from 'pify';
+import path from 'path';
+import constants from './constants';
 
 function writeWebpackStats(outputDirectory, stats) {
   return pify(fs.writeFile)(
@@ -12,4 +12,4 @@ function writeWebpackStats(outputDirectory, stats) {
   );
 }
 
-module.exports = writeWebpackStats;
+export default writeWebpackStats;

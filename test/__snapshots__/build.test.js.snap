@@ -1,7 +1,7 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`build order of notifications, *with* CSS inlining and sitemap 1`] = `
-Array [
+exports[`build > order of notifications, *with* CSS inlining and sitemap 1`] = `
+[
   "Compiling css ...",
   "Finished compiling css in 0ms",
   "Bundling files for the browser ...",
@@ -19,14 +19,13 @@ Array [
   "Building sitemap ...",
   "Finished building sitemap in 0ms",
   "Cleaning up temporary files ...",
-  "Starting build ...",
   "Finished cleaning up temporary files in 0ms",
   "Finished build in 0ms",
 ]
 `;
 
-exports[`build order of notifications, without CSS inlining or sitemap 1`] = `
-Array [
+exports[`build > order of notifications, without CSS inlining or sitemap 1`] = `
+[
   "Bundling files for the browser ...",
   "Finished bundling files for the browser in 5ms",
   "Processing files for static HTML ...",
@@ -36,7 +35,6 @@ Array [
   "Writing static html ...",
   "Finished writing static HTML in 0ms",
   "Cleaning up temporary files ...",
-  "Starting build ...",
   "Finished cleaning up temporary files in 0ms",
   "Finished build in 0ms",
 ]

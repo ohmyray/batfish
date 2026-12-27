@@ -1,9 +1,9 @@
 'use strict';
 
-const fs = require('fs');
-const path = require('path');
-const pify = require('pify');
-const pTry = require('p-try');
+import fs from 'fs';
+import path from 'path';
+import pify from 'pify';
+import pTry from 'p-try';
 
 // Create a JS module for a page, which will be written to the file system.
 // It requires the page's component and includes the page's injected data.
@@ -36,4 +36,4 @@ function writePageModule(batfishConfig, pageData) {
   });
 }
 
-module.exports = writePageModule;
+export default writePageModule;

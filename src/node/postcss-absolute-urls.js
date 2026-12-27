@@ -1,8 +1,8 @@
 'use strict';
 
-const url = require('url');
-const postcss = require('postcss');
-const postcssUrl = require('postcss-url');
+import url from 'url';
+import postcss from 'postcss';
+import postcssUrl from 'postcss-url';
 
 // PostCSS plugin that transforms all the URLs in some CSS to absolute URLs.
 function postcssAbsoluteUrls(options) {
@@ -17,4 +17,4 @@ function postcssAbsoluteUrls(options) {
 }
 
 // @ts-expect-error postcss 8 运行时保留 plugin 别名
-module.exports = postcss.plugin('postcss-absolute-urls', postcssAbsoluteUrls);
+export default postcss.plugin('postcss-absolute-urls', postcssAbsoluteUrls);

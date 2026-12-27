@@ -1,27 +1,27 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`createWebpackConfigStatic default Webpack config 1`] = `
-Object {
+exports[`createWebpackConfigStatic > default Webpack config 1`] = `
+{
   "createdWebpackConfigBase": true,
   "devtool": "source-map",
-  "entry": Object {
-    "static": "<PROJECT_ROOT>/src/webpack/static-render-pages.js",
+  "entry": {
+    "static": "e:\\code\\@gis\\batfish\\src\\webpack\\static-render-pages.js",
   },
-  "externals": Object {
-    "@mapbox/link-hijacker": "<PROJECT_ROOT>/node_modules/@mapbox/link-hijacker/index.js",
-    "@mapbox/link-to-location": "<PROJECT_ROOT>/node_modules/@mapbox/link-to-location/index.js",
-    "@mapbox/scroll-restorer": "<PROJECT_ROOT>/node_modules/@mapbox/scroll-restorer/index.js",
+  "externals": {
+    "@mapbox/link-hijacker": "e:\\code\\@gis\\batfish\\node_modules\\@mapbox\\link-hijacker\\index.js",
+    "@mapbox/link-to-location": "e:\\code\\@gis\\batfish\\node_modules\\@mapbox\\link-to-location\\index.js",
+    "@mapbox/scroll-restorer": "e:\\code\\@gis\\batfish\\node_modules\\@mapbox\\scroll-restorer\\index.js",
     "electron": "electron",
-    "mkdirp": "<PROJECT_ROOT>/node_modules/mkdirp/index.js",
-    "pify": "<PROJECT_ROOT>/node_modules/pify/index.js",
+    "mkdirp": "e:\\code\\@gis\\batfish\\node_modules\\mkdirp\\index.js",
+    "pify": "e:\\code\\@gis\\batfish\\node_modules\\pify\\index.js",
     "react": "react",
     "react-dom": "react-dom",
     "react-dom/server": "react-dom/server",
     "react-helmet": "react-helmet",
-    "source-map-support/register": "<PROJECT_ROOT>/node_modules/source-map-support/register.js",
-    "uglify-js": "<PROJECT_ROOT>/node_modules/uglify-js/tools/node.js",
+    "source-map-support/register": "e:\\code\\@gis\\batfish\\node_modules\\source-map-support\\register.js",
+    "uglify-js": "e:\\code\\@gis\\batfish\\node_modules\\uglify-js\\tools\\node.js",
   },
-  "node": Object {
+  "node": {
     "Buffer": false,
     "__dirname": false,
     "__filename": false,
@@ -30,51 +30,57 @@ Object {
     "process": false,
     "setImmediate": false,
   },
-  "output": Object {
+  "output": {
     "filename": "./static-render-pages.js",
-    "libraryTarget": "commonjs2",
+    "library": {
+      "type": "commonjs2",
+    },
   },
-  "plugins": Array [
+  "plugins": [
     LimitChunkCountPlugin {
-      "options": Object {
-        "maxChunks": 1,
-      },
+      "_args": [
+        {
+          "maxChunks": 1,
+        },
+      ],
+      "affectedHooks": undefined,
+      "name": "LimitChunkCountPlugin",
     },
   ],
   "target": "node",
 }
 `;
 
-exports[`createWebpackConfigStatic with all Batfish config options that make a difference 1`] = `
-Object {
+exports[`createWebpackConfigStatic > with all Batfish config options that make a difference 1`] = `
+{
   "createdWebpackConfigBase": true,
   "devtool": "source-map",
-  "entry": Object {
-    "static": "<PROJECT_ROOT>/src/webpack/static-render-pages.js",
+  "entry": {
+    "static": "e:\\code\\@gis\\batfish\\src\\webpack\\static-render-pages.js",
   },
-  "externals": Object {
-    "@mapbox/link-hijacker": "<PROJECT_ROOT>/node_modules/@mapbox/link-hijacker/index.js",
-    "@mapbox/link-to-location": "<PROJECT_ROOT>/node_modules/@mapbox/link-to-location/index.js",
-    "@mapbox/scroll-restorer": "<PROJECT_ROOT>/node_modules/@mapbox/scroll-restorer/index.js",
+  "externals": {
+    "@mapbox/link-hijacker": "e:\\code\\@gis\\batfish\\node_modules\\@mapbox\\link-hijacker\\index.js",
+    "@mapbox/link-to-location": "e:\\code\\@gis\\batfish\\node_modules\\@mapbox\\link-to-location\\index.js",
+    "@mapbox/scroll-restorer": "e:\\code\\@gis\\batfish\\node_modules\\@mapbox\\scroll-restorer\\index.js",
     "electron": "electron",
-    "mkdirp": "<PROJECT_ROOT>/node_modules/mkdirp/index.js",
-    "pify": "<PROJECT_ROOT>/node_modules/pify/index.js",
+    "mkdirp": "e:\\code\\@gis\\batfish\\node_modules\\mkdirp\\index.js",
+    "pify": "e:\\code\\@gis\\batfish\\node_modules\\pify\\index.js",
     "react": "react",
     "react-dom": "react-dom",
     "react-dom/server": "react-dom/server",
     "react-helmet": "react-helmet",
-    "source-map-support/register": "<PROJECT_ROOT>/node_modules/source-map-support/register.js",
-    "uglify-js": "<PROJECT_ROOT>/node_modules/uglify-js/tools/node.js",
+    "source-map-support/register": "e:\\code\\@gis\\batfish\\node_modules\\source-map-support\\register.js",
+    "uglify-js": "e:\\code\\@gis\\batfish\\node_modules\\uglify-js\\tools\\node.js",
   },
-  "module": Object {
-    "rules": Array [
-      Object {
+  "module": {
+    "rules": [
+      {
         "loader": "ignore-loader",
         "test": /stuff\\\\/to\\\\/ignore/,
       },
     ],
   },
-  "node": Object {
+  "node": {
     "Buffer": false,
     "__dirname": false,
     "__filename": false,
@@ -83,26 +89,40 @@ Object {
     "process": false,
     "setImmediate": false,
   },
-  "output": Object {
+  "output": {
     "filename": "./static-render-pages.js",
-    "libraryTarget": "commonjs2",
-  },
-  "plugins": Array [
-    LimitChunkCountPlugin {
-      "options": Object {
-        "maxChunks": 1,
-      },
+    "library": {
+      "type": "commonjs2",
     },
-    Object {
+  },
+  "plugins": [
+    LimitChunkCountPlugin {
+      "_args": [
+        {
+          "maxChunks": 1,
+        },
+      ],
+      "affectedHooks": undefined,
+      "name": "LimitChunkCountPlugin",
+    },
+    {
       "mockPlugin": true,
     },
     NormalModuleReplacementPlugin {
-      "newResource": "<PROJECT_ROOT>/src/node/static-stubs/react-component.js",
-      "resourceRegExp": /\\\\/path\\\\/to\\\\/component\\\\/a/,
+      "_args": [
+        /\\\\/path\\\\/to\\\\/component\\\\/a/,
+        "e:\\code\\@gis\\batfish\\src\\node\\static-stubs\\react-component.js",
+      ],
+      "affectedHooks": undefined,
+      "name": "NormalModuleReplacementPlugin",
     },
     NormalModuleReplacementPlugin {
-      "newResource": "<PROJECT_ROOT>/src/node/static-stubs/react-component.js",
-      "resourceRegExp": /\\\\/path\\\\/to\\\\/component\\\\/b/,
+      "_args": [
+        /\\\\/path\\\\/to\\\\/component\\\\/b/,
+        "e:\\code\\@gis\\batfish\\src\\node\\static-stubs\\react-component.js",
+      ],
+      "affectedHooks": undefined,
+      "name": "NormalModuleReplacementPlugin",
     },
   ],
   "target": "node",

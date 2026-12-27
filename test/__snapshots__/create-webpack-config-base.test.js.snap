@@ -1,28 +1,28 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`createWebpackConfigBase default Webpack config 1`] = `
-Object {
+exports[`createWebpackConfigBase > default Webpack config 1`] = `
+{
   "bail": false,
   "cache": true,
   "devtool": "source-map",
   "mode": "development",
-  "module": Object {
-    "rules": Array [
-      Object {
-        "resource": Object {
-          "or": Array [
-            Object {
+  "module": {
+    "rules": [
+      {
+        "resource": {
+          "or": [
+            {
               "exclude": <NODE_MODULES>,
               "test": /\\\\\\.jsx\\?\\$/,
             },
-            Object {
-              "and": Array [
-                Object {
+            {
+              "and": [
+                {
                   "test": /\\\\\\.jsx\\?\\$/,
                 },
-                Object {
-                  "or": Array [
-                    Object {
+                {
+                  "or": [
+                    {
                       "include": /@mapbox\\\\/batfish\\\\/\\(\\?!\\\\/node_modules\\)\\.\\*/,
                     },
                   ],
@@ -31,10 +31,10 @@ Object {
             },
           ],
         },
-        "use": Array [
-          Object {
+        "use": [
+          {
             "loader": "babel-loader",
-            "options": Object {
+            "options": {
               "babelrc": false,
               "cacheDirectory": true,
               "compact": true,
@@ -44,12 +44,12 @@ Object {
           },
         ],
       },
-      Object {
-        "test": /<PROJECT_ROOT>\\\\/test\\\\/fixtures\\\\/get-pages-data\\.\\*\\\\\\.md\\$/,
-        "use": Array [
-          Object {
+      {
+        "test": /e:\\\\\\\\code\\\\\\\\@gis\\\\\\\\batfish\\\\\\\\test\\\\\\\\fixtures\\\\\\\\get-pages-data\\.\\*\\\\\\.md\\$/,
+        "use": [
+          {
             "loader": "babel-loader",
-            "options": Object {
+            "options": {
               "babelrc": false,
               "cacheDirectory": true,
               "compact": true,
@@ -57,11 +57,11 @@ Object {
               "presets": "mock-babel-presets",
             },
           },
-          Object {
+          {
             "loader": "@mapbox/jsxtreme-markdown-loader",
-            "options": Object {
+            "options": {
               "headings": true,
-              "prependJs": Array [
+              "prependJs": [
                 "import { prefixUrl, prefixUrlAbsolute } from '@mapbox/batfish/modules/prefix-url';",
                 "import { routeTo, routeToPrefixed } from '@mapbox/batfish/modules/route-to';",
               ],
@@ -69,21 +69,21 @@ Object {
           },
         ],
       },
-      Object {
+      {
         "loader": "file-loader",
-        "options": Object {
+        "options": {
           "digest": "hex",
           "hash": "sha512",
           "name": "[name].[ext]",
         },
         "test": /\\\\\\.\\(jpeg\\|jpg\\|png\\|gif\\|webp\\|mp4\\|webm\\|woff\\|woff2\\)\\$/,
       },
-      Object {
-        "test": /<PROJECT_ROOT>\\\\/test\\\\/fixtures\\\\/get-pages-data\\.\\*\\\\\\.css\\$/,
-        "use": Array [
-          Object {
+      {
+        "test": /e:\\\\\\\\code\\\\\\\\@gis\\\\\\\\batfish\\\\\\\\test\\\\\\\\fixtures\\\\\\\\get-pages-data\\.\\*\\\\\\.css\\$/,
+        "use": [
+          {
             "loader": "babel-loader",
-            "options": Object {
+            "options": {
               "babelrc": false,
               "cacheDirectory": true,
               "compact": true,
@@ -91,16 +91,16 @@ Object {
               "presets": "mock-babel-presets",
             },
           },
-          Object {
+          {
             "loader": "react-helmet-postcss-loader",
-            "options": Object {
-              "postcssPlugins": Array [
+            "options": {
+              "postcssPlugins": [
                 [Function],
-                Object {
+                {
                   "Once": [Function],
                   "postcssPlugin": "postcss-url",
                 },
-                Object {
+                {
                   "Once": [Function],
                   "postcssPlugin": "postcss-url",
                 },
@@ -111,58 +111,58 @@ Object {
       },
     ],
   },
-  "output": Object {
+  "output": {
     "filename": "[name].js",
-    "path": "<PROJECT_ROOT>/_batfish_site",
+    "path": "e:\\code\\@gis\\batfish\\_batfish_site",
     "pathinfo": true,
     "publicPath": "/assets/",
   },
-  "performance": Object {
+  "performance": {
     "hints": false,
   },
-  "plugins": Array [],
-  "resolve": Object {
-    "alias": Object {
-      "@mapbox/batfish/data": "<PROJECT_ROOT>/_batfish_tmp/data",
-      "batfish-internal/application-wrapper": "<PROJECT_ROOT>/src/webpack/empty-application-wrapper.js",
+  "plugins": [],
+  "resolve": {
+    "alias": {
+      "@mapbox/batfish/data": "e:\\code\\@gis\\batfish\\_batfish_tmp\\data",
+      "batfish-internal/application-wrapper": "e:\\code\\@gis\\batfish\\src\\webpack\\empty-application-wrapper.js",
       "batfish-internal/context": "fake/batfish-context.js",
     },
   },
-  "resolveLoader": Object {
-    "alias": Object {
-      "react-helmet-postcss-loader": "<PROJECT_ROOT>/src/node/react-helmet-postcss-loader.js",
+  "resolveLoader": {
+    "alias": {
+      "react-helmet-postcss-loader": "e:\\code\\@gis\\batfish\\src\\node\\react-helmet-postcss-loader.js",
     },
-    "modules": Array [
-      "<PROJECT_ROOT>/node_modules",
+    "modules": [
+      "e:\\code\\@gis\\batfish\\node_modules",
       "node_modules",
     ],
   },
 }
 `;
 
-exports[`createWebpackConfigBase default production Webpack config 1`] = `
-Object {
+exports[`createWebpackConfigBase > default production Webpack config 1`] = `
+{
   "bail": true,
   "cache": false,
   "devtool": false,
   "mode": "production",
-  "module": Object {
-    "rules": Array [
-      Object {
-        "resource": Object {
-          "or": Array [
-            Object {
+  "module": {
+    "rules": [
+      {
+        "resource": {
+          "or": [
+            {
               "exclude": <NODE_MODULES>,
               "test": /\\\\\\.jsx\\?\\$/,
             },
-            Object {
-              "and": Array [
-                Object {
+            {
+              "and": [
+                {
                   "test": /\\\\\\.jsx\\?\\$/,
                 },
-                Object {
-                  "or": Array [
-                    Object {
+                {
+                  "or": [
+                    {
                       "include": /@mapbox\\\\/batfish\\\\/\\(\\?!\\\\/node_modules\\)\\.\\*/,
                     },
                   ],
@@ -171,10 +171,10 @@ Object {
             },
           ],
         },
-        "use": Array [
-          Object {
+        "use": [
+          {
             "loader": "babel-loader",
-            "options": Object {
+            "options": {
               "babelrc": false,
               "cacheDirectory": false,
               "compact": true,
@@ -184,12 +184,12 @@ Object {
           },
         ],
       },
-      Object {
-        "test": /<PROJECT_ROOT>\\\\/test\\\\/fixtures\\\\/get-pages-data\\.\\*\\\\\\.md\\$/,
-        "use": Array [
-          Object {
+      {
+        "test": /e:\\\\\\\\code\\\\\\\\@gis\\\\\\\\batfish\\\\\\\\test\\\\\\\\fixtures\\\\\\\\get-pages-data\\.\\*\\\\\\.md\\$/,
+        "use": [
+          {
             "loader": "babel-loader",
-            "options": Object {
+            "options": {
               "babelrc": false,
               "cacheDirectory": false,
               "compact": true,
@@ -197,11 +197,11 @@ Object {
               "presets": "mock-babel-presets",
             },
           },
-          Object {
+          {
             "loader": "@mapbox/jsxtreme-markdown-loader",
-            "options": Object {
+            "options": {
               "headings": true,
-              "prependJs": Array [
+              "prependJs": [
                 "import { prefixUrl, prefixUrlAbsolute } from '@mapbox/batfish/modules/prefix-url';",
                 "import { routeTo, routeToPrefixed } from '@mapbox/batfish/modules/route-to';",
               ],
@@ -209,21 +209,21 @@ Object {
           },
         ],
       },
-      Object {
+      {
         "loader": "file-loader",
-        "options": Object {
+        "options": {
           "digest": "hex",
           "hash": "sha512",
           "name": "[name]-[hash].[ext]",
         },
         "test": /\\\\\\.\\(jpeg\\|jpg\\|png\\|gif\\|webp\\|mp4\\|webm\\|woff\\|woff2\\)\\$/,
       },
-      Object {
-        "test": /<PROJECT_ROOT>\\\\/test\\\\/fixtures\\\\/get-pages-data\\.\\*\\\\\\.css\\$/,
-        "use": Array [
-          Object {
+      {
+        "test": /e:\\\\\\\\code\\\\\\\\@gis\\\\\\\\batfish\\\\\\\\test\\\\\\\\fixtures\\\\\\\\get-pages-data\\.\\*\\\\\\.css\\$/,
+        "use": [
+          {
             "loader": "babel-loader",
-            "options": Object {
+            "options": {
               "babelrc": false,
               "cacheDirectory": false,
               "compact": true,
@@ -231,20 +231,20 @@ Object {
               "presets": "mock-babel-presets",
             },
           },
-          Object {
+          {
             "loader": "react-helmet-postcss-loader",
-            "options": Object {
-              "postcssPlugins": Array [
+            "options": {
+              "postcssPlugins": [
                 [Function],
-                Object {
+                {
                   "Once": [Function],
                   "postcssPlugin": "postcss-url",
                 },
-                Object {
+                {
                   "Once": [Function],
                   "postcssPlugin": "postcss-url",
                 },
-                Object {
+                {
                   "OnceExit": [Function],
                   "postcssPlugin": "postcss-csso",
                 },
@@ -255,65 +255,65 @@ Object {
       },
     ],
   },
-  "output": Object {
+  "output": {
     "filename": "[name].js",
-    "path": "<PROJECT_ROOT>/_batfish_site",
+    "path": "e:\\code\\@gis\\batfish\\_batfish_site",
     "pathinfo": false,
     "publicPath": "/assets/",
   },
-  "performance": Object {
+  "performance": {
     "hints": false,
   },
-  "plugins": Array [],
-  "resolve": Object {
-    "alias": Object {
-      "@mapbox/batfish/data": "<PROJECT_ROOT>/_batfish_tmp/data",
-      "batfish-internal/application-wrapper": "<PROJECT_ROOT>/src/webpack/empty-application-wrapper.js",
+  "plugins": [],
+  "resolve": {
+    "alias": {
+      "@mapbox/batfish/data": "e:\\code\\@gis\\batfish\\_batfish_tmp\\data",
+      "batfish-internal/application-wrapper": "e:\\code\\@gis\\batfish\\src\\webpack\\empty-application-wrapper.js",
       "batfish-internal/context": "fake/batfish-context.js",
     },
   },
-  "resolveLoader": Object {
-    "alias": Object {
-      "react-helmet-postcss-loader": "<PROJECT_ROOT>/src/node/react-helmet-postcss-loader.js",
+  "resolveLoader": {
+    "alias": {
+      "react-helmet-postcss-loader": "e:\\code\\@gis\\batfish\\src\\node\\react-helmet-postcss-loader.js",
     },
-    "modules": Array [
-      "<PROJECT_ROOT>/node_modules",
+    "modules": [
+      "e:\\code\\@gis\\batfish\\node_modules",
       "node_modules",
     ],
   },
 }
 `;
 
-exports[`createWebpackConfigBase with all Batfish config options that make a difference 1`] = `
-Object {
+exports[`createWebpackConfigBase > with all Batfish config options that make a difference 1`] = `
+{
   "bail": false,
   "cache": true,
   "devtool": "source-map",
   "mode": "development",
-  "module": Object {
-    "rules": Array [
-      Object {
-        "resource": Object {
-          "or": Array [
-            Object {
+  "module": {
+    "rules": [
+      {
+        "resource": {
+          "or": [
+            {
               "exclude": /node_modules\\\\/nothing/,
               "test": /\\\\\\.jsx\\?\\$/,
             },
-            Object {
-              "and": Array [
-                Object {
+            {
+              "and": [
+                {
                   "test": /\\\\\\.jsx\\?\\$/,
                 },
-                Object {
-                  "or": Array [
-                    Object {
+                {
+                  "or": [
+                    {
                       "include": /@mapbox\\\\/batfish\\\\/\\(\\?!\\\\/node_modules\\)\\.\\*/,
                     },
-                    Object {
+                    {
                       "include": /p-queue\\(\\?!\\\\/node_modules\\)\\.\\*/,
                     },
-                    Object {
-                      "include": Object {
+                    {
+                      "include": {
                         "exclude": "/foo/bar",
                         "include": "/foo",
                       },
@@ -324,10 +324,10 @@ Object {
             },
           ],
         },
-        "use": Array [
-          Object {
+        "use": [
+          {
             "loader": "babel-loader",
-            "options": Object {
+            "options": {
               "babelrc": false,
               "cacheDirectory": true,
               "compact": true,
@@ -337,12 +337,12 @@ Object {
           },
         ],
       },
-      Object {
-        "test": /<PROJECT_ROOT>\\\\/test\\\\/fixtures\\\\/get-pages-data\\.\\*\\\\\\.md\\$/,
-        "use": Array [
-          Object {
+      {
+        "test": /e:\\\\\\\\code\\\\\\\\@gis\\\\\\\\batfish\\\\\\\\test\\\\\\\\fixtures\\\\\\\\get-pages-data\\.\\*\\\\\\.md\\$/,
+        "use": [
+          {
             "loader": "babel-loader",
-            "options": Object {
+            "options": {
               "babelrc": false,
               "cacheDirectory": true,
               "compact": true,
@@ -350,17 +350,17 @@ Object {
               "presets": "mock-babel-presets",
             },
           },
-          Object {
+          {
             "loader": "@mapbox/jsxtreme-markdown-loader",
-            "options": Object {
+            "options": {
               "headings": true,
-              "prependJs": Array [
+              "prependJs": [
                 "const add = (x, y) => x + y;",
                 "import egg from 'chicken';",
                 "import { prefixUrl, prefixUrlAbsolute } from '@mapbox/batfish/modules/prefix-url';",
                 "import { routeTo, routeToPrefixed } from '@mapbox/batfish/modules/route-to';",
               ],
-              "remarkPlugins": Array [
+              "remarkPlugins": [
                 [Function],
                 [Function],
               ],
@@ -368,21 +368,21 @@ Object {
           },
         ],
       },
-      Object {
+      {
         "loader": "file-loader",
-        "options": Object {
+        "options": {
           "digest": "hex",
           "hash": "sha512",
           "name": "[name].[ext]",
         },
         "test": /\\\\\\.\\(txt\\|config\\)\\$/,
       },
-      Object {
-        "test": /<PROJECT_ROOT>\\\\/test\\\\/fixtures\\\\/get-pages-data\\.\\*\\\\\\.css\\$/,
-        "use": Array [
-          Object {
+      {
+        "test": /e:\\\\\\\\code\\\\\\\\@gis\\\\\\\\batfish\\\\\\\\test\\\\\\\\fixtures\\\\\\\\get-pages-data\\.\\*\\\\\\.css\\$/,
+        "use": [
+          {
             "loader": "babel-loader",
-            "options": Object {
+            "options": {
               "babelrc": false,
               "cacheDirectory": true,
               "compact": true,
@@ -390,16 +390,16 @@ Object {
               "presets": "mock-babel-presets",
             },
           },
-          Object {
+          {
             "loader": "react-helmet-postcss-loader",
-            "options": Object {
-              "postcssPlugins": Array [
+            "options": {
+              "postcssPlugins": [
                 [Function],
-                Object {
+                {
                   "Once": [Function],
                   "postcssPlugin": "postcss-url",
                 },
-                Object {
+                {
                   "Once": [Function],
                   "postcssPlugin": "postcss-url",
                 },
@@ -408,39 +408,39 @@ Object {
           },
         ],
       },
-      Object {
+      {
         "test": /\\\\\\.jpg\\$/,
         "use": "jpg-loader",
       },
-      Object {
+      {
         "test": /\\\\\\.png\\$/,
         "use": "png-loader",
       },
     ],
   },
-  "output": Object {
+  "output": {
     "filename": "[name].js",
-    "path": "<PROJECT_ROOT>/_batfish_site",
+    "path": "e:\\code\\@gis\\batfish\\_batfish_site",
     "pathinfo": true,
     "publicPath": "/site/base/path/assets/",
   },
-  "performance": Object {
+  "performance": {
     "hints": "warning",
   },
-  "plugins": Array [],
-  "resolve": Object {
-    "alias": Object {
-      "@mapbox/batfish/data": "<PROJECT_ROOT>/test/fake/temporary/directory/data",
-      "batfish-internal/application-wrapper": "<PROJECT_ROOT>/test/fixtures/empty-component.js",
+  "plugins": [],
+  "resolve": {
+    "alias": {
+      "@mapbox/batfish/data": "e:\\code\\@gis\\batfish\\test\\fake\\temporary\\directory\\data",
+      "batfish-internal/application-wrapper": "e:\\code\\@gis\\batfish\\test\\fixtures\\empty-component.js",
       "batfish-internal/context": "fake/batfish-context.js",
     },
   },
-  "resolveLoader": Object {
-    "alias": Object {
-      "react-helmet-postcss-loader": "<PROJECT_ROOT>/src/node/react-helmet-postcss-loader.js",
+  "resolveLoader": {
+    "alias": {
+      "react-helmet-postcss-loader": "e:\\code\\@gis\\batfish\\src\\node\\react-helmet-postcss-loader.js",
     },
-    "modules": Array [
-      "<PROJECT_ROOT>/node_modules",
+    "modules": [
+      "e:\\code\\@gis\\batfish\\node_modules",
       "node_modules",
     ],
   },

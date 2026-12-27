@@ -1,11 +1,11 @@
 'use strict';
 
-const path = require('path');
-const _ = require('lodash');
-const { rspack } = require('@rspack/core');
-const webpackMerge = require('webpack-merge');
-const createWebpackConfigBase = require('./create-webpack-config-base');
-const constants = require('./constants');
+import path from 'path';
+import _ from 'lodash';
+import { rspack } from '@rspack/core';
+import webpackMerge from 'webpack-merge';
+import createWebpackConfigBase from './create-webpack-config-base';
+import constants from './constants';
 
 const reactComponentStubPath = path.join(
   __dirname,
@@ -95,4 +95,4 @@ function createWebpackConfigStatic(batfishConfig) {
   });
 }
 
-module.exports = createWebpackConfigStatic;
+export default createWebpackConfigStatic;

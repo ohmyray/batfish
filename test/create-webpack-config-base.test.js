@@ -1,27 +1,29 @@
 'use strict';
 
-const _ = require('lodash');
-const path = require('path');
-const createWebpackConfigBase = require('../src/node/create-webpack-config-base');
-const createBabelConfig = require('../src/node/create-babel-config');
-const writeContextModule = require('../src/node/write-context-module');
-const validateConfig = require('../src/node/validate-config');
-const projectRootSerializer = require('./test-util/project-root-serializer');
-const nodeModulesPathSerializer = require('./test-util/node-modules-path-serializer');
+import _ from 'lodash';
+import path from 'path';
+import createWebpackConfigBase from '../src/node/create-webpack-config-base';
+import createBabelConfig from '../src/node/create-babel-config';
+import writeContextModule from '../src/node/write-context-module';
+import validateConfig from '../src/node/validate-config';
+import projectRootSerializer from './test-util/project-root-serializer';
+import nodeModulesPathSerializer from './test-util/node-modules-path-serializer';
 
-jest.mock('../src/node/write-context-module', () => {
-  return jest.fn(() => Promise.resolve('fake/batfish-context.js'));
+vi.mock('../src/node/write-context-module', () => {
+  return { default: vi.fn(() => Promise.resolve('fake/batfish-context.js')) };
 });
 
-jest.mock('../src/node/create-babel-config', () => {
-  return jest.fn(() => ({
-    presets: 'mock-babel-presets',
-    plugins: 'mock-babe-plugins'
-  }));
+vi.mock('../src/node/create-babel-config', () => {
+  return {
+    default: vi.fn(() => ({
+      presets: 'mock-babel-presets',
+      plugins: 'mock-babe-plugins'
+    }))
+  };
 });
 
 // Mock mkdirp so validateConfig does not create a temporary directory.
-jest.mock('mkdirp', () => ({ sync: jest.fn() }));
+vi.mock('mkdirp', () => ({ default: { sync: vi.fn() } }));
 
 expect.addSnapshotSerializer(projectRootSerializer);
 expect.addSnapshotSerializer(nodeModulesPathSerializer);

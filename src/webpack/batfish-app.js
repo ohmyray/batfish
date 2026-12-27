@@ -1,5 +1,5 @@
 import React from 'react';
-import { Router } from './router';
+import { Router } from './router.js';
 import ApplicationWrapper from 'batfish-internal/application-wrapper';
 
 export class BatfishApp extends React.Component {

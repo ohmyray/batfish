@@ -8,4 +8,5 @@ _batfish_tmp
 coverage
 modules
 dist
+.vitest
 examples/**/.babelrc

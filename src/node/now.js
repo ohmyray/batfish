@@ -1,5 +1,5 @@
 'use strict';
 
-module.exports = function now() {
+export default function now() {
   return Date.now();
-};
+}

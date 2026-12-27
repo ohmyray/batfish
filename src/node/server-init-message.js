@@ -1,9 +1,9 @@
 'use strict';
 
-const chalk = require('chalk');
-const path = require('path');
-const address = require('address');
-const joinUrlParts = require('./join-url-parts');
+import chalk from 'chalk';
+import path from 'path';
+import address from 'address';
+import joinUrlParts from './join-url-parts';
 
 // Log some things when BrowserSync starts.
 // Using this to replace BrowserSync's regular logging to ensure the
@@ -38,4 +38,4 @@ function serverInitMessage(batfishConfig, actualPort) {
   return result;
 }
 
-module.exports = serverInitMessage;
+export default serverInitMessage;

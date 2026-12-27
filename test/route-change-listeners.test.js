@@ -1,23 +1,19 @@
 'use strict';
 
-const RouteChangeListeners = require('../src/webpack/public/route-change-listeners');
+import * as RouteChangeListeners from '../src/webpack/public/route-change-listeners';
 
 // This mock indirectly supports route-change-listeners by
 // supporting prefix-url.
-jest.mock(
-  'batfish-internal/context',
-  () => {
-    return {
-      batfishContext: {
-        selectedConfig: {
-          siteBasePath: '',
-          siteOrigin: ''
-        }
+vi.mock('batfish-internal/context', () => {
+  return {
+    batfishContext: {
+      selectedConfig: {
+        siteBasePath: '',
+        siteOrigin: ''
       }
-    };
-  },
-  { virtual: true }
-);
+    }
+  };
+});
 
 describe('start change listeners', () => {
   test('no listeners', () => {
@@ -27,7 +23,7 @@ describe('start change listeners', () => {
   });
 
   test('all paths, one listener', () => {
-    const listener = jest.fn();
+    const listener = vi.fn();
     RouteChangeListeners.addRouteChangeStartListener(listener);
     return RouteChangeListeners._invokeRouteChangeStartCallbacks(
       '/foo/bar'
@@ -38,8 +34,8 @@ describe('start change listeners', () => {
   });
 
   test('all paths, two listeners', () => {
-    const listenerA = jest.fn();
-    const listenerB = jest.fn();
+    const listenerA = vi.fn();
+    const listenerB = vi.fn();
     RouteChangeListeners.addRouteChangeStartListener(listenerA);
     return RouteChangeListeners._invokeRouteChangeStartCallbacks('/foo/bar')
       .then(() => {
@@ -60,8 +56,8 @@ describe('start change listeners', () => {
   });
 
   test('all paths, remove listener', () => {
-    const listenerA = jest.fn();
-    const listenerB = jest.fn();
+    const listenerA = vi.fn();
+    const listenerB = vi.fn();
     RouteChangeListeners.addRouteChangeStartListener(listenerA);
     RouteChangeListeners.addRouteChangeStartListener(listenerB);
     RouteChangeListeners.removeRouteChangeStartListener(listenerA);
@@ -75,8 +71,8 @@ describe('start change listeners', () => {
   });
 
   test('all paths, remove all listeners', () => {
-    const listenerA = jest.fn();
-    const listenerB = jest.fn();
+    const listenerA = vi.fn();
+    const listenerB = vi.fn();
     RouteChangeListeners.addRouteChangeStartListener(listenerA);
     RouteChangeListeners.addRouteChangeStartListener(listenerB);
     RouteChangeListeners.removeRouteChangeStartListener();
@@ -89,7 +85,7 @@ describe('start change listeners', () => {
   });
 
   test('specific path, one listener', () => {
-    const listener = jest.fn();
+    const listener = vi.fn();
     RouteChangeListeners.addRouteChangeStartListener('/foo/bar', listener);
     return RouteChangeListeners._invokeRouteChangeStartCallbacks('/foo/bar')
       .then(() => {
@@ -105,8 +101,8 @@ describe('start change listeners', () => {
   });
 
   test('specific path, remove listener', () => {
-    const listenerA = jest.fn();
-    const listenerB = jest.fn();
+    const listenerA = vi.fn();
+    const listenerB = vi.fn();
     RouteChangeListeners.addRouteChangeStartListener('/foo/bar', listenerA);
     RouteChangeListeners.addRouteChangeStartListener('/foo/bar', listenerB);
     RouteChangeListeners.removeRouteChangeStartListener('/foo/bar', listenerA);
@@ -120,8 +116,8 @@ describe('start change listeners', () => {
   });
 
   test('specific path, normalized end slash', () => {
-    const listenerA = jest.fn();
-    const listenerB = jest.fn();
+    const listenerA = vi.fn();
+    const listenerB = vi.fn();
     RouteChangeListeners.addRouteChangeStartListener('/foo/bar/', listenerA);
     RouteChangeListeners.addRouteChangeStartListener('/foo/bar', listenerB);
     return RouteChangeListeners._invokeRouteChangeStartCallbacks('/foo/bar')
@@ -143,8 +139,8 @@ describe('start change listeners', () => {
   });
 
   test('specific path and all paths together', () => {
-    const listenerA = jest.fn();
-    const listenerB = jest.fn();
+    const listenerA = vi.fn();
+    const listenerB = vi.fn();
     RouteChangeListeners.addRouteChangeStartListener('/foo/bar', listenerA);
     RouteChangeListeners.addRouteChangeStartListener(listenerB);
     return RouteChangeListeners._invokeRouteChangeStartCallbacks('/foo/bar')
@@ -174,7 +170,7 @@ describe('end change listeners', () => {
   });
 
   test('all paths, one listener', () => {
-    const listener = jest.fn();
+    const listener = vi.fn();
     RouteChangeListeners.addRouteChangeEndListener(listener);
     const result = RouteChangeListeners._invokeRouteChangeEndCallbacks(
       '/foo/bar'
@@ -187,8 +183,8 @@ describe('end change listeners', () => {
   });
 
   test('all paths, two listeners, one returning a Promise', () => {
-    const listenerA = jest.fn();
-    const listenerB = jest.fn(() => Promise.resolve());
+    const listenerA = vi.fn();
+    const listenerB = vi.fn(() => Promise.resolve());
 
     RouteChangeListeners.addRouteChangeEndListener(listenerA);
     return RouteChangeListeners._invokeRouteChangeEndCallbacks('/foo/bar')
@@ -209,8 +205,8 @@ describe('end change listeners', () => {
   });
 
   test('all paths, remove listener', () => {
-    const listenerA = jest.fn();
-    const listenerB = jest.fn(() => Promise.resolve());
+    const listenerA = vi.fn();
+    const listenerB = vi.fn(() => Promise.resolve());
     RouteChangeListeners.addRouteChangeEndListener(listenerA);
     RouteChangeListeners.addRouteChangeEndListener(listenerB);
     RouteChangeListeners.removeRouteChangeEndListener(listenerA);
@@ -224,8 +220,8 @@ describe('end change listeners', () => {
   });
 
   test('all paths, remove all listeners', () => {
-    const listenerA = jest.fn();
-    const listenerB = jest.fn(() => Promise.resolve());
+    const listenerA = vi.fn();
+    const listenerB = vi.fn(() => Promise.resolve());
     RouteChangeListeners.addRouteChangeEndListener(listenerA);
     RouteChangeListeners.addRouteChangeEndListener(listenerB);
     RouteChangeListeners.removeRouteChangeEndListener();
@@ -238,7 +234,7 @@ describe('end change listeners', () => {
   });
 
   test('specific path, one listener', () => {
-    const listener = jest.fn();
+    const listener = vi.fn();
     RouteChangeListeners.addRouteChangeEndListener('/foo/bar', listener);
     return RouteChangeListeners._invokeRouteChangeEndCallbacks('/foo/bar')
       .then(() => {
@@ -254,8 +250,8 @@ describe('end change listeners', () => {
   });
 
   test('specific path, remove listener', () => {
-    const listenerA = jest.fn();
-    const listenerB = jest.fn(() => Promise.resolve());
+    const listenerA = vi.fn();
+    const listenerB = vi.fn(() => Promise.resolve());
     RouteChangeListeners.addRouteChangeEndListener('/foo/bar', listenerA);
     RouteChangeListeners.addRouteChangeEndListener('/foo/bar', listenerB);
     RouteChangeListeners.removeRouteChangeEndListener('/foo/bar', listenerA);
@@ -269,8 +265,8 @@ describe('end change listeners', () => {
   });
 
   test('specific path, normalized end slash', () => {
-    const listenerA = jest.fn();
-    const listenerB = jest.fn(() => Promise.resolve());
+    const listenerA = vi.fn();
+    const listenerB = vi.fn(() => Promise.resolve());
     RouteChangeListeners.addRouteChangeEndListener('/foo/bar/', listenerA);
     RouteChangeListeners.addRouteChangeEndListener('/foo/bar', listenerB);
     return RouteChangeListeners._invokeRouteChangeEndCallbacks('/foo/bar')
@@ -290,8 +286,8 @@ describe('end change listeners', () => {
   });
 
   test('specific path and all paths together', () => {
-    const listenerA = jest.fn();
-    const listenerB = jest.fn(() => Promise.resolve());
+    const listenerA = vi.fn();
+    const listenerB = vi.fn(() => Promise.resolve());
     RouteChangeListeners.addRouteChangeEndListener('/foo/bar', listenerA);
     RouteChangeListeners.addRouteChangeEndListener(listenerB);
     return RouteChangeListeners._invokeRouteChangeEndCallbacks('/foo/bar')

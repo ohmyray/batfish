@@ -1,13 +1,13 @@
 'use strict';
 
-const _ = require('lodash');
-const path = require('path');
-const { rspack } = require('@rspack/core');
-const webpackMerge = require('webpack-merge');
-const AssetsPlugin = require('assets-webpack-plugin');
-const resolveFrom = require('resolve-from');
-const createWebpackConfigBase = require('./create-webpack-config-base');
-const constants = require('./constants');
+import _ from 'lodash';
+import path from 'path';
+import { rspack } from '@rspack/core';
+import webpackMerge from 'webpack-merge';
+import AssetsPlugin from 'assets-webpack-plugin';
+import resolveFrom from 'resolve-from';
+import createWebpackConfigBase from './create-webpack-config-base';
+import constants from './constants';
 
 // We need the directory for the module instead of the filename to its main
 // file.
@@ -139,4 +139,4 @@ function createWebpackConfigClient(batfishConfig, options) {
   });
 }
 
-module.exports = createWebpackConfigClient;
+export default createWebpackConfigClient;

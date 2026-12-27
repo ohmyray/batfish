@@ -1,12 +1,12 @@
 'use strict';
 
-const fs = require('fs');
-const pify = require('pify');
-const postcss = require('postcss');
-const postcssCsso = require('postcss-csso');
-const postcssHtmlFilter = require('@mapbox/postcss-html-filter');
-const constants = require('./constants');
-const rethrowPostcssError = require('./rethrow-postcss-error');
+import fs from 'fs';
+import pify from 'pify';
+import postcss from 'postcss';
+import postcssCsso from 'postcss-csso';
+import postcssHtmlFilter from '@mapbox/postcss-html-filter';
+import constants from './constants';
+import rethrowPostcssError from './rethrow-postcss-error';
 
 // A worker script invoked by inline-css.js
 function inlineCssWorker(htmlPath, cssPath, callback) {
@@ -40,4 +40,4 @@ function inlineCssWorker(htmlPath, cssPath, callback) {
     );
 }
 
-module.exports = inlineCssWorker;
+export default inlineCssWorker;

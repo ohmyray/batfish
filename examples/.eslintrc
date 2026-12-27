@@ -1,6 +1,0 @@
-{
-  extends: "../conf/eslint-browser.json",
-  "rules": {
-    "no-console": "off"
-  }
-}

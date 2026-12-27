@@ -1,11 +1,11 @@
 'use strict';
 
-const url = require('url');
-const path = require('path');
-const nocache = require('nocache');
-const historyApiFallback = require('connect-history-api-fallback');
-const serveStatic = require('serve-static');
-const stripSiteBasePath = require('./strip-site-base-path');
+import url from 'url';
+import path from 'path';
+import nocache from 'nocache';
+import historyApiFallback from 'connect-history-api-fallback';
+import serveStatic from 'serve-static';
+import stripSiteBasePath from './strip-site-base-path';
 
 function getPagesWithInternalRouting(pagesData) {
   return Object.keys(pagesData).reduce((memo, pagePath) => {
@@ -58,4 +58,4 @@ function serverStaticMiddleware(batfishConfig, pagesData) {
   return middleware;
 }
 
-module.exports = serverStaticMiddleware;
+export default serverStaticMiddleware;

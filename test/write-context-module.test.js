@@ -1,28 +1,30 @@
 'use strict';
 
-const _ = require('lodash');
-const del = require('del');
-const pify = require('pify');
-const fs = require('fs');
-const mkdirp = require('mkdirp');
-const tempy = require('tempy');
-const writeContextModule = require('../src/node/write-context-module');
-const writePageModule = require('../src/node/write-page-module');
-const writeDataModules = require('../src/node/write-data-modules');
-const getPagesData = require('../src/node/get-pages-data');
+import _ from 'lodash';
+import del from 'del';
+import pify from 'pify';
+import fs from 'fs';
+import mkdirp from 'mkdirp';
+import tempy from 'tempy';
+import writeContextModule from '../src/node/write-context-module';
+import writePageModule from '../src/node/write-page-module';
+import writeDataModules from '../src/node/write-data-modules';
+import getPagesData from '../src/node/get-pages-data';
 
-jest.mock('../src/node/write-page-module', () => {
-  return jest.fn((config, pageData) =>
-    Promise.resolve(`module/file/path/for${pageData.filePath}`)
-  );
+vi.mock('../src/node/write-page-module', () => {
+  return {
+    default: vi.fn((config, pageData) =>
+      Promise.resolve(`module/file/path/for${pageData.filePath}`)
+    )
+  };
 });
 
-jest.mock('../src/node/write-data-modules', () => {
-  return jest.fn(() => Promise.resolve());
+vi.mock('../src/node/write-data-modules', () => {
+  return { default: vi.fn(() => Promise.resolve()) };
 });
 
-jest.mock('../src/node/get-pages-data', () => {
-  return jest.fn();
+vi.mock('../src/node/get-pages-data', () => {
+  return { default: vi.fn() };
 });
 
 describe('writeContextModule', () => {

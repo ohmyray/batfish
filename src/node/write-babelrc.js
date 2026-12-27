@@ -1,13 +1,13 @@
 'use strict';
 
-const _ = require('lodash');
-const fs = require('fs');
-const path = require('path');
-const mkdirp = require('mkdirp');
-const validateConfig = require('./validate-config');
-const createBabelConfig = require('./create-babel-config');
-const constants = require('./constants');
-const errorTypes = require('./error-types');
+import _ from 'lodash';
+import fs from 'fs';
+import path from 'path';
+import mkdirp from 'mkdirp';
+import validateConfig from './validate-config';
+import createBabelConfig from './create-babel-config';
+import constants from './constants';
+import errorTypes from './error-types';
 
 function writeBabelrc(rawConfig, options = {}) {
   const target = options.target || constants.TARGET_NODE;
@@ -46,4 +46,4 @@ function writeBabelrc(rawConfig, options = {}) {
   return filepath;
 }
 
-module.exports = writeBabelrc;
+export default writeBabelrc;

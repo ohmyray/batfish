@@ -1,10 +1,10 @@
 'use strict';
 
-const cpy = require('cpy');
-const nonPageFiles = require('../src/node/non-page-files');
+import cpy from 'cpy';
+import nonPageFiles from '../src/node/non-page-files';
 
-jest.mock('cpy', () => {
-  return jest.fn(() => Promise.resolve());
+vi.mock('cpy', () => {
+  return { default: vi.fn(() => Promise.resolve()) };
 });
 
 describe('nonPageFiles.copy', () => {

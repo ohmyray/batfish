@@ -1,19 +1,23 @@
 'use strict';
 
-const path = require('path');
-const createWebpackConfigClient = require('../src/node/create-webpack-config-client');
-const createWebpackConfigBase = require('../src/node/create-webpack-config-base');
-const validateConfig = require('../src/node/validate-config');
-const projectRootSerializer = require('./test-util/project-root-serializer');
+import path from 'path';
+import createWebpackConfigClient from '../src/node/create-webpack-config-client';
+import createWebpackConfigBase from '../src/node/create-webpack-config-base';
+import validateConfig from '../src/node/validate-config';
+import projectRootSerializer from './test-util/project-root-serializer';
 
-jest.mock('../src/node/create-webpack-config-base', () => {
-  return jest.fn(() => Promise.resolve({ createdWebpackConfigBase: true }));
+vi.mock('../src/node/create-webpack-config-base', () => {
+  return {
+    default: vi.fn(() => Promise.resolve({ createdWebpackConfigBase: true }))
+  };
 });
 
-jest.mock('path-type', () => {
+vi.mock('path-type', () => {
   return {
-    isDirectorySync: jest.fn(() => true),
-    isFileSync: jest.fn(() => true)
+    default: {
+      isDirectorySync: vi.fn(() => true),
+      isFileSync: vi.fn(() => true)
+    }
   };
 });
 

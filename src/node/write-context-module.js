@@ -1,14 +1,14 @@
 'use strict';
 
-const _ = require('lodash');
-const fs = require('fs');
-const path = require('path');
-const pify = require('pify');
-const slugg = require('slugg');
-const micromatch = require('micromatch');
-const getPagesData = require('./get-pages-data');
-const writePageModule = require('./write-page-module');
-const writeDataModules = require('./write-data-modules');
+import _ from 'lodash';
+import fs from 'fs';
+import path from 'path';
+import pify from 'pify';
+import slugg from 'slugg';
+import micromatch from 'micromatch';
+import getPagesData from './get-pages-data';
+import writePageModule from './write-page-module';
+import writeDataModules from './write-data-modules';
 
 // Create a JS module that can be used during Webpack compilation,
 // exposing important things. See the type definition for BatfishContext.
@@ -121,4 +121,4 @@ function writeContextModule(batfishConfig) {
   });
 }
 
-module.exports = writeContextModule;
+export default writeContextModule;

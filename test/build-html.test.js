@@ -1,37 +1,43 @@
 'use strict';
 
-const fs = require('fs');
-const path = require('path');
-const UglifyJs = require('uglify-js');
-const buildHtml = require('../src/node/build-html');
-const errorTypes = require('../src/node/error-types');
+import fs from 'fs';
+import Module from 'module';
+import path from 'path';
+import UglifyJs from 'uglify-js';
+import buildHtml from '../src/node/build-html';
+import errorTypes from '../src/node/error-types';
 
 const MOCK_ASSETS_DIRECTORY = '/mock/output/assets';
 const MOCK_MANIFEST_JS_PATH = 'mock-asset-manifest-js-path';
 const MOCK_MANIFEST_JS = 'mock-asset-manifest-js-content';
 
-jest.mock('uglify-js', () => {
+vi.mock('uglify-js', () => {
   return {
-    minify: jest.fn(() => ({
-      code: 'minified-js',
-      error: null
-    }))
+    default: {
+      minify: vi.fn(() => ({
+        code: 'minified-js',
+        error: null
+      }))
+    }
   };
 });
 
-jest.mock('../src/node/get-webpack-asset-absolute-path', () => {
-  return jest.fn(() => 'mock-asset-manifest-js-path');
+vi.mock('../src/node/get-webpack-asset-absolute-path', () => {
+  return { default: vi.fn(() => 'mock-asset-manifest-js-path') };
 });
 
-jest.mock(
-  '/mock/output/assets/static-render-pages.js',
-  () => {
-    return {
-      default: jest.fn(() => Promise.resolve())
-    };
-  },
-  { virtual: true }
+const mockStaticRenderPages = vi.fn(() => Promise.resolve());
+const virtualStaticRenderPagesPath = path.join(
+  MOCK_ASSETS_DIRECTORY,
+  'static-render-pages.js'
 );
+const originalModuleLoad = Module._load;
+Module._load = function (request, parent, isMain) {
+  if (request === virtualStaticRenderPagesPath) {
+    return { default: mockStaticRenderPages };
+  }
+  return originalModuleLoad.call(this, request, parent, isMain);
+};
 
 describe('buildHtml', () => {
   let batfishConfig;
@@ -43,7 +49,7 @@ describe('buildHtml', () => {
       siteBasePath: '/base',
       stylesheets: ['one.css', 'two.css']
     };
-    jest.spyOn(fs, 'readFileSync').mockImplementation((filename) => {
+    vi.spyOn(fs, 'readFileSync').mockImplementation((filename) => {
       if (filename === path.join(MOCK_ASSETS_DIRECTORY, 'assets.json')) {
         return JSON.stringify({
           manifest: { js: 'mock-manifest.js' },
@@ -85,8 +91,6 @@ describe('buildHtml', () => {
   });
 
   test('runs the compiled static-render-pages.js', () => {
-    const mockStaticRenderPages = require('/mock/output/assets/static-render-pages.js')
-      .default;
     return buildHtml(batfishConfig, 'mock-stylesheet.css').then(() => {
       expect(mockStaticRenderPages).toHaveBeenCalledTimes(1);
       expect(mockStaticRenderPages).toHaveBeenCalledWith(
@@ -127,8 +131,6 @@ describe('buildHtml', () => {
   });
 
   test('if there are no stylesheets, no cssUrl argument is passed to staticRenderPages', () => {
-    const mockStaticRenderPages = require('/mock/output/assets/static-render-pages.js')
-      .default;
     batfishConfig.stylesheets = [];
     return buildHtml(batfishConfig).then(() => {
       expect(mockStaticRenderPages.mock.calls[0][3]).toBeUndefined();
@@ -137,8 +139,7 @@ describe('buildHtml', () => {
 
   test('catches errors parsing compiled static-render-pages.js', () => {
     const expectedError = new Error();
-    const mockStaticRenderPages = require('/mock/output/assets/static-render-pages.js')
-      .default;
+
     mockStaticRenderPages.mockImplementation(() => {
       throw expectedError;
     });
@@ -155,8 +156,7 @@ describe('buildHtml', () => {
 
   test('catches errors executing compiled static-render-pages.js', () => {
     const expectedError = new Error();
-    const mockStaticRenderPages = require('/mock/output/assets/static-render-pages.js')
-      .default;
+
     mockStaticRenderPages.mockImplementation(() =>
       Promise.reject(expectedError)
     );

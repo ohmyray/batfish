@@ -1,7 +1,7 @@
 'use strict';
 
-const postcss = require('postcss');
-const postcssAbsoluteUrls = require('../src/node/postcss-absolute-urls');
+import postcss from 'postcss';
+import postcssAbsoluteUrls from '../src/node/postcss-absolute-urls';
 
 describe('postcssAbsoluteUrls', () => {
   test('works', () => {

@@ -1,11 +1,11 @@
 'use strict';
 
-const path = require('path');
-const globby = require('globby');
-const workerFarm = require('worker-farm');
+import path from 'path';
+import globby from 'globby';
+import workerFarm from 'worker-farm';
 const workers = workerFarm(require.resolve('./inline-css-worker'));
-const wrapError = require('./wrap-error');
-const errorTypes = require('./error-types');
+import wrapError from './wrap-error';
+import errorTypes from './error-types';
 
 // When errors emerge from the worker farm, they retain their name but lose
 // their type.
@@ -66,4 +66,4 @@ function inlineCss(htmlRoot, cssPath, options) {
     );
 }
 
-module.exports = inlineCss;
+export default inlineCss;

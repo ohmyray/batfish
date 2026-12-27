@@ -7,11 +7,11 @@ import querySelectorContainsNode from '@mapbox/query-selector-contains-node';
 import { batfishContext } from 'batfish-internal/context';
 import { routeTo } from '@mapbox/batfish/modules/route-to';
 import { prefixUrl } from '@mapbox/batfish/modules/prefix-url';
-import { findMatchingRoute } from './find-matching-route';
-import { scrollToFragment } from './scroll-to-fragment';
-import { getWindow } from './get-window';
-import { changePage } from './change-page';
-import { getCurrentLocation } from './get-current-location';
+import { findMatchingRoute } from './find-matching-route.js';
+import { scrollToFragment } from './scroll-to-fragment.js';
+import { getWindow } from './get-window.js';
+import { changePage } from './change-page.js';
+import { getCurrentLocation } from './get-current-location.js';
 
 const {
   siteBasePath,

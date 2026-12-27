@@ -1,10 +1,10 @@
 'use strict';
 
-const chalk = require('chalk');
-const path = require('path');
-const codeFrame = require('@babel/code-frame');
-const errorTypes = require('./error-types');
-const renderPrettyErrorStack = require('./render-pretty-error-stack');
+import chalk from 'chalk';
+import path from 'path';
+import codeFrame from '@babel/code-frame';
+import errorTypes from './error-types';
+import renderPrettyErrorStack from './render-pretty-error-stack';
 
 // If the Error is of a known type, convert it to a nice legible string.
 // Otherwise return undefined and expect the consumer to deal with the Error's
@@ -100,4 +100,4 @@ function getLoggableErrorMessage(error) {
   return;
 }
 
-module.exports = getLoggableErrorMessage;
+export default getLoggableErrorMessage;

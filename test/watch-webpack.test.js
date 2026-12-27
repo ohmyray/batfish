@@ -1,37 +1,37 @@
 'use strict';
 
-const { rspack } = require('@rspack/core');
-const watchWebpack = require('../src/node/watch-webpack');
-const createWebpackConfigClient = require('../src/node/create-webpack-config-client');
-const errorTypes = require('../src/node/error-types');
-const watchContext = require('../src/node/watch-context');
+import { rspack } from '@rspack/core';
+import watchWebpack from '../src/node/watch-webpack';
+import createWebpackConfigClient from '../src/node/create-webpack-config-client';
+import errorTypes from '../src/node/error-types';
+import watchContext from '../src/node/watch-context';
 
-jest.mock('@rspack/core', () => {
+vi.mock('@rspack/core', () => {
   const compiler = {
-    watch: jest.fn()
+    watch: vi.fn()
   };
-  const mockRspack = jest.fn(() => compiler);
+  const mockRspack = vi.fn(() => compiler);
   mockRspack.compiler = compiler;
   return { rspack: mockRspack };
 });
 
-jest.mock('../src/node/create-webpack-config-client', () => {
-  return jest.fn(() => Promise.resolve({ mockClientClient: true }));
+vi.mock('../src/node/create-webpack-config-client', () => {
+  return { default: vi.fn(() => Promise.resolve({ mockClientClient: true })) };
 });
 
-jest.mock('../src/node/watch-context', () => {
-  return jest.fn();
+vi.mock('../src/node/watch-context', () => {
+  return { default: vi.fn() };
 });
 
-jest.mock('../src/node/write-webpack-stats', () => {
-  return jest.fn(() => Promise.resolve());
+vi.mock('../src/node/write-webpack-stats', () => {
+  return { default: vi.fn(() => Promise.resolve()) };
 });
 
 function createMockStats(hash) {
   return {
     hash,
-    toJson: jest.fn(() => 'stats-to-json'),
-    hasErrors: jest.fn(() => false)
+    toJson: vi.fn(() => 'stats-to-json'),
+    hasErrors: vi.fn(() => false)
   };
 }
 
@@ -42,9 +42,9 @@ describe('watchWebpack', () => {
   let onFirstCompile;
 
   beforeEach(() => {
-    onError = jest.fn();
-    onNotification = jest.fn();
-    onFirstCompile = jest.fn();
+    onError = vi.fn();
+    onNotification = vi.fn();
+    onFirstCompile = vi.fn();
     batfishConfig = {
       outputDirectory: '/mock/output/directory/',
       pagesDirectory: '/mock/pages/directory/',
@@ -61,82 +61,84 @@ describe('watchWebpack', () => {
     });
   });
 
-  test('handles webpack configuration errors', (done) => {
-    const webpackError = new Error();
-    rspack.mockImplementationOnce(() => {
-      throw webpackError;
-    });
-    watchWebpack(batfishConfig, { onError, onNotification, onFirstCompile });
-    expect.hasAssertions();
-    process.nextTick(() => {
-      expect(onError).toHaveBeenCalled();
-      const error = onError.mock.calls[0][0];
-      expect(error).toBeInstanceOf(errorTypes.WebpackFatalError);
-      expect(error.originalError).toBe(webpackError);
-      done();
-    });
-  });
-
-  test("starts webpack's watch", (done) => {
-    watchWebpack(batfishConfig, { onError, onNotification, onFirstCompile });
-    process.nextTick(() => {
-      expect(rspack.compiler.watch).toHaveBeenCalledTimes(1);
-      expect(rspack.compiler.watch.mock.calls[0][0]).toEqual({
-        ignored: [/node_modules/]
+  test('handles webpack configuration errors', () =>
+    new Promise((done) => {
+      const webpackError = new Error();
+      rspack.mockImplementationOnce(() => {
+        throw webpackError;
       });
-      expect(rspack.compiler.watch.mock.calls[0][1]).toBeInstanceOf(Function);
-      done();
-    });
-  });
+      watchWebpack(batfishConfig, { onError, onNotification, onFirstCompile });
+      process.nextTick(() => {
+        expect(onError).toHaveBeenCalled();
+        const error = onError.mock.calls[0][0];
+        expect(error).toBeInstanceOf(errorTypes.WebpackFatalError);
+        expect(error.originalError).toBe(webpackError);
+        done();
+      });
+    }));
 
-  test('starts the context watcher', (done) => {
-    watchWebpack(batfishConfig, { onError, onNotification, onFirstCompile });
-    process.nextTick(() => {
-      expect(watchContext).toHaveBeenCalledTimes(1);
-      expect(watchContext.mock.calls[0][0]).toBe(batfishConfig);
-      expect(watchContext.mock.calls[0][1]).toHaveProperty('onError');
-      done();
-    });
-  });
+  test("starts webpack's watch", () =>
+    new Promise((done) => {
+      watchWebpack(batfishConfig, { onError, onNotification, onFirstCompile });
+      process.nextTick(() => {
+        expect(rspack.compiler.watch).toHaveBeenCalledTimes(1);
+        expect(rspack.compiler.watch.mock.calls[0][0]).toEqual({
+          ignored: [/node_modules/]
+        });
+        expect(rspack.compiler.watch.mock.calls[0][1]).toBeInstanceOf(Function);
+        done();
+      });
+    }));
 
-  test('catches errors from context watcher', (done) => {
-    const expectedError = new Error();
-    watchWebpack(batfishConfig, { onError, onNotification, onFirstCompile });
-    expect.hasAssertions();
-    process.nextTick(() => {
-      watchContext.mock.calls[0][1].onError(expectedError);
-      expect(onError).toHaveBeenLastCalledWith(expectedError);
-      done();
-    });
-  });
+  test('starts the context watcher', () =>
+    new Promise((done) => {
+      watchWebpack(batfishConfig, { onError, onNotification, onFirstCompile });
+      process.nextTick(() => {
+        expect(watchContext).toHaveBeenCalledTimes(1);
+        expect(watchContext.mock.calls[0][0]).toBe(batfishConfig);
+        expect(watchContext.mock.calls[0][1]).toHaveProperty('onError');
+        done();
+      });
+    }));
 
-  test('on first compilation calls callbak', (done) => {
-    watchWebpack(batfishConfig, { onError, onNotification, onFirstCompile });
-    expect.hasAssertions();
-    process.nextTick(() => {
-      // Invoke the watcher callback twice.
-      rspack.compiler.watch.mock.calls[0][1](null, createMockStats('a'));
-      expect(onFirstCompile).toHaveBeenCalledTimes(1);
-      rspack.compiler.watch.mock.calls[0][1](null, createMockStats('b'));
-      done();
-    });
-  });
+  test('catches errors from context watcher', () =>
+    new Promise((done) => {
+      const expectedError = new Error();
+      watchWebpack(batfishConfig, { onError, onNotification, onFirstCompile });
+      process.nextTick(() => {
+        watchContext.mock.calls[0][1].onError(expectedError);
+        expect(onError).toHaveBeenLastCalledWith(expectedError);
+        done();
+      });
+    }));
 
-  test('handles fatal errors', (done) => {
-    const expectedError = new Error();
-    watchWebpack(batfishConfig, { onError, onNotification, onFirstCompile });
-    expect.hasAssertions();
-    process.nextTick(() => {
-      // Invoke the watcher callback with an error.
-      rspack.compiler.watch.mock.calls[0][1](
-        expectedError,
-        createMockStats('a')
-      );
-      expect(onError).toHaveBeenCalled();
-      const error = onError.mock.calls[0][0];
-      expect(error).toBeInstanceOf(errorTypes.WebpackCompilationError);
-      expect(error.originalError).toBe(expectedError);
-      done();
-    });
-  });
+  test('on first compilation calls callbak', () =>
+    new Promise((done) => {
+      watchWebpack(batfishConfig, { onError, onNotification, onFirstCompile });
+      process.nextTick(() => {
+        // Invoke the watcher callback twice.
+        rspack.compiler.watch.mock.calls[0][1](null, createMockStats('a'));
+        expect(onFirstCompile).toHaveBeenCalledTimes(1);
+        rspack.compiler.watch.mock.calls[0][1](null, createMockStats('b'));
+        done();
+      });
+    }));
+
+  test('handles fatal errors', () =>
+    new Promise((done) => {
+      const expectedError = new Error();
+      watchWebpack(batfishConfig, { onError, onNotification, onFirstCompile });
+      process.nextTick(() => {
+        // Invoke the watcher callback with an error.
+        rspack.compiler.watch.mock.calls[0][1](
+          expectedError,
+          createMockStats('a')
+        );
+        expect(onError).toHaveBeenCalled();
+        const error = onError.mock.calls[0][0];
+        expect(error).toBeInstanceOf(errorTypes.WebpackCompilationError);
+        expect(error.originalError).toBe(expectedError);
+        done();
+      });
+    }));
 });

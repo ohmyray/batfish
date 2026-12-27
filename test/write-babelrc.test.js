@@ -1,31 +1,37 @@
 'use strict';
 
-const fs = require('fs');
-const path = require('path');
-const mkdirp = require('mkdirp');
-const writeBabelrc = require('../src/node/write-babelrc');
-const validateConfig = require('../src/node/validate-config');
-const createBabelConfig = require('../src/node/create-babel-config');
+import fs from 'fs';
+import path from 'path';
+import mkdirp from 'mkdirp';
+import writeBabelrc from '../src/node/write-babelrc';
+import validateConfig from '../src/node/validate-config';
+import createBabelConfig from '../src/node/create-babel-config';
 
-jest.mock('fs', () => ({
-  writeFileSync: jest.fn()
+vi.mock('fs', () => ({
+  default: {
+    writeFileSync: vi.fn()
+  }
 }));
 
-jest.mock('mkdirp', () => ({
-  sync: jest.fn()
+vi.mock('mkdirp', () => ({
+  default: {
+    sync: vi.fn()
+  }
 }));
 
-jest.mock('../src/node/validate-config', () => {
-  const fn = jest.fn(() => fn.mockValidatedConfig);
+vi.mock('../src/node/validate-config', () => {
+  const fn = vi.fn(() => fn.mockValidatedConfig);
   fn.mockValidatedConfig = {};
-  return fn;
+  return { default: fn };
 });
 
-jest.mock('../src/node/create-babel-config', () => {
-  return jest.fn(() => ({
-    plugins: [],
-    presets: []
-  }));
+vi.mock('../src/node/create-babel-config', () => {
+  return {
+    default: vi.fn(() => ({
+      plugins: [],
+      presets: []
+    }))
+  };
 });
 
 const createMockBabelConfig = (outputDirectory) => {

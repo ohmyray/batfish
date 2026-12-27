@@ -1,6 +1,6 @@
 'use strict';
 
-const errorTypes = require('./error-types');
+import errorTypes from './error-types';
 
 function createWebpackStatsError(stats) {
   const error = new errorTypes.WebpackCompilationError();
@@ -8,4 +8,4 @@ function createWebpackStatsError(stats) {
   return error;
 }
 
-module.exports = createWebpackStatsError;
+export default createWebpackStatsError;

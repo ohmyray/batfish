@@ -1,9 +1,9 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`Router renders the initial page with a window passes current location details 1`] = `
+exports[`Router > renders the initial page with a window passes current location details 1`] = `
 <StartingComponent
   location={
-    Object {
+    {
       "hash": "#grr",
       "pathname": "/magic/",
       "search": "?foo=bar",
@@ -12,10 +12,10 @@ exports[`Router renders the initial page with a window passes current location d
 />
 `;
 
-exports[`Router renders the initial page without a window 1`] = `
+exports[`Router > renders the initial page without a window 1`] = `
 <StartingComponent
   location={
-    Object {
+    {
       "hash": "",
       "pathname": "/magic/",
       "search": "",

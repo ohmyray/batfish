@@ -1,10 +1,10 @@
 'use strict';
 
-const _ = require('lodash');
-const chokidar = require('chokidar');
-const appendTaskTime = require('./append-task-time');
-const compileStylesheets = require('./compile-stylesheets');
-const now = require('./now');
+import _ from 'lodash';
+import chokidar from 'chokidar';
+import appendTaskTime from './append-task-time';
+import compileStylesheets from './compile-stylesheets';
+import now from './now';
 
 function watchCss(batfishConfig, options) {
   const { onError, onNotification } = options;
@@ -22,4 +22,4 @@ function watchCss(batfishConfig, options) {
   cssWatcher.on('error', onError);
 }
 
-module.exports = watchCss;
+export default watchCss;

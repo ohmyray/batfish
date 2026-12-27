@@ -1,22 +1,24 @@
 'use strict';
 
-const chokidar = require('chokidar');
-const compileStylesheets = require('../src/node/compile-stylesheets');
-const watchCss = require('../src/node/watch-css');
+import chokidar from 'chokidar';
+import compileStylesheets from '../src/node/compile-stylesheets';
+import watchCss from '../src/node/watch-css';
 
-jest.mock('chokidar', () => {
+vi.mock('chokidar', () => {
   const watcher = {
-    on: jest.fn()
+    on: vi.fn()
   };
   return {
-    watch: jest.fn(() => watcher),
-    // Just for testing.
-    watcher
+    default: {
+      watch: vi.fn(() => watcher),
+      // Just for testing.
+      watcher
+    }
   };
 });
 
-jest.mock('../src/node/compile-stylesheets', () => {
-  return jest.fn(() => Promise.resolve('mock/compiled.css'));
+vi.mock('../src/node/compile-stylesheets', () => {
+  return { default: vi.fn(() => Promise.resolve('mock/compiled.css')) };
 });
 
 describe('watchCss', () => {
@@ -24,8 +26,8 @@ describe('watchCss', () => {
   let afterCompilation;
 
   beforeEach(() => {
-    onError = jest.fn();
-    afterCompilation = jest.fn();
+    onError = vi.fn();
+    afterCompilation = vi.fn();
   });
 
   test('does nothing if there are no stylesheets', () => {

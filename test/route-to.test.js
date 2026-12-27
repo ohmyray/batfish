@@ -1,17 +1,16 @@
 'use strict';
 
-const routeTo = require('../src/webpack/public/route-to').routeTo;
-const routeToPrefixed = require('../src/webpack/public/route-to')
-  .routeToPrefixed;
+import { routeTo } from '../src/webpack/public/route-to';
+import { routeToPrefixed } from '../src/webpack/public/route-to';
 
-jest.mock('../src/webpack/public/prefix-url', () => {
+vi.mock('../src/webpack/public/prefix-url', () => {
   return {
-    prefixUrl: jest.fn((url) => `prefixed/${url}`)
+    prefixUrl: vi.fn((url) => `prefixed/${url}`)
   };
 });
 
 describe('routeTo', () => {
-  let routeToHandler = jest.fn();
+  let routeToHandler = vi.fn();
 
   afterEach(() => {
     routeTo._clearRouteToHandler();
@@ -35,7 +34,7 @@ describe('routeTo', () => {
 });
 
 describe('routeToPrefixed', () => {
-  let routeToHandler = jest.fn();
+  let routeToHandler = vi.fn();
 
   afterEach(() => {
     routeTo._clearRouteToHandler();

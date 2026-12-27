@@ -1,7 +1,7 @@
 'use strict';
 
-const del = require('del');
-const pTry = require('p-try');
+import del from 'del';
+import pTry from 'p-try';
 
 function maybeClearOutputDirectory(batfishConfig) {
   return pTry(() => {
@@ -10,4 +10,4 @@ function maybeClearOutputDirectory(batfishConfig) {
   });
 }
 
-module.exports = maybeClearOutputDirectory;
+export default maybeClearOutputDirectory;

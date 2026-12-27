@@ -1,12 +1,12 @@
 import scrollRestorer from '@mapbox/scroll-restorer';
-import { findMatchingRoute } from './find-matching-route';
-import { scrollToFragment } from './scroll-to-fragment';
+import { findMatchingRoute } from './find-matching-route.js';
+import { scrollToFragment } from './scroll-to-fragment.js';
 import {
   _invokeRouteChangeStartCallbacks,
   _invokeRouteChangeEndCallbacks
 } from '@mapbox/batfish/modules/route-change-listeners';
-import { getCurrentLocation } from './get-current-location';
-import { getWindow } from './get-window';
+import { getCurrentLocation } from './get-current-location.js';
+import { getWindow } from './get-window.js';
 
 export function changePage(
   nextLocation,

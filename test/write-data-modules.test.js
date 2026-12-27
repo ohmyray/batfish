@@ -1,10 +1,13 @@
 'use strict';
 
-const del = require('del');
-const path = require('path');
-const mkdirp = require('mkdirp');
-const tempy = require('tempy');
-const writeDataModules = require('../src/node/write-data-modules');
+import del from 'del';
+import path from 'path';
+import { createRequire } from 'module';
+
+const nativeRequire = createRequire(import.meta.url);
+import mkdirp from 'mkdirp';
+import tempy from 'tempy';
+import writeDataModules from '../src/node/write-data-modules';
 
 describe('writeDataModules', () => {
   let tmp;
@@ -17,7 +20,7 @@ describe('writeDataModules', () => {
       .then((filePaths) => {
         const result = new Map();
         filePaths.forEach((p) => {
-          result.set(path.relative(tmp, p), require(p));
+          result.set(path.relative(tmp, p), nativeRequire(p));
         });
         return result;
       });

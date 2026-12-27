@@ -1,68 +1,68 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`writeBabelrc relativizes absolute paths in .babelrc content 1`] = `
+exports[`writeBabelrc > relativizes absolute paths in .babelrc content 1`] = `
 "{
-  \\"presets\\": [
-    \\"./preset/foo\\",
+  "presets": [
+    "./preset\\\\foo",
     [
-      \\"./preset/bar/baz\\",
+      "./preset\\\\bar\\\\baz",
       {
-        \\"one\\": 1
+        "one": 1
       }
     ]
   ],
-  \\"plugins\\": [
-    \\"./plugins/foo\\",
+  "plugins": [
+    "./plugins\\\\foo",
     [
-      \\"./plugins/bar/baz\\",
+      "./plugins\\\\bar\\\\baz",
       {
-        \\"one\\": 1
+        "one": 1
       }
     ]
   ]
 }"
 `;
 
-exports[`writeBabelrc relativizes absolute paths in .babelrc content if options.outputDirectory is set 1`] = `
+exports[`writeBabelrc > relativizes absolute paths in .babelrc content if options.outputDirectory is set 1`] = `
 "{
-  \\"presets\\": [
-    \\"./eggs/preset/foo\\",
+  "presets": [
+    "./eggs\\\\preset\\\\foo",
     [
-      \\"./eggs/preset/bar/baz\\",
+      "./eggs\\\\preset\\\\bar\\\\baz",
       {
-        \\"one\\": 1
+        "one": 1
       }
     ]
   ],
-  \\"plugins\\": [
-    \\"./eggs/plugins/foo\\",
+  "plugins": [
+    "./eggs\\\\plugins\\\\foo",
     [
-      \\"./eggs/plugins/bar/baz\\",
+      "./eggs\\\\plugins\\\\bar\\\\baz",
       {
-        \\"one\\": 1
+        "one": 1
       }
     ]
   ]
 }"
 `;
 
-exports[`writeBabelrc relativizes absolute paths in .babelrc content if options.projectDirectory is set 1`] = `
+exports[`writeBabelrc > relativizes absolute paths in .babelrc content if options.projectDirectory is set 1`] = `
 "{
-  \\"presets\\": [
-    \\"./eggs/preset/foo\\",
+  "presets": [
+    "./eggs\\\\preset\\\\foo",
     [
-      \\"./eggs/preset/bar/baz\\",
+      "./eggs\\\\preset\\\\bar\\\\baz",
       {
-        \\"one\\": 1
+        "one": 1
       }
     ]
   ],
-  \\"plugins\\": [
-    \\"./eggs/plugins/foo\\",
+  "plugins": [
+    "./eggs\\\\plugins\\\\foo",
     [
-      \\"./eggs/plugins/bar/baz\\",
+      "./eggs\\\\plugins\\\\bar\\\\baz",
       {
-        \\"one\\": 1
+        "one": 1
       }
     ]
   ]

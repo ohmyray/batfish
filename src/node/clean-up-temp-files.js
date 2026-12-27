@@ -1,7 +1,7 @@
 'use strict';
 
-const path = require('path');
-const del = require('del');
+import path from 'path';
+import del from 'del';
 
 const cleanUpTempFiles = (batfishConfig) => {
   return del(
@@ -16,4 +16,4 @@ const cleanUpTempFiles = (batfishConfig) => {
   );
 };
 
-module.exports = cleanUpTempFiles;
+export default cleanUpTempFiles;

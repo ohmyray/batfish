@@ -1,41 +1,31 @@
 'use strict';
 
-const prefixUrl = require('@mapbox/batfish/modules/prefix-url').prefixUrl;
+import { prefixUrl } from '@mapbox/batfish/modules/prefix-url';
 
-jest.mock(
-  '@mapbox/batfish/modules/prefix-url',
-  () => {
-    const prefixUrl = jest.fn();
-    prefixUrl._configure = jest.fn();
-    return { prefixUrl };
-  },
-  { virtual: true }
-);
-
-jest.mock(
-  'batfish-internal/context',
-  () => {
-    return {
-      batfishContext: {
-        selectedConfig: {
-          siteBasePath: 'mockSiteBasePath',
-          siteOrigin: 'mockSiteOrigin',
-          hijackLinks: true
-        }
-      }
-    };
-  },
-  { virtual: true }
-);
-
-jest.mock('@mapbox/batfish/modules/route-to', () => {}, { virtual: true });
-jest.mock('@mapbox/batfish/modules/route-change-listeners', () => {}, {
-  virtual: true
+vi.mock('@mapbox/batfish/modules/prefix-url', () => {
+  const prefixUrl = vi.fn();
+  prefixUrl._configure = vi.fn();
+  return { prefixUrl };
 });
 
-test('when Router is required, it configures prefixUrl', () => {
+vi.mock('batfish-internal/context', () => {
+  return {
+    batfishContext: {
+      selectedConfig: {
+        siteBasePath: 'mockSiteBasePath',
+        siteOrigin: 'mockSiteOrigin',
+        hijackLinks: true
+      }
+    }
+  };
+});
+
+vi.mock('@mapbox/batfish/modules/route-to', () => ({ routeTo: vi.fn() }));
+vi.mock('@mapbox/batfish/modules/route-change-listeners', () => ({}));
+
+test('when Router is required, it configures prefixUrl', async () => {
   expect(prefixUrl._configure).toHaveBeenCalledTimes(0);
-  require('../src/webpack/router');
+  await import('../src/webpack/router');
   expect(prefixUrl._configure).toHaveBeenCalledTimes(1);
   expect(prefixUrl._configure).toHaveBeenCalledWith(
     'mockSiteBasePath',

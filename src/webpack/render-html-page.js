@@ -1,10 +1,10 @@
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';
 import { Helmet } from 'react-helmet';
-import { BatfishApp } from './batfish-app';
-import { BatfishSpaApp } from './batfish-spa-app';
-import { StaticHtmlPage } from './static-html-page';
-import constants from '../node/constants';
+import { BatfishApp } from './batfish-app.js';
+import { BatfishSpaApp } from './batfish-spa-app.js';
+import { StaticHtmlPage } from './static-html-page.js';
+import constants from '../node/constants.js';
 
 export function renderHtmlPage(options) {
   return options.route.getPage().then((pageModule) => {

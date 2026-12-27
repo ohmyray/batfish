@@ -1,50 +1,47 @@
 'use strict';
 
-const _ = require('lodash');
-const React = require('react');
-const ReactDOMServer = require('react-dom/server');
-const renderHtmlPage = require('../src/webpack/render-html-page')
-  .renderHtmlPage;
+import _ from 'lodash';
+import React from 'react';
+import ReactDOMServer from 'react-dom/server';
+import { renderHtmlPage } from '../src/webpack/render-html-page';
 
-jest.mock('react-helmet', () => {
+vi.mock('react-helmet', () => {
   const mockHelmetHead = {
     htmlAttributes: {
-      toComponent: jest.fn(() => 'htmlAttributes.mockToComponent')
+      toComponent: vi.fn(() => 'htmlAttributes.mockToComponent')
     },
     bodyAttributes: {
-      toComponent: jest.fn(() => 'bodyAttributes.mockToComponent')
+      toComponent: vi.fn(() => 'bodyAttributes.mockToComponent')
     },
-    title: { toString: jest.fn(() => 'title.mockToString') },
-    base: { toString: jest.fn(() => 'base.mockToString') },
-    meta: { toString: jest.fn(() => 'meta.mockToString') },
-    link: { toString: jest.fn(() => 'link.mockToString') },
-    script: { toString: jest.fn(() => 'script.mockToString') },
-    style: { toString: jest.fn(() => 'style.mockToString') }
+    title: { toString: vi.fn(() => 'title.mockToString') },
+    base: { toString: vi.fn(() => 'base.mockToString') },
+    meta: { toString: vi.fn(() => 'meta.mockToString') },
+    link: { toString: vi.fn(() => 'link.mockToString') },
+    script: { toString: vi.fn(() => 'script.mockToString') },
+    style: { toString: vi.fn(() => 'style.mockToString') }
   };
 
   return {
-    Helmet: { renderStatic: jest.fn(() => mockHelmetHead) }
+    Helmet: { renderStatic: vi.fn(() => mockHelmetHead) }
   };
 });
 
-jest.mock(
-  'batfish-internal/application-wrapper',
-  () => {
-    const _ = require('lodash');
-    const React = require('react');
-    return function ApplicationWrapper(props) {
+vi.mock('batfish-internal/application-wrapper', () => {
+  const _ = require('lodash');
+  const React = require('react');
+  return {
+    default: function ApplicationWrapper(props) {
       return React.createElement(
         'div',
         { id: 'application-wrapper' },
         JSON.stringify(_.omit(props, ['children']), null, 2),
         props.children
       );
-    };
-  },
-  { virtual: true }
-);
+    }
+  };
+});
 
-jest.mock('../src/webpack/router', () => {
+vi.mock('../src/webpack/router', () => {
   const _ = require('lodash');
   const React = require('react');
   return {
@@ -61,7 +58,7 @@ jest.mock('../src/webpack/router', () => {
   };
 });
 
-jest.mock('../src/webpack/static-html-page', () => {
+vi.mock('../src/webpack/static-html-page', () => {
   const _ = require('lodash');
   const React = require('react');
   return {
@@ -89,7 +86,7 @@ describe('renderHtmlPage', () => {
     };
     mockRoute = {
       path: '/mock/route/path/',
-      getPage: jest.fn(() => Promise.resolve(mockPageModule))
+      getPage: vi.fn(() => Promise.resolve(mockPageModule))
     };
   });
 
@@ -106,7 +103,7 @@ describe('renderHtmlPage', () => {
 
   test('registers errors from React.renderToString errors', () => {
     const expectedError = new Error();
-    jest.spyOn(ReactDOMServer, 'renderToString').mockImplementation(() => {
+    vi.spyOn(ReactDOMServer, 'renderToString').mockImplementation(() => {
       throw expectedError;
     });
     return renderHtmlPage({
@@ -127,11 +124,9 @@ describe('renderHtmlPage', () => {
 
   test('registers errors from React.renderToStaticMarkup errors', () => {
     const expectedError = new Error();
-    jest
-      .spyOn(ReactDOMServer, 'renderToStaticMarkup')
-      .mockImplementation(() => {
-        throw expectedError;
-      });
+    vi.spyOn(ReactDOMServer, 'renderToStaticMarkup').mockImplementation(() => {
+      throw expectedError;
+    });
     return renderHtmlPage({
       route: mockRoute,
       inlineJsScripts: 'inline-js-scripts',

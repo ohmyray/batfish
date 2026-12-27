@@ -1,6 +1,6 @@
 'use strict';
 
-const path = require('path');
+import path from 'path';
 
 // Get the absolute path to an asset referenced by a relative path in
 // assets.json, which Webpack generates.
@@ -15,4 +15,4 @@ function getWebpackAssetAbsolutePath(batfishConfig, assetPath) {
   return path.join(batfishConfig.outputDirectory, pathWithoutBase);
 }
 
-module.exports = getWebpackAssetAbsolutePath;
+export default getWebpackAssetAbsolutePath;

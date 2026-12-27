@@ -1,29 +1,31 @@
 'use strict';
 
-const chokidar = require('chokidar');
-const writeContextModule = require('../src/node/write-context-module');
-const watchContext = require('../src/node/watch-context');
+import chokidar from 'chokidar';
+import writeContextModule from '../src/node/write-context-module';
+import watchContext from '../src/node/watch-context';
 
-jest.mock('chokidar', () => {
+vi.mock('chokidar', () => {
   const watcher = {
-    on: jest.fn()
+    on: vi.fn()
   };
   return {
-    watch: jest.fn(() => watcher),
-    // Just for testing.
-    watcher
+    default: {
+      watch: vi.fn(() => watcher),
+      // Just for testing.
+      watcher
+    }
   };
 });
 
-jest.mock('../src/node/write-context-module', () => {
-  return jest.fn(() => Promise.resolve('mock/context.js'));
+vi.mock('../src/node/write-context-module', () => {
+  return { default: vi.fn(() => Promise.resolve('mock/context.js')) };
 });
 
 describe('watchContext', () => {
   let onError;
 
   beforeEach(() => {
-    onError = jest.fn();
+    onError = vi.fn();
   });
 
   test('creates a watcher', () => {

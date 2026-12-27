@@ -1,9 +1,9 @@
 'use strict';
 
-const postcssUrl = require('postcss-url');
-const postcssCsso = require('postcss-csso');
-const url = require('url');
-const joinUrlParts = require('./join-url-parts');
+import postcssUrl from 'postcss-url';
+import postcssCsso from 'postcss-csso';
+import url from 'url';
+import joinUrlParts from './join-url-parts';
 
 function getPostcssPlugins(batfishConfig) {
   let list = [
@@ -45,4 +45,4 @@ function getPostcssPlugins(batfishConfig) {
   return list;
 }
 
-module.exports = getPostcssPlugins;
+export default getPostcssPlugins;

@@ -1,3 +1,3 @@
-module.exports = function StubbedComponent() {
+export default function StubbedComponent() {
   return null;
-};
+}

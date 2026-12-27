@@ -1,85 +1,76 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 'use strict';
 
-const React = require('react');
-const shallow = require('enzyme').shallow;
-const mount = require('enzyme').mount;
-const Router = require('../src/webpack/router').Router;
-const routeTo = require('@mapbox/batfish/modules/route-to').routeTo;
-const scrollRestorer = require('@mapbox/scroll-restorer');
-const linkHijacker = require('@mapbox/link-hijacker');
-const linkToLocation = require('@mapbox/link-to-location');
-const getWindowModule = require('../src/webpack/get-window');
-const changePage = require('../src/webpack/change-page').changePage;
-const findMatchingRoute = require('../src/webpack/find-matching-route')
-  .findMatchingRoute;
+import React from 'react';
+import { shallow } from 'enzyme';
+import { mount } from 'enzyme';
+import { Router } from '../src/webpack/router';
+import { routeTo } from '@mapbox/batfish/modules/route-to';
+import scrollRestorer from '@mapbox/scroll-restorer';
+import linkHijacker from '@mapbox/link-hijacker';
+import linkToLocation from '@mapbox/link-to-location';
+import * as getWindowModule from '../src/webpack/get-window';
+import { changePage } from '../src/webpack/change-page';
+import { findMatchingRoute } from '../src/webpack/find-matching-route';
 
-jest.mock(
-  '@mapbox/batfish/modules/route-to',
-  () => {
-    const routeTo = jest.fn();
-    routeTo._setRouteToHandler = jest.fn();
-    return { routeTo };
-  },
-  { virtual: true }
-);
+vi.mock('@mapbox/batfish/modules/route-to', () => {
+  const routeTo = vi.fn();
+  routeTo._setRouteToHandler = vi.fn();
+  return { routeTo };
+});
 
-jest.mock(
-  '@mapbox/batfish/modules/prefix-url',
-  () => {
-    const prefixUrl = jest.fn();
-    prefixUrl._configure = jest.fn();
-    return { prefixUrl };
-  },
-  { virtual: true }
-);
+vi.mock('@mapbox/batfish/modules/prefix-url', () => {
+  const prefixUrl = vi.fn();
+  prefixUrl._configure = vi.fn();
+  return { prefixUrl };
+});
 
-jest.mock(
-  'batfish-internal/context',
-  () => {
-    return {
-      batfishContext: {
-        selectedConfig: {
-          siteBasePath: 'mockSiteBasePath',
-          siteOrigin: 'mockSiteOrigin',
-          hijackLinks: true,
-          manageScrollRestoration: true
-        }
+vi.mock('batfish-internal/context', () => {
+  return {
+    batfishContext: {
+      selectedConfig: {
+        siteBasePath: 'mockSiteBasePath',
+        siteOrigin: 'mockSiteOrigin',
+        hijackLinks: true,
+        manageScrollRestoration: true
       }
-    };
-  },
-  { virtual: true }
-);
-
-jest.mock('@mapbox/scroll-restorer', () => {
-  return {
-    start: jest.fn(),
-    restoreScroll: jest.fn(),
-    getSavedScroll: jest.fn()
+    }
   };
 });
 
-jest.mock('@mapbox/link-hijacker', () => {
+vi.mock('@mapbox/scroll-restorer', () => {
   return {
-    hijack: jest.fn()
+    default: {
+      start: vi.fn(),
+      restoreScroll: vi.fn(),
+      getSavedScroll: vi.fn()
+    }
   };
 });
 
-jest.mock('@mapbox/link-to-location', () => {
-  return jest.fn();
-});
-
-jest.mock('../src/webpack/change-page', () => {
+vi.mock('@mapbox/link-hijacker', () => {
   return {
-    changePage: jest.fn()
+    default: {
+      hijack: vi.fn()
+    }
   };
 });
 
-jest.mock('../src/webpack/find-matching-route', () => {
+vi.mock('@mapbox/link-to-location', () => {
+  return { default: vi.fn() };
+});
+
+vi.mock('../src/webpack/change-page', () => {
   return {
-    findMatchingRoute: jest.fn()
+    changePage: vi.fn()
+  };
+});
+
+vi.mock('../src/webpack/find-matching-route', () => {
+  return {
+    findMatchingRoute: vi.fn()
   };
 });
 
@@ -91,17 +82,18 @@ describe('Router', () => {
     StartingComponent = function StartingComponent() {
       return <div>magic</div>;
     };
+    StartingComponent.displayName = 'StartingComponent';
     pageProps = { isMagic: true };
     mockWindow = {
       location: {
         pathname: '/magic/',
         hash: '',
         search: '',
-        assign: jest.fn()
+        assign: vi.fn()
       },
-      addEventListener: jest.fn()
+      addEventListener: vi.fn()
     };
-    jest.spyOn(getWindowModule, 'getWindow').mockReturnValue(mockWindow);
+    vi.spyOn(getWindowModule, 'getWindow').mockReturnValue(mockWindow);
   });
 
   afterEach(() => {
@@ -191,7 +183,7 @@ describe('Router', () => {
       hash: '#baz'
     };
     const mockEvent = {
-      preventDefault: jest.fn()
+      preventDefault: vi.fn()
     };
     expect(mockEvent.preventDefault).not.toHaveBeenCalled();
     expect(changePage).not.toHaveBeenCalled();

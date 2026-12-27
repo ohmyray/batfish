@@ -1,14 +1,14 @@
 'use strict';
 
-const fs = require('fs');
-const path = require('path');
-const pify = require('pify');
-const globby = require('globby');
-const grayMatter = require('gray-matter');
-const joinUrlParts = require('./join-url-parts');
-const constants = require('./constants');
-const errorTypes = require('./error-types');
-const wrapError = require('./wrap-error');
+import fs from 'fs';
+import path from 'path';
+import pify from 'pify';
+import globby from 'globby';
+import grayMatter from 'gray-matter';
+import joinUrlParts from './join-url-parts';
+import constants from './constants';
+import errorTypes from './error-types';
+import wrapError from './wrap-error';
 
 // Get data about pages. Reads the pagesDirectory, figures out URL paths, parses
 // front matter.
@@ -106,4 +106,4 @@ function getPagesData(batfishConfig) {
     });
 }
 
-module.exports = getPagesData;
+export default getPagesData;

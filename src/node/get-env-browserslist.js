@@ -1,6 +1,6 @@
 'use strict';
 
-module.exports = function getEnvBrowserslist(
+export default function getEnvBrowserslist(
   prodBrowserslist,
   devBrowserslist,
   isProduction
@@ -9,4 +9,4 @@ module.exports = function getEnvBrowserslist(
     return prodBrowserslist;
   }
   return devBrowserslist;
-};
+}

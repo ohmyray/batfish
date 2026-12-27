@@ -1,7 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import { prefixUrl } from '@mapbox/batfish/modules/prefix-url';
-import { withLocation } from './public/with-location';
+import { withLocation } from './public/with-location.js';
 
 class DefaultNotFound extends React.Component {
   static propTypes = {

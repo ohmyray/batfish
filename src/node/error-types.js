@@ -1,6 +1,6 @@
 'use strict';
 
-const fasterror = require('fasterror');
+import fasterror from 'fasterror';
 
 const errorTypes = Object.freeze({
   ConfigFatalError: fasterror('ConfigFatalError'),
@@ -13,4 +13,4 @@ const errorTypes = Object.freeze({
   FrontMatterError: fasterror('FrontMatterError')
 });
 
-module.exports = errorTypes;
+export default errorTypes;

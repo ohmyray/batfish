@@ -1,23 +1,23 @@
 'use strict';
 
-const got = require('got');
-const path = require('path');
-const chalk = require('chalk');
-const fs = require('fs');
-const _ = require('lodash');
-const pify = require('pify');
-const globby = require('globby');
-const postcss = require('postcss');
-const isAbsoluteUrl = require('is-absolute-url');
-const mkdirp = require('mkdirp');
-const pTry = require('p-try');
-const hasha = require('hasha');
-const Concat = require('concat-with-sourcemaps');
-const constants = require('./constants');
-const postcssAbsoluteUrls = require('./postcss-absolute-urls');
-const rethrowPostcssError = require('./rethrow-postcss-error');
-const errorTypes = require('./error-types');
-const getPostcssPlugins = require('./get-postcss-plugins');
+import got from 'got';
+import path from 'path';
+import chalk from 'chalk';
+import fs from 'fs';
+import _ from 'lodash';
+import pify from 'pify';
+import globby from 'globby';
+import postcss from 'postcss';
+import isAbsoluteUrl from 'is-absolute-url';
+import mkdirp from 'mkdirp';
+import pTry from 'p-try';
+import hasha from 'hasha';
+import Concat from 'concat-with-sourcemaps';
+import constants from './constants';
+import postcssAbsoluteUrls from './postcss-absolute-urls';
+import rethrowPostcssError from './rethrow-postcss-error';
+import errorTypes from './error-types';
+import getPostcssPlugins from './get-postcss-plugins';
 
 const urlCache = new Map();
 
@@ -49,7 +49,6 @@ function compileStylesheets(
         return Promise.resolve();
       }
 
-      // @ts-expect-error got 的旧版 CJS 类型声明不可调用
       return got(url)
         .catch(() => {
           throw new errorTypes.ConfigValidationError(
@@ -117,7 +116,6 @@ function compileStylesheets(
     // Runs after stylesheetContents has been populated. Concatenates the CSS
     // in that order, with source maps. Outputs new CSS and and a new source map.
     const concatStylesheetContents = () => {
-      // @ts-expect-error concat-with-sourcemaps 缺少构造签名声明
       const concatenator = new Concat(
         true,
         path.join(cssOutputDirectory, constants.BATFISH_CSS_BASENAME),
@@ -173,4 +171,4 @@ function compileStylesheets(
   });
 }
 
-module.exports = compileStylesheets;
+export default compileStylesheets;

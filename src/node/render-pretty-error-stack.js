@@ -1,6 +1,6 @@
 'use strict';
 
-const PrettyError = require('pretty-error');
+import PrettyError from 'pretty-error';
 
 const prettyError = new PrettyError();
 
@@ -8,4 +8,4 @@ function renderPrettyErrorStack(error) {
   return prettyError.render(error);
 }
 
-module.exports = renderPrettyErrorStack;
+export default renderPrettyErrorStack;

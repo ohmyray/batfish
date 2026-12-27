@@ -1,7 +1,7 @@
 'use strict';
 
-const path = require('path');
-const createBabelConfig = require('../src/node/create-babel-config');
+import path from 'path';
+import createBabelConfig from '../src/node/create-babel-config';
 
 const abs = (x) => path.join(__dirname, x);
 

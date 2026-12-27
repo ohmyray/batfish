@@ -1,10 +1,10 @@
 'use strict';
 
-const del = require('del');
-const maybeClearOutputDirectory = require('../src/node/maybe-clear-output-directory');
+import del from 'del';
+import maybeClearOutputDirectory from '../src/node/maybe-clear-output-directory';
 
-jest.mock('del', () => {
-  return jest.fn(() => Promise.resolve());
+vi.mock('del', () => {
+  return { default: vi.fn(() => Promise.resolve()) };
 });
 
 describe('maybeClearOutputDirectory', () => {

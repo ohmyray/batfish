@@ -7,4 +7,4 @@ function wrapError(error, WrapperErrorType, additionalProperties) {
   return typedError;
 }
 
-module.exports = wrapError;
+export default wrapError;

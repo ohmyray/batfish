@@ -1,4 +1,4 @@
-import { prefixUrl, isUrlPrefixed } from './prefix-url';
+import { prefixUrl, isUrlPrefixed } from './prefix-url.js';
 
 const ALL_PATHS = '*';
 const startListeners = {

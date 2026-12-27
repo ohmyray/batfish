@@ -1,17 +1,19 @@
 'use strict';
 
-const path = require('path');
-const createWebpackConfigStatic = require('../src/node/create-webpack-config-static');
-const createWebpackConfigBase = require('../src/node/create-webpack-config-base');
-const validateConfig = require('../src/node/validate-config');
-const projectRootSerializer = require('./test-util/project-root-serializer');
+import path from 'path';
+import createWebpackConfigStatic from '../src/node/create-webpack-config-static';
+import createWebpackConfigBase from '../src/node/create-webpack-config-base';
+import validateConfig from '../src/node/validate-config';
+import projectRootSerializer from './test-util/project-root-serializer';
 
-jest.mock('../src/node/create-webpack-config-base', () => {
-  return jest.fn(() => Promise.resolve({ createdWebpackConfigBase: true }));
+vi.mock('../src/node/create-webpack-config-base', () => {
+  return {
+    default: vi.fn(() => Promise.resolve({ createdWebpackConfigBase: true }))
+  };
 });
 
 // Mock mkdirp so validateConfig does not create a temporary directory.
-jest.mock('mkdirp', () => ({ sync: jest.fn() }));
+vi.mock('mkdirp', () => ({ default: { sync: vi.fn() } }));
 
 expect.addSnapshotSerializer(projectRootSerializer);
 

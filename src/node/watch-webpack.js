@@ -1,18 +1,18 @@
 'use strict';
 
-const _ = require('lodash');
-const { rspack } = require('@rspack/core');
-const path = require('path');
-const chalk = require('chalk');
-const webpackMerge = require('webpack-merge');
-const HtmlWebpackPlugin = require('html-webpack-plugin');
-const appendTaskTime = require('./append-task-time');
-const errorTypes = require('./error-types');
-const wrapError = require('./wrap-error');
-const constants = require('./constants');
-const createWebpackConfigClient = require('./create-webpack-config-client');
-const createWebpackStatsError = require('./create-webpack-stats-error');
-const watchContext = require('./watch-context');
+import _ from 'lodash';
+import { rspack } from '@rspack/core';
+import path from 'path';
+import chalk from 'chalk';
+import webpackMerge from 'webpack-merge';
+import HtmlWebpackPlugin from 'html-webpack-plugin';
+import appendTaskTime from './append-task-time';
+import errorTypes from './error-types';
+import wrapError from './wrap-error';
+import constants from './constants';
+import createWebpackConfigClient from './create-webpack-config-client';
+import createWebpackStatsError from './create-webpack-stats-error';
+import watchContext from './watch-context';
 
 function watchWebpack(batfishConfig, options) {
   const { onError, onNotification, onFirstCompile } = options;
@@ -90,4 +90,4 @@ function watchWebpack(batfishConfig, options) {
     .catch(onError);
 }
 
-module.exports = watchWebpack;
+export default watchWebpack;

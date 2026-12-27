@@ -1,7 +1,7 @@
 'use strict';
 
-const historyApiFallback = require('connect-history-api-fallback');
-const stripSiteBasePath = require('./strip-site-base-path');
+import historyApiFallback from 'connect-history-api-fallback';
+import stripSiteBasePath from './strip-site-base-path';
 
 function startMiddleware(batfishConfig) {
   const stripAssets = (req, res, next) => {
@@ -18,4 +18,4 @@ function startMiddleware(batfishConfig) {
   ];
 }
 
-module.exports = startMiddleware;
+export default startMiddleware;

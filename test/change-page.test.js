@@ -1,25 +1,22 @@
 'use strict';
 
-const scrollRestorer = require('@mapbox/scroll-restorer');
-const changePage = require('../src/webpack/change-page').changePage;
-const findMatchingRouteModule = require('../src/webpack/find-matching-route');
-const scrollToFragment = require('../src/webpack/scroll-to-fragment')
-  .scrollToFragment;
-const _invokeRouteChangeStartCallbacks = require('@mapbox/batfish/modules/route-change-listeners')
-  ._invokeRouteChangeStartCallbacks;
-const _invokeRouteChangeEndCallbacks = require('@mapbox/batfish/modules/route-change-listeners')
-  ._invokeRouteChangeEndCallbacks;
-const getWindowModule = require('../src/webpack/get-window');
+import scrollRestorer from '@mapbox/scroll-restorer';
+import { changePage } from '../src/webpack/change-page';
+import * as findMatchingRouteModule from '../src/webpack/find-matching-route';
+import { scrollToFragment } from '../src/webpack/scroll-to-fragment';
+import { _invokeRouteChangeStartCallbacks } from '@mapbox/batfish/modules/route-change-listeners';
+import { _invokeRouteChangeEndCallbacks } from '@mapbox/batfish/modules/route-change-listeners';
+import * as getWindowModule from '../src/webpack/get-window';
 
-jest.mock('../src/webpack/scroll-to-fragment', () => {
+vi.mock('../src/webpack/scroll-to-fragment', () => {
   return {
-    scrollToFragment: jest.fn()
+    scrollToFragment: vi.fn()
   };
 });
 
-jest.mock('../src/webpack/get-current-location', () => {
+vi.mock('../src/webpack/get-current-location', () => {
   return {
-    getCurrentLocation: jest.fn(() => ({
+    getCurrentLocation: vi.fn(() => ({
       pathname: '/current/location/',
       hash: '',
       search: ''
@@ -27,7 +24,7 @@ jest.mock('../src/webpack/get-current-location', () => {
   };
 });
 
-jest.mock('../src/webpack/find-matching-route', () => {
+vi.mock('../src/webpack/find-matching-route', () => {
   const mock = {};
   mock.mockMatchinRoutePageModule = {
     component: {},
@@ -35,28 +32,26 @@ jest.mock('../src/webpack/find-matching-route', () => {
   };
   mock.mockMatchingRoute = {
     path: '/bar/baz/',
-    getPage: jest.fn(() => Promise.resolve(mock.mockMatchinRoutePageModule))
+    getPage: vi.fn(() => Promise.resolve(mock.mockMatchinRoutePageModule))
   };
-  mock.findMatchingRoute = jest.fn(() => mock.mockMatchingRoute);
+  mock.findMatchingRoute = vi.fn(() => mock.mockMatchingRoute);
   return mock;
 });
 
-jest.mock(
-  '@mapbox/batfish/modules/route-change-listeners',
-  () => {
-    return {
-      _invokeRouteChangeStartCallbacks: jest.fn(() => Promise.resolve()),
-      _invokeRouteChangeEndCallbacks: jest.fn(() => Promise.resolve())
-    };
-  },
-  { virtual: true }
-);
-
-jest.mock('@mapbox/scroll-restorer', () => {
+vi.mock('@mapbox/batfish/modules/route-change-listeners', () => {
   return {
-    start: jest.fn(),
-    restoreScroll: jest.fn(),
-    getSavedScroll: jest.fn(() => null)
+    _invokeRouteChangeStartCallbacks: vi.fn(() => Promise.resolve()),
+    _invokeRouteChangeEndCallbacks: vi.fn(() => Promise.resolve())
+  };
+});
+
+vi.mock('@mapbox/scroll-restorer', () => {
+  return {
+    default: {
+      start: vi.fn(),
+      restoreScroll: vi.fn(),
+      getSavedScroll: vi.fn(() => null)
+    }
   };
 });
 
@@ -66,7 +61,7 @@ describe('changePage', () => {
   let nextLocation;
 
   beforeEach(() => {
-    setRouterState = jest.fn();
+    setRouterState = vi.fn();
     nextLocation = {
       pathname: '/bar/baz/',
       hash: '',
@@ -79,11 +74,11 @@ describe('changePage', () => {
         search: ''
       },
       history: {
-        pushState: jest.fn()
+        pushState: vi.fn()
       },
-      scrollTo: jest.fn()
+      scrollTo: vi.fn()
     };
-    jest.spyOn(getWindowModule, 'getWindow').mockReturnValue(mockWindow);
+    vi.spyOn(getWindowModule, 'getWindow').mockReturnValue(mockWindow);
   });
 
   afterEach(() => {
@@ -109,22 +104,23 @@ describe('changePage', () => {
     return result;
   });
 
-  test('allows change-start callbacks to delay resolution', (done) => {
-    jest.useFakeTimers();
-    const wait = new Promise((resolve) => {
-      setTimeout(resolve, 500);
-    });
-    _invokeRouteChangeStartCallbacks.mockReturnValue(wait);
-    changePage(nextLocation, setRouterState);
-    jest.runTimersToTime(400);
-    expect(setRouterState).not.toHaveBeenCalled();
-    jest.runAllTimers();
-    process.nextTick(() => {
-      expect(setRouterState).toHaveBeenCalled();
-      jest.useRealTimers();
-      done();
-    });
-  });
+  test('allows change-start callbacks to delay resolution', () =>
+    new Promise((done) => {
+      vi.useFakeTimers();
+      const wait = new Promise((resolve) => {
+        setTimeout(resolve, 500);
+      });
+      _invokeRouteChangeStartCallbacks.mockReturnValue(wait);
+      changePage(nextLocation, setRouterState);
+      vi.advanceTimersByTime(400);
+      expect(setRouterState).not.toHaveBeenCalled();
+      vi.runAllTimers();
+      process.nextTick(() => {
+        expect(setRouterState).toHaveBeenCalled();
+        vi.useRealTimers();
+        done();
+      });
+    }));
 
   test('does not invoke pushState if not instructed to', () => {
     return changePage(nextLocation, setRouterState).then(() => {
@@ -230,7 +226,7 @@ describe('changePage', () => {
   });
 
   test('setRouterState callback invokes onFinish callback', () => {
-    const onFinish = jest.fn();
+    const onFinish = vi.fn();
     return changePage(nextLocation, setRouterState, {}, onFinish).then(() => {
       expect(onFinish).not.toHaveBeenCalled();
       const callback = setRouterState.mock.calls[0][1];

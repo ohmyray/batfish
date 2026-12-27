@@ -1,10 +1,13 @@
 'use strict';
 
-const del = require('del');
-const path = require('path');
-const mkdirp = require('mkdirp');
-const tempy = require('tempy');
-const writePageModule = require('../src/node/write-page-module');
+import del from 'del';
+import path from 'path';
+import { createRequire } from 'module';
+
+const nativeRequire = createRequire(import.meta.url);
+import mkdirp from 'mkdirp';
+import tempy from 'tempy';
+import writePageModule from '../src/node/write-page-module';
 
 describe('writePageModule', () => {
   let tmp;
@@ -17,7 +20,7 @@ describe('writePageModule', () => {
     tmp = tempy.directory();
     return mkdirp(tmp)
       .then(() => writePageModule(batfishConfig, pageData))
-      .then((filePath) => require(filePath));
+      .then((filePath) => nativeRequire(filePath));
   };
 
   afterEach(() => {

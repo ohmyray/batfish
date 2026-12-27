@@ -1,10 +1,10 @@
 'use strict';
 
-const cpy = require('cpy');
-const del = require('del');
-const chokidar = require('chokidar');
-const appendTaskTime = require('./append-task-time');
-const now = require('./now');
+import cpy from 'cpy';
+import del from 'del';
+import chokidar from 'chokidar';
+import appendTaskTime from './append-task-time';
+import now from './now';
 
 function getNonPageFileGlob(batfishConfig) {
   // Don't copy pages files, which are already incorporated into
@@ -66,4 +66,4 @@ function watch(batfishConfig, options) {
   watcher.on('error', onError);
 }
 
-module.exports = { copy, watch };
+export default { copy, watch };

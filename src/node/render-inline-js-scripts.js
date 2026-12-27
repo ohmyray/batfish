@@ -1,7 +1,7 @@
 'use strict';
 
-const fs = require('fs');
-const UglifyJs = require('uglify-js');
+import fs from 'fs';
+import UglifyJs from 'uglify-js';
 
 function renderInlineJsScripts(inlineJsEntries) {
   if (!inlineJsEntries) {
@@ -21,4 +21,4 @@ function renderInlineJsScripts(inlineJsEntries) {
     .join('\n');
 }
 
-module.exports = renderInlineJsScripts;
+export default renderInlineJsScripts;

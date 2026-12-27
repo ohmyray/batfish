@@ -1,8 +1,8 @@
 'use strict';
 
-const _ = require('lodash');
-const constants = require('./constants');
-const getEnvBrowserslist = require('./get-env-browserslist');
+import _ from 'lodash';
+import constants from './constants';
+import getEnvBrowserslist from './get-env-browserslist';
 
 function createBabelConfig(batfishConfig, options = {}) {
   const target = options.target || constants.TARGET_BROWSER;
@@ -62,4 +62,4 @@ function createBabelConfig(batfishConfig, options = {}) {
   return { presets, plugins };
 }
 
-module.exports = createBabelConfig;
+export default createBabelConfig;

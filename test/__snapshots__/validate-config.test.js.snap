@@ -1,18 +1,18 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`validateConfig defaults 1`] = `
-Object {
-  "applicationWrapperPath": "<PROJECT_ROOT>/src/webpack/empty-application-wrapper.js",
+exports[`validateConfig > defaults 1`] = `
+{
+  "applicationWrapperPath": "e:\\code\\@gis\\batfish\\src\\webpack\\empty-application-wrapper.js",
   "babelExclude": <NODE_MODULES>,
-  "babelInclude": Array [],
-  "babelPlugins": Array [],
-  "babelPresets": Array [],
-  "browserslist": Array [
+  "babelInclude": [],
+  "babelPlugins": [],
+  "babelPresets": [],
+  "browserslist": [
     "> 5%",
     "last 2 versions",
   ],
   "clearOutputDirectory": true,
-  "devBrowserslist": Array [
+  "devBrowserslist": [
     "Edge >= 88",
     "Firefox >= 85",
     "Chrome >= 88",
@@ -20,7 +20,7 @@ Object {
     "iOS >= 14.4",
   ],
   "developmentDevtool": "source-map",
-  "fileLoaderExtensions": Array [
+  "fileLoaderExtensions": [
     "jpeg",
     "jpg",
     "png",
@@ -33,13 +33,13 @@ Object {
   ],
   "hijackLinks": true,
   "includePromisePolyfill": true,
-  "jsxtremeMarkdownOptions": Object {},
+  "jsxtremeMarkdownOptions": {},
   "manageScrollRestoration": true,
-  "outputDirectory": "/my-project/_batfish_site",
+  "outputDirectory": "\\my-project\\_batfish_site",
   "pageSpecificCss": true,
-  "pagesDirectory": "/my-project/src/pages",
+  "pagesDirectory": "\\my-project\\src\\pages",
   "port": 8080,
-  "postcssPlugins": Array [
+  "postcssPlugins": [
     [Function],
   ],
   "production": false,
@@ -49,10 +49,10 @@ Object {
   "sitemap": true,
   "spa": false,
   "staticHtmlInlineDeferCss": true,
-  "stylesheets": Array [],
-  "temporaryDirectory": "/my-project/_batfish_tmp",
+  "stylesheets": [],
+  "temporaryDirectory": "\\my-project\\_batfish_tmp",
   "verbose": false,
-  "webpackStaticStubReactComponent": Array [],
+  "webpackStaticStubReactComponent": [],
   "webpackStats": false,
 }
 `;

@@ -1,10 +1,10 @@
 'use strict';
 
-const _ = require('lodash');
-const pify = require('pify');
-const fs = require('fs');
-const path = require('path');
-const pathType = require('path-type');
+import _ from 'lodash';
+import pify from 'pify';
+import fs from 'fs';
+import path from 'path';
+import pathType from 'path-type';
 
 const examplesDirectory = path.join(__dirname, '../examples');
 

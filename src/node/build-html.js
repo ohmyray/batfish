@@ -1,14 +1,14 @@
 'use strict';
 
-const _ = require('lodash');
-const path = require('path');
-const fs = require('fs');
-const pTry = require('p-try');
-const joinUrlParts = require('./join-url-parts');
-const errorTypes = require('./error-types');
-const wrapError = require('./wrap-error');
-const UglifyJs = require('uglify-js');
-const getWebpackAssetAbsolutePath = require('./get-webpack-asset-absolute-path');
+import _ from 'lodash';
+import path from 'path';
+import fs from 'fs';
+import pTry from 'p-try';
+import joinUrlParts from './join-url-parts';
+import errorTypes from './error-types';
+import wrapError from './wrap-error';
+import UglifyJs from 'uglify-js';
+import getWebpackAssetAbsolutePath from './get-webpack-asset-absolute-path';
 
 function buildHtml(batfishConfig, cssFilename) {
   return pTry(() => {
@@ -43,10 +43,12 @@ function buildHtml(batfishConfig, cssFilename) {
     }
 
     try {
-      const staticRenderPages = require(path.join(
+      const staticRenderPagesModule = require(path.join(
         assetsDirectory,
         'static-render-pages.js'
-      )).default;
+      ));
+      const staticRenderPages =
+        staticRenderPagesModule.default || staticRenderPagesModule;
       return staticRenderPages(
         batfishConfig,
         assets,
@@ -61,4 +63,4 @@ function buildHtml(batfishConfig, cssFilename) {
   });
 }
 
-module.exports = buildHtml;
+export default buildHtml;

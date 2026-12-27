@@ -1,8 +1,8 @@
 'use strict';
 
-const chokidar = require('chokidar');
-const writeContextModule = require('./write-context-module');
-const constants = require('./constants');
+import chokidar from 'chokidar';
+import writeContextModule from './write-context-module';
+import constants from './constants';
 
 // Rebuild the context module when there are changes that would require that.
 function watchContext(batfishConfig, options) {
@@ -19,4 +19,4 @@ function watchContext(batfishConfig, options) {
   pageWatcher.on('error', options.onError);
 }
 
-module.exports = watchContext;
+export default watchContext;

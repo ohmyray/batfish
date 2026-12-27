@@ -1,17 +1,18 @@
 'use strict';
 
-const chalk = require('chalk');
-const EventEmitter = require('events');
-const constants = require('./constants');
-const validateConfig = require('./validate-config');
-const compileStylesheets = require('./compile-stylesheets');
-const watchCss = require('./watch-css');
-const watchWebpack = require('./watch-webpack');
-const maybeClearOutputDirectory = require('./maybe-clear-output-directory');
-const serverInitMessage = require('./server-init-message');
-const devServer = require('./dev-server');
-const nonPageFiles = require('./non-page-files');
-const { getPort, portInUsageMessages } = require('./get-port');
+import chalk from 'chalk';
+import EventEmitter from 'events';
+import constants from './constants';
+import validateConfig from './validate-config';
+import compileStylesheets from './compile-stylesheets';
+import watchCss from './watch-css';
+import watchWebpack from './watch-webpack';
+import maybeClearOutputDirectory from './maybe-clear-output-directory';
+import serverInitMessage from './server-init-message';
+import devServer from './dev-server';
+import nonPageFiles from './non-page-files';
+import getPortModule from './get-port';
+const { getPort, portInUsageMessages } = getPortModule;
 
 function start(rawConfig, projectDirectory) {
   rawConfig = rawConfig || {};
@@ -83,4 +84,4 @@ function start(rawConfig, projectDirectory) {
   return emitter;
 }
 
-module.exports = start;
+export default start;

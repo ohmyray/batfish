@@ -1,23 +1,23 @@
 'use strict';
 
-const _ = require('lodash');
-const path = require('path');
-const EventEmitter = require('events');
-const createWebpackConfigClient = require('./create-webpack-config-client');
-const createWebpackConfigStatic = require('./create-webpack-config-static');
-const validateConfig = require('./validate-config');
-const appendTaskTime = require('./append-task-time');
-const inlineCss = require('./inline-css');
-const generateSitemap = require('./generate-sitemap');
-const compileStylesheets = require('./compile-stylesheets');
-const cleanUpTempFiles = require('./clean-up-temp-files');
-const constants = require('./constants');
-const maybeClearOutputDirectory = require('./maybe-clear-output-directory');
-const nonPageFiles = require('./non-page-files');
-const writeWebpackStats = require('./write-webpack-stats');
-const buildHtml = require('./build-html');
-const webpackCompilePromise = require('./webpack-compile-promise');
-const now = require('./now');
+import _ from 'lodash';
+import path from 'path';
+import EventEmitter from 'events';
+import createWebpackConfigClient from './create-webpack-config-client';
+import createWebpackConfigStatic from './create-webpack-config-static';
+import validateConfig from './validate-config';
+import appendTaskTime from './append-task-time';
+import inlineCss from './inline-css';
+import generateSitemap from './generate-sitemap';
+import compileStylesheets from './compile-stylesheets';
+import cleanUpTempFiles from './clean-up-temp-files';
+import constants from './constants';
+import maybeClearOutputDirectory from './maybe-clear-output-directory';
+import nonPageFiles from './non-page-files';
+import writeWebpackStats from './write-webpack-stats';
+import buildHtml from './build-html';
+import webpackCompilePromise from './webpack-compile-promise';
+import now from './now';
 
 function build(rawConfig, projectDirectory) {
   // Default production to true when building.
@@ -170,4 +170,4 @@ function build(rawConfig, projectDirectory) {
   return emitter;
 }
 
-module.exports = build;
+export default build;

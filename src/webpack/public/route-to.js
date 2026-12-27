@@ -1,4 +1,4 @@
-import { prefixUrl } from './prefix-url';
+import { prefixUrl } from './prefix-url.js';
 
 let delayed;
 let routeToHandler;

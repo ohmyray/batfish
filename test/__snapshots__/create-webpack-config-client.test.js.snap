@@ -1,38 +1,38 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`createWebpackConfigClient default Webpack config 1`] = `
-Object {
+exports[`createWebpackConfigClient > default Webpack config 1`] = `
+{
   "createdWebpackConfigBase": true,
-  "entry": Object {
-    "app": Array [
-      "<PROJECT_ROOT>/node_modules/core-js/modules/es.promise.js",
-      "<PROJECT_ROOT>/node_modules/core-js/modules/es.array.iterator.js",
-      "<PROJECT_ROOT>/src/webpack/render-batfish-app.js",
+  "entry": {
+    "app": [
+      "e:\\code\\@gis\\batfish\\node_modules\\core-js\\modules\\es.promise.js",
+      "e:\\code\\@gis\\batfish\\node_modules\\core-js\\modules\\es.array.iterator.js",
+      "e:\\code\\@gis\\batfish\\src\\webpack\\render-batfish-app.js",
     ],
-    "vendor": Array [
-      "<PROJECT_ROOT>/node_modules/es6-promise/auto.js",
-      "<PROJECT_ROOT>/node_modules/react",
-      "<PROJECT_ROOT>/node_modules/react-dom",
-      "<PROJECT_ROOT>/node_modules/react-helmet",
-      "<PROJECT_ROOT>/node_modules/@mapbox/scroll-restorer/index.js",
-      "<PROJECT_ROOT>/node_modules/@mapbox/link-hijacker/index.js",
+    "vendor": [
+      "e:\\code\\@gis\\batfish\\node_modules\\es6-promise\\auto.js",
+      "e:\\code\\@gis\\batfish\\node_modules\\react\\index.js",
+      "e:\\code\\@gis\\batfish\\node_modules\\react-dom\\index.js",
+      "e:\\code\\@gis\\batfish\\node_modules\\react-helmet\\lib\\Helmet.js",
+      "e:\\code\\@gis\\batfish\\node_modules\\@mapbox\\scroll-restorer\\index.js",
+      "e:\\code\\@gis\\batfish\\node_modules\\@mapbox\\link-hijacker\\index.js",
     ],
   },
-  "node": Object {
+  "node": {
     "child_process": "empty",
     "dgram": "empty",
     "fs": "empty",
     "net": "empty",
     "tls": "empty",
   },
-  "optimization": Object {
+  "optimization": {
     "moduleIds": "hashed",
-    "runtimeChunk": Object {
+    "runtimeChunk": {
       "name": "manifest",
     },
-    "splitChunks": Object {
-      "cacheGroups": Object {
-        "vendor": Object {
+    "splitChunks": {
+      "cacheGroups": {
+        "vendor": {
           "chunks": "initial",
           "enforce": true,
           "name": "vendor",
@@ -41,14 +41,14 @@ Object {
       },
     },
   },
-  "output": Object {
+  "output": {
     "chunkFilename": "[name].chunk.js",
     "filename": "[name].js",
   },
-  "plugins": Array [
+  "plugins": [
     AssetsWebpackPlugin {
-      "options": Object {
-        "fileTypes": Array [
+      "options": {
+        "fileTypes": [
           "js",
           "css",
         ],
@@ -59,7 +59,7 @@ Object {
         "integrity": false,
         "keepInMemory": false,
         "manifestFirst": true,
-        "path": "<PROJECT_ROOT>/_batfish_site",
+        "path": "e:\\code\\@gis\\batfish\\_batfish_site",
         "prettyPrint": false,
         "processOutput": [Function],
         "update": false,
@@ -68,55 +68,59 @@ Object {
       "writer": [Function],
     },
     DefinePlugin {
-      "definitions": Object {
-        "process.env.DEV_SERVER": false,
-      },
+      "_args": [
+        {
+          "process.env.DEV_SERVER": false,
+        },
+      ],
+      "affectedHooks": "compilation",
+      "name": "DefinePlugin",
     },
   ],
-  "resolve": Object {
-    "alias": Object {
-      "react": "<PROJECT_ROOT>/node_modules/react",
-      "react-dom": "<PROJECT_ROOT>/node_modules/react-dom",
-      "react-helmet": "<PROJECT_ROOT>/node_modules/react-helmet",
+  "resolve": {
+    "alias": {
+      "react": "e:\\code\\@gis\\batfish\\node_modules\\react\\index.js",
+      "react-dom": "e:\\code\\@gis\\batfish\\node_modules\\react-dom\\index.js",
+      "react-helmet": "e:\\code\\@gis\\batfish\\node_modules\\react-helmet\\lib\\Helmet.js",
     },
   },
   "target": "web",
 }
 `;
 
-exports[`createWebpackConfigClient default production Webpack config 1`] = `
-Object {
+exports[`createWebpackConfigClient > default production Webpack config 1`] = `
+{
   "createdWebpackConfigBase": true,
-  "entry": Object {
-    "app": Array [
-      "<PROJECT_ROOT>/node_modules/core-js/modules/es.promise.js",
-      "<PROJECT_ROOT>/node_modules/core-js/modules/es.array.iterator.js",
-      "<PROJECT_ROOT>/src/webpack/render-batfish-app.js",
+  "entry": {
+    "app": [
+      "e:\\code\\@gis\\batfish\\node_modules\\core-js\\modules\\es.promise.js",
+      "e:\\code\\@gis\\batfish\\node_modules\\core-js\\modules\\es.array.iterator.js",
+      "e:\\code\\@gis\\batfish\\src\\webpack\\render-batfish-app.js",
     ],
-    "vendor": Array [
-      "<PROJECT_ROOT>/node_modules/es6-promise/auto.js",
-      "<PROJECT_ROOT>/node_modules/react",
-      "<PROJECT_ROOT>/node_modules/react-dom",
-      "<PROJECT_ROOT>/node_modules/react-helmet",
-      "<PROJECT_ROOT>/node_modules/@mapbox/scroll-restorer/index.js",
-      "<PROJECT_ROOT>/node_modules/@mapbox/link-hijacker/index.js",
+    "vendor": [
+      "e:\\code\\@gis\\batfish\\node_modules\\es6-promise\\auto.js",
+      "e:\\code\\@gis\\batfish\\node_modules\\react\\index.js",
+      "e:\\code\\@gis\\batfish\\node_modules\\react-dom\\index.js",
+      "e:\\code\\@gis\\batfish\\node_modules\\react-helmet\\lib\\Helmet.js",
+      "e:\\code\\@gis\\batfish\\node_modules\\@mapbox\\scroll-restorer\\index.js",
+      "e:\\code\\@gis\\batfish\\node_modules\\@mapbox\\link-hijacker\\index.js",
     ],
   },
-  "node": Object {
+  "node": {
     "child_process": "empty",
     "dgram": "empty",
     "fs": "empty",
     "net": "empty",
     "tls": "empty",
   },
-  "optimization": Object {
+  "optimization": {
     "moduleIds": "hashed",
-    "runtimeChunk": Object {
+    "runtimeChunk": {
       "name": "manifest",
     },
-    "splitChunks": Object {
-      "cacheGroups": Object {
-        "vendor": Object {
+    "splitChunks": {
+      "cacheGroups": {
+        "vendor": {
           "chunks": "initial",
           "enforce": true,
           "name": "vendor",
@@ -125,14 +129,14 @@ Object {
       },
     },
   },
-  "output": Object {
+  "output": {
     "chunkFilename": "[name]-[chunkhash].chunk.js",
     "filename": "[name]-[chunkhash].js",
   },
-  "plugins": Array [
+  "plugins": [
     AssetsWebpackPlugin {
-      "options": Object {
-        "fileTypes": Array [
+      "options": {
+        "fileTypes": [
           "js",
           "css",
         ],
@@ -143,7 +147,7 @@ Object {
         "integrity": false,
         "keepInMemory": false,
         "manifestFirst": true,
-        "path": "<PROJECT_ROOT>/_batfish_site",
+        "path": "e:\\code\\@gis\\batfish\\_batfish_site",
         "prettyPrint": false,
         "processOutput": [Function],
         "update": false,
@@ -152,58 +156,62 @@ Object {
       "writer": [Function],
     },
     DefinePlugin {
-      "definitions": Object {
-        "process.env.DEV_SERVER": false,
-      },
+      "_args": [
+        {
+          "process.env.DEV_SERVER": false,
+        },
+      ],
+      "affectedHooks": "compilation",
+      "name": "DefinePlugin",
     },
   ],
-  "resolve": Object {
-    "alias": Object {
-      "react": "<PROJECT_ROOT>/node_modules/react",
-      "react-dom": "<PROJECT_ROOT>/node_modules/react-dom",
-      "react-helmet": "<PROJECT_ROOT>/node_modules/react-helmet",
+  "resolve": {
+    "alias": {
+      "react": "e:\\code\\@gis\\batfish\\node_modules\\react\\index.js",
+      "react-dom": "e:\\code\\@gis\\batfish\\node_modules\\react-dom\\index.js",
+      "react-helmet": "e:\\code\\@gis\\batfish\\node_modules\\react-helmet\\lib\\Helmet.js",
     },
   },
   "target": "web",
 }
 `;
 
-exports[`createWebpackConfigClient with all Batfish config options that make a difference 1`] = `
-Object {
+exports[`createWebpackConfigClient > with all Batfish config options that make a difference 1`] = `
+{
   "createdWebpackConfigBase": true,
-  "entry": Object {
-    "app": Array [
-      "<PROJECT_ROOT>/node_modules/core-js/modules/es.promise.js",
-      "<PROJECT_ROOT>/node_modules/core-js/modules/es.array.iterator.js",
-      "<PROJECT_ROOT>/test/sea-creatures.js",
-      "<PROJECT_ROOT>/test/land-creatures.js",
-      "<PROJECT_ROOT>/src/webpack/render-batfish-app.js",
+  "entry": {
+    "app": [
+      "e:\\code\\@gis\\batfish\\node_modules\\core-js\\modules\\es.promise.js",
+      "e:\\code\\@gis\\batfish\\node_modules\\core-js\\modules\\es.array.iterator.js",
+      "e:\\code\\@gis\\batfish\\test\\sea-creatures.js",
+      "e:\\code\\@gis\\batfish\\test\\land-creatures.js",
+      "e:\\code\\@gis\\batfish\\src\\webpack\\render-batfish-app.js",
     ],
-    "vendor": Array [
-      "<PROJECT_ROOT>/node_modules/react",
-      "<PROJECT_ROOT>/node_modules/react-dom",
-      "<PROJECT_ROOT>/node_modules/react-helmet",
-      "<PROJECT_ROOT>/node_modules/@mapbox/scroll-restorer/index.js",
-      "<PROJECT_ROOT>/node_modules/@mapbox/link-hijacker/index.js",
+    "vendor": [
+      "e:\\code\\@gis\\batfish\\node_modules\\react\\index.js",
+      "e:\\code\\@gis\\batfish\\node_modules\\react-dom\\index.js",
+      "e:\\code\\@gis\\batfish\\node_modules\\react-helmet\\lib\\Helmet.js",
+      "e:\\code\\@gis\\batfish\\node_modules\\@mapbox\\scroll-restorer\\index.js",
+      "e:\\code\\@gis\\batfish\\node_modules\\@mapbox\\link-hijacker\\index.js",
       "pigman",
       "revenge-of-pigman",
     ],
   },
-  "node": Object {
+  "node": {
     "child_process": "empty",
     "dgram": "empty",
     "fs": "empty",
     "net": "empty",
     "tls": "empty",
   },
-  "optimization": Object {
+  "optimization": {
     "moduleIds": "hashed",
-    "runtimeChunk": Object {
+    "runtimeChunk": {
       "name": "manifest",
     },
-    "splitChunks": Object {
-      "cacheGroups": Object {
-        "vendor": Object {
+    "splitChunks": {
+      "cacheGroups": {
+        "vendor": {
           "chunks": "initial",
           "enforce": true,
           "name": "vendor",
@@ -212,14 +220,14 @@ Object {
       },
     },
   },
-  "output": Object {
+  "output": {
     "chunkFilename": "[name].chunk.js",
     "filename": "[name].js",
   },
-  "plugins": Array [
+  "plugins": [
     AssetsWebpackPlugin {
-      "options": Object {
-        "fileTypes": Array [
+      "options": {
+        "fileTypes": [
           "js",
           "css",
         ],
@@ -230,7 +238,7 @@ Object {
         "integrity": false,
         "keepInMemory": false,
         "manifestFirst": true,
-        "path": "<PROJECT_ROOT>/test/fake/output/directory",
+        "path": "e:\\code\\@gis\\batfish\\test\\fake\\output\\directory",
         "prettyPrint": false,
         "processOutput": [Function],
         "update": false,
@@ -239,16 +247,20 @@ Object {
       "writer": [Function],
     },
     DefinePlugin {
-      "definitions": Object {
-        "process.env.DEV_SERVER": false,
-      },
+      "_args": [
+        {
+          "process.env.DEV_SERVER": false,
+        },
+      ],
+      "affectedHooks": "compilation",
+      "name": "DefinePlugin",
     },
   ],
-  "resolve": Object {
-    "alias": Object {
-      "react": "<PROJECT_ROOT>/node_modules/react",
-      "react-dom": "<PROJECT_ROOT>/node_modules/react-dom",
-      "react-helmet": "<PROJECT_ROOT>/node_modules/react-helmet",
+  "resolve": {
+    "alias": {
+      "react": "e:\\code\\@gis\\batfish\\node_modules\\react\\index.js",
+      "react-dom": "e:\\code\\@gis\\batfish\\node_modules\\react-dom\\index.js",
+      "react-helmet": "e:\\code\\@gis\\batfish\\node_modules\\react-helmet\\lib\\Helmet.js",
     },
   },
   "target": "web",

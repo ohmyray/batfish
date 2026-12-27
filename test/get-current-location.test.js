@@ -1,8 +1,7 @@
 'use strict';
 
-const getCurrentLocation = require('../src/webpack/get-current-location')
-  .getCurrentLocation;
-const getWindowModule = require('../src/webpack/get-window');
+import { getCurrentLocation } from '../src/webpack/get-current-location';
+import * as getWindowModule from '../src/webpack/get-window';
 
 describe('getCurrentLocation', () => {
   let mockWindow;
@@ -14,7 +13,7 @@ describe('getCurrentLocation', () => {
         search: ''
       }
     };
-    jest.spyOn(getWindowModule, 'getWindow').mockReturnValue(mockWindow);
+    vi.spyOn(getWindowModule, 'getWindow').mockReturnValue(mockWindow);
   });
 
   afterEach(() => {

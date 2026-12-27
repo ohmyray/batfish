@@ -1,12 +1,12 @@
 'use strict';
 
-const _ = require('lodash');
-const path = require('path');
-const writeContextModule = require('./write-context-module');
-const joinUrlParts = require('./join-url-parts');
-const constants = require('./constants');
-const getPostcssPlugins = require('./get-postcss-plugins');
-const createBabelConfig = require('./create-babel-config');
+import _ from 'lodash';
+import path from 'path';
+import writeContextModule from './write-context-module';
+import joinUrlParts from './join-url-parts';
+import constants from './constants';
+import getPostcssPlugins from './get-postcss-plugins';
+import createBabelConfig from './create-babel-config';
 
 // Cache it to ensure we don't do unnecessary work within one process.
 let cachedConfig;
@@ -217,4 +217,4 @@ createWebpackConfigBase._clearCache = () => {
   cachedConfig = null;
 };
 
-module.exports = createWebpackConfigBase;
+export default createWebpackConfigBase;
