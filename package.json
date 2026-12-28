@@ -80,7 +80,7 @@
     "@rspack/core": "^2.3.7",
     "address": "^1.1.2",
     "assets-webpack-plugin": "^5.1.2",
-    "autoprefixer": "^9.8.6",
+    "autoprefixer": "^10.7.1",
     "babel-loader": "^8.2.2",
     "babel-plugin-transform-react-remove-prop-types": "^0.4.24",
     "browser-sync": "^2.26.14",

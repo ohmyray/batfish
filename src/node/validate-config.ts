@@ -124,8 +124,8 @@ const configSchema = {
     validator: isArray
   },
   postcssPlugins: {
-    validator: (x: any) => isFunction(x) || isArrayOf(isFunction)(x),
-    description: 'function or array of functions'
+    validator: (x: any) => isPostcssPlugin(x) || isArrayOf(isPostcssPlugin)(x),
+    description: 'function, PostCSS plugin object, or array of these'
   },
   fileLoaderExtensions: {
     validator: (x: any) => isArrayOf(isString)(x) || isFunction(x),
@@ -461,6 +461,14 @@ function isAbsolutePathToExistingFile(value: any) {
 
 function isAbsolutePathToExistingDirectory(value: any) {
   return isAbsolutePath(value) && isExistingDirectory(value);
+}
+
+function isPostcssPlugin(value: any) {
+  // PostCSS 7 plugins were functions; PostCSS 8 plugins are objects with a
+  // postcssPlugin name (but legacy function plugins are still accepted).
+  return (
+    isFunction(value) || (isPlainObject(value) && isString(value.postcssPlugin))
+  );
 }
 
 function isBabelSetting(value: any) {

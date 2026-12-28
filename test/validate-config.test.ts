@@ -68,6 +68,15 @@ describe('validateConfig', () => {
     expect(normalizeSnapshotPaths(config)).toMatchSnapshot();
   });
 
+  test('accepts PostCSS 8 plugin objects in postcssPlugins', () => {
+    const plugin = { postcssPlugin: 'test-plugin' };
+    const config = validateConfig(
+      { postcssPlugins: [plugin] },
+      projectDirectory
+    );
+    expect(config.postcssPlugins).toEqual([plugin]);
+  });
+
   test('non-existent configuration properties fails', () => {
     const invalidPropertiesConfig = {
       fakeProduction: true,
