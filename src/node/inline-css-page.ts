@@ -3,7 +3,7 @@
 import fs from 'fs';
 import pify from 'pify';
 import postcss from 'postcss';
-import postcssHtmlFilter from '@mapbox/postcss-html-filter';
+import postcssHtmlFilter from './postcss-html-filter';
 import constants from './constants';
 import rethrowPostcssError from './rethrow-postcss-error';
 
