@@ -9,7 +9,7 @@ import constants from './constants';
 import errorTypes from './error-types';
 import wrapError from './wrap-error';
 
-const yaml = require('js-yaml');
+const jsYaml = require('js-yaml');
 
 // Parse the front matter formats Batfish uses without loading gray-matter on
 // every build. Pages that explicitly select a non-YAML language fall back to
@@ -41,7 +41,7 @@ function parseFrontMatter(
   const closeIndex = matterText.indexOf(close);
   const raw = closeIndex === -1 ? matterText : matterText.slice(0, closeIndex);
   if (raw.replace(/^\s*#[^\n]+/gm, '').trim() === '') return {};
-  return yaml.safeLoad(raw);
+  return jsYaml.safeLoad(raw);
 }
 
 // Get data about pages. Reads the pagesDirectory, figures out URL paths, parses

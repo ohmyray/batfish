@@ -15,7 +15,12 @@ function normalizePathname(pathname: string) {
   return pathname.replace(/\/$/, '');
 }
 
-function addListener(pathnameOrListener: any, maybeListener: any, registry: any, remover: any) {
+function addListener(
+  pathnameOrListener: any,
+  maybeListener: any,
+  registry: any,
+  remover: any
+) {
   let listener;
   let pathname;
   if (typeof pathnameOrListener === 'function') {
@@ -33,7 +38,11 @@ function addListener(pathnameOrListener: any, maybeListener: any, registry: any,
   return () => remover(pathname, listener);
 }
 
-function removeListener(pathnameOrListener: any, maybeListener: any, registry: any) {
+function removeListener(
+  pathnameOrListener: any,
+  maybeListener: any,
+  registry: any
+) {
   let listener;
   let pathname;
   if (typeof pathnameOrListener === 'function' || !pathnameOrListener) {
@@ -71,7 +80,10 @@ export function invokeCallbacks(nextPathname: string, registery: any) {
   return Promise.all(promisesToKeep);
 }
 
-export function addRouteChangeStartListener(pathnameOrListener: any, maybeListener: any) {
+export function addRouteChangeStartListener(
+  pathnameOrListener: any,
+  maybeListener: any
+) {
   return addListener(
     pathnameOrListener,
     maybeListener,
@@ -87,7 +99,10 @@ export function removeRouteChangeStartListener(
   removeListener(pathnameOrListener, maybeListener, startListeners);
 }
 
-export function addRouteChangeEndListener(pathnameOrListener: any, maybeListener: any) {
+export function addRouteChangeEndListener(
+  pathnameOrListener: any,
+  maybeListener: any
+) {
   return addListener(
     pathnameOrListener,
     maybeListener,

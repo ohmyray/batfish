@@ -35,6 +35,21 @@ function isNegativeNumber(value) {
   return /^-?\d+(\.\d+)?$/.test(value);
 }
 
+function canBeOptionValue(value, definition) {
+  return (
+    value !== undefined &&
+    (!value.startsWith('-') ||
+      (definition.type === 'number' && isNegativeNumber(value)))
+  );
+}
+
+function parseDefinitionValue(definition, value) {
+  if (definition.type === 'number') {
+    return value === '' ? NaN : Number(value);
+  }
+  return value;
+}
+
 function parseCli(argv) {
   const input = [];
   const flags = {
@@ -88,23 +103,14 @@ function parseCli(argv) {
         let value = inlineValue;
         if (value === undefined) {
           const next = argv[i + 1];
-          if (
-            next !== undefined &&
-            (!next.startsWith('-') ||
-              (definition.type === 'number' && isNegativeNumber(next)))
-          ) {
+          if (canBeOptionValue(next, definition)) {
             value = next;
             i += 1;
           } else {
             value = '';
           }
         }
-        flags[canonical] =
-          definition.type === 'number'
-            ? value === ''
-              ? NaN
-              : Number(value)
-            : value;
+        flags[canonical] = parseDefinitionValue(definition, value);
         i += 1;
         continue;
       }
@@ -144,23 +150,14 @@ function parseCli(argv) {
           j = body.length;
         } else {
           const next = argv[i + 1];
-          if (
-            next !== undefined &&
-            (!next.startsWith('-') ||
-              (definition.type === 'number' && isNegativeNumber(next)))
-          ) {
+          if (canBeOptionValue(next, definition)) {
             value = next;
             i += 1;
           } else {
             value = '';
           }
         }
-        flags[canonical] =
-          definition.type === 'number'
-            ? value === ''
-              ? NaN
-              : Number(value)
-            : value;
+        flags[canonical] = parseDefinitionValue(definition, value);
         break;
       }
       i += 1;

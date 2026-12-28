@@ -14,7 +14,12 @@ import { renderHtmlPage } from './render-html-page';
 
 // Statically render pages as HTML.
 // Returned Promise resolves when all HTML pages have been rendered and written.
-function staticRenderPages(batfishConfig: BatfishConfig, assets: any, manifestJs: any, cssUrl: any) {
+function staticRenderPages(
+  batfishConfig: BatfishConfig,
+  assets: any,
+  manifestJs: any,
+  cssUrl: any
+) {
   const inlineJsScripts = renderInlineJsScripts(batfishConfig.inlineJs);
 
   // Load the full stylesheet lazily, after DOMContentLoaded. The page will

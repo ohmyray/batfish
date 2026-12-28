@@ -17,32 +17,18 @@ import writeWebpackStats from './write-webpack-stats';
 import webpackCompilePromise from './webpack-compile-promise';
 import now from './now';
 
-let inlineCssPromise: Promise<any> | undefined;
-let buildHtmlPromise: Promise<any> | undefined;
-
-function loadDefaultModule(
-  cached: Promise<any> | undefined,
-  loader: () => Promise<any>
-): Promise<any> {
-  if (cached) return cached;
-  return loader().then((module) => module.default || module);
+function createLazyModule<T>(loader: () => Promise<any>): () => Promise<T> {
+  let cached: Promise<T> | undefined;
+  return () => {
+    if (!cached) {
+      cached = loader().then((module) => module.default || module);
+    }
+    return cached;
+  };
 }
 
-function loadInlineCss() {
-  inlineCssPromise = loadDefaultModule(
-    inlineCssPromise,
-    () => import('./inline-css')
-  );
-  return inlineCssPromise;
-}
-
-function loadBuildHtml() {
-  buildHtmlPromise = loadDefaultModule(
-    buildHtmlPromise,
-    () => import('./build-html')
-  );
-  return buildHtmlPromise;
-}
+const loadInlineCss = createLazyModule<any>(() => import('./inline-css'));
+const loadBuildHtml = createLazyModule<any>(() => import('./build-html'));
 
 function build(rawConfig: any, projectDirectory: string) {
   // Default production to true when building.

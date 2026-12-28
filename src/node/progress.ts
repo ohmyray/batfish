@@ -77,9 +77,7 @@ function createProgressReporter(
       frame = (frame + 1) % SPINNER_FRAMES.length;
       render();
     }, intervalMs);
-    if (typeof (timer as any).unref === 'function') {
-      (timer as any).unref();
-    }
+    timer.unref();
   };
 
   const stop = () => {

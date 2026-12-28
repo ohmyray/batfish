@@ -38,18 +38,22 @@ function serveStatic(rawConfig: any, projectDirectory: string) {
     if (actualPort === batfishConfig.port) {
       return actualPort;
     }
-    return portInUsageMessages(batfishConfig.port).then((messages: string[]) => {
-      emitNotification(...messages);
-      return actualPort;
-    });
+    return portInUsageMessages(batfishConfig.port).then(
+      (messages: string[]) => {
+        emitNotification(...messages);
+        return actualPort;
+      }
+    );
   });
 
   Promise.all([getPagesData(batfishConfig), checkPort])
     .then(([pagesData, actualPort]: any) => {
       const app = connect();
-      staticServerMiddleware(batfishConfig, pagesData).forEach((middleware: any) => {
-        app.use(middleware);
-      });
+      staticServerMiddleware(batfishConfig, pagesData).forEach(
+        (middleware: any) => {
+          app.use(middleware);
+        }
+      );
       const server = http.createServer(app);
       server.on('error', emitError);
       server.on('listening', () => {

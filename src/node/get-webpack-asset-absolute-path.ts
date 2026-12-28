@@ -4,7 +4,10 @@ import path from 'path';
 
 // Get the absolute path to an asset referenced by a relative path in
 // assets.json, which Webpack generates.
-function getWebpackAssetAbsolutePath(batfishConfig: BatfishConfig, assetPath: any) {
+function getWebpackAssetAbsolutePath(
+  batfishConfig: BatfishConfig,
+  assetPath: any
+) {
   let pathWithoutBase = assetPath;
   if (batfishConfig.siteBasePath) {
     pathWithoutBase = assetPath.replace(
