@@ -8,22 +8,46 @@ import selectorParser from 'postcss-selector-parser';
 
 type HtmlFilterOptions = { html: string };
 
+const SIMPLE_CLASS_SELECTOR = /^\.[A-Za-z_][A-Za-z0-9_-]*$/;
+const SIMPLE_ID_SELECTOR = /^#[A-Za-z_][A-Za-z0-9_-]*$/;
+
 function createHtmlFilterPlugin(options: HtmlFilterOptions) {
   const query = cheerio.load(options.html);
   const selectorCache = new Map<string, boolean>();
+  const documentClasses = new Set<string>();
+  const documentIds = new Set<string>();
+
+  query('[class]').each((_index, element) => {
+    const classAttribute = query(element).attr('class');
+    if (!classAttribute) return;
+    classAttribute.split(/[ \t\r\n\f]+/).forEach((className) => {
+      if (className) documentClasses.add(className);
+    });
+  });
+  query('[id]').each((_index, element) => {
+    const id = query(element).attr('id');
+    if (id) documentIds.add(id);
+  });
 
   const matches = (pseudolessSelector: string, selector: string) => {
     const cached = selectorCache.get(pseudolessSelector);
     if (cached !== undefined) return cached;
-    let matchingElements;
-    try {
-      matchingElements = query(pseudolessSelector);
-    } catch (cheerioError) {
-      throw new Error(
-        `Cheerio failed to interpret the following selector:\n  ${selector}`
-      );
+    let matched;
+    if (SIMPLE_CLASS_SELECTOR.test(pseudolessSelector)) {
+      matched = documentClasses.has(pseudolessSelector.slice(1));
+    } else if (SIMPLE_ID_SELECTOR.test(pseudolessSelector)) {
+      matched = documentIds.has(pseudolessSelector.slice(1));
+    } else {
+      let matchingElements;
+      try {
+        matchingElements = query(pseudolessSelector);
+      } catch (cheerioError) {
+        throw new Error(
+          `Cheerio failed to interpret the following selector:\n  ${selector}`
+        );
+      }
+      matched = matchingElements.length !== 0;
     }
-    const matched = matchingElements.length !== 0;
     selectorCache.set(pseudolessSelector, matched);
     return matched;
   };

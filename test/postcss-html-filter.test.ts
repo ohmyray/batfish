@@ -37,4 +37,14 @@ describe('postcssHtmlFilter', () => {
       '.used { color: red; } .used:hover { color: blue; } .used { color: green; }'
     );
   });
+
+  test('matches simple class and id selectors as exact tokens', async () => {
+    const css =
+      '.used { color: red; } .use { color: orange; } #target { color: green; } #targeted { color: black; }';
+    const html = '<div class="used extra" id="target"></div>';
+    const result = await postcss()
+      .use(postcssHtmlFilter({ html }))
+      .process(css, { from: undefined });
+    expect(result.css).toBe('.used { color: red; } #target { color: green; }');
+  });
 });
