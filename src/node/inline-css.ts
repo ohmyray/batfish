@@ -8,9 +8,9 @@ import wrapError from './wrap-error';
 import errorTypes from './error-types';
 import inlineCssPage from './inline-css-page';
 
-// Starting a worker farm costs a few hundred milliseconds. For small sites
-// it is faster to inline pages in the main process.
-const IN_PROCESS_PAGE_THRESHOLD = 8;
+// Starting a worker farm spawns a child process per CPU and costs several
+// hundred milliseconds. Sites with up to 16 pages are faster in-process.
+const IN_PROCESS_PAGE_THRESHOLD = 16;
 
 // When errors emerge from the worker farm, they retain their name but lose
 // their type.
