@@ -1,14 +1,13 @@
 'use strict';
 
 import { compact, values } from 'lodash-es';
-import fs from 'fs';
 import path from 'path';
-import pify from 'pify';
 import slugg from 'slugg';
 import micromatch from 'micromatch';
 import getPagesData from './get-pages-data';
 import writePageModule from './write-page-module';
 import writeDataModules from './write-data-modules';
+import writeFileIfChanged from './write-file-if-changed';
 
 // Create a JS module that can be used during Webpack compilation,
 // exposing important things. See the type definition for BatfishContext.
@@ -118,7 +117,7 @@ function writeContextModule(batfishConfig: BatfishConfig) {
             routes: ${stringifiedRoutesArray},
             notFoundRoute: ${notFoundStringifiedRouteData}
           };`;
-          return pify(fs.writeFile)(filePath, content);
+          return writeFileIfChanged(filePath, content);
         })
         .then(() => filePath);
     }

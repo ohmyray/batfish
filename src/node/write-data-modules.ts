@@ -1,10 +1,9 @@
 'use strict';
 
 import { kebabCase, map } from 'lodash-es';
-import fs from 'fs';
 import path from 'path';
-import pify from 'pify';
 import mkdirp from 'mkdirp';
+import writeFileIfChanged from './write-file-if-changed';
 import chalk from 'chalk';
 import pTry from 'p-try';
 import constants from './constants';
@@ -39,7 +38,7 @@ function writeDataModules(batfishConfig: BatfishConfig, siteData: any) {
 
       const code = `module.exports = ${dataString};`;
       const filename = path.join(dataOutputDirectory, `${kebabCase(id)}.js`);
-      return pify(fs.writeFile)(filename, code).then(() => filename);
+      return writeFileIfChanged(filename, code).then(() => filename);
     };
 
     if (!batfishConfig.dataSelectors) {

@@ -1,9 +1,8 @@
 'use strict';
 
-import fs from 'fs';
 import path from 'path';
-import pify from 'pify';
 import pTry from 'p-try';
+import writeFileIfChanged from './write-file-if-changed';
 
 // Create a JS module for a page, which will be written to the file system.
 // It requires the page's component and includes the page's injected data.
@@ -37,7 +36,7 @@ function writePageModule(
       };
     `;
 
-    return pify(fs.writeFile)(filePath, content).then(() => filePath);
+    return writeFileIfChanged(filePath, content).then(() => filePath);
   });
 }
 
