@@ -187,8 +187,11 @@ describe('compileStylesheets', () => {
       stylesheets: [cssFile]
     });
     const readSpy = vi.spyOn(fs, 'readFile');
+    const normalizedCssFile = path.normalize(cssFile);
     const sourceReads = () =>
-      readSpy.mock.calls.filter((call) => call[0] === cssFile).length;
+      readSpy.mock.calls.filter(
+        (call) => path.normalize(call[0]) === normalizedCssFile
+      ).length;
 
     try {
       await compileStylesheets(config, outputDir, cache);
