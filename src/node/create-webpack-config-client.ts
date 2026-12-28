@@ -1,6 +1,5 @@
 'use strict';
 
-import get from 'lodash-es/get.js';
 import path from 'path';
 import { rspack } from '@rspack/core';
 import { merge } from 'webpack-merge';
@@ -104,11 +103,15 @@ function createWebpackConfigClient(
           : '[name]-[chunkhash].chunk.js'
       },
       resolve: {
-        alias: Object.assign({}, get(baseConfig, 'resolve.alias'), {
-          react: reactPath,
-          'react-dom': reactDomPath,
-          'react-helmet': reactHelmetPath
-        }),
+        alias: Object.assign(
+          {},
+          baseConfig.resolve && baseConfig.resolve.alias,
+          {
+            react: reactPath,
+            'react-dom': reactDomPath,
+            'react-helmet': reactHelmetPath
+          }
+        ),
         // Rspack 2 ignores Webpack 4's `node: { ...: 'empty' }` keys.
         fallback: {
           dgram: false,

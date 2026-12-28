@@ -1,6 +1,5 @@
 'use strict';
 
-import isEmpty from 'lodash-es/isEmpty.js';
 import { rspack, HtmlRspackPlugin } from '@rspack/core';
 import path from 'path';
 import chalk from 'chalk';
@@ -12,6 +11,7 @@ import constants from './constants';
 import createWebpackConfigClient from './create-webpack-config-client';
 import createWebpackStatsError from './create-webpack-stats-error';
 import watchContext from './watch-context';
+import { isEmpty } from './utils';
 
 function watchWebpack(
   batfishConfig: BatfishConfig,

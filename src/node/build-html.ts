@@ -1,6 +1,5 @@
 'use strict';
 
-import isEmpty from 'lodash-es/isEmpty.js';
 import path from 'path';
 import fs from 'fs';
 import pTry from 'p-try';
@@ -9,6 +8,7 @@ import errorTypes from './error-types';
 import wrapError from './wrap-error';
 import UglifyJs from 'uglify-js';
 import getWebpackAssetAbsolutePath from './get-webpack-asset-absolute-path';
+import { isEmpty } from './utils';
 
 function buildHtml(batfishConfig: BatfishConfig, cssFilename: any) {
   return pTry(() => {

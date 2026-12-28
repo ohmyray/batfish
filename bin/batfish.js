@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 
-const meow = require('meow');
+const parseCli = require('./cli-parser');
 const chalk = require('chalk');
 const path = require('path');
 const fs = require('fs');
@@ -19,7 +19,7 @@ const commandPaths = {
 };
 
 const description = `Build websites with batfish.`;
-const help = `
+const rawHelp = `
 ${chalk.bold('Usage')}
   batfish <command> [options]
 
@@ -80,46 +80,32 @@ ${chalk.bold('Examples')}
     ${chalk.cyan('batfish start --browsers "Chrome >= 60"')}
 `;
 
-const cli = meow({
-  description,
-  help,
-  flags: {
-    config: {
-      type: 'string',
-      alias: 'c'
-    },
-    verbose: {
-      type: 'boolean',
-      alias: 'V'
-    },
-    stats: {
-      type: 'boolean',
-      alias: 's'
-    },
-    port: {
-      type: 'number',
-      alias: 'p'
-    },
-    debug: {
-      type: 'boolean',
-      alias: 'd'
-    },
-    target: {
-      type: 'string'
-    },
-    dir: {
-      type: 'string'
-    },
-    include: {
-      type: 'string',
-      alias: 'i'
-    },
-    browsers: {
-      type: 'string',
-      alias: 'b'
-    }
-  }
-});
+function formatHelp() {
+  const help = rawHelp
+    .replace(/^\n+|\n+$/g, '')
+    .split('\n')
+    .map((line) => (line.length ? `  ${line}` : ''))
+    .join('\n');
+  return `\n  ${description}\n\n${help}\n`;
+}
+
+function showHelp(code = 2) {
+  console.log(formatHelp());
+  process.exit(code);
+}
+
+process.title = 'batfish';
+
+const rawArgs = process.argv.slice(2);
+if (rawArgs.length === 1 && rawArgs[0] === '--help') {
+  showHelp(0);
+}
+if (rawArgs.length === 1 && rawArgs[0] === '--version') {
+  console.log(require('../package.json').version);
+  process.exit(0);
+}
+
+const cli = parseCli(rawArgs);
 
 const logCliError = (message) => {
   batfishLog.error(`${chalk.red.bold('CLI error:')} ${message}`);
@@ -131,7 +117,7 @@ if (
   !Object.prototype.hasOwnProperty.call(commandPaths, command)
 ) {
   logCliError('You must specify a valid command.');
-  cli.showHelp();
+  showHelp();
 }
 
 const isDefaultConfigPath = cli.flags.config === undefined;

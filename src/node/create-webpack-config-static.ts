@@ -1,12 +1,11 @@
 'use strict';
 
 import path from 'path';
-import escapeRegExp from 'lodash-es/escapeRegExp.js';
-import set from 'lodash-es/set.js';
 import { rspack } from '@rspack/core';
 import { merge } from 'webpack-merge';
 import createWebpackConfigBase from './create-webpack-config-base';
 import constants from './constants';
+import { escapeRegExp } from './utils';
 
 const reactComponentStubPath = path.join(
   __dirname,
@@ -67,10 +66,14 @@ function createWebpackConfigStatic(batfishConfig: BatfishConfig) {
     };
 
     if (batfishConfig.webpackStaticIgnore) {
-      set(staticConfig, 'module.rules[0]', {
-        test: batfishConfig.webpackStaticIgnore,
-        loader: 'ignore-loader'
-      });
+      (staticConfig as any).module = {
+        rules: [
+          {
+            test: batfishConfig.webpackStaticIgnore,
+            loader: 'ignore-loader'
+          }
+        ]
+      };
     }
 
     batfishConfig.webpackStaticStubReactComponent.forEach((original: any) => {

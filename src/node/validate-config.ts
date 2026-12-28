@@ -1,14 +1,5 @@
 'use strict';
 
-import every from 'lodash-es/every.js';
-import flatten from 'lodash-es/flatten.js';
-import isArray from 'lodash-es/isArray.js';
-import isBoolean from 'lodash-es/isBoolean.js';
-import isFunction from 'lodash-es/isFunction.js';
-import isNumber from 'lodash-es/isNumber.js';
-import isObject from 'lodash-es/isObject.js';
-import isPlainObject from 'lodash-es/isPlainObject.js';
-import isString from 'lodash-es/isString.js';
 import path from 'path';
 import mkdirp from 'mkdirp';
 import chalk from 'chalk';
@@ -21,6 +12,15 @@ import errorTypes from './error-types';
 import joinUrlParts from './join-url-parts';
 import getEnvBrowserslist from './get-env-browserslist';
 import { removeDottedEntriesSync } from './remove';
+import { isPlainObject } from './utils';
+
+const isArray = Array.isArray;
+const isBoolean = (x: any) => typeof x === 'boolean';
+const isFunction = (x: any) => typeof x === 'function';
+const isNumber = (x: any) => typeof x === 'number';
+const isObject = (x: any) =>
+  x !== null && (typeof x === 'object' || typeof x === 'function');
+const isString = (x: any) => typeof x === 'string';
 
 // !!!
 // Whenever you add a new configuration property,
@@ -68,7 +68,8 @@ const configSchema = {
     description: 'absolute path'
   },
   dataSelectors: {
-    validator: (x: any) => isPlainObject(x) && every(x, isFunction),
+    validator: (x: any) =>
+      isPlainObject(x) && Object.keys(x).every((key) => isFunction(x[key])),
     description: 'object whose values are functions'
   },
   vendorModules: {
@@ -288,7 +289,7 @@ function validateConfig(
     webpackStats: false
   };
 
-  const config = Object.assign({}, defaults, rawConfig);
+  const config: any = Object.assign({}, defaults, rawConfig);
 
   const envBrowserslist = getEnvBrowserslist(
     config.browserslist,
@@ -348,7 +349,7 @@ function validateConfig(
   // are called. And it's ok if globs don't point to existing files yet.
   // So just check if absolute paths point to existing files.
   if (Array.isArray(config.stylesheets)) {
-    flatten(config.stylesheets).forEach((item: any) => {
+    config.stylesheets.flat().forEach((item: any) => {
       if (isAbsoluteUrl(item)) return;
       if (isGlob(item)) return;
       if (isExistingFile(item)) return;

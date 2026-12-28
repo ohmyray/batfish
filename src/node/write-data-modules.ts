@@ -1,7 +1,5 @@
 'use strict';
 
-import kebabCase from 'lodash-es/kebabCase.js';
-import map from 'lodash-es/map.js';
 import path from 'path';
 import mkdirp from 'mkdirp';
 import writeFileIfChanged from './write-file-if-changed';
@@ -9,6 +7,7 @@ import chalk from 'chalk';
 import pTry from 'p-try';
 import constants from './constants';
 import errorTypes from './error-types';
+import { kebabCase } from './utils';
 
 // Write the return value of each data selector to a module in the data
 // subdirectory of the temporary directory. This directory is aliased by Webpack
@@ -42,12 +41,15 @@ function writeDataModules(batfishConfig: BatfishConfig, siteData: any) {
       return writeFileIfChanged(filename, code).then(() => filename);
     };
 
-    if (!batfishConfig.dataSelectors) {
+    const dataSelectors = batfishConfig.dataSelectors;
+    if (!dataSelectors) {
       return [];
     }
     return mkdirp(dataOutputDirectory).then(() => {
       return Promise.all(
-        map(batfishConfig.dataSelectors, createSingleDataModule)
+        Object.keys(dataSelectors).map((id) => {
+          return createSingleDataModule(dataSelectors[id], id);
+        })
       );
     });
   });

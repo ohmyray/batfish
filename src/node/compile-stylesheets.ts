@@ -5,7 +5,6 @@ import os from 'os';
 import path from 'path';
 import chalk from 'chalk';
 import fs from 'fs';
-import isEmpty from 'lodash-es/isEmpty.js';
 import pify from 'pify';
 import globby from 'globby';
 import postcss from 'postcss';
@@ -19,6 +18,7 @@ import postcssAbsoluteUrls from './postcss-absolute-urls';
 import rethrowPostcssError from './rethrow-postcss-error';
 import errorTypes from './error-types';
 import getPostcssPlugins from './get-postcss-plugins';
+import { isEmpty } from './utils';
 
 const urlCache = new Map();
 

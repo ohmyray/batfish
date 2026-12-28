@@ -1,12 +1,11 @@
 'use strict';
 
-import cloneDeep from 'lodash-es/cloneDeep.js';
-import escapeRegExp from 'lodash-es/escapeRegExp.js';
 import fs from 'fs';
 import path from 'path';
 import writeContextModule from './write-context-module';
 import joinUrlParts from './join-url-parts';
 import constants from './constants';
+import { cloneDeep, escapeRegExp } from './utils';
 import getPostcssPlugins from './get-postcss-plugins';
 import createBabelConfig from './create-babel-config';
 

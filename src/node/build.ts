@@ -1,7 +1,5 @@
 'use strict';
 
-import capitalize from 'lodash-es/capitalize.js';
-import isEmpty from 'lodash-es/isEmpty.js';
 import path from 'path';
 import EventEmitter from 'events';
 import createWebpackConfigClient from './create-webpack-config-client';
@@ -13,6 +11,7 @@ import generateSitemap from './generate-sitemap';
 import compileStylesheets from './compile-stylesheets';
 import cleanUpTempFiles from './clean-up-temp-files';
 import constants from './constants';
+import { capitalize, isEmpty } from './utils';
 import maybeClearOutputDirectory from './maybe-clear-output-directory';
 import nonPageFiles from './non-page-files';
 import writeWebpackStats from './write-webpack-stats';

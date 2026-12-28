@@ -1,10 +1,10 @@
 'use strict';
 
-import isEmpty from 'lodash-es/isEmpty.js';
 import chokidar from 'chokidar';
 import appendTaskTime from './append-task-time';
 import compileStylesheets from './compile-stylesheets';
 import now from './now';
+import { isEmpty } from './utils';
 
 const AWAIT_WRITE_FINISH = {
   stabilityThreshold: 100,

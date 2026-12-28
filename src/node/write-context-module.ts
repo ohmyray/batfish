@@ -1,7 +1,5 @@
 'use strict';
 
-import compact from 'lodash-es/compact.js';
-import values from 'lodash-es/values.js';
 import path from 'path';
 import slugg from 'slugg';
 import micromatch from 'micromatch';
@@ -28,7 +26,7 @@ function writeContextModule(batfishConfig: BatfishConfig) {
       // Construct a data object for the entire site.
       // Pages can load this data with siteData front-matter
       const siteData = {
-        pages: values(pagesData)
+        pages: Object.values(pagesData)
       };
       const isSpa = batfishConfig.spa;
 
@@ -100,9 +98,9 @@ function writeContextModule(batfishConfig: BatfishConfig) {
           );
         })
         .then(() => {
-          const stringifiedRoutesArray = `[${compact(stringifiedRoutes).join(
-            ','
-          )}]`;
+          const stringifiedRoutesArray = `[${stringifiedRoutes
+            .filter(Boolean)
+            .join(',')}]`;
           // Webpack fills it with ansi colors so it's hard
           // to read in the devtools console. Strip those colors.
           const content = `

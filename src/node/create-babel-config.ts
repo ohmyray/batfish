@@ -1,10 +1,8 @@
 'use strict';
 
-import cloneDeep from 'lodash-es/cloneDeep.js';
-import get from 'lodash-es/get.js';
-import set from 'lodash-es/set.js';
 import constants from './constants';
 import getEnvBrowserslist from './get-env-browserslist';
+import { cloneDeep } from './utils';
 
 function createBabelConfig(
   batfishConfig: BatfishConfig,
@@ -33,8 +31,18 @@ function createBabelConfig(
       presetEnvOptions.corejs = 3;
     }
     presetEnvOptions.modules = false;
-    if (get(presetEnvOptions, ['targets', 'browsers']) === undefined) {
-      set(presetEnvOptions, ['targets', 'browsers'], envBrowserslist);
+    if (
+      presetEnvOptions.targets === null ||
+      presetEnvOptions.targets === undefined ||
+      presetEnvOptions.targets.browsers === undefined
+    ) {
+      if (
+        presetEnvOptions.targets === null ||
+        typeof presetEnvOptions.targets !== 'object'
+      ) {
+        presetEnvOptions.targets = {};
+      }
+      presetEnvOptions.targets.browsers = envBrowserslist;
     }
   }
 
