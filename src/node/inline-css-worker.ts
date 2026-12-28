@@ -1,23 +1,37 @@
 'use strict';
 
+import { parentPort, workerData } from 'worker_threads';
 import inlineCssPage from './inline-css-page';
 
+type InlineCssWorkerData = {
+  htmlPaths: string[];
+  cssPath: string;
+  cssContent: string;
+  minified: boolean;
+};
+
 // A worker script invoked by inline-css.js
-function inlineCssWorker(
-  htmlPath: any,
-  cssPath: any,
-  cssContent: string,
-  minified: boolean,
-  callback: any
-) {
-  inlineCssPage(htmlPath, cssPath, cssContent, minified).then(
+async function inlineCssWorker() {
+  const { htmlPaths, cssPath, cssContent, minified } =
+    workerData as InlineCssWorkerData;
+  for (const htmlPath of htmlPaths) {
+    await inlineCssPage(htmlPath, cssPath, cssContent, minified);
+  }
+}
+
+if (parentPort) {
+  inlineCssWorker().then(
     () => {
-      callback();
+      parentPort?.postMessage({ ok: true });
     },
     (error: any) => {
-      callback(error);
+      parentPort?.postMessage({
+        error: {
+          name: error && error.name,
+          message: error && error.message,
+          stack: error && error.stack
+        }
+      });
     }
   );
 }
-
-export default inlineCssWorker;
