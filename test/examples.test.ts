@@ -1,4 +1,3 @@
-// @ts-nocheck
 'use strict';
 
 import { get } from 'lodash-es';
@@ -10,13 +9,13 @@ import pathType from 'path-type';
 const examplesDirectory = path.join(__dirname, '../examples');
 
 describe('examples', () => {
-  let exampleNames;
+  let exampleNames: string[] = [];
 
   beforeAll(() => {
-    return pify(fs.readdir)(examplesDirectory).then((items) => {
-      const subDirectories = [];
+    return pify(fs.readdir)(examplesDirectory).then((items: string[]) => {
+      const subDirectories: string[] = [];
       return Promise.all(
-        items.map((item) => {
+        items.map((item: string) => {
           return pathType
             .isDirectory(path.join(examplesDirectory, item))
             .then((isDir) => {
@@ -31,7 +30,7 @@ describe('examples', () => {
 
   test('every example contains a README', () => {
     return Promise.all(
-      exampleNames.map((example) => {
+      exampleNames.map((example: string) => {
         const readmeFilename = path.join(
           examplesDirectory,
           example,
@@ -46,14 +45,14 @@ describe('examples', () => {
 
   test('every example contains a package.json that fits conventions', () => {
     return Promise.all(
-      exampleNames.map((example) => {
+      exampleNames.map((example: string) => {
         const packageJsonFilename = path.join(
           examplesDirectory,
           example,
           'package.json'
         );
         return pify(fs.readFile)(packageJsonFilename, 'utf8').then(
-          (contents) => {
+          (contents: string) => {
             const pkg = JSON.parse(contents);
             if (pkg.private !== true) {
               throw new Error(

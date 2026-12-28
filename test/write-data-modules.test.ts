@@ -1,4 +1,3 @@
-// @ts-nocheck
 'use strict';
 
 import del from 'del';
@@ -11,17 +10,24 @@ import tempy from 'tempy';
 import writeDataModules from '../src/node/write-data-modules';
 
 describe('writeDataModules', () => {
-  let tmp;
+  let tmp: string | null = null;
 
-  const createAndReadDataModules = (batfishConfig, siteData) => {
-    tmp = tempy.directory();
-    batfishConfig.temporaryDirectory = tmp;
-    return mkdirp(tmp)
-      .then(() => writeDataModules(batfishConfig, siteData))
-      .then((filePaths) => {
-        const result = new Map();
-        filePaths.forEach((p) => {
-          result.set(path.relative(tmp, p).replace(/\\/g, '/'), nativeRequire(p));
+  const createAndReadDataModules = (
+    batfishConfig: Partial<BatfishConfig>,
+    siteData?: any
+  ): Promise<Map<string, any>> => {
+    const directory = tempy.directory();
+    tmp = directory;
+    batfishConfig.temporaryDirectory = directory;
+    return mkdirp(directory)
+      .then(() => writeDataModules(batfishConfig as BatfishConfig, siteData))
+      .then((filePaths: string[]) => {
+        const result = new Map<string, any>();
+        filePaths.forEach((p: string) => {
+          result.set(
+            path.relative(directory, p).replace(/\\/g, '/'),
+            nativeRequire(p)
+          );
         });
         return result;
       });
@@ -48,7 +54,7 @@ describe('writeDataModules', () => {
     return createAndReadDataModules(
       {
         dataSelectors: {
-          namesOfHorses: (siteData) => siteData.horseNames.sort()
+          namesOfHorses: (siteData: any) => siteData.horseNames.sort()
         }
       },
       siteData
@@ -70,9 +76,9 @@ describe('writeDataModules', () => {
     return createAndReadDataModules(
       {
         dataSelectors: {
-          namesOfHorses: (siteData) => siteData.horseNames.sort(),
+          namesOfHorses: (siteData: any) => siteData.horseNames.sort(),
           notFromSiteData: () => ({ one: 1, two: 2 }),
-          allNames: (siteData) =>
+          allNames: (siteData: any) =>
             siteData.horseNames.concat(siteData.pigNames).sort()
         }
       },

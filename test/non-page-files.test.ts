@@ -1,4 +1,3 @@
-// @ts-nocheck
 'use strict';
 
 import cpy from 'cpy';
@@ -14,7 +13,7 @@ describe('nonPageFiles.copy', () => {
       .copy({
         outputDirectory: 'mockOutputDirectory',
         pagesDirectory: 'mockPagesDirectory'
-      })
+      } as unknown as BatfishConfig)
       .then(() => {
         expect(cpy).toHaveBeenCalledTimes(1);
         expect(cpy).toHaveBeenCalledWith(
@@ -34,7 +33,7 @@ describe('nonPageFiles.copy', () => {
         outputDirectory: 'mockOutputDirectory',
         pagesDirectory: 'mockPagesDirectory',
         unprocessedPageFiles: ['**/home.js', '**/horse.md']
-      })
+      } as unknown as BatfishConfig)
       .then(() => {
         expect(cpy).toHaveBeenCalledTimes(1);
         expect(cpy).toHaveBeenCalledWith(
@@ -54,7 +53,7 @@ describe('nonPageFiles.copy', () => {
         outputDirectory: 'mockOutputDirectory',
         pagesDirectory: 'mockPagesDirectory',
         ignoreWithinPagesDirectory: ['**/*.txt', '*.xyz']
-      })
+      } as unknown as BatfishConfig)
       .then(() => {
         expect(cpy).toHaveBeenCalledTimes(1);
         expect(cpy).toHaveBeenCalledWith(
@@ -75,7 +74,7 @@ describe('nonPageFiles.copy', () => {
         pagesDirectory: 'mockPagesDirectory',
         unprocessedPageFiles: ['**/home.js', '**/horse.md'],
         ignoreWithinPagesDirectory: ['**/*.js', '*.xyz']
-      })
+      } as unknown as BatfishConfig)
       .then(() => {
         expect(cpy).toHaveBeenCalledTimes(1);
         expect(cpy).toHaveBeenCalledWith(

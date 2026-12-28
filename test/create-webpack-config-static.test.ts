@@ -1,10 +1,10 @@
-// @ts-nocheck
 'use strict';
 
 import path from 'path';
 import createWebpackConfigStatic from '../src/node/create-webpack-config-static';
 import createWebpackConfigBase from '../src/node/create-webpack-config-base';
 import validateConfig from '../src/node/validate-config';
+// @ts-expect-error CommonJS serializer without type declarations.
 import projectRootSerializer from './test-util/project-root-serializer';
 
 vi.mock('../src/node/create-webpack-config-base', () => {
@@ -18,7 +18,7 @@ vi.mock('mkdirp', () => ({ default: { sync: vi.fn() } }));
 
 expect.addSnapshotSerializer(projectRootSerializer);
 
-function createBatfishConfig(options) {
+function createBatfishConfig(options?: Record<string, any>) {
   return validateConfig(
     Object.assign(
       {
@@ -56,7 +56,7 @@ describe('createWebpackConfigStatic', () => {
         '/path/to/component/a',
         '/path/to/component/b'
       ],
-      webpackConfigStaticTransform: (x) => {
+      webpackConfigStaticTransform: (x: any) => {
         x.underwentStaticTransform = true;
         return x;
       },
