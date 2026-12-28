@@ -30,6 +30,9 @@ function build(rawConfig: any, projectDirectory: string) {
   const emitNotification = (message: string) => {
     emitter.emit(constants.EVENT_NOTIFICATION, message);
   };
+  const emitProgress = (update: BatfishProgress) => {
+    emitter.emit(constants.EVENT_PROGRESS, update);
+  };
 
   let batfishConfig;
   try {
@@ -43,6 +46,49 @@ function build(rawConfig: any, projectDirectory: string) {
   }
 
   const stylesheetsIsEmpty = isEmpty(batfishConfig.stylesheets);
+  const shouldInlineCss =
+    batfishConfig.production &&
+    Boolean(batfishConfig.staticHtmlInlineDeferCss) &&
+    !stylesheetsIsEmpty;
+  const shouldGenerateSitemap = Boolean(
+    batfishConfig.sitemap && batfishConfig.siteOrigin
+  );
+  const progressWeights = {
+    prepare: 3,
+    client: 27,
+    static: 18,
+    css: stylesheetsIsEmpty ? 0 : 12,
+    copy: 6,
+    html: 17,
+    inlineCss: shouldInlineCss ? 8 : 0,
+    sitemap: shouldGenerateSitemap ? 5 : 0,
+    cleanup: 4
+  };
+  const totalProgressWeight =
+    progressWeights.prepare +
+    progressWeights.client +
+    progressWeights.static +
+    progressWeights.css +
+    progressWeights.copy +
+    progressWeights.html +
+    progressWeights.inlineCss +
+    progressWeights.sitemap +
+    progressWeights.cleanup;
+  let completedProgressWeight = 0;
+  const reportProgress = (label: string, done = false) => {
+    const percent = done
+      ? 100
+      : Math.min(
+          99,
+          Math.round((completedProgressWeight / totalProgressWeight) * 100)
+        );
+    emitProgress({ percent, label, done });
+  };
+  const completeProgress = (weight: number, label: string) => {
+    completedProgressWeight += weight;
+    reportProgress(label);
+  };
+
   const outputDirectory = batfishConfig.outputDirectory;
   const assetsDirectory = path.join(
     outputDirectory,
@@ -121,51 +167,84 @@ function build(rawConfig: any, projectDirectory: string) {
   const buildStartTime = now();
   setImmediate(() => {
     emitNotification('Starting build ...');
+    reportProgress('Starting build ...');
   });
+
+  const setupLabel = stylesheetsIsEmpty
+    ? 'Bundling assets and copying files ...'
+    : 'Bundling assets and compiling CSS ...';
 
   maybeClearOutputDirectory(batfishConfig)
     .then(() => {
+      completedProgressWeight += progressWeights.prepare;
+      reportProgress(setupLabel);
+      const trackSetup = (weight: number, task: () => Promise<any>) => {
+        return task().then((result: any) => {
+          completeProgress(weight, setupLabel);
+          return result;
+        });
+      };
       const tasks: Promise<any>[] = [
-        buildClient(),
-        buildStatic(),
-        logTask('copying non-page files', () => {
-          return nonPageFiles.copy(batfishConfig);
+        trackSetup(progressWeights.client, buildClient),
+        trackSetup(progressWeights.static, buildStatic),
+        trackSetup(progressWeights.copy, () => {
+          return logTask('copying non-page files', () => {
+            return nonPageFiles.copy(batfishConfig);
+          });
         })
       ];
       if (!stylesheetsIsEmpty) {
-        tasks.unshift(logTask('compiling css', buildCss));
+        tasks.unshift(
+          trackSetup(progressWeights.css, () => {
+            return logTask('compiling css', buildCss);
+          })
+        );
       }
       return Promise.all(tasks);
     })
     .then(() => {
+      reportProgress('Writing static HTML ...');
       return logTask('writing static HTML', () => {
         return buildHtml(batfishConfig, cssFilename);
+      }).then(() => {
+        completeProgress(progressWeights.html, 'Writing static HTML ...');
       });
     })
     .then(() => {
-      if (
-        !batfishConfig.production ||
-        !batfishConfig.staticHtmlInlineDeferCss ||
-        stylesheetsIsEmpty
-      ) {
-        return;
-      }
+      if (!shouldInlineCss) return;
+      reportProgress('Inlining CSS in static HTML ...');
       return logTask('inlining CSS in static HTML', () => {
         return inlineCssInHtml();
+      }).then(() => {
+        completeProgress(
+          progressWeights.inlineCss,
+          'Inlining CSS in static HTML ...'
+        );
       });
     })
     .then(() => {
-      if (!batfishConfig.sitemap || !batfishConfig.siteOrigin) return;
+      if (!shouldGenerateSitemap) return;
+      reportProgress('Building sitemap ...');
       return logTask('building sitemap', () => {
         return generateSitemap(batfishConfig);
+      }).then(() => {
+        completeProgress(progressWeights.sitemap, 'Building sitemap ...');
       });
     })
     .then(() => {
+      reportProgress('Cleaning up temporary files ...');
       return logTask('cleaning up temporary files', () => {
         return cleanUpTempFiles(batfishConfig);
+      }).then(() => {
+        completeProgress(
+          progressWeights.cleanup,
+          'Cleaning up temporary files ...'
+        );
       });
     })
     .then(() => {
+      completedProgressWeight = totalProgressWeight;
+      reportProgress('Build complete', true);
       emitNotification(appendTaskTime('Finished build', buildStartTime));
       emitter.emit(constants.EVENT_DONE);
     })

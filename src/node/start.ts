@@ -25,6 +25,9 @@ function start(rawConfig: any, projectDirectory: string) {
       emitter.emit(constants.EVENT_NOTIFICATION, message)
     );
   };
+  const emitProgress = (percent: number, label: string, done = false) => {
+    emitter.emit(constants.EVENT_PROGRESS, { percent, label, done });
+  };
 
   let batfishConfig;
   try {
@@ -41,24 +44,39 @@ function start(rawConfig: any, projectDirectory: string) {
     if (actualPort === batfishConfig.port) {
       return actualPort;
     }
-    return portInUsageMessages(batfishConfig.port).then((messages: string[]) => {
-      emitNotification(...messages);
-      return actualPort;
-    });
+    return portInUsageMessages(batfishConfig.port).then(
+      (messages: string[]) => {
+        emitNotification(...messages);
+        return actualPort;
+      }
+    );
   });
 
   maybeClearOutputDirectory(batfishConfig)
     .then(() => {
+      emitProgress(5, 'Starting development server ...');
       emitNotification('Starting the development server.');
       emitNotification(chalk.yellow.bold('Wait ...'));
+      let setupCompleted = 0;
+      const trackSetup = <T>(promise: Promise<T>): Promise<T> => {
+        return promise.then((result: T) => {
+          setupCompleted += 1;
+          emitProgress(
+            5 + setupCompleted * 15,
+            'Starting development server ...'
+          );
+          return result;
+        });
+      };
 
       return Promise.all([
-        checkPort,
-        compileStylesheets(batfishConfig).catch(emitError),
-        nonPageFiles.copy(batfishConfig)
+        trackSetup(checkPort),
+        trackSetup(compileStylesheets(batfishConfig).catch(emitError)),
+        trackSetup(nonPageFiles.copy(batfishConfig))
       ]);
     })
     .then(([actualPort]: any) => {
+      emitProgress(55, 'Starting dev server ...');
       return devServer(batfishConfig, actualPort).then(() => {
         watchCss(batfishConfig, {
           onError: emitError,
@@ -70,8 +88,10 @@ function start(rawConfig: any, projectDirectory: string) {
           onNotification: emitNotification
         });
 
+        emitProgress(70, 'Compiling browser bundle ...');
         watchWebpack(batfishConfig, {
           onFirstCompile: () => {
+            emitProgress(100, 'Ready', true);
             emitNotification(serverInitMessage(batfishConfig, actualPort));
           },
           onNotification: emitNotification,

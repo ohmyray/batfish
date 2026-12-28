@@ -182,6 +182,36 @@ describe('start', () => {
       });
     }));
 
+  test('emits startup progress ending at 100 on first compile', () =>
+    new Promise((done) => {
+      const updates = [];
+      watchWebpack.mockImplementationOnce((config, { onFirstCompile }) => {
+        onFirstCompile();
+      });
+      const emitter = start();
+      emitter.on(constants.EVENT_ERROR, logEmitterError);
+      emitter.on(constants.EVENT_PROGRESS, (update) => {
+        updates.push(update);
+        if (update.done) {
+          try {
+            expect(update).toEqual({
+              percent: 100,
+              label: 'Ready',
+              done: true
+            });
+            for (let i = 1; i < updates.length; i += 1) {
+              expect(updates[i].percent).toBeGreaterThanOrEqual(
+                updates[i - 1].percent
+              );
+            }
+            done();
+          } catch (error) {
+            done(error);
+          }
+        }
+      });
+    }));
+
   test('handles notifications from the css watcher', () =>
     new Promise((done) => {
       const expectedMessage = 'mock message';

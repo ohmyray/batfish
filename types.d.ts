@@ -16,6 +16,12 @@ interface BatfishWatcherOptions extends BatfishOptions {
 }
 
 type BatfishNotificationHandler = (message: string) => void;
+
+interface BatfishProgress {
+  percent: number;
+  label: string;
+  done?: boolean;
+}
 type BatfishErrorHandler = (error: any) => void;
 
 interface BatfishLocation {

@@ -547,6 +547,46 @@ describe('build', () => {
       });
     }));
 
+  test('emits monotonic progress ending at 100 when done', () =>
+    new Promise((done) => {
+      validateConfig.mockValidatedConfig.stylesheets = ['one.css'];
+      inlineCss.mockImplementationOnce(() => Promise.resolve());
+      const updates: BatfishProgress[] = [];
+      const emitter = build();
+      emitter.on(constants.EVENT_ERROR, logEmitterError);
+      emitter.on(constants.EVENT_PROGRESS, (update: BatfishProgress) => {
+        updates.push(update);
+      });
+      emitter.on(constants.EVENT_DONE, () => {
+        try {
+          expect(updates.length).toBeGreaterThan(5);
+          expect(updates[0].percent).toBe(0);
+          expect(updates[updates.length - 1]).toEqual({
+            percent: 100,
+            label: 'Build complete',
+            done: true
+          });
+          for (let i = 1; i < updates.length; i += 1) {
+            expect(updates[i].percent).toBeGreaterThanOrEqual(
+              updates[i - 1].percent
+            );
+          }
+          expect(
+            updates.some((update) => update.label.includes('compiling CSS'))
+          ).toBe(true);
+          expect(
+            updates.some((update) => update.label.includes('Inlining CSS'))
+          ).toBe(true);
+          expect(
+            updates.some((update) => update.label.includes('Building sitemap'))
+          ).toBe(true);
+          done();
+        } catch (error) {
+          done(error);
+        }
+      });
+    }));
+
   test('order of notifications, without CSS inlining or sitemap', () =>
     new Promise((done) => {
       delete validateConfig.mockValidatedConfig.siteOrigin;

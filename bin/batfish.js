@@ -212,10 +212,24 @@ const projectDirectory = path.dirname(configPath);
 
   const executeCommand = require(commandPaths[command]);
   const emitter = executeCommand(config, projectDirectory);
+  const createProgressReporter = require('../dist/node/progress');
+  const progress = createProgressReporter({
+    enabled:
+      (command === 'build' || command === 'start') &&
+      Boolean(process.stdout.isTTY) &&
+      process.env.TERM !== 'dumb' &&
+      !process.env.CI
+  });
+  emitter.on(constants.EVENT_PROGRESS, (update) => {
+    progress.update(update);
+  });
   emitter.on(constants.EVENT_NOTIFICATION, (message) => {
-    batfishLog.log(message);
+    progress.log(() => {
+      batfishLog.log(message);
+    });
   });
   emitter.on(constants.EVENT_ERROR, (error) => {
+    progress.stop();
     const getLoggableErrorMessage = require('../dist/node/get-loggable-error-message');
     const renderPrettyErrorStack = require('../dist/node/render-pretty-error-stack');
     const niceMessage = getLoggableErrorMessage(error);

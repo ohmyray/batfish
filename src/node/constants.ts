@@ -7,6 +7,7 @@ export default Object.freeze({
   DATA_DIRECTORY: 'data',
   EVENT_ERROR: 'error',
   EVENT_NOTIFICATION: 'notification',
+  EVENT_PROGRESS: 'progress',
   EVENT_DONE: 'done',
   TARGET_NODE: 'node',
   TARGET_BROWSER: 'browser',
