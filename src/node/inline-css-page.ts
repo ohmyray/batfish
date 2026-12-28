@@ -3,7 +3,6 @@
 import fs from 'fs';
 import pify from 'pify';
 import postcss from 'postcss';
-import postcssCsso from 'postcss-csso';
 import postcssHtmlFilter from '@mapbox/postcss-html-filter';
 import constants from './constants';
 import rethrowPostcssError from './rethrow-postcss-error';
@@ -18,6 +17,9 @@ async function inlineCssPage(
   const html: string = await pify(fs.readFile)(htmlPath, 'utf8');
   let processor = postcss().use(postcssHtmlFilter({ html }));
   if (!minified) {
+    // Loading postcss-csso costs tens of milliseconds; production builds
+    // already have minified CSS and never need it.
+    const postcssCsso = require('postcss-csso');
     processor = processor.use(postcssCsso());
   }
   const result = await processor

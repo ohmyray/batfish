@@ -6,19 +6,16 @@ const chalk = require('chalk');
 const path = require('path');
 const fs = require('fs');
 const batfishLog = require('../dist/node/batfish-log');
-const start = require('../dist/node/start');
-const build = require('../dist/node/build');
-const serveStatic = require('../dist/node/serve-static');
-const writeBabelrc = require('../dist/node/write-babelrc');
-const getLoggableErrorMessage = require('../dist/node/get-loggable-error-message');
-const renderPrettyErrorStack = require('../dist/node/render-pretty-error-stack');
 const constants = require('../dist/node/constants');
 
-const commands = {
-  start,
-  build,
-  'serve-static': serveStatic,
-  'write-babelrc': writeBabelrc
+// Load each command module only when it is selected. Importing the dev server
+// and Rspack eagerly costs hundreds of milliseconds even for --help and
+// lightweight commands.
+const commandPaths = {
+  start: '../dist/node/start',
+  build: '../dist/node/build',
+  'serve-static': '../dist/node/serve-static',
+  'write-babelrc': '../dist/node/write-babelrc'
 };
 
 const description = `Build websites with batfish.`;
@@ -129,7 +126,10 @@ const logCliError = (message) => {
 };
 
 const command = cli.input[0];
-if (command === undefined || commands[command] === undefined) {
+if (
+  command === undefined ||
+  !Object.prototype.hasOwnProperty.call(commandPaths, command)
+) {
   logCliError('You must specify a valid command.');
   cli.showHelp();
 }
@@ -201,6 +201,7 @@ const projectDirectory = path.dirname(configPath);
 
 (() => {
   if (command === 'write-babelrc') {
+    const writeBabelrc = require(commandPaths[command]);
     writeBabelrc(config, {
       projectDirectory,
       outputDirectory: cli.flags.dir,
@@ -209,12 +210,14 @@ const projectDirectory = path.dirname(configPath);
     return;
   }
 
-  const executeCommand = commands[command];
+  const executeCommand = require(commandPaths[command]);
   const emitter = executeCommand(config, projectDirectory);
   emitter.on(constants.EVENT_NOTIFICATION, (message) => {
     batfishLog.log(message);
   });
   emitter.on(constants.EVENT_ERROR, (error) => {
+    const getLoggableErrorMessage = require('../dist/node/get-loggable-error-message');
+    const renderPrettyErrorStack = require('../dist/node/render-pretty-error-stack');
     const niceMessage = getLoggableErrorMessage(error);
     if (niceMessage) {
       batfishLog.error(niceMessage);
