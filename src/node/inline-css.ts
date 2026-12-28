@@ -9,12 +9,16 @@ import pify from 'pify';
 import { Worker } from 'worker_threads';
 import wrapError from './wrap-error';
 import errorTypes from './error-types';
+import { createCssHtmlFilter } from './postcss-html-filter';
 import inlineCssPage from './inline-css-page';
 
-// Starting a worker pool costs tens of milliseconds in every thread (module
-// loading and postcss/cheerio initialization). Sites with up to 16 pages are
-// faster in-process.
-const IN_PROCESS_PAGE_THRESHOLD = 16;
+// Starting a worker pool costs tens of milliseconds per thread (module
+// loading and postcss/htmlparser2 initialization). With the lightweight page
+// filter, a large range of sites is faster in a single process; only switch to
+// workers once the pages and stylesheet are heavy enough to amortize startup.
+const MIN_CSS_SIZE_FOR_WORK_ESTIMATE = 24 * 1024;
+const IN_PROCESS_WORK_BUDGET = 800 * MIN_CSS_SIZE_FOR_WORK_ESTIMATE;
+const MAX_WORKERS = 4;
 
 // When errors emerge from a worker, they retain their name but lose their
 // prototype chain.
@@ -33,10 +37,11 @@ function inlineCssWithWorkers(
   cssContent: string,
   minified: boolean
 ) {
-  // Keep at least a few pages per worker so startup cost is amortized.
+  // Keep enough pages per worker so startup cost is amortized.
   const workerCount = Math.min(
     os.cpus().length,
-    Math.max(1, Math.ceil(htmlPaths.length / 6))
+    MAX_WORKERS,
+    Math.max(2, Math.ceil(htmlPaths.length / 300))
   );
   const buckets: string[][] = Array.from({ length: workerCount }, () => []);
   htmlPaths.forEach((htmlPath, index) => {
@@ -122,12 +127,16 @@ function inlineCss(htmlRoot: any, cssPath: any, options: BatfishOptions) {
     const htmlPaths = foundHtmlPaths.map((htmlPath: string) =>
       path.normalize(htmlPath)
     );
-    if (htmlPaths.length <= IN_PROCESS_PAGE_THRESHOLD) {
+    const estimatedWork =
+      htmlPaths.length *
+      Math.max(cssContent.length, MIN_CSS_SIZE_FOR_WORK_ESTIMATE);
+    if (estimatedWork <= IN_PROCESS_WORK_BUDGET || os.cpus().length <= 1) {
       const cssRoot = postcss.parse(cssContent, { from: cssPath });
+      const filterCss = createCssHtmlFilter(cssRoot, { cssPath });
       return Promise.all(
         htmlPaths.map((htmlPath: any) => {
           notifyPage(htmlPath);
-          return inlineCssPage(htmlPath, cssPath, cssRoot, Boolean(minified));
+          return inlineCssPage(htmlPath, cssPath, filterCss, Boolean(minified));
         })
       ).then(() => {});
     }

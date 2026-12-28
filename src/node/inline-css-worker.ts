@@ -2,6 +2,7 @@
 
 import { parentPort, workerData } from 'worker_threads';
 import postcss from 'postcss';
+import { createCssHtmlFilter } from './postcss-html-filter';
 import inlineCssPage from './inline-css-page';
 
 type InlineCssWorkerData = {
@@ -11,13 +12,24 @@ type InlineCssWorkerData = {
   minified: boolean;
 };
 
+const PAGE_BATCH_SIZE = 32;
+
 // A worker script invoked by inline-css.js
 async function inlineCssWorker() {
   const { htmlPaths, cssPath, cssContent, minified } =
     workerData as InlineCssWorkerData;
   const cssRoot = postcss.parse(cssContent, { from: cssPath });
-  for (const htmlPath of htmlPaths) {
-    await inlineCssPage(htmlPath, cssPath, cssRoot, minified);
+  const filterCss = createCssHtmlFilter(cssRoot, { cssPath });
+  // Overlap file reads/writes for a batch of pages; filtering itself runs
+  // synchronously in this worker.
+  for (let i = 0; i < htmlPaths.length; i += PAGE_BATCH_SIZE) {
+    await Promise.all(
+      htmlPaths
+        .slice(i, i + PAGE_BATCH_SIZE)
+        .map((htmlPath) =>
+          inlineCssPage(htmlPath, cssPath, filterCss, minified)
+        )
+    );
   }
 }
 

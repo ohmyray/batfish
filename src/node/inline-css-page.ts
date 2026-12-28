@@ -3,33 +3,40 @@
 import fs from 'fs';
 import pify from 'pify';
 import postcss from 'postcss';
-import postcssHtmlFilter from './postcss-html-filter';
 import constants from './constants';
 import rethrowPostcssError from './rethrow-postcss-error';
+
+type CssHtmlFilter = (html: string) => string;
 
 // Inline the stylesheet into a single static HTML page.
 async function inlineCssPage(
   htmlPath: string,
   cssPath: string,
-  cssContent: string | { clone: () => any },
+  filterCss: CssHtmlFilter,
   minified: boolean
 ): Promise<void> {
   const html: string = await pify(fs.readFile)(htmlPath, 'utf8');
-  let processor = postcss().use(postcssHtmlFilter({ html }));
-  if (!minified) {
-    // Loading postcss-csso costs tens of milliseconds; production builds
-    // already have minified CSS and never need it.
-    const postcssCsso = require('postcss-csso');
-    processor = processor.use(postcssCsso());
+  let css: string;
+  try {
+    const filteredCss = filterCss(html);
+    if (minified) {
+      css = filteredCss;
+    } else {
+      // Loading postcss-csso costs tens of milliseconds; production builds
+      // already have minified CSS and never need it.
+      const postcssCsso = require('postcss-csso');
+      const result = await postcss([postcssCsso()]).process(filteredCss, {
+        from: cssPath,
+        to: cssPath
+      });
+      css = result.css;
+    }
+  } catch (error: any) {
+    rethrowPostcssError(error);
   }
-  const cssInput =
-    typeof cssContent === 'string' ? cssContent : cssContent.clone();
-  const result = await processor
-    .process(cssInput, { from: cssPath, to: cssPath })
-    .catch(rethrowPostcssError);
   const htmlWithCss = html.replace(
     constants.INLINE_CSS_MARKER,
-    `<style>${result.css}</style>`
+    `<style>${css!}</style>`
   );
   await pify(fs.writeFile)(htmlPath, htmlWithCss);
 }
