@@ -47,4 +47,17 @@ describe('postcssHtmlFilter', () => {
       .process(css, { from: undefined });
     expect(result.css).toBe('.used { color: red; } #target { color: green; }');
   });
+
+  test('matches tag and compound class selectors without Cheerio queries', async () => {
+    const css =
+      'div { color: red; } span { color: orange; } custom-element { color: blue; } .a.b { color: green; } .a.c { color: black; }';
+    const html =
+      '<html><body><div class="a b">x</div><custom-element>y</custom-element></body></html>';
+    const result = await postcss()
+      .use(postcssHtmlFilter({ html }))
+      .process(css, { from: undefined });
+    expect(result.css).toBe(
+      'div { color: red; } custom-element { color: blue; } .a.b { color: green; }'
+    );
+  });
 });
