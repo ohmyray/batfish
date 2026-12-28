@@ -38,4 +38,39 @@ describe('inlineCss', () => {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  test('inlines CSS independently for multiple pages sharing one stylesheet', async () => {
+    const dir = fs.mkdtempSync(
+      path.join(os.tmpdir(), 'batfish-inline-css-multi-test-')
+    );
+    try {
+      const cssPath = path.join(dir, 'style.css');
+      const firstHtmlPath = path.join(dir, 'first.html');
+      const secondHtmlPath = path.join(dir, 'second.html');
+      fs.writeFileSync(
+        cssPath,
+        '.first { color: red; } .second { color: blue; }'
+      );
+      fs.writeFileSync(
+        firstHtmlPath,
+        `<div class="first"></div>${constants.INLINE_CSS_MARKER}`
+      );
+      fs.writeFileSync(
+        secondHtmlPath,
+        `<div class="second"></div>${constants.INLINE_CSS_MARKER}`
+      );
+      await inlineCss(dir, cssPath, {
+        verbose: false,
+        minified: true
+      });
+      const firstHtml = fs.readFileSync(firstHtmlPath, 'utf8');
+      const secondHtml = fs.readFileSync(secondHtmlPath, 'utf8');
+      expect(firstHtml).toContain('color: red');
+      expect(firstHtml).not.toContain('color: blue');
+      expect(secondHtml).toContain('color: blue');
+      expect(secondHtml).not.toContain('color: red');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

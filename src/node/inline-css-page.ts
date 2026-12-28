@@ -11,7 +11,7 @@ import rethrowPostcssError from './rethrow-postcss-error';
 async function inlineCssPage(
   htmlPath: string,
   cssPath: string,
-  cssContent: string,
+  cssContent: string | { clone: () => any },
   minified: boolean
 ): Promise<void> {
   const html: string = await pify(fs.readFile)(htmlPath, 'utf8');
@@ -22,8 +22,10 @@ async function inlineCssPage(
     const postcssCsso = require('postcss-csso');
     processor = processor.use(postcssCsso());
   }
+  const cssInput =
+    typeof cssContent === 'string' ? cssContent : cssContent.clone();
   const result = await processor
-    .process(cssContent, { from: cssPath, to: cssPath })
+    .process(cssInput, { from: cssPath, to: cssPath })
     .catch(rethrowPostcssError);
   const htmlWithCss = html.replace(
     constants.INLINE_CSS_MARKER,

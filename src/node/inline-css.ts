@@ -3,6 +3,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import postcss from 'postcss';
 import globby from 'globby';
 import pify from 'pify';
 import { Worker } from 'worker_threads';
@@ -122,15 +123,11 @@ function inlineCss(htmlRoot: any, cssPath: any, options: BatfishOptions) {
       path.normalize(htmlPath)
     );
     if (htmlPaths.length <= IN_PROCESS_PAGE_THRESHOLD) {
+      const cssRoot = postcss.parse(cssContent, { from: cssPath });
       return Promise.all(
         htmlPaths.map((htmlPath: any) => {
           notifyPage(htmlPath);
-          return inlineCssPage(
-            htmlPath,
-            cssPath,
-            cssContent,
-            Boolean(minified)
-          );
+          return inlineCssPage(htmlPath, cssPath, cssRoot, Boolean(minified));
         })
       ).then(() => {});
     }

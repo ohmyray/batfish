@@ -1,6 +1,7 @@
 'use strict';
 
 import { parentPort, workerData } from 'worker_threads';
+import postcss from 'postcss';
 import inlineCssPage from './inline-css-page';
 
 type InlineCssWorkerData = {
@@ -14,8 +15,9 @@ type InlineCssWorkerData = {
 async function inlineCssWorker() {
   const { htmlPaths, cssPath, cssContent, minified } =
     workerData as InlineCssWorkerData;
+  const cssRoot = postcss.parse(cssContent, { from: cssPath });
   for (const htmlPath of htmlPaths) {
-    await inlineCssPage(htmlPath, cssPath, cssContent, minified);
+    await inlineCssPage(htmlPath, cssPath, cssRoot, minified);
   }
 }
 
