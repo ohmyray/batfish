@@ -1,8 +1,25 @@
 'use strict';
 
 import postcssUrl from 'postcss-url';
-import postcssCsso from 'postcss-csso';
 import joinUrlParts from './join-url-parts';
+
+// Loading postcss-csso pulls in CSSO and css-tree, which costs tens of
+// milliseconds at startup. Keep the same plugin shape so it can be passed to
+// PostCSS and inspected normally, but only load the minifier when it runs.
+function createLazyPostcssCssoPlugin() {
+  let plugin: any;
+  return {
+    postcssPlugin: 'postcss-csso',
+    OnceExit(root: any, helpers: any) {
+      if (!plugin) {
+        const postcssCssoModule = require('postcss-csso');
+        const postcssCsso = postcssCssoModule.default || postcssCssoModule;
+        plugin = postcssCsso();
+      }
+      return plugin.OnceExit(root, helpers);
+    }
+  };
+}
 
 function getPostcssPlugins(batfishConfig: BatfishConfig) {
   let list = [
@@ -38,7 +55,7 @@ function getPostcssPlugins(batfishConfig: BatfishConfig) {
   }
 
   if (batfishConfig.production) {
-    list.push(postcssCsso());
+    list.push(createLazyPostcssCssoPlugin());
   }
 
   return list;

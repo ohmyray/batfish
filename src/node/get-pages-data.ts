@@ -4,11 +4,45 @@ import fs from 'fs';
 import path from 'path';
 import pify from 'pify';
 import globby from 'globby';
-import grayMatter from 'gray-matter';
 import joinUrlParts from './join-url-parts';
 import constants from './constants';
 import errorTypes from './error-types';
 import wrapError from './wrap-error';
+
+const yaml = require('js-yaml');
+
+// Parse the front matter formats Batfish uses without loading gray-matter on
+// every build. Pages that explicitly select a non-YAML language fall back to
+// gray-matter so its full behavior remains available.
+function parseFrontMatter(
+  content: string,
+  delims: [string, string]
+): Record<string, any> {
+  let source = content;
+  if (source.charCodeAt(0) === 0xfeff) source = source.slice(1);
+  const open = delims[0];
+  const close = `\n${delims[1]}`;
+  if (
+    !source.startsWith(open) ||
+    source.charAt(open.length) === open.slice(-1)
+  ) {
+    return {};
+  }
+  let matterText = source.slice(open.length);
+  const newlineIndex = matterText.search(/\r?\n/);
+  const languageLine =
+    newlineIndex === -1 ? matterText : matterText.slice(0, newlineIndex);
+  const language = languageLine.trim().toLowerCase();
+  if (language && language !== 'yaml' && language !== 'yml') {
+    const grayMatter = require('gray-matter');
+    return (grayMatter.default || grayMatter)(content, { delims }).data;
+  }
+  if (language) matterText = matterText.slice(languageLine.length);
+  const closeIndex = matterText.indexOf(close);
+  const raw = closeIndex === -1 ? matterText : matterText.slice(0, closeIndex);
+  if (raw.replace(/^\s*#[^\n]+/gm, '').trim() === '') return {};
+  return yaml.safeLoad(raw);
+}
 
 // Get data about pages. Reads the pagesDirectory, figures out URL paths, parses
 // front matter.
@@ -41,27 +75,25 @@ function getPagesData(batfishConfig: BatfishConfig) {
 
     return pify(fs.readFile)(filePath, 'utf8').then((content: any) => {
       const isMarkdown = path.extname(filePath) === '.md';
-      /** @type {{ delims: [string, string] }} */
-      const grayMatterOptions = isMarkdown
-        ? { delims: ['---', '---'] }
-        : { delims: ['/*---', '---*/'] };
-      let parsedFrontMatter;
+      const delims: [string, string] = isMarkdown
+        ? ['---', '---']
+        : ['/*---', '---*/'];
+      let frontMatter: Record<string, any>;
       try {
-        // @ts-expect-error 沿用原有 delims 选项，避免改变解析行为
-        parsedFrontMatter = grayMatter(content, grayMatterOptions);
+        frontMatter = parseFrontMatter(content, delims);
       } catch (parseError) {
         throw wrapError(parseError, errorTypes.FrontMatterError, {
           filePath
         });
       }
-      const published = parsedFrontMatter.data.published !== false;
+      const published = frontMatter.published !== false;
       if (!published && batfishConfig.production) return;
 
       const pagePath = pageFilePathToUrlPath(filePath);
       const pageData: BatfishPageData = {
         filePath,
         path: pagePath,
-        frontMatter: parsedFrontMatter.data
+        frontMatter
       };
       if (is404) {
         pageData.is404 = true;
@@ -73,7 +105,9 @@ function getPagesData(batfishConfig: BatfishConfig) {
 
   const pagesGlob = [`**/*.${constants.PAGE_EXT_GLOB}`];
   if (batfishConfig.unprocessedPageFiles) {
-    pagesGlob.push(...batfishConfig.unprocessedPageFiles.map((g: any) => `!${g}`));
+    pagesGlob.push(
+      ...batfishConfig.unprocessedPageFiles.map((g: any) => `!${g}`)
+    );
   }
 
   return globby(pagesGlob, {

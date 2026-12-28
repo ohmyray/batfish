@@ -6,18 +6,43 @@ import createWebpackConfigClient from './create-webpack-config-client';
 import createWebpackConfigStatic from './create-webpack-config-static';
 import validateConfig from './validate-config';
 import appendTaskTime from './append-task-time';
-import inlineCss from './inline-css';
-import generateSitemap from './generate-sitemap';
 import compileStylesheets from './compile-stylesheets';
+import generateSitemap from './generate-sitemap';
 import cleanUpTempFiles from './clean-up-temp-files';
 import constants from './constants';
 import { capitalize, isEmpty } from './utils';
 import maybeClearOutputDirectory from './maybe-clear-output-directory';
 import nonPageFiles from './non-page-files';
 import writeWebpackStats from './write-webpack-stats';
-import buildHtml from './build-html';
 import webpackCompilePromise from './webpack-compile-promise';
 import now from './now';
+
+let inlineCssPromise: Promise<any> | undefined;
+let buildHtmlPromise: Promise<any> | undefined;
+
+function loadDefaultModule(
+  cached: Promise<any> | undefined,
+  loader: () => Promise<any>
+): Promise<any> {
+  if (cached) return cached;
+  return loader().then((module) => module.default || module);
+}
+
+function loadInlineCss() {
+  inlineCssPromise = loadDefaultModule(
+    inlineCssPromise,
+    () => import('./inline-css')
+  );
+  return inlineCssPromise;
+}
+
+function loadBuildHtml() {
+  buildHtmlPromise = loadDefaultModule(
+    buildHtmlPromise,
+    () => import('./build-html')
+  );
+  return buildHtmlPromise;
+}
 
 function build(rawConfig: any, projectDirectory: string) {
   // Default production to true when building.
@@ -99,10 +124,28 @@ function build(rawConfig: any, projectDirectory: string) {
     outputDirectory: assetsDirectory
   });
 
+  let preloadScheduled = false;
+  const scheduleStageModulePreload = () => {
+    if (preloadScheduled) return;
+    preloadScheduled = true;
+    // Rspack compiles on native threads, so loading modules needed after
+    // bundling in a setImmediate callback overlaps with that work instead of
+    // delaying the first compiler run.
+    setImmediate(() => {
+      loadBuildHtml().catch(() => {});
+      if (shouldInlineCss) {
+        loadInlineCss().catch(() => {});
+      }
+    });
+  };
+
   const buildClient = () => {
     emitNotification('Bundling files for the browser ...');
     return createWebpackConfigClient(tailoredBatfishConfig)
-      .then(webpackCompilePromise)
+      .then((config: any) => {
+        scheduleStageModulePreload();
+        return webpackCompilePromise(config);
+      })
       .then((stats: BatfishCompilerStats) => {
         emitNotification(
           appendTaskTime(
@@ -140,10 +183,12 @@ function build(rawConfig: any, projectDirectory: string) {
     if (!cssFilename) {
       return Promise.resolve();
     }
-    return inlineCss(outputDirectory, cssFilename, {
-      verbose: batfishConfig.verbose,
-      minified: batfishConfig.production,
-      onNotification: emitNotification
+    return loadInlineCss().then((inlineCss) => {
+      return inlineCss(outputDirectory, cssFilename, {
+        verbose: batfishConfig.verbose,
+        minified: batfishConfig.production,
+        onNotification: emitNotification
+      });
     });
   };
 
@@ -204,7 +249,9 @@ function build(rawConfig: any, projectDirectory: string) {
     .then(() => {
       reportProgress('Writing static HTML ...');
       return logTask('writing static HTML', () => {
-        return buildHtml(batfishConfig, cssFilename);
+        return loadBuildHtml().then((buildHtml) => {
+          return buildHtml(batfishConfig, cssFilename);
+        });
       }).then(() => {
         completeProgress(progressWeights.html, 'Writing static HTML ...');
       });

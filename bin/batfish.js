@@ -1,13 +1,6 @@
 #!/usr/bin/env node
 'use strict';
 
-const parseCli = require('./cli-parser');
-const chalk = require('chalk');
-const path = require('path');
-const fs = require('fs');
-const batfishLog = require('../dist/node/batfish-log');
-const constants = require('../dist/node/constants');
-
 // Load each command module only when it is selected. Importing the dev server
 // and Rspack eagerly costs hundreds of milliseconds even for --help and
 // lightweight commands.
@@ -19,7 +12,8 @@ const commandPaths = {
 };
 
 const description = `Build websites with batfish.`;
-const rawHelp = `
+function buildRawHelp(chalk) {
+  return `
 ${chalk.bold('Usage')}
   batfish <command> [options]
 
@@ -79,9 +73,11 @@ ${chalk.bold('Examples')}
   Start and build only for Chrome 60+.
     ${chalk.cyan('batfish start --browsers "Chrome >= 60"')}
 `;
+}
 
 function formatHelp() {
-  const help = rawHelp
+  const chalk = require('chalk');
+  const help = buildRawHelp(chalk)
     .replace(/^\n+|\n+$/g, '')
     .split('\n')
     .map((line) => (line.length ? `  ${line}` : ''))
@@ -94,8 +90,6 @@ function showHelp(code = 2) {
   process.exit(code);
 }
 
-process.title = 'batfish';
-
 const rawArgs = process.argv.slice(2);
 if (rawArgs.length === 1 && rawArgs[0] === '--help') {
   showHelp(0);
@@ -104,6 +98,13 @@ if (rawArgs.length === 1 && rawArgs[0] === '--version') {
   console.log(require('../package.json').version);
   process.exit(0);
 }
+
+const parseCli = require('./cli-parser');
+const chalk = require('chalk');
+const path = require('path');
+const fs = require('fs');
+const batfishLog = require('../dist/node/batfish-log');
+const constants = require('../dist/node/constants');
 
 const cli = parseCli(rawArgs);
 
@@ -198,6 +199,13 @@ const projectDirectory = path.dirname(configPath);
 
   const executeCommand = require(commandPaths[command]);
   const emitter = executeCommand(config, projectDirectory);
+  // Setting process.title is relatively expensive on macOS. Only do it for
+  // interactive runs, where the title in process listings is actually seen.
+  if (process.stdout.isTTY) {
+    setImmediate(() => {
+      process.title = 'batfish';
+    });
+  }
   const createProgressReporter = require('../dist/node/progress');
   const progress = createProgressReporter({
     enabled:

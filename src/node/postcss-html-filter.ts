@@ -1,6 +1,7 @@
 'use strict';
 
-import cheerio from 'cheerio';
+import { parseDocument } from 'htmlparser2';
+import { compile as compileSelector } from 'css-select';
 import postcss from 'postcss';
 import postcssDiscardEmpty from 'postcss-discard-empty';
 import postcssDiscardUnused from 'postcss-discard-unused';
@@ -16,6 +17,21 @@ const COMPOUND_CLASS_SELECTOR = /^(?:\.[A-Za-z_][A-Za-z0-9_-]*)+$/;
 // Stripping pseudos is pure for a given selector, so reuse the result across
 // every page that shares the same stylesheet.
 const pseudolessSelectorCache = new Map<string, string>();
+// Complex selectors are compiled once and then tested against each page's
+// elements, avoiding repeated selector parsing for every HTML file.
+const compiledSelectorCache = new Map<string, (element: any) => boolean>();
+
+function getCompiledSelector(selector: string) {
+  let compiled = compiledSelectorCache.get(selector);
+  if (!compiled) {
+    compiled = compileSelector(selector);
+    if (compiledSelectorCache.size >= 10000) {
+      compiledSelectorCache.clear();
+    }
+    compiledSelectorCache.set(selector, compiled);
+  }
+  return compiled;
+}
 
 function removePseudos(selector: string): string {
   const cached = pseudolessSelectorCache.get(selector);
@@ -37,15 +53,16 @@ function removePseudos(selector: string): string {
 }
 
 function createHtmlFilterPlugin(options: HtmlFilterOptions) {
-  const query = cheerio.load(options.html);
+  const document = parseDocument(options.html);
   const selectorCache = new Map<string, boolean>();
   const documentClasses = new Set<string>();
   const documentIds = new Set<string>();
   const documentTags = new Set<string>();
+  const documentElements: any[] = [];
 
-  // Walk the parsed tree directly instead of running several Cheerio
-  // selector queries just to collect class, id, and tag names.
-  const pending: any[] = [query.root()[0]];
+  // Walk the parsed tree directly instead of running several selector
+  // queries just to collect class, id, and tag names.
+  const pending: any[] = [document];
   while (pending.length > 0) {
     const node = pending.pop();
     if (!node) continue;
@@ -59,6 +76,9 @@ function createHtmlFilterPlugin(options: HtmlFilterOptions) {
       }
       const id = node.attribs.id;
       if (id) documentIds.add(id);
+    }
+    if (node.attribs && node.name) {
+      documentElements.push(node);
     }
     if (node.children) {
       for (let i = 0; i < node.children.length; i++) {
@@ -81,15 +101,15 @@ function createHtmlFilterPlugin(options: HtmlFilterOptions) {
       const classes = pseudolessSelector.slice(1).split('.');
       matched = classes.every((className) => documentClasses.has(className));
     } else {
-      let matchingElements;
+      let compiled: (element: any) => boolean;
       try {
-        matchingElements = query(pseudolessSelector);
-      } catch (cheerioError) {
+        compiled = getCompiledSelector(pseudolessSelector);
+      } catch (selectorError) {
         throw new Error(
           `Cheerio failed to interpret the following selector:\n  ${selector}`
         );
       }
-      matched = matchingElements.length !== 0;
+      matched = documentElements.some((element) => compiled(element));
     }
     selectorCache.set(pseudolessSelector, matched);
     return matched;
