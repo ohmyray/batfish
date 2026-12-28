@@ -15,10 +15,14 @@ vi.mock('got', () => {
 
 describe('compileStylesheets', () => {
   let tmp;
+  let cacheDir;
   let batfishConfig;
 
   beforeEach(() => {
     tmp = tempy.directory();
+    cacheDir = tempy.directory();
+    process.env.BATFISH_CACHE_DIR = cacheDir;
+    compileStylesheets._clearUrlCache();
     // This url() reference should be transformed into an absolute URL.
     const mockUrlCss = `
       @font-face {
@@ -54,7 +58,8 @@ describe('compileStylesheets', () => {
   });
 
   afterEach(() => {
-    return del(tmp, {
+    delete process.env.BATFISH_CACHE_DIR;
+    return del([tmp, cacheDir], {
       force: true
     });
   });
@@ -103,5 +108,72 @@ describe('compileStylesheets', () => {
       .then((css) => {
         expect(css).toMatchSnapshot();
       });
+  });
+
+  test('reuses a fresh remote stylesheet from the disk cache', async () => {
+    const url = 'https://www.mapbox.com/disk-fresh.css';
+    got.mockClear();
+    got.mockImplementation((requestUrl) => {
+      if (requestUrl === url) {
+        return Promise.resolve({
+          body: '.cached { color: red; }',
+          headers: {
+            etag: '"v1"',
+            'cache-control': 'max-age=3600'
+          }
+        });
+      }
+      return Promise.reject(new Error('Unexpected URL.'));
+    });
+    const config = Object.assign({}, batfishConfig, { stylesheets: [url] });
+    const firstDir = tempy.directory();
+    const secondDir = tempy.directory();
+    await compileStylesheets(config, firstDir);
+    expect(got).toHaveBeenCalledTimes(1);
+    compileStylesheets._clearUrlCache();
+    await compileStylesheets(config, secondDir);
+    expect(got).toHaveBeenCalledTimes(1);
+    const css = fs.readFileSync(
+      path.join(secondDir, 'batfish-styles.css'),
+      'utf8'
+    );
+    expect(css).toContain('.cached { color: red; }');
+    await del([firstDir, secondDir], { force: true });
+  });
+
+  test('revalidates a stale remote stylesheet with its ETag', async () => {
+    const url = 'https://www.mapbox.com/disk-stale.css';
+    got.mockClear();
+    let calls = 0;
+    got.mockImplementation((requestUrl, options) => {
+      if (requestUrl !== url) {
+        return Promise.reject(new Error('Unexpected URL.'));
+      }
+      calls += 1;
+      if (calls === 1) {
+        return Promise.resolve({
+          body: '.stale { color: red; }',
+          headers: {
+            etag: '"abc"',
+            'cache-control': 'max-age=0'
+          }
+        });
+      }
+      expect(options.headers['if-none-match']).toBe('"abc"');
+      return Promise.resolve({ statusCode: 304 });
+    });
+    const config = Object.assign({}, batfishConfig, { stylesheets: [url] });
+    const firstDir = tempy.directory();
+    const secondDir = tempy.directory();
+    await compileStylesheets(config, firstDir);
+    compileStylesheets._clearUrlCache();
+    await compileStylesheets(config, secondDir);
+    expect(got).toHaveBeenCalledTimes(2);
+    const css = fs.readFileSync(
+      path.join(secondDir, 'batfish-styles.css'),
+      'utf8'
+    );
+    expect(css).toContain('.stale { color: red; }');
+    await del([firstDir, secondDir], { force: true });
   });
 });

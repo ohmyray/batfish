@@ -1,6 +1,8 @@
 'use strict';
 
 import got from 'got';
+import crypto from 'crypto';
+import os from 'os';
 import path from 'path';
 import chalk from 'chalk';
 import fs from 'fs';
@@ -20,6 +22,116 @@ import errorTypes from './error-types';
 import getPostcssPlugins from './get-postcss-plugins';
 
 const urlCache = new Map();
+
+function getRemoteStylesheetCacheDirectory() {
+  const base =
+    process.env.BATFISH_CACHE_DIR || path.join(os.tmpdir(), 'batfish-cache');
+  return path.join(base, 'stylesheets');
+}
+
+function getRemoteStylesheetCacheFile(url: string) {
+  const hash = crypto.createHash('sha1').update(url).digest('hex');
+  return path.join(getRemoteStylesheetCacheDirectory(), `${hash}.json`);
+}
+
+function getCacheControlMaxAgeMs(cacheControl: any) {
+  if (typeof cacheControl !== 'string') return 0;
+  if (/(?:^|,)\s*(?:no-cache|no-store)\b/i.test(cacheControl)) return 0;
+  const match = /(?:^|,)\s*max-age=(\d+)/i.exec(cacheControl);
+  if (!match) return 0;
+  const seconds = Number(match[1]);
+  return Number.isFinite(seconds) ? seconds * 1000 : 0;
+}
+
+async function readRemoteStylesheetCache(url: string): Promise<any> {
+  try {
+    const content = await pify(fs.readFile)(
+      getRemoteStylesheetCacheFile(url),
+      'utf8'
+    );
+    const entry = JSON.parse(content);
+    if (
+      entry &&
+      entry.url === url &&
+      typeof entry.body === 'string' &&
+      entry.headers &&
+      typeof entry.headers === 'object'
+    ) {
+      return entry;
+    }
+  } catch (error) {
+    // Missing or unreadable cache entries are treated as cache misses.
+  }
+  return undefined;
+}
+
+async function writeRemoteStylesheetCache(
+  url: string,
+  body: string,
+  headers: any
+): Promise<void> {
+  const cacheHeaders: Record<string, string> = {};
+  ['etag', 'last-modified', 'cache-control'].forEach((name: string) => {
+    if (typeof headers[name] === 'string') {
+      cacheHeaders[name] = headers[name];
+    }
+  });
+  if (Object.keys(cacheHeaders).length === 0) return;
+  try {
+    const cacheFile = getRemoteStylesheetCacheFile(url);
+    await mkdirp(path.dirname(cacheFile));
+    await pify(fs.writeFile)(
+      cacheFile,
+      JSON.stringify({
+        url,
+        body,
+        headers: cacheHeaders,
+        storedAt: Date.now()
+      })
+    );
+  } catch (error) {
+    // Cache writes are best-effort and must never fail the build.
+  }
+}
+
+async function fetchRemoteStylesheet(
+  url: string,
+  cachedEntry: any
+): Promise<{ body: string; headers: any }> {
+  const cachedHeaders = cachedEntry ? cachedEntry.headers : {};
+  const requestHeaders: Record<string, string> = {};
+  if (cachedHeaders.etag) {
+    requestHeaders['if-none-match'] = cachedHeaders.etag;
+  }
+  if (cachedHeaders['last-modified']) {
+    requestHeaders['if-modified-since'] = cachedHeaders['last-modified'];
+  }
+  let response: any;
+  try {
+    response = await got(url, {
+      headers: requestHeaders,
+      throwHttpErrors: false
+    });
+  } catch (error) {
+    throw new errorTypes.ConfigValidationError(
+      `Stylesheet at ${chalk.yellow(url)} could not be downloaded.`
+    );
+  }
+  if (response.statusCode === 304 && cachedEntry) {
+    return { body: cachedEntry.body, headers: cachedHeaders };
+  }
+  if (
+    response.statusCode !== undefined &&
+    (response.statusCode < 200 || response.statusCode >= 300)
+  ) {
+    throw new errorTypes.ConfigValidationError(
+      `Stylesheet at ${chalk.yellow(url)} could not be downloaded.`
+    );
+  }
+  const responseHeaders = response.headers || {};
+  await writeRemoteStylesheetCache(url, response.body, responseHeaders);
+  return { body: response.body, headers: responseHeaders };
+}
 
 // Fetch and concatenate stylesheets, with source maps.
 // Return Promise resolves with the absolute path to the written file.
@@ -42,38 +154,44 @@ function compileStylesheets(
 
     // Get a CSS from a URL and insert it into stylesheetContents
     // at the specified index.
-    const getStylesheetFromUrl = (url: string, index: number) => {
+    const getStylesheetFromUrl = async (url: string, index: number) => {
       const cached = urlCache.get(url);
       if (cached) {
         stylesheetContents[index] = cached;
-        return Promise.resolve();
+        return;
       }
 
-      return got(url)
-        .catch(() => {
-          throw new errorTypes.ConfigValidationError(
-            `Stylesheet at ${chalk.yellow(url)} could not be downloaded.`
-          );
-        })
-        .then((response: any) => {
-          return (
-            postcss()
-              // Make all the URLs in the stylesheet absolute so the new local
-              // stylesheet can fetch assets like fonts and images.
-              .use(postcssAbsoluteUrls({ stylesheetUrl: url }))
-              .process(response.body, { from: url, to: cssTarget })
-              .catch(rethrowPostcssError)
-          );
-        })
-        .then((result: any) => {
-          const contentsItem = {
-            locator: url,
-            css: result.css,
-            map: undefined
-          };
-          urlCache.set(url, contentsItem);
-          stylesheetContents[index] = contentsItem;
-        });
+      const diskEntry = await readRemoteStylesheetCache(url);
+      let response: { body: string; headers: any };
+      const maxAgeMs = diskEntry
+        ? getCacheControlMaxAgeMs(diskEntry.headers['cache-control'])
+        : 0;
+      const diskEntryIsFresh =
+        diskEntry &&
+        maxAgeMs > 0 &&
+        typeof diskEntry.storedAt === 'number' &&
+        Date.now() - diskEntry.storedAt < maxAgeMs;
+
+      if (diskEntryIsFresh) {
+        response = { body: diskEntry.body, headers: diskEntry.headers };
+      } else {
+        response = await fetchRemoteStylesheet(url, diskEntry);
+      }
+
+      const result = await postcss()
+        // Make all the URLs in the stylesheet absolute so the new local
+        // stylesheet can fetch assets like fonts and images.
+        .use(postcssAbsoluteUrls({ stylesheetUrl: url }))
+        .process(response.body, { from: url, to: cssTarget })
+        .catch(rethrowPostcssError);
+
+      const contentsItem = {
+        locator: url,
+        css: result.css,
+        map: undefined
+      };
+      urlCache.set(url, contentsItem);
+      stylesheetContents[index] = contentsItem;
     };
 
     const processSingleStylesheetFromFs = (filename: string) => {
@@ -175,5 +293,9 @@ function compileStylesheets(
       });
   });
 }
+
+compileStylesheets._clearUrlCache = () => {
+  urlCache.clear();
+};
 
 export default compileStylesheets;
