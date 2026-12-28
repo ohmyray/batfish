@@ -71,6 +71,7 @@ interface BatfishConfig {
   babelExclude: any;
   webpackLoaders: any[];
   webpackPlugins: any[];
+  plugins?: any[];
   webpackStaticIgnore: any;
   webpackStaticStubReactComponent: string[];
   webpackConfigClientTransform?: (config: any) => any;

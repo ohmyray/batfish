@@ -92,6 +92,10 @@ const configSchema = {
     validator: isArrayOf(isObject),
     description: 'array of Webpack plugins'
   },
+  plugins: {
+    validator: isArrayOf(isObject),
+    description: 'array of Cordis plugins'
+  },
   // No good way to validate this, which is a Webpack Condition
   // so might be almost any type:
   // https://webpack.js.org/configuration/module/#condition

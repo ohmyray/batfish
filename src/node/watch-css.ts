@@ -62,6 +62,12 @@ function watchCss(
   cssWatcher.on('add', recompile);
   cssWatcher.on('unlink', recompile);
   cssWatcher.on('error', onError);
+
+  return () => {
+    if (typeof cssWatcher.close === 'function') {
+      cssWatcher.close();
+    }
+  };
 }
 
 export default watchCss;

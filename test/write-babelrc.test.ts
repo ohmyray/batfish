@@ -7,6 +7,8 @@ import mkdirp from 'mkdirp';
 import writeBabelrc from '../src/node/write-babelrc';
 import validateConfig from '../src/node/validate-config';
 import createBabelConfig from '../src/node/create-babel-config';
+import { createBatfishApp } from '../src/node/cordis';
+import constants from '../src/node/constants';
 
 vi.mock('fs', () => ({
   default: {
@@ -152,5 +154,25 @@ describe('writeBabelrc', () => {
     expect(
       normalizeSnapshotPaths(fs.writeFileSync.mock.calls[0][1])
     ).toMatchSnapshot();
+  });
+
+  test('runs as a Cordis command plugin', async () => {
+    const outputDirectory = path.join(process.cwd(), 'eggs');
+    createBabelConfig.mockReturnValue(createMockBabelConfig(outputDirectory));
+    const app = createBatfishApp({
+      command: 'write-babelrc',
+      rawConfig: {},
+      commandOptions: { outputDirectory, target: 'browser' }
+    });
+    let done = false;
+    app.emitter.on(constants.EVENT_DONE, () => {
+      done = true;
+    });
+    await app.ready;
+    expect(done).toBe(true);
+    expect(fs.writeFileSync.mock.calls[0][0]).toBe(
+      path.join(outputDirectory, '.babelrc')
+    );
+    await app.dispose();
   });
 });

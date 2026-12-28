@@ -69,6 +69,24 @@ describe('validateConfig', () => {
     expect(config.postcssPlugins).toEqual([plugin]);
   });
 
+  test('accepts Cordis plugin components in plugins', () => {
+    const plugin = { name: 'test-plugin', apply: () => {} };
+    const config = validateConfig({ plugins: [plugin] }, projectDirectory);
+    expect(config.plugins).toEqual([plugin]);
+  });
+
+  test('rejects non-object Cordis plugins', () => {
+    expect.hasAssertions();
+    try {
+      validateConfig({ plugins: ['not-a-plugin'] }, projectDirectory);
+    } catch (error) {
+      expect(error instanceof errorTypes.ConfigValidationError).toBe(true);
+      expect(error.messages.map(stripAnsi)).toEqual([
+        'plugins must be an array of Cordis plugins.'
+      ]);
+    }
+  });
+
   test('non-existent configuration properties fails', () => {
     const invalidPropertiesConfig = {
       fakeProduction: true,

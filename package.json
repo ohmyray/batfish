@@ -88,6 +88,7 @@
     "concat-with-sourcemaps": "^1.1.0",
     "connect": "^3.7.0",
     "connect-history-api-fallback": "^1.6.0",
+    "cordis": "^4.0.0-rc.16",
     "core-js": "^3.11.0",
     "css-select": "^5.2.2",
     "es6-promise": "^4.2.8",

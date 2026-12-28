@@ -129,7 +129,7 @@ describe('build', () => {
       };
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
-      process.nextTick(() => {
+      flush().then(() => {
         try {
           expect(createWebpackConfigClient).toHaveBeenCalledTimes(1);
           expect(createWebpackConfigClient).toHaveBeenCalledWith({
@@ -151,7 +151,7 @@ describe('build', () => {
       };
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
-      process.nextTick(() => {
+      flush().then(() => {
         expect(createWebpackConfigStatic).toHaveBeenCalledTimes(1);
         expect(createWebpackConfigStatic).toHaveBeenCalledWith({
           outputDirectory: path.join('/mock/output', 'site_assets'),
@@ -174,20 +174,28 @@ describe('build', () => {
       });
     }));
 
-  test('maybe clears the output directory', () => {
-    const emitter = build();
-    emitter.on(constants.EVENT_ERROR, logEmitterError);
-    expect(maybeClearOutputDirectory).toHaveBeenCalledWith(
-      validateConfig.mockValidatedConfig
-    );
-  });
+  test('maybe clears the output directory', () =>
+    new Promise((done) => {
+      const emitter = build();
+      emitter.on(constants.EVENT_ERROR, logEmitterError);
+      emitter.on(constants.EVENT_DONE, () => {
+        try {
+          expect(maybeClearOutputDirectory).toHaveBeenCalledWith(
+            validateConfig.mockValidatedConfig
+          );
+          done();
+        } catch (error) {
+          done(error);
+        }
+      });
+    }));
 
   test('compiles stylesheets if there are some', () =>
     new Promise((done) => {
       validateConfig.mockValidatedConfig.stylesheets = ['one.css', 'two.css'];
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
-      process.nextTick(() => {
+      flush().then(() => {
         expect(compileStylesheets).toHaveBeenCalledTimes(1);
         expect(compileStylesheets).toHaveBeenCalledWith(
           validateConfig.mockValidatedConfig,
@@ -202,7 +210,7 @@ describe('build', () => {
       validateConfig.mockValidatedConfig.stylesheets = [];
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
-      process.nextTick(() => {
+      flush().then(() => {
         expect(compileStylesheets).not.toHaveBeenCalled();
         done();
       });
@@ -224,7 +232,7 @@ describe('build', () => {
     new Promise((done) => {
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
-      process.nextTick(() => {
+      flush().then(() => {
         expect(createWebpackConfigClient).toHaveBeenCalledTimes(1);
         expect(createWebpackConfigClient).toHaveBeenCalledWith(
           Object.assign({}, validateConfig.mockValidatedConfig, {
@@ -257,7 +265,7 @@ describe('build', () => {
       );
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
-      process.nextTick(() => {
+      flush().then(() => {
         expect(webpackCompilePromise).toHaveBeenCalledWith(webpackConfig);
         done();
       });
@@ -280,7 +288,7 @@ describe('build', () => {
       webpackCompilePromise.mockReturnValueOnce(Promise.resolve(stats));
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
-      process.nextTick(() => {
+      flush().then(() => {
         expect(writeWebpackStats).toHaveBeenCalledWith('/mock/output', stats);
         done();
       });
@@ -301,7 +309,7 @@ describe('build', () => {
     new Promise((done) => {
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
-      process.nextTick(() => {
+      flush().then(() => {
         expect(createWebpackConfigStatic).toHaveBeenCalledTimes(1);
         expect(createWebpackConfigStatic).toHaveBeenCalledWith(
           Object.assign({}, validateConfig.mockValidatedConfig, {
@@ -334,7 +342,7 @@ describe('build', () => {
       );
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
-      process.nextTick(() => {
+      flush().then(() => {
         expect(webpackCompilePromise).toHaveBeenCalledWith(webpackConfig);
         done();
       });
@@ -355,7 +363,7 @@ describe('build', () => {
     new Promise((done) => {
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
-      process.nextTick(() => {
+      flush().then(() => {
         expect(nonPageFiles.copy).toHaveBeenCalledTimes(1);
         expect(nonPageFiles.copy).toHaveBeenCalledWith(
           validateConfig.mockValidatedConfig
@@ -379,7 +387,7 @@ describe('build', () => {
     new Promise((done) => {
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
-      process.nextTick(() => {
+      flush().then(() => {
         expect(buildHtml).toHaveBeenCalledTimes(1);
         expect(buildHtml).toHaveBeenCalledWith(
           validateConfig.mockValidatedConfig,
@@ -394,7 +402,7 @@ describe('build', () => {
       validateConfig.mockValidatedConfig.stylesheets = ['one.css', 'two.css'];
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
-      process.nextTick(() => {
+      flush().then(() => {
         expect(buildHtml).toHaveBeenCalledTimes(1);
         expect(buildHtml).toHaveBeenCalledWith(
           validateConfig.mockValidatedConfig,
@@ -419,7 +427,7 @@ describe('build', () => {
     new Promise((done) => {
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
-      process.nextTick(() => {
+      flush().then(() => {
         expect(inlineCss).not.toHaveBeenCalled();
         done();
       });
@@ -430,7 +438,7 @@ describe('build', () => {
       validateConfig.mockValidatedConfig.staticHtmlInlineDeferCss = false;
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
-      process.nextTick(() => {
+      flush().then(() => {
         expect(inlineCss).not.toHaveBeenCalled();
         done();
       });
@@ -442,7 +450,7 @@ describe('build', () => {
       validateConfig.mockValidatedConfig.production = false;
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
-      process.nextTick(() => {
+      flush().then(() => {
         expect(inlineCss).not.toHaveBeenCalled();
         done();
       });
@@ -453,7 +461,7 @@ describe('build', () => {
       validateConfig.mockValidatedConfig.stylesheets = ['one.css', 'two.css'];
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
-      process.nextTick(() => {
+      flush().then(() => {
         expect(inlineCss).toHaveBeenCalledTimes(1);
         expect(inlineCss.mock.calls[0][0]).toBe('/mock/output');
         expect(inlineCss.mock.calls[0][1]).toBe('mock-stylesheet.css');
@@ -482,7 +490,7 @@ describe('build', () => {
       validateConfig.mockValidatedConfig.stylesheets = ['one.css', 'two.css'];
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
-      process.nextTick(() => {
+      flush().then(() => {
         emitter.on(constants.EVENT_NOTIFICATION, (message) => {
           if (message === 'xyz') {
             done();
@@ -506,7 +514,7 @@ describe('build', () => {
     new Promise((done) => {
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
-      process.nextTick(() => {
+      flush().then(() => {
         expect(generateSitemap).toHaveBeenCalledWith(
           validateConfig.mockValidatedConfig
         );
@@ -530,7 +538,7 @@ describe('build', () => {
       validateConfig.mockValidatedConfig.siteOrigin = undefined;
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
-      process.nextTick(() => {
+      flush().then(() => {
         expect(generateSitemap).not.toHaveBeenCalled();
         done();
       });
@@ -541,7 +549,7 @@ describe('build', () => {
       validateConfig.mockValidatedConfig.sitemap = false;
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
-      process.nextTick(() => {
+      flush().then(() => {
         expect(generateSitemap).not.toHaveBeenCalled();
         done();
       });
@@ -622,6 +630,10 @@ describe('build', () => {
       });
     }));
 });
+
+function flush() {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
 
 function logEmitterError(error) {
   console.error(error.stack);

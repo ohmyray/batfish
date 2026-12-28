@@ -41,6 +41,12 @@ function watchContext(
   pageWatcher.on('unlink', rebuildPages);
   pageWatcher.on('add', rebuildPages);
   pageWatcher.on('error', options.onError);
+
+  return () => {
+    if (typeof pageWatcher.close === 'function') {
+      pageWatcher.close();
+    }
+  };
 }
 
 export default watchContext;

@@ -31,9 +31,13 @@ function watchWebpack(
   };
   let lastHash: string | undefined;
   let hasCompiled = false;
+  let disposed = false;
+  let watching: any;
+  let stopContextWatcher: (() => void) | undefined;
 
   createWebpackConfigClient(batfishConfig, { devServer: true })
     .then((clientConfig: any) => {
+      if (disposed) return;
       // Create an HTML file to load the assets in the browser.
       const config = merge(clientConfig, {
         plugins: [new HtmlRspackPlugin(htmlWebpackPluginOptions)]
@@ -91,13 +95,32 @@ function watchWebpack(
         );
       };
 
-      compiler.watch({ ignored: [/node_modules/] }, onCompilation);
+      watching = compiler.watch({ ignored: [/node_modules/] }, onCompilation);
+      if (disposed) {
+        if (watching && typeof watching.close === 'function') {
+          watching.close();
+        }
+        return;
+      }
 
       // Watch pages separately, so we can rewrite the context module, which
       // will capture changes to front matter, page additions and deletions.
-      watchContext(batfishConfig, { onError });
+      const contextResult: any = watchContext(batfishConfig, { onError });
+      if (typeof contextResult === 'function') {
+        stopContextWatcher = contextResult;
+      }
     })
     .catch(onError);
+
+  return () => {
+    disposed = true;
+    if (watching && typeof watching.close === 'function') {
+      watching.close();
+    }
+    if (stopContextWatcher) {
+      stopContextWatcher();
+    }
+  };
 }
 
 export default watchWebpack;

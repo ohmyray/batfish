@@ -68,4 +68,40 @@ For example, you may want to generate a `.babelrc` file before running Vitest te
 
 `options.target` defaults to `'node'`.
 
+## createApp
+
+```
+createApp(options: {
+  command?: 'build' | 'start' | 'serve-static' | 'write-babelrc',
+  rawConfig?: Object,
+  projectDirectory?: string,
+  commandOptions?: Object,
+  plugins?: Array<CordisPlugin>
+}): BatfishApp
+```
+
+Create a Batfish Cordis application directly.
+The returned app exposes the Cordis `ctx`, the legacy `emitter`, the validated `configService`, a `ready` promise, and `dispose()`.
+Use this API when you want to compose Cordis plugins, subscribe to typed lifecycle events, or manage the lifecycle of a development server programmatically.
+
+```js
+const { createApp } = require('@israyyo/batfish');
+
+const app = createApp({
+  command: 'build',
+  rawConfig: { production: true },
+  plugins: [
+    {
+      name: 'log-config',
+      inject: ['batfishConfig'],
+      apply(ctx) {
+        console.log(ctx.batfishConfig.outputDirectory);
+      }
+    }
+  ]
+});
+await app.ready;
+await app.dispose();
+```
+
 [`pagesdirectory`]: ./configuration.md#pagesdirectory

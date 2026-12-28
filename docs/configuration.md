@@ -39,6 +39,7 @@ You can specify an alternate location.
   - [spa](#spa)
   - [webpackLoaders](#webpackloaders)
   - [webpackPlugins](#webpackplugins)
+  - [plugins](#plugins)
   - [webpackStaticStubReactComponent](#webpackstaticstubreactcomponent)
   - [webpackStaticIgnore](#webpackstaticignore)
   - [staticHtmlInlineDeferCss](#statichtmlinlinedefercss)
@@ -317,6 +318,38 @@ module.exports = () => {
   };
 }
 ```
+
+### plugins
+
+Type: `Array<CordisPlugin>`.
+
+An array of Cordis plugins to load before a Batfish command runs.
+Batfish itself is composed of Cordis services and command plugins, so these plugins can use the same lifecycle, dependency injection, and events.
+
+Each entry can be a Cordis component (a function, class, or object with an `apply` method) or an object with `plugin` and `config` properties:
+
+```js
+module.exports = () => {
+  return {
+    plugins: [
+      {
+        plugin: {
+          name: 'my-plugin',
+          inject: ['batfishConfig', 'batfishReporter'],
+          apply(ctx) {
+            ctx.on('batfish/build/before', (config) => {
+              ctx.batfishReporter.notify(`Building ${config.outputDirectory}`);
+            });
+          }
+        }
+      }
+    ]
+  };
+};
+```
+
+Built-in services are exposed on the Cordis context as `batfishConfig`, `batfishReporter`, `batfishWorkspace`, `batfishWebpack`, `batfishStylesheets`, `batfishAssets`, `batfishHtml`, `batfishServer`, `batfishWatcher`, and `batfishBabelrc`.
+Build lifecycle events include `batfish/build/before` and `batfish/build/after`; development startup emits `batfish/start/ready`.
 
 ### webpackStaticStubReactComponent
 

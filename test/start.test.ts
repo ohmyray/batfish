@@ -93,7 +93,7 @@ describe('start', () => {
       validateConfig.mockValidatedConfig.siteBasePath = '/walk/';
       const emitter = start();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
-      process.nextTick(() => {
+      flush().then(() => {
         expect(devServer).toHaveBeenCalledTimes(1);
         expect(devServer).toHaveBeenCalledWith(
           validateConfig.mockValidatedConfig,
@@ -116,21 +116,24 @@ describe('start', () => {
       });
     }));
 
-  test('maybe clears the output directory', () => {
-    const emitter = start();
-    emitter.on(constants.EVENT_ERROR, logEmitterError);
-    expect(maybeClearOutputDirectory).toHaveBeenCalledTimes(1);
-    expect(maybeClearOutputDirectory.mock.calls[0][0]).toHaveProperty(
-      'outputDirectory',
-      '/mock/output'
-    );
-  });
+  test('maybe clears the output directory', () =>
+    flush().then(() => {
+      const emitter = start();
+      emitter.on(constants.EVENT_ERROR, logEmitterError);
+      return flush().then(() => {
+        expect(maybeClearOutputDirectory).toHaveBeenCalledTimes(1);
+        expect(maybeClearOutputDirectory.mock.calls[0][0]).toHaveProperty(
+          'outputDirectory',
+          '/mock/output'
+        );
+      });
+    }));
 
   test('compiles stylesheets', () =>
     new Promise((done) => {
       const emitter = start();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
-      process.nextTick(() => {
+      flush().then(() => {
         expect(compileStylesheets).toHaveBeenCalledTimes(1);
         expect(compileStylesheets.mock.calls[0][0]).toHaveProperty(
           'outputDirectory',
@@ -155,7 +158,7 @@ describe('start', () => {
     new Promise((done) => {
       const emitter = start();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
-      process.nextTick(() => {
+      flush().then(() => {
         expect(watchCss).toHaveBeenCalledTimes(1);
         expect(watchCss.mock.calls[0][0]).toHaveProperty(
           'outputDirectory',
@@ -176,7 +179,7 @@ describe('start', () => {
       emitter.on(constants.EVENT_ERROR, (error) => {
         expect(error).toBe(expectedError);
       });
-      process.nextTick(() => {
+      flush().then(() => {
         watchCss.mock.calls[0][1].onError(expectedError);
         done();
       });
@@ -221,7 +224,7 @@ describe('start', () => {
           done();
         }
       });
-      process.nextTick(() => {
+      flush().then(() => {
         watchCss.mock.calls[0][1].onNotification(expectedMessage);
       });
     }));
@@ -230,7 +233,7 @@ describe('start', () => {
     new Promise((done) => {
       const emitter = start();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
-      process.nextTick(() => {
+      flush().then(() => {
         expect(watchWebpack).toHaveBeenCalledTimes(1);
         expect(watchWebpack.mock.calls[0][0]).toHaveProperty(
           'outputDirectory',
@@ -291,7 +294,7 @@ describe('start', () => {
     new Promise((done) => {
       const emitter = start();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
-      process.nextTick(() => {
+      flush().then(() => {
         expect(nonPageFiles.watch).toHaveBeenCalledTimes(1);
         expect(nonPageFiles.watch.mock.calls[0][0]).toHaveProperty(
           'outputDirectory',
@@ -349,6 +352,10 @@ describe('start', () => {
       });
     }));
 });
+
+function flush() {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
 
 function logEmitterError(error) {
   console.error(error);

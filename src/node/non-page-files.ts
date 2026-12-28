@@ -130,6 +130,12 @@ function watch(batfishConfig: BatfishConfig, options: BatfishWatcherOptions) {
   watcher.on('add', handleChangeAdd);
   watcher.on('unlink', handleUnlink);
   watcher.on('error', onError);
+
+  return () => {
+    if (typeof watcher.close === 'function') {
+      watcher.close();
+    }
+  };
 }
 
 export default { copy, watch };
