@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node-version: [22]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Smoke build self-contained example
+        shell: bash
+        run: |
+          cd examples/spa-minimum-static-build
+          node ../../bin/batfish.js build
+          if grep -q "Minified React error" _batfish_site/assets/app-*.js; then
+            echo "react-dom is duplicated in the app chunk" >&2
+            exit 1
+          fi
