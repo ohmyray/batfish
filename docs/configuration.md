@@ -504,6 +504,8 @@ Type: `Object`.
 Markdown pages are passed through [jsxtreme-markdown-loader](https://github.com/ohmyray/jsxtreme-markdown-loader), which runs the Markdown through [`jsxtremeMarkdown.toComponentModule`].
 This option is passed directly to [`jsxtremeMarkdown.toComponentModule`].
 
+Batfish disables `precompile` by default because it transpiles the generated component afterward with Rspack's built-in SWC loader. If you pass custom `babelPlugins`, `babelPresets`, or `babelPresetEnvOptions`, use a custom `template`, set `precompile: true`, or import `@israyyo/batfish/modules/md` in `prependJs`, Batfish falls back to Babel for Markdown pages so those options keep working.
+
 Please read the documentation for [`jsxtremeMarkdown.toComponentModule`'s `options`](https://github.com/ohmyray/jsxtreme-markdown#options-1) for complete details.
 But here are some of the options you are more likely to want to use with Batfish:
 

@@ -78,6 +78,74 @@ describe('createWebpackConfigBase', () => {
     });
   });
 
+  function getMarkdownRule(webpackConfig) {
+    return webpackConfig.module.rules.find(
+      (rule) =>
+        Array.isArray(rule.use) &&
+        rule.use.some(
+          (loader) => loader.loader === '@mapbox/jsxtreme-markdown-loader'
+        )
+    );
+  }
+
+  test('uses SWC to transpile Markdown output by default', () => {
+    const batfishConfig = createBatfishConfig({ production: true });
+    return createWebpackConfigBase(batfishConfig).then((webpackConfig) => {
+      const [codeLoader, markdownLoader] = getMarkdownRule(webpackConfig).use;
+      expect(codeLoader.loader).toBe('builtin:swc-loader');
+      expect(codeLoader.options.jsc.transform.react).toEqual({
+        runtime: 'classic',
+        development: false
+      });
+      expect(codeLoader.options.env.targets).toBe('> 5%, last 2 versions');
+      expect(markdownLoader.options.precompile).toBe(false);
+    });
+  });
+
+  test('uses development React transform for Markdown in dev builds', () => {
+    const batfishConfig = createBatfishConfig();
+    return createWebpackConfigBase(batfishConfig).then((webpackConfig) => {
+      const [codeLoader] = getMarkdownRule(webpackConfig).use;
+      expect(codeLoader.options.jsc.transform.react.development).toBe(true);
+    });
+  });
+
+  test('targets the current Node version for static Markdown builds', () => {
+    const batfishConfig = createBatfishConfig({ production: true });
+    return createWebpackConfigBase(batfishConfig, { target: 'node' }).then(
+      (webpackConfig) => {
+        const [codeLoader] = getMarkdownRule(webpackConfig).use;
+        expect(codeLoader.loader).toBe('builtin:swc-loader');
+        expect(codeLoader.options.env.targets).toBe(
+          `node ${process.versions.node.split('.')[0]}`
+        );
+      }
+    );
+  });
+
+  test('uses Babel to transpile Markdown when Babel is customized', async () => {
+    const configs = [
+      { babelPlugins: [function babelPlugin() {}] },
+      { babelPresets: [function babelPreset() {}] },
+      { babelPresetEnvOptions: { modules: false } },
+      { jsxtremeMarkdownOptions: { precompile: true } },
+      { jsxtremeMarkdownOptions: { template: () => '' } },
+      {
+        jsxtremeMarkdownOptions: {
+          prependJs: ["import md from '@israyyo/batfish/modules/md';"]
+        }
+      }
+    ];
+    for (const options of configs) {
+      createWebpackConfigBase._clearCache();
+      const webpackConfig = await createWebpackConfigBase(
+        createBatfishConfig(options)
+      );
+      const [codeLoader] = getMarkdownRule(webpackConfig).use;
+      expect(codeLoader.loader).toBe('babel-loader');
+    }
+  });
+
   test('changes Babel config for targeting node', () => {
     const batfishConfig = createBatfishConfig();
     return createWebpackConfigBase(batfishConfig, { target: 'node' }).then(

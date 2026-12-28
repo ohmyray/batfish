@@ -48,19 +48,30 @@ exports[`createWebpackConfigBase > default Webpack config 1`] = `
         "test": /<PROJECT_ROOT>/test/fixtures/get-pages-data.*\\.md$/,
         "use": [
           {
-            "loader": "babel-loader",
+            "loader": "builtin:swc-loader",
             "options": {
-              "babelrc": false,
-              "cacheDirectory": true,
-              "compact": true,
-              "plugins": "mock-babe-plugins",
-              "presets": "mock-babel-presets",
+              "env": {
+                "targets": "Edge >= 88, Firefox >= 85, Chrome >= 88, Safari >= 14, iOS >= 14.4",
+              },
+              "jsc": {
+                "parser": {
+                  "jsx": true,
+                  "syntax": "ecmascript",
+                },
+                "transform": {
+                  "react": {
+                    "development": true,
+                    "runtime": "classic",
+                  },
+                },
+              },
             },
           },
           {
             "loader": "@mapbox/jsxtreme-markdown-loader",
             "options": {
               "headings": true,
+              "precompile": false,
               "prependJs": [
                 "import { prefixUrl, prefixUrlAbsolute } from '@israyyo/batfish/modules/prefix-url';",
                 "import { routeTo, routeToPrefixed } from '@israyyo/batfish/modules/route-to';",
@@ -219,19 +230,30 @@ exports[`createWebpackConfigBase > default production Webpack config 1`] = `
         "test": /<PROJECT_ROOT>/test/fixtures/get-pages-data.*\\.md$/,
         "use": [
           {
-            "loader": "babel-loader",
+            "loader": "builtin:swc-loader",
             "options": {
-              "babelrc": false,
-              "cacheDirectory": true,
-              "compact": true,
-              "plugins": "mock-babe-plugins",
-              "presets": "mock-babel-presets",
+              "env": {
+                "targets": "> 5%, last 2 versions",
+              },
+              "jsc": {
+                "parser": {
+                  "jsx": true,
+                  "syntax": "ecmascript",
+                },
+                "transform": {
+                  "react": {
+                    "development": false,
+                    "runtime": "classic",
+                  },
+                },
+              },
             },
           },
           {
             "loader": "@mapbox/jsxtreme-markdown-loader",
             "options": {
               "headings": true,
+              "precompile": false,
               "prependJs": [
                 "import { prefixUrl, prefixUrlAbsolute } from '@israyyo/batfish/modules/prefix-url';",
                 "import { routeTo, routeToPrefixed } from '@israyyo/batfish/modules/route-to';",
@@ -406,6 +428,7 @@ exports[`createWebpackConfigBase > with all Batfish config options that make a d
             "loader": "@mapbox/jsxtreme-markdown-loader",
             "options": {
               "headings": true,
+              "precompile": false,
               "prependJs": [
                 "const add = (x, y) => x + y;",
                 "import egg from 'chicken';",

@@ -8,6 +8,7 @@ import constants from './constants';
 import { cloneDeep, escapeRegExp } from './utils';
 import getPostcssPlugins from './get-postcss-plugins';
 import createBabelConfig from './create-babel-config';
+import getEnvBrowserslist from './get-env-browserslist';
 
 // Tie the persistent cache to the package version so upgrading Batfish never
 // reuses a cache created by an older release.
@@ -86,6 +87,11 @@ function createWebpackConfigBase(
       if (jsxtremeMarkdownOptions.headings === undefined) {
         jsxtremeMarkdownOptions.headings = true;
       }
+      // babel-loader runs after jsxtreme-markdown-loader, so the loader's own
+      // Babel precompile pass would only duplicate work with different targets.
+      if (jsxtremeMarkdownOptions.precompile === undefined) {
+        jsxtremeMarkdownOptions.precompile = false;
+      }
 
       const fileLoaderTest = new RegExp(
         `\\.(${batfishConfig.fileLoaderExtensions.join('|')})$`
@@ -105,6 +111,53 @@ function createWebpackConfigBase(
           compact: true
         }
       };
+      const hasCustomBabelConfig =
+        batfishConfig.babelPlugins.length > 0 ||
+        batfishConfig.babelPresets.length > 0 ||
+        Object.keys(batfishConfig.babelPresetEnvOptions || {}).length > 0;
+      const markdownUsesMdTag = (jsxtremeMarkdownOptions.prependJs || []).some(
+        (line: any) =>
+          typeof line === 'string' &&
+          line.includes('@israyyo/batfish/modules/md')
+      );
+      // Markdown output is plain JSX, so SWC can transpile it without Babel
+      // unless the user relies on custom Babel behavior or templates.
+      const canUseSwcForMarkdown =
+        !hasCustomBabelConfig &&
+        jsxtremeMarkdownOptions.precompile !== true &&
+        !jsxtremeMarkdownOptions.template &&
+        !markdownUsesMdTag;
+      let markdownCodeLoader: any = babelLoaderConfig;
+      if (canUseSwcForMarkdown) {
+        const envBrowserslist = getEnvBrowserslist(
+          batfishConfig.browserslist,
+          batfishConfig.devBrowserslist,
+          batfishConfig.production
+        );
+        const swcTargets =
+          options.target === constants.TARGET_NODE
+            ? `node ${process.versions.node.split('.')[0]}`
+            : Array.isArray(envBrowserslist)
+            ? envBrowserslist.join(', ')
+            : envBrowserslist;
+        markdownCodeLoader = {
+          loader: 'builtin:swc-loader',
+          options: {
+            jsc: {
+              parser: { syntax: 'ecmascript', jsx: true },
+              transform: {
+                react: {
+                  runtime: 'classic',
+                  development: !batfishConfig.production
+                }
+              }
+            },
+            env: {
+              targets: swcTargets
+            }
+          }
+        };
+      }
 
       // Create a `resource` to determine what gets compiled by Babel.
       // See https://webpack.js.org/configuration/module/#condition.
@@ -157,7 +210,7 @@ function createWebpackConfigBase(
             escapeRegExp(batfishConfig.pagesDirectory) + '.*\\.md$'
           ),
           use: [
-            babelLoaderConfig,
+            markdownCodeLoader,
             {
               loader: '@mapbox/jsxtreme-markdown-loader',
               options: jsxtremeMarkdownOptions
