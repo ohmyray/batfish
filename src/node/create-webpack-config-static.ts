@@ -1,7 +1,8 @@
 'use strict';
 
 import path from 'path';
-import { escapeRegExp, set } from 'lodash-es';
+import escapeRegExp from 'lodash-es/escapeRegExp.js';
+import set from 'lodash-es/set.js';
 import { rspack } from '@rspack/core';
 import { merge } from 'webpack-merge';
 import createWebpackConfigBase from './create-webpack-config-base';

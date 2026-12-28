@@ -1,30 +1,40 @@
 'use strict';
 
-import del from 'del';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 import maybeClearOutputDirectory from '../src/node/maybe-clear-output-directory';
 
-vi.mock('del', () => {
-  return { default: vi.fn(() => Promise.resolve()) };
-});
-
 describe('maybeClearOutputDirectory', () => {
-  test('clears the output directory', () => {
-    return maybeClearOutputDirectory({
-      clearOutputDirectory: true,
-      outputDirectory: 'mock/output/directory/'
-    } as unknown as BatfishConfig).then(() => {
-      expect(del).toHaveBeenCalledWith('mock/output/directory/', {
-        force: true
-      });
-    });
+  let root: string;
+  let outputDirectory: string;
+
+  beforeEach(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'batfish-clear-output-'));
+    outputDirectory = path.join(root, 'output');
+    fs.mkdirSync(outputDirectory);
+    fs.writeFileSync(path.join(outputDirectory, 'index.html'), 'html');
   });
 
-  test('does not clear the output directory, but still returns a Promise', () => {
-    return maybeClearOutputDirectory({
+  afterEach(() => {
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  test('clears the output directory', async () => {
+    await maybeClearOutputDirectory({
+      clearOutputDirectory: true,
+      outputDirectory
+    } as unknown as BatfishConfig);
+    expect(fs.existsSync(outputDirectory)).toBe(false);
+  });
+
+  test('does not clear the output directory, but still returns a Promise', async () => {
+    await maybeClearOutputDirectory({
       clearOutputDirectory: false,
-      outputDirectory: 'mock/output/directory/'
-    } as unknown as BatfishConfig).then(() => {
-      expect(del).not.toHaveBeenCalled();
-    });
+      outputDirectory
+    } as unknown as BatfishConfig);
+    expect(
+      fs.readFileSync(path.join(outputDirectory, 'index.html'), 'utf8')
+    ).toBe('html');
   });
 });

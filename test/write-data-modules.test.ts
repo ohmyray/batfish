@@ -1,6 +1,6 @@
 'use strict';
 
-import del from 'del';
+import fs from 'fs';
 import path from 'path';
 import { createRequire } from 'module';
 
@@ -35,9 +35,8 @@ describe('writeDataModules', () => {
 
   afterEach(() => {
     if (tmp) {
-      return del(tmp, { force: true }).then(() => {
-        tmp = null;
-      });
+      fs.rmSync(tmp, { recursive: true, force: true });
+      tmp = null;
     }
   });
 

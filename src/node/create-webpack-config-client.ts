@@ -1,6 +1,6 @@
 'use strict';
 
-import { get } from 'lodash-es';
+import get from 'lodash-es/get.js';
 import path from 'path';
 import { rspack } from '@rspack/core';
 import { merge } from 'webpack-merge';

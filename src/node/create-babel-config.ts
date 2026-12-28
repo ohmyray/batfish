@@ -1,6 +1,8 @@
 'use strict';
 
-import { cloneDeep, get, set } from 'lodash-es';
+import cloneDeep from 'lodash-es/cloneDeep.js';
+import get from 'lodash-es/get.js';
+import set from 'lodash-es/set.js';
 import constants from './constants';
 import getEnvBrowserslist from './get-env-browserslist';
 

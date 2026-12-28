@@ -1,6 +1,6 @@
 'use strict';
 
-import { isEmpty } from 'lodash-es';
+import isEmpty from 'lodash-es/isEmpty.js';
 import { rspack, HtmlRspackPlugin } from '@rspack/core';
 import path from 'path';
 import chalk from 'chalk';

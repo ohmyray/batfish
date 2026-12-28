@@ -1,6 +1,7 @@
 'use strict';
 
-import { cloneDeep, escapeRegExp } from 'lodash-es';
+import cloneDeep from 'lodash-es/cloneDeep.js';
+import escapeRegExp from 'lodash-es/escapeRegExp.js';
 import fs from 'fs';
 import path from 'path';
 import writeContextModule from './write-context-module';

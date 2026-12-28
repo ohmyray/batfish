@@ -4,8 +4,8 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import globby from 'globby';
-import { escapeRegExp } from 'lodash-es';
 import appendTaskTime from './append-task-time';
+import { removePath } from './remove';
 import now from './now';
 
 // Match cpy's ignoreJunk behavior without paying its module-loading cost.
@@ -77,7 +77,6 @@ function watch(batfishConfig: BatfishConfig, options: BatfishWatcherOptions) {
   // Watchers only run in development, so keep their dependencies out of the
   // startup path for builds and one-shot commands.
   const chokidar = require('chokidar');
-  const del = require('del');
   const { onError, onNotification } = options;
 
   const nonPageFileGlob = getNonPageFileGlob(batfishConfig);
@@ -113,15 +112,11 @@ function watch(batfishConfig: BatfishConfig, options: BatfishWatcherOptions) {
 
   const handleUnlink = (filename: string) => {
     const startTime = now();
-    // Escape glob metacharacters so filenames like "a[1].png" delete literally.
-    del(escapeRegExp(filename), { cwd: batfishConfig.outputDirectory }).then(
-      () => {
-        if (onNotification !== undefined) {
-          onNotification(appendTaskTime(`${filename} deleted`, startTime));
-        }
-      },
-      onError
-    );
+    removePath(filename, { cwd: batfishConfig.outputDirectory }).then(() => {
+      if (onNotification !== undefined) {
+        onNotification(appendTaskTime(`${filename} deleted`, startTime));
+      }
+    }, onError);
   };
 
   watcher.on('change', handleChangeAdd);

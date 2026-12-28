@@ -1,12 +1,11 @@
 'use strict';
 
-import got from 'got';
 import crypto from 'crypto';
 import os from 'os';
 import path from 'path';
 import chalk from 'chalk';
 import fs from 'fs';
-import { isEmpty } from 'lodash-es';
+import isEmpty from 'lodash-es/isEmpty.js';
 import pify from 'pify';
 import globby from 'globby';
 import postcss from 'postcss';
@@ -108,6 +107,9 @@ async function fetchRemoteStylesheet(
   }
   let response: any;
   try {
+    // Only remote stylesheets that miss the disk cache need the HTTP client.
+    const gotModule = await import('got');
+    const got = gotModule.default || gotModule;
     response = await got(url, {
       headers: requestHeaders,
       throwHttpErrors: false

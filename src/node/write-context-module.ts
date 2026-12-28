@@ -1,6 +1,7 @@
 'use strict';
 
-import { compact, values } from 'lodash-es';
+import compact from 'lodash-es/compact.js';
+import values from 'lodash-es/values.js';
 import path from 'path';
 import slugg from 'slugg';
 import micromatch from 'micromatch';

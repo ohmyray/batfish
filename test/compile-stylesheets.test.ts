@@ -5,7 +5,6 @@ import got from 'got';
 import fs from 'fs';
 import pify from 'pify';
 import path from 'path';
-import del from 'del';
 import tempy from 'tempy';
 import compileStylesheets from '../src/node/compile-stylesheets';
 
@@ -59,9 +58,8 @@ describe('compileStylesheets', () => {
 
   afterEach(() => {
     delete process.env.BATFISH_CACHE_DIR;
-    return del([tmp, cacheDir], {
-      force: true
-    });
+    fs.rmSync(tmp, { recursive: true, force: true });
+    fs.rmSync(cacheDir, { recursive: true, force: true });
   });
 
   test('writes expected CSS file', () => {
@@ -138,7 +136,8 @@ describe('compileStylesheets', () => {
       'utf8'
     );
     expect(css).toContain('.cached { color: red; }');
-    await del([firstDir, secondDir], { force: true });
+    fs.rmSync(firstDir, { recursive: true, force: true });
+    fs.rmSync(secondDir, { recursive: true, force: true });
   });
 
   test('revalidates a stale remote stylesheet with its ETag', async () => {
@@ -174,7 +173,8 @@ describe('compileStylesheets', () => {
       'utf8'
     );
     expect(css).toContain('.stale { color: red; }');
-    await del([firstDir, secondDir], { force: true });
+    fs.rmSync(firstDir, { recursive: true, force: true });
+    fs.rmSync(secondDir, { recursive: true, force: true });
   });
 
   test('reuses cached local stylesheets and invalidates changed files', async () => {
@@ -212,7 +212,8 @@ describe('compileStylesheets', () => {
       expect(css).toContain('color: blue');
     } finally {
       readSpy.mockRestore();
-      await del([watchDir, outputDir], { force: true });
+      fs.rmSync(watchDir, { recursive: true, force: true });
+      fs.rmSync(outputDir, { recursive: true, force: true });
     }
   });
 });

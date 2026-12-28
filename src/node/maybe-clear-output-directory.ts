@@ -1,12 +1,12 @@
 'use strict';
 
-import del from 'del';
 import pTry from 'p-try';
+import { removePath } from './remove';
 
 function maybeClearOutputDirectory(batfishConfig: BatfishConfig) {
   return pTry(() => {
     if (!batfishConfig.clearOutputDirectory) return;
-    return del(batfishConfig.outputDirectory, { force: true });
+    return removePath(batfishConfig.outputDirectory);
   });
 }
 

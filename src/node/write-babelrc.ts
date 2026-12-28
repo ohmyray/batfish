@@ -1,6 +1,6 @@
 'use strict';
 
-import { isString } from 'lodash-es';
+import isString from 'lodash-es/isString.js';
 import fs from 'fs';
 import path from 'path';
 import mkdirp from 'mkdirp';

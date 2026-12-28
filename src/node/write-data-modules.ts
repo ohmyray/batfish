@@ -1,6 +1,7 @@
 'use strict';
 
-import { kebabCase, map } from 'lodash-es';
+import kebabCase from 'lodash-es/kebabCase.js';
+import map from 'lodash-es/map.js';
 import path from 'path';
 import mkdirp from 'mkdirp';
 import writeFileIfChanged from './write-file-if-changed';

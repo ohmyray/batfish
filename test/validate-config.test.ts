@@ -2,7 +2,7 @@
 'use strict';
 
 import mkdirp from 'mkdirp';
-import del from 'del';
+import os from 'os';
 import path from 'path';
 import fs from 'fs';
 import stripAnsi from 'strip-ansi';
@@ -18,14 +18,6 @@ expect.addSnapshotSerializer(projectRootSerializer);
 expect.addSnapshotSerializer(nodeModulesPathSerializer);
 
 vi.mock('mkdirp', () => {
-  return {
-    default: {
-      sync: vi.fn()
-    }
-  };
-});
-
-vi.mock('del', () => {
   return {
     default: {
       sync: vi.fn()
@@ -122,14 +114,28 @@ describe('validateConfig', () => {
   });
 
   test('temporaryDirectory is created and cleared', () => {
-    const result = validateConfig(undefined, projectDirectory);
-    expect(mkdirp.sync).toHaveBeenCalledTimes(1);
-    expect(mkdirp.sync).toHaveBeenCalledWith(result.temporaryDirectory);
-    expect(del.sync).toHaveBeenCalledTimes(1);
-    expect(del.sync).toHaveBeenCalledWith(
-      path.join(result.temporaryDirectory, '{*.*,.*}'),
-      { force: true }
+    const tempProject = fs.mkdtempSync(
+      path.join(os.tmpdir(), 'batfish-validate-config-')
     );
+    try {
+      fs.mkdirSync(path.join(tempProject, 'src', 'pages'), { recursive: true });
+      const temporaryDirectory = path.join(tempProject, '_batfish_tmp');
+      fs.mkdirSync(path.join(temporaryDirectory, 'data'), { recursive: true });
+      fs.writeFileSync(path.join(temporaryDirectory, 'stale.js'), 'stale');
+      fs.writeFileSync(path.join(temporaryDirectory, '.hidden'), 'hidden');
+
+      const result = validateConfig(undefined, tempProject);
+      expect(mkdirp.sync).toHaveBeenCalledWith(result.temporaryDirectory);
+      expect(fs.existsSync(path.join(temporaryDirectory, 'stale.js'))).toBe(
+        false
+      );
+      expect(fs.existsSync(path.join(temporaryDirectory, '.hidden'))).toBe(
+        false
+      );
+      expect(fs.existsSync(path.join(temporaryDirectory, 'data'))).toBe(true);
+    } finally {
+      fs.rmSync(tempProject, { recursive: true, force: true });
+    }
   });
 
   test('skips temporaryDirectory cleanup when requested', () => {
@@ -137,7 +143,6 @@ describe('validateConfig', () => {
       prepareTemporaryDirectory: false
     });
     expect(mkdirp.sync).not.toHaveBeenCalled();
-    expect(del.sync).not.toHaveBeenCalled();
   });
 
   test('processed siteOrigin does not end with a slash', () => {

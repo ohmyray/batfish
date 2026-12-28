@@ -1,6 +1,6 @@
 'use strict';
 
-import { isEmpty } from 'lodash-es';
+import isEmpty from 'lodash-es/isEmpty.js';
 import path from 'path';
 import fs from 'fs';
 import pTry from 'p-try';

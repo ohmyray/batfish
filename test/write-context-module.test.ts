@@ -2,7 +2,6 @@
 'use strict';
 
 import { defaults, values } from 'lodash-es';
-import del from 'del';
 import pify from 'pify';
 import fs from 'fs';
 import mkdirp from 'mkdirp';
@@ -52,9 +51,8 @@ describe('writeContextModule', () => {
 
   afterEach(() => {
     if (tmp) {
-      return del(tmp, { force: true }).then(() => {
-        tmp = null;
-      });
+      fs.rmSync(tmp, { recursive: true, force: true });
+      tmp = null;
     }
   });
 

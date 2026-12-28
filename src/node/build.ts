@@ -1,6 +1,7 @@
 'use strict';
 
-import { capitalize, isEmpty } from 'lodash-es';
+import capitalize from 'lodash-es/capitalize.js';
+import isEmpty from 'lodash-es/isEmpty.js';
 import path from 'path';
 import EventEmitter from 'events';
 import createWebpackConfigClient from './create-webpack-config-client';

@@ -1,17 +1,14 @@
 'use strict';
 
-import {
-  every,
-  flatten,
-  isArray,
-  isBoolean,
-  isFunction,
-  isNumber,
-  isObject,
-  isPlainObject,
-  isString
-} from 'lodash-es';
-import del from 'del';
+import every from 'lodash-es/every.js';
+import flatten from 'lodash-es/flatten.js';
+import isArray from 'lodash-es/isArray.js';
+import isBoolean from 'lodash-es/isBoolean.js';
+import isFunction from 'lodash-es/isFunction.js';
+import isNumber from 'lodash-es/isNumber.js';
+import isObject from 'lodash-es/isObject.js';
+import isPlainObject from 'lodash-es/isPlainObject.js';
+import isString from 'lodash-es/isString.js';
 import path from 'path';
 import mkdirp from 'mkdirp';
 import chalk from 'chalk';
@@ -23,6 +20,7 @@ import autoprefixer from 'autoprefixer';
 import errorTypes from './error-types';
 import joinUrlParts from './join-url-parts';
 import getEnvBrowserslist from './get-env-browserslist';
+import { removeDottedEntriesSync } from './remove';
 
 // !!!
 // Whenever you add a new configuration property,
@@ -412,9 +410,7 @@ function validateConfig(
 
   if (options.prepareTemporaryDirectory !== false) {
     mkdirp.sync(config.temporaryDirectory);
-    del.sync(path.join(config.temporaryDirectory, '{*.*,.*}'), {
-      force: true
-    });
+    removeDottedEntriesSync(config.temporaryDirectory);
   }
 
   return config;
