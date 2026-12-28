@@ -1,11 +1,42 @@
 'use strict';
 
-import cpy from 'cpy';
-import del from 'del';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import globby from 'globby';
 import { escapeRegExp } from 'lodash-es';
-import chokidar from 'chokidar';
 import appendTaskTime from './append-task-time';
 import now from './now';
+
+// Match cpy's ignoreJunk behavior without paying its module-loading cost.
+const JUNK_FILE = /^(?:\.DS_Store|Thumbs\.db|ehthumbs\.db|Desktop\.ini)$/i;
+
+async function copyRelativeFiles(
+  files: string[],
+  outputDirectory: string,
+  pagesDirectory: string
+): Promise<void> {
+  const copyable = files.filter((file) => !JUNK_FILE.test(path.basename(file)));
+  if (copyable.length === 0) return;
+
+  const concurrency = Math.min(
+    copyable.length,
+    Math.max(2, (os.cpus().length || 1) * 2)
+  );
+  let nextIndex = 0;
+  const workers = Array.from({ length: concurrency }, async () => {
+    while (nextIndex < copyable.length) {
+      const relativePath = copyable[nextIndex++];
+      const sourcePath = path.resolve(pagesDirectory, relativePath);
+      const destinationPath = path.join(outputDirectory, relativePath);
+      await fs.promises.mkdir(path.dirname(destinationPath), {
+        recursive: true
+      });
+      await fs.promises.copyFile(sourcePath, destinationPath);
+    }
+  });
+  await Promise.all(workers);
+}
 
 function getNonPageFileGlob(batfishConfig: BatfishConfig) {
   // Don't copy pages files, which are already incorporated into
@@ -22,15 +53,31 @@ function getNonPageFileGlob(batfishConfig: BatfishConfig) {
   return glob;
 }
 
-function copy(batfishConfig: BatfishConfig) {
-  const nonPageFileGlob = getNonPageFileGlob(batfishConfig);
-  return cpy(nonPageFileGlob, batfishConfig.outputDirectory, {
+async function copy(batfishConfig: BatfishConfig) {
+  const ignore = batfishConfig.ignoreWithinPagesDirectory || [];
+  const nonPageFiles = await globby('**/*.*', {
     cwd: batfishConfig.pagesDirectory,
-    parents: true
+    ignore: ['**/*.js', '**/*.md', ...ignore]
   });
+  const unprocessedPageFiles = batfishConfig.unprocessedPageFiles
+    ? await globby(batfishConfig.unprocessedPageFiles, {
+        cwd: batfishConfig.pagesDirectory,
+        ignore
+      })
+    : [];
+  const files = Array.from(new Set([...nonPageFiles, ...unprocessedPageFiles]));
+  await copyRelativeFiles(
+    files,
+    batfishConfig.outputDirectory,
+    batfishConfig.pagesDirectory
+  );
 }
 
 function watch(batfishConfig: BatfishConfig, options: BatfishWatcherOptions) {
+  // Watchers only run in development, so keep their dependencies out of the
+  // startup path for builds and one-shot commands.
+  const chokidar = require('chokidar');
+  const del = require('del');
   const { onError, onNotification } = options;
 
   const nonPageFileGlob = getNonPageFileGlob(batfishConfig);
@@ -46,14 +93,22 @@ function watch(batfishConfig: BatfishConfig, options: BatfishWatcherOptions) {
 
   const handleChangeAdd = (filename: string) => {
     const startTime = now();
-    cpy(filename, batfishConfig.outputDirectory, {
-      parents: true,
-      cwd: batfishConfig.pagesDirectory
-    }).then(() => {
-      if (onNotification !== undefined) {
-        onNotification(appendTaskTime(`${filename} copied`, startTime));
-      }
-    }, onError);
+    globby([filename], {
+      cwd: batfishConfig.pagesDirectory,
+      ignore: batfishConfig.ignoreWithinPagesDirectory || []
+    })
+      .then((files) =>
+        copyRelativeFiles(
+          files,
+          batfishConfig.outputDirectory,
+          batfishConfig.pagesDirectory
+        )
+      )
+      .then(() => {
+        if (onNotification !== undefined) {
+          onNotification(appendTaskTime(`${filename} copied`, startTime));
+        }
+      }, onError);
   };
 
   const handleUnlink = (filename: string) => {
