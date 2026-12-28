@@ -1,10 +1,11 @@
-// @ts-nocheck
 'use strict';
 
 import { prefixUrl } from '@israyyo/batfish/modules/prefix-url';
 
 vi.mock('@israyyo/batfish/modules/prefix-url', () => {
-  const prefixUrl = vi.fn();
+  const prefixUrl = vi.fn() as ReturnType<typeof vi.fn> & {
+    _configure: ReturnType<typeof vi.fn>;
+  };
   prefixUrl._configure = vi.fn();
   return { prefixUrl };
 });
@@ -25,11 +26,11 @@ vi.mock('@israyyo/batfish/modules/route-to', () => ({ routeTo: vi.fn() }));
 vi.mock('@israyyo/batfish/modules/route-change-listeners', () => ({}));
 
 test('when Router is required, it configures prefixUrl', async () => {
-  expect(prefixUrl._configure).toHaveBeenCalledTimes(0);
+  const configure = (
+    prefixUrl as unknown as { _configure: ReturnType<typeof vi.fn> }
+  )._configure;
+  expect(configure).toHaveBeenCalledTimes(0);
   await import('../src/webpack/router');
-  expect(prefixUrl._configure).toHaveBeenCalledTimes(1);
-  expect(prefixUrl._configure).toHaveBeenCalledWith(
-    'mockSiteBasePath',
-    'mockSiteOrigin'
-  );
+  expect(configure).toHaveBeenCalledTimes(1);
+  expect(configure).toHaveBeenCalledWith('mockSiteBasePath', 'mockSiteOrigin');
 });

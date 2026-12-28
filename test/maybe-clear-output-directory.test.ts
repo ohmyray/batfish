@@ -1,4 +1,3 @@
-// @ts-nocheck
 'use strict';
 
 import del from 'del';
@@ -13,7 +12,7 @@ describe('maybeClearOutputDirectory', () => {
     return maybeClearOutputDirectory({
       clearOutputDirectory: true,
       outputDirectory: 'mock/output/directory/'
-    }).then(() => {
+    } as unknown as BatfishConfig).then(() => {
       expect(del).toHaveBeenCalledWith('mock/output/directory/', {
         force: true
       });
@@ -24,7 +23,7 @@ describe('maybeClearOutputDirectory', () => {
     return maybeClearOutputDirectory({
       clearOutputDirectory: false,
       outputDirectory: 'mock/output/directory/'
-    }).then(() => {
+    } as unknown as BatfishConfig).then(() => {
       expect(del).not.toHaveBeenCalled();
     });
   });

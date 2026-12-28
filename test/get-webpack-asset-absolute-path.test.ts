@@ -1,4 +1,3 @@
-// @ts-nocheck
 'use strict';
 
 import path from 'path';
@@ -8,7 +7,10 @@ describe('getWebpackAssetAbsolutePath', () => {
   test('strips siteBasePath from start and joins path to outputDirectory', () => {
     expect(
       getWebpackAssetAbsolutePath(
-        { siteBasePath: '/foo', outputDirectory: '/output/directory' },
+        {
+          siteBasePath: '/foo',
+          outputDirectory: '/output/directory'
+        } as BatfishConfig,
         '/foo/assets/foo/baz.js'
       )
     ).toBe(path.join('/output/directory', 'assets/foo/baz.js'));
@@ -17,7 +19,7 @@ describe('getWebpackAssetAbsolutePath', () => {
   test('works if there is no siteBasePath', () => {
     expect(
       getWebpackAssetAbsolutePath(
-        { outputDirectory: '/output/directory' },
+        { outputDirectory: '/output/directory' } as BatfishConfig,
         '/foo/assets/foo/baz.js'
       )
     ).toBe(path.join('/output/directory', 'foo/assets/foo/baz.js'));

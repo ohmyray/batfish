@@ -1,11 +1,10 @@
-// @ts-nocheck
 'use strict';
 
 import { getCurrentLocation } from '../src/webpack/get-current-location';
 import * as getWindowModule from '../src/webpack/get-window';
 
 describe('getCurrentLocation', () => {
-  let mockWindow;
+  let mockWindow: { location: Record<string, unknown> };
   beforeEach(() => {
     mockWindow = {
       location: {
@@ -14,11 +13,13 @@ describe('getCurrentLocation', () => {
         search: ''
       }
     };
-    vi.spyOn(getWindowModule, 'getWindow').mockReturnValue(mockWindow);
+    vi.spyOn(getWindowModule, 'getWindow').mockReturnValue(
+      mockWindow as unknown as Window & typeof globalThis
+    );
   });
 
   afterEach(() => {
-    getWindowModule.getWindow.mockRestore();
+    vi.mocked(getWindowModule.getWindow).mockRestore();
   });
 
   test('returns the pathname', () => {

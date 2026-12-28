@@ -1,4 +1,3 @@
-// @ts-nocheck
 'use strict';
 
 import joinUrlParts from '../src/node/join-url-parts';

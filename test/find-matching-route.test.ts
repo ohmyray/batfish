@@ -1,4 +1,3 @@
-// @ts-nocheck
 'use strict';
 
 import { findMatchingRoute } from '../src/webpack/find-matching-route';

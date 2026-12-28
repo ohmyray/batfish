@@ -1,4 +1,3 @@
-// @ts-nocheck
 'use strict';
 
 import { routeTo } from '../src/webpack/public/route-to';

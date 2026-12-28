@@ -1,4 +1,3 @@
-// @ts-nocheck
 'use strict';
 
 import { prefixUrl } from '../src/webpack/public/prefix-url';

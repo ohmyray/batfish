@@ -41,7 +41,7 @@ function isUrlPrefixed(url: string) {
   return url.indexOf(siteBasePath) === 0;
 }
 
-prefixUrl._configure = (a: any, b: any) => {
+prefixUrl._configure = (a?: any, b?: any) => {
   siteBasePath = a || '';
   siteOrigin = b;
 };
