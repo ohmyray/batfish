@@ -95,7 +95,27 @@ exports[`createWebpackConfigBase > default Webpack config 1`] = `
             "loader": "react-helmet-postcss-loader",
             "options": {
               "postcssPlugins": [
-                [Function],
+                {
+                  "browsers": [
+                    "Edge >= 88",
+                    "Firefox >= 85",
+                    "Chrome >= 88",
+                    "Safari >= 14",
+                    "iOS >= 14.4",
+                  ],
+                  "info": [Function],
+                  "options": {
+                    "overrideBrowserslist": [
+                      "Edge >= 88",
+                      "Firefox >= 85",
+                      "Chrome >= 88",
+                      "Safari >= 14",
+                      "iOS >= 14.4",
+                    ],
+                  },
+                  "postcssPlugin": "autoprefixer",
+                  "prepare": [Function],
+                },
                 {
                   "Once": [Function],
                   "postcssPlugin": "postcss-url",
@@ -151,6 +171,7 @@ exports[`createWebpackConfigBase > default production Webpack config 1`] = `
 {
   "bail": true,
   "cache": {
+    "name": "default",
     "type": "persistent",
     "version": "2.4.9",
   },
@@ -245,7 +266,21 @@ exports[`createWebpackConfigBase > default production Webpack config 1`] = `
             "loader": "react-helmet-postcss-loader",
             "options": {
               "postcssPlugins": [
-                [Function],
+                {
+                  "browsers": [
+                    "> 5%",
+                    "last 2 versions",
+                  ],
+                  "info": [Function],
+                  "options": {
+                    "overrideBrowserslist": [
+                      "> 5%",
+                      "last 2 versions",
+                    ],
+                  },
+                  "postcssPlugin": "autoprefixer",
+                  "prepare": [Function],
+                },
                 {
                   "Once": [Function],
                   "postcssPlugin": "postcss-url",
@@ -411,7 +446,27 @@ exports[`createWebpackConfigBase > with all Batfish config options that make a d
             "loader": "react-helmet-postcss-loader",
             "options": {
               "postcssPlugins": [
-                [Function],
+                {
+                  "browsers": [
+                    "Edge >= 88",
+                    "Firefox >= 85",
+                    "Chrome >= 88",
+                    "Safari >= 14",
+                    "iOS >= 14.4",
+                  ],
+                  "info": [Function],
+                  "options": {
+                    "overrideBrowserslist": [
+                      "Edge >= 88",
+                      "Firefox >= 85",
+                      "Chrome >= 88",
+                      "Safari >= 14",
+                      "iOS >= 14.4",
+                    ],
+                  },
+                  "postcssPlugin": "autoprefixer",
+                  "prepare": [Function],
+                },
                 {
                   "Once": [Function],
                   "postcssPlugin": "postcss-url",

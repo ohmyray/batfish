@@ -238,7 +238,11 @@ function createWebpackConfigBase(
           ? batfishConfig.developmentDevtool
           : batfishConfig.productionDevtool,
         cache: batfishConfig.production
-          ? { type: 'persistent', version: packageVersion }
+          ? {
+              type: 'persistent',
+              name: options.target || 'default',
+              version: packageVersion
+            }
           : true,
         // Don't attempt to continue if there are any errors during
         // production build.

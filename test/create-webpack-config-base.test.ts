@@ -56,6 +56,17 @@ describe('createWebpackConfigBase', () => {
     });
   });
 
+  test('uses separate persistent cache names for different targets', () => {
+    const batfishConfig = createBatfishConfig({ production: true });
+    return Promise.all([
+      createWebpackConfigBase(batfishConfig, { target: 'browser' }),
+      createWebpackConfigBase(batfishConfig, { target: 'node' })
+    ]).then(([browserConfig, nodeConfig]) => {
+      expect(browserConfig.cache.name).toBe('browser');
+      expect(nodeConfig.cache.name).toBe('node');
+    });
+  });
+
   test('writes a context module and adds it to the config', () => {
     const batfishConfig = createBatfishConfig();
     return createWebpackConfigBase(batfishConfig).then((webpackConfig) => {
