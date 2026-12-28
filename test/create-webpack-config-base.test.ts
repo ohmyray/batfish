@@ -88,6 +88,12 @@ describe('createWebpackConfigBase', () => {
     );
   }
 
+  function getCodeRule(webpackConfig) {
+    return webpackConfig.module.rules.find(
+      (rule) => rule.resource && Array.isArray(rule.use)
+    );
+  }
+
   test('uses SWC to transpile Markdown output by default', () => {
     const batfishConfig = createBatfishConfig({ production: true });
     return createWebpackConfigBase(batfishConfig).then((webpackConfig) => {
@@ -123,7 +129,29 @@ describe('createWebpackConfigBase', () => {
     );
   });
 
-  test('uses Babel to transpile Markdown when Babel is customized', async () => {
+  test('uses SWC and an md-tag fallback loader for JS/TS pages by default', () => {
+    const batfishConfig = createBatfishConfig({ production: true });
+    return createWebpackConfigBase(batfishConfig).then((webpackConfig) => {
+      const [swcLoader, mdTagLoader] = getCodeRule(webpackConfig).use;
+      expect(swcLoader.loader).toBe('builtin:swc-loader');
+      expect(swcLoader.options).toEqual({
+        detectSyntax: 'auto',
+        jsc: {
+          transform: {
+            react: { runtime: 'classic', development: false }
+          }
+        },
+        env: { targets: '> 5%, last 2 versions' }
+      });
+      expect(mdTagLoader.loader).toContain('md-tag-fallback-loader.js');
+      expect(mdTagLoader.options).toEqual({
+        presets: 'mock-babel-presets',
+        plugins: 'mock-babe-plugins'
+      });
+    });
+  });
+
+  test('uses Babel to transpile pages when Babel is customized', async () => {
     const configs = [
       { babelPlugins: [function babelPlugin() {}] },
       { babelPresets: [function babelPreset() {}] },
@@ -136,13 +164,17 @@ describe('createWebpackConfigBase', () => {
         }
       }
     ];
-    for (const options of configs) {
+    for (let i = 0; i < configs.length; i++) {
       createWebpackConfigBase._clearCache();
       const webpackConfig = await createWebpackConfigBase(
-        createBatfishConfig(options)
+        createBatfishConfig(configs[i])
       );
-      const [codeLoader] = getMarkdownRule(webpackConfig).use;
-      expect(codeLoader.loader).toBe('babel-loader');
+      const [markdownCodeLoader] = getMarkdownRule(webpackConfig).use;
+      expect(markdownCodeLoader.loader).toBe('babel-loader');
+      const [codeLoader] = getCodeRule(webpackConfig).use;
+      expect(codeLoader.loader).toBe(
+        i < 3 ? 'babel-loader' : 'builtin:swc-loader'
+      );
     }
   });
 

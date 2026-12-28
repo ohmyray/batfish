@@ -369,6 +369,8 @@ Additional plugins to pass to Babel during both Rspack builds (client bundling a
 **You should `require.resolve()` your plugins.**
 Otherwise, Babel might end up looking in the wrong place for the npm package.
 
+By default, Batfish transpiles pages with Rspack's built-in SWC loader; Babel is used automatically when any of `babelPlugins`, `babelPresets`, or `babelPresetEnvOptions` is customized. The `md` tagged template in JS/TS pages is still compiled automatically.
+
 *(The prior recommendation to `require` plugins is deprecated. Instead of `require`ing plugins you should `require.resolve` them.)*
 
 For example:
@@ -422,6 +424,7 @@ By default, it receives the following options:
 
 Use this option to further customize your build by passing any of the other many [options for @babel/preset-env](https://babeljs.io/docs/plugins/preset-env/#options).
 It your object will be merged with the defaults — so they will only be overridden if you deliberately do so.
+Providing options here also switches JS/TS page transpilation from SWC to Babel so the custom preset-env behavior is preserved.
 
 ### babelExclude
 

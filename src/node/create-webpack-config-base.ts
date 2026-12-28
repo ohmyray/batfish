@@ -115,6 +115,21 @@ function createWebpackConfigBase(
         batfishConfig.babelPlugins.length > 0 ||
         batfishConfig.babelPresets.length > 0 ||
         Object.keys(batfishConfig.babelPresetEnvOptions || {}).length > 0;
+      const envBrowserslist = getEnvBrowserslist(
+        batfishConfig.browserslist,
+        batfishConfig.devBrowserslist,
+        batfishConfig.production
+      );
+      const swcTargets =
+        options.target === constants.TARGET_NODE
+          ? `node ${process.versions.node.split('.')[0]}`
+          : Array.isArray(envBrowserslist)
+          ? envBrowserslist.join(', ')
+          : envBrowserslist;
+      const swcReactTransform = {
+        runtime: 'classic',
+        development: !batfishConfig.production
+      };
       const markdownUsesMdTag = (jsxtremeMarkdownOptions.prependJs || []).some(
         (line: any) =>
           typeof line === 'string' &&
@@ -129,34 +144,42 @@ function createWebpackConfigBase(
         !markdownUsesMdTag;
       let markdownCodeLoader: any = babelLoaderConfig;
       if (canUseSwcForMarkdown) {
-        const envBrowserslist = getEnvBrowserslist(
-          batfishConfig.browserslist,
-          batfishConfig.devBrowserslist,
-          batfishConfig.production
-        );
-        const swcTargets =
-          options.target === constants.TARGET_NODE
-            ? `node ${process.versions.node.split('.')[0]}`
-            : Array.isArray(envBrowserslist)
-            ? envBrowserslist.join(', ')
-            : envBrowserslist;
         markdownCodeLoader = {
           loader: 'builtin:swc-loader',
           options: {
             jsc: {
               parser: { syntax: 'ecmascript', jsx: true },
-              transform: {
-                react: {
-                  runtime: 'classic',
-                  development: !batfishConfig.production
-                }
-              }
+              transform: { react: swcReactTransform }
             },
             env: {
               targets: swcTargets
             }
           }
         };
+      }
+      let codeLoaderUse: any[] = [babelLoaderConfig];
+      if (!hasCustomBabelConfig) {
+        codeLoaderUse = [
+          {
+            loader: 'builtin:swc-loader',
+            options: {
+              detectSyntax: 'auto',
+              jsc: {
+                transform: { react: swcReactTransform }
+              },
+              env: {
+                targets: swcTargets
+              }
+            }
+          },
+          {
+            loader: path.join(__dirname, './md-tag-fallback-loader.js'),
+            options: {
+              presets: babelConfig.presets,
+              plugins: babelConfig.plugins
+            }
+          }
+        ];
       }
 
       // Create a `resource` to determine what gets compiled by Babel.
@@ -203,7 +226,7 @@ function createWebpackConfigBase(
       let moduleRules = [
         {
           resource: babelResource,
-          use: [babelLoaderConfig]
+          use: codeLoaderUse
         },
         {
           test: new RegExp(
