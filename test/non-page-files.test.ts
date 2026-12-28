@@ -15,6 +15,9 @@ function createFixture() {
   fs.writeFileSync(path.join(pagesDirectory, 'nested', 'asset.svg'), 'svg');
   fs.writeFileSync(path.join(pagesDirectory, 'home.js'), 'js');
   fs.writeFileSync(path.join(pagesDirectory, 'horse.md'), 'md');
+  fs.writeFileSync(path.join(pagesDirectory, 'component.jsx'), 'jsx');
+  fs.writeFileSync(path.join(pagesDirectory, 'script.ts'), 'ts');
+  fs.writeFileSync(path.join(pagesDirectory, 'page.tsx'), 'tsx');
   fs.writeFileSync(path.join(pagesDirectory, 'ignored.xyz'), 'xyz');
   fs.writeFileSync(path.join(pagesDirectory, 'Thumbs.db'), 'junk');
   return { root, pagesDirectory, outputDirectory };
@@ -29,7 +32,7 @@ describe('nonPageFiles.copy', () => {
     fs.rmSync(fixture.root, { recursive: true, force: true });
   });
 
-  test('copies files that are not .js or .md', async () => {
+  test('copies files that are not page source files', async () => {
     await nonPageFiles.copy(fixture as unknown as BatfishConfig);
     expect(
       fs.readFileSync(path.join(fixture.outputDirectory, 'image.png'), 'utf8')
@@ -49,6 +52,15 @@ describe('nonPageFiles.copy', () => {
     expect(fs.existsSync(path.join(fixture.outputDirectory, 'horse.md'))).toBe(
       false
     );
+    expect(
+      fs.existsSync(path.join(fixture.outputDirectory, 'component.jsx'))
+    ).toBe(false);
+    expect(fs.existsSync(path.join(fixture.outputDirectory, 'script.ts'))).toBe(
+      false
+    );
+    expect(fs.existsSync(path.join(fixture.outputDirectory, 'page.tsx'))).toBe(
+      false
+    );
     expect(fs.existsSync(path.join(fixture.outputDirectory, 'Thumbs.db'))).toBe(
       false
     );
@@ -57,7 +69,7 @@ describe('nonPageFiles.copy', () => {
   test('copies files designated by unprocessedPageFiles option', async () => {
     await nonPageFiles.copy({
       ...fixture,
-      unprocessedPageFiles: ['**/home.js', '**/horse.md']
+      unprocessedPageFiles: ['**/home.js', '**/horse.md', '**/page.tsx']
     } as unknown as BatfishConfig);
     expect(
       fs.readFileSync(path.join(fixture.outputDirectory, 'home.js'), 'utf8')
@@ -65,6 +77,9 @@ describe('nonPageFiles.copy', () => {
     expect(
       fs.readFileSync(path.join(fixture.outputDirectory, 'horse.md'), 'utf8')
     ).toBe('md');
+    expect(
+      fs.readFileSync(path.join(fixture.outputDirectory, 'page.tsx'), 'utf8')
+    ).toBe('tsx');
   });
 
   test('ignores files designated by ignoreWithinPagesDirectory option', async () => {

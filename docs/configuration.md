@@ -600,8 +600,8 @@ Type: `Array<string>`.
 
 An array of globs **relative to the [`pagesDirectory`]**.
 
-By default, all `.js` and `.md` files within the [`pagesDirectory`] are processed as pages, producing HTML files at their paths.
-If you would like instead to copy `.js` or `.md` files as static files, without creating corresponding HTML files, use this option.
+By default, all `.js`, `.jsx`, `.ts`, `.tsx`, and `.md` files within the [`pagesDirectory`] are processed as pages, producing HTML files at their paths.
+If you would like instead to copy any of these page source files as static files, without creating corresponding HTML files, use this option.
 
 For example, if you have a `scripts/` directory and all the `.js` files within it are *not* pages, but are static JavaScript files that you want to expose at `/scripts/*.js` URLs, you could set `unprocessedPageFiles` to `['scripts/**/*.js']`.
 
@@ -624,7 +624,7 @@ Type: `Array<string>`.
 
 An array of globs **relative to the [`pagesDirectory`]**.
 
-By default, all files within the [`pagesDirectory`] that are *not* `.js` and `.md` files are copied to corresponding paths in the [`outputDirectory`].
+By default, all files within the [`pagesDirectory`] that are *not* page source files (`.js`, `.jsx`, `.ts`, `.tsx`, `.md`) are copied to corresponding paths in the [`outputDirectory`].
 (See ["Non-page files within the pages directory"] for why you might use this feature.)
 Sometimes, however, you want to colocate files with your pages and *do not* want those files to be copied into the [`outputDirectory`], because you don't want them to available at public URLs when you deploy your site.
 

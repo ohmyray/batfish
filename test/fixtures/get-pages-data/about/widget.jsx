@@ -1,0 +1,7 @@
+/*---
+title: JSX widget
+---*/
+import React from 'react';
+export default function Page() {
+  return <div>Widget</div>;
+}

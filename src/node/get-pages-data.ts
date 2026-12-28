@@ -51,26 +51,35 @@ function parseFrontMatter(
 function getPagesData(batfishConfig: BatfishConfig) {
   const base = batfishConfig.siteBasePath;
   const notFoundPath = joinUrlParts(base, '404', '');
+  const pageExtensionPattern = constants.PAGE_EXT_GLOB.slice(1, -1).replace(
+    /,/g,
+    '|'
+  );
+  const pageExtensionRegex = new RegExp(`\\.(?:${pageExtensionPattern})$`);
+  const indexPageRegex = new RegExp(`^index\\.(?:${pageExtensionPattern})$`);
+  const nestedIndexPageRegex = new RegExp(
+    `/index\\.(?:${pageExtensionPattern})$`
+  );
 
   // Convert a page's file path to its URL path.
   const pageFilePathToUrlPath = (filePath: string) => {
     const relativePath = path
       .relative(batfishConfig.pagesDirectory, filePath)
       .replace(/\\/g, '/');
-    if (/^index\.(js|md)$/.test(relativePath)) {
+    if (indexPageRegex.test(relativePath)) {
       if (base === '/') return base;
       return base + '/';
     }
-    if (/\/index\.(js|md)$/.test(relativePath)) {
+    if (nestedIndexPageRegex.test(relativePath)) {
       return joinUrlParts(base, path.dirname(relativePath), '');
     }
-    return joinUrlParts(base, relativePath.replace(/\.(js|md)$/, ''), '');
+    return joinUrlParts(base, relativePath.replace(pageExtensionRegex, ''), '');
   };
 
   let pagesData: Record<string, BatfishPageData> = {};
   const registerPage = (filePath: string) => {
     const is404 =
-      filePath.replace(/\.(js|md)$/, '').replace(/\\/g, '/') ===
+      filePath.replace(pageExtensionRegex, '').replace(/\\/g, '/') ===
       path.join(batfishConfig.pagesDirectory, '404').replace(/\\/g, '/');
 
     return pify(fs.readFile)(filePath, 'utf8').then((content: any) => {

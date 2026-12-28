@@ -1,7 +1,7 @@
 // @ts-nocheck
 'use strict';
 
-import { rspack } from '@rspack/core';
+import { rspack, HtmlRspackPlugin } from '@rspack/core';
 import watchWebpack from '../src/node/watch-webpack';
 import createWebpackConfigClient from '../src/node/create-webpack-config-client';
 import errorTypes from '../src/node/error-types';
@@ -46,6 +46,7 @@ describe('watchWebpack', () => {
     onError = vi.fn();
     onNotification = vi.fn();
     onFirstCompile = vi.fn();
+    HtmlRspackPlugin.mockClear();
     batfishConfig = {
       outputDirectory: '/mock/output/directory/',
       pagesDirectory: '/mock/pages/directory/',
@@ -61,6 +62,21 @@ describe('watchWebpack', () => {
       devServer: true
     });
   });
+
+  test('passes CSS basename through Rspack 2 template parameters', () =>
+    new Promise((done) => {
+      watchWebpack(batfishConfig, { onError, onNotification, onFirstCompile });
+      process.nextTick(() => {
+        expect(HtmlRspackPlugin).toHaveBeenCalledTimes(1);
+        const options = HtmlRspackPlugin.mock.calls[0][0];
+        const parameters = { htmlRspackPlugin: { tags: {} } };
+        expect(options.templateParameters(parameters)).toEqual({
+          ...parameters,
+          cssBasename: 'batfish-styles.css'
+        });
+        done();
+      });
+    }));
 
   test('handles webpack configuration errors', () =>
     new Promise((done) => {

@@ -219,7 +219,7 @@ module.exports = () => {
 
 ## Markdown within JS
 
-You can use [jsxtreme-markdown](https://github.com/ohmyray/jsxtreme-markdown) within JS, as well as in `.md` page files.
+You can use [jsxtreme-markdown](https://github.com/ohmyray/jsxtreme-markdown) within JS/TypeScript files (including JSX/TSX), as well as in `.md` page files.
 It is compiled by Babel, so your browser bundle will not need to include a Markdown parser!
 
 Batfish exposes [babel-plugin-transform-jsxtreme-markdown] as `@israyyo/batfish/modules/md`.

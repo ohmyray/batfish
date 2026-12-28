@@ -19,11 +19,15 @@ function watchWebpack(
 ) {
   const { onError, onNotification, onFirstCompile } = options;
 
+  const cssBasename = isEmpty(batfishConfig.stylesheets)
+    ? ''
+    : constants.BATFISH_CSS_BASENAME;
   const htmlWebpackPluginOptions = {
     template: path.join(__dirname, '../webpack/html-webpack-template.ejs'),
-    cssBasename: isEmpty(batfishConfig.stylesheets)
-      ? ''
-      : constants.BATFISH_CSS_BASENAME
+    templateParameters: (parameters: Record<string, any>) => ({
+      ...parameters,
+      cssBasename
+    })
   };
   let lastHash: string | undefined;
   let hasCompiled = false;

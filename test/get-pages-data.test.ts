@@ -65,6 +65,51 @@ describe('getPagesData', () => {
     });
   });
 
+  test('registers JSX non-index page', () => {
+    const config = validateConfig({
+      pagesDirectory: fixtureDir
+    });
+    return getPagesData(config).then((result) => {
+      expect(result['/about/widget/']).not.toBeUndefined();
+      expect(result['/about/widget/'].filePath).toMatch(
+        /get-pages-data\/about\/widget\.jsx$/
+      );
+      expect(result['/about/widget/'].frontMatter).toEqual({
+        title: 'JSX widget'
+      });
+    });
+  });
+
+  test('registers TypeScript TSX index page', () => {
+    const config = validateConfig({
+      pagesDirectory: fixtureDir
+    });
+    return getPagesData(config).then((result) => {
+      expect(result['/typescript/']).not.toBeUndefined();
+      expect(result['/typescript/'].filePath).toMatch(
+        /get-pages-data\/typescript\/index\.tsx$/
+      );
+      expect(result['/typescript/'].frontMatter).toEqual({
+        title: 'TSX index'
+      });
+    });
+  });
+
+  test('registers TypeScript non-index page', () => {
+    const config = validateConfig({
+      pagesDirectory: fixtureDir
+    });
+    return getPagesData(config).then((result) => {
+      expect(result['/typescript/guide/']).not.toBeUndefined();
+      expect(result['/typescript/guide/'].filePath).toMatch(
+        /get-pages-data\/typescript\/guide\.ts$/
+      );
+      expect(result['/typescript/guide/'].frontMatter).toEqual({
+        title: 'TS guide'
+      });
+    });
+  });
+
   test('registers JS index page with siteBasePath', () => {
     const config = validateConfig({
       pagesDirectory: fixtureDir,

@@ -195,7 +195,7 @@ See [`docs/node-api.md`](docs/node-api.md).
 ## Pages
 
 **The structure of your [`pagesDirectory`] determines the URLs of your site.**
-JavaScript (`.js`) and Markdown (`.md`) files map directly to corresponding URLs.
+JavaScript-family (`.js`, `.jsx`, `.ts`, `.tsx`) and Markdown (`.md`) files map directly to corresponding URLs.
 
 So `src/pages/industries/real-estate.js` corresponds to the URL `/industries/real-estate/`,
 and `src/pages/about/index.md` corresponds to the URL `/about/`.
@@ -206,11 +206,11 @@ When a page is rendered, its component is passed the following props:
   (During the static build, this will only include the `pathname` property.)
 - `frontMatter`: The page's parsed front matter (parsed by [gray-matter]).
 
-### JS pages
+### JS and TypeScript pages
 
-JS pages must export a React component with either `export default` (ES2015 modules) or `module.exports` (Node.js modules).
+JS, JSX, TypeScript, and TSX pages must export a React component with either `export default` (ES2015 modules) or `module.exports` (Node.js modules).
 
-JS pages can include front matter within block comments, delimited by `/*---` and `---*/`.
+These pages can include front matter within block comments, delimited by `/*---` and `---*/`.
 
 For example:
 
@@ -349,7 +349,7 @@ You may want to [prefix the URLs](#prefixing-urls), also.
 
 ### Path not found: 404
 
-Create a custom 404 page by adding `404.js` (or `404.md`) to the root of your [`pagesDirectory`].
+Create a custom 404 page by adding `404.js` (or another supported page extension, e.g. `404.tsx` or `404.md`) to the root of your [`pagesDirectory`].
 
 In development, you can expect to see your 404 page by entering an invalid path.
 When you build for [`production`], though, your 404 page will need to be handled and rendered by the server.

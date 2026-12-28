@@ -41,11 +41,14 @@ describe('watchContext', () => {
       { pagesDirectory: 'src/pages/' } as BatfishConfig,
       { onError } as unknown as BatfishWatcherOptions
     );
-    expect(mockedChokidar.watch).toHaveBeenCalledWith('**/*.{js,md}', {
-      ignoreInitial: true,
-      cwd: 'src/pages/',
-      awaitWriteFinish: { stabilityThreshold: 100, pollInterval: 20 }
-    });
+    expect(mockedChokidar.watch).toHaveBeenCalledWith(
+      '**/*.{js,jsx,ts,tsx,md}',
+      {
+        ignoreInitial: true,
+        cwd: 'src/pages/',
+        awaitWriteFinish: { stabilityThreshold: 100, pollInterval: 20 }
+      }
+    );
   });
 
   test('handles errors', () => {

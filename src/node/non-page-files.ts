@@ -41,7 +41,14 @@ async function copyRelativeFiles(
 function getNonPageFileGlob(batfishConfig: BatfishConfig) {
   // Don't copy pages files, which are already incorporated into
   // the build in other ways.
-  let glob = ['**/*.*', '!**/*.js', '!**/*.md'];
+  let glob = [
+    '**/*.*',
+    '!**/*.js',
+    '!**/*.jsx',
+    '!**/*.ts',
+    '!**/*.tsx',
+    '!**/*.md'
+  ];
   // Copy unprocessed page files directly, unless they are ignored.
   if (batfishConfig.unprocessedPageFiles !== undefined) {
     glob = glob.concat(batfishConfig.unprocessedPageFiles);
@@ -57,7 +64,7 @@ async function copy(batfishConfig: BatfishConfig) {
   const ignore = batfishConfig.ignoreWithinPagesDirectory || [];
   const nonPageFiles = await globby('**/*.*', {
     cwd: batfishConfig.pagesDirectory,
-    ignore: ['**/*.js', '**/*.md', ...ignore]
+    ignore: ['**/*.js', '**/*.jsx', '**/*.ts', '**/*.tsx', '**/*.md', ...ignore]
   });
   const unprocessedPageFiles = batfishConfig.unprocessedPageFiles
     ? await globby(batfishConfig.unprocessedPageFiles, {
