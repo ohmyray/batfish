@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.4.11
+
+- Add a terminal progress bar for build and startup
+- Reduce CLI startup and build overhead with lazy-loaded commands and build modules, lightweight replacements for meow, lodash-es, cpy, and cheerio, and faster YAML front matter parsing
+- Reuse parsed CSS AST when inlining HTML pages and speed up CSS selector filtering against HTML
+- Normalize Windows paths consistently during CSS inlining
+
 ## 2.4.10
 
 - Fix vendor splitChunks matching so React DOM is no longer duplicated into both app and vendor bundles
