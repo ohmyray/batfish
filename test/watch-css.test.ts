@@ -60,7 +60,11 @@ describe('watchCss', () => {
     expect(chokidar.watcher.on.mock.calls[0][0]).toBe('change');
     // Manually trigger a change event.
     chokidar.watcher.on.mock.calls[0][1]();
-    expect(compileStylesheets).toHaveBeenCalledWith(batfishConfig);
+    expect(compileStylesheets).toHaveBeenCalledWith(
+      batfishConfig,
+      undefined,
+      expect.any(Map)
+    );
     return Promise.resolve(() => {
       expect(afterCompilation).toHaveBeenCalledWith('mock/compiled.css');
     });

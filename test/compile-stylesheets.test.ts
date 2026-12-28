@@ -176,4 +176,40 @@ describe('compileStylesheets', () => {
     expect(css).toContain('.stale { color: red; }');
     await del([firstDir, secondDir], { force: true });
   });
+
+  test('reuses cached local stylesheets and invalidates changed files', async () => {
+    const watchDir = tempy.directory();
+    const outputDir = tempy.directory();
+    const cssFile = path.join(watchDir, 'site.css');
+    fs.writeFileSync(cssFile, '.a { color: red; }');
+    const cache = new Map();
+    const config = Object.assign({}, batfishConfig, {
+      stylesheets: [cssFile]
+    });
+    const readSpy = vi.spyOn(fs, 'readFile');
+    const sourceReads = () =>
+      readSpy.mock.calls.filter((call) => call[0] === cssFile).length;
+
+    try {
+      await compileStylesheets(config, outputDir, cache);
+      expect(sourceReads()).toBe(1);
+      readSpy.mockClear();
+
+      await compileStylesheets(config, outputDir, cache);
+      expect(sourceReads()).toBe(0);
+
+      fs.writeFileSync(cssFile, '.a { color: blue; }');
+      const future = new Date(Date.now() + 5000);
+      fs.utimesSync(cssFile, future, future);
+      await compileStylesheets(config, outputDir, cache);
+      const css = fs.readFileSync(
+        path.join(outputDir, 'batfish-styles.css'),
+        'utf8'
+      );
+      expect(css).toContain('color: blue');
+    } finally {
+      readSpy.mockRestore();
+      await del([watchDir, outputDir], { force: true });
+    }
+  });
 });

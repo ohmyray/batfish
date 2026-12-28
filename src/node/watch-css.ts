@@ -27,6 +27,7 @@ function watchCss(
   const cssWatcher = chokidar.watch(localStylesheets, {
     awaitWriteFinish: AWAIT_WRITE_FINISH
   });
+  const stylesheetCache = new Map();
   let inFlight = false;
   let pending = false;
   const recompile = () => {
@@ -36,7 +37,7 @@ function watchCss(
     }
     inFlight = true;
     const startTime = now();
-    compileStylesheets(batfishConfig).then(
+    compileStylesheets(batfishConfig, undefined, stylesheetCache).then(
       () => {
         inFlight = false;
         if (onNotification !== undefined) {

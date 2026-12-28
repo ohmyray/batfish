@@ -138,7 +138,10 @@ async function fetchRemoteStylesheet(
 function compileStylesheets(
   batfishConfig: BatfishConfig,
   // Defaults to batfishConfig.outputDirectory.
-  specialCssOutputDirectory?: string
+  specialCssOutputDirectory?: string,
+  // Optional cache of processed local stylesheets, used by watch mode to skip
+  // recompiling files that have not changed.
+  localStylesheetCache?: Map<string, any>
 ) {
   const cssOutputDirectory =
     specialCssOutputDirectory || batfishConfig.outputDirectory;
@@ -195,25 +198,46 @@ function compileStylesheets(
     };
 
     const processSingleStylesheetFromFs = (filename: string) => {
-      return pify(fs.readFile)(filename, 'utf8').then((css: string) => {
-        return postcss(getPostcssPlugins(batfishConfig))
-          .process(css, {
-            from: filename,
-            to: cssTarget,
-            map: {
-              inline: false,
-              sourcesContent: true,
-              annotation: false
-            }
-          })
-          .catch(rethrowPostcssError)
-          .then((result: any) => {
-            return {
-              locator: filename,
-              css: result.css,
-              map: result.map.toString()
-            };
-          });
+      const cacheKey = `${cssOutputDirectory}|${filename}`;
+      return pify(fs.stat)(filename).then((stat: any) => {
+        if (localStylesheetCache) {
+          const cached = localStylesheetCache.get(cacheKey);
+          if (
+            cached &&
+            cached.mtimeMs === stat.mtimeMs &&
+            cached.size === stat.size
+          ) {
+            return cached.result;
+          }
+        }
+        return pify(fs.readFile)(filename, 'utf8').then((css: string) => {
+          return postcss(getPostcssPlugins(batfishConfig))
+            .process(css, {
+              from: filename,
+              to: cssTarget,
+              map: {
+                inline: false,
+                sourcesContent: true,
+                annotation: false
+              }
+            })
+            .catch(rethrowPostcssError)
+            .then((result: any) => {
+              const stylesheetResult = {
+                locator: filename,
+                css: result.css,
+                map: result.map.toString()
+              };
+              if (localStylesheetCache) {
+                localStylesheetCache.set(cacheKey, {
+                  mtimeMs: stat.mtimeMs,
+                  size: stat.size,
+                  result: stylesheetResult
+                });
+              }
+              return stylesheetResult;
+            });
+        });
       });
     };
 
