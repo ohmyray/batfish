@@ -1,6 +1,6 @@
 {
   "name": "@israyyo/batfish",
-  "version": "2.4.9",
+  "version": "2.4.10",
   "description": "The React-powered static-site generator you didn't know you wanted",
   "main": "dist/node/index.js",
   "bin": {

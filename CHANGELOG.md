@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.4.10
+
+- Fix vendor splitChunks matching so React DOM is no longer duplicated into both app and vendor bundles
+- Speed up CSS inlining with a local HTML/CSS filter, simple class/id selector fast path, in-process handling for small sites, and worker_threads for larger sites
+- Cache remote stylesheets on disk with ETag/Last-Modified revalidation, and cache local stylesheets incrementally in watch mode
+- Lazy-load CLI commands and postcss-csso to reduce startup time
+- Fix `--stats` output, persist Rspack cache with package version and per-target isolation, and avoid rewriting unchanged generated modules
+- Upgrade autoprefixer to v10, remove worker-farm and @mapbox/postcss-html-filter dependencies, and declare direct PostCSS/Cheerio dependencies
+- Fix Windows path handling and cross-platform snapshots, add GitHub Actions CI, and remove @ts-nocheck from 18 test files
+
 ## 2.4.9
 
 - React 18 `createRoot`/`hydrateRoot` support with React 16/17 fallback, SPA prefix initialization, and navigation/router cleanup

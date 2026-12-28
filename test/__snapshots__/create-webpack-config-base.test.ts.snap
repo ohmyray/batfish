@@ -173,7 +173,7 @@ exports[`createWebpackConfigBase > default production Webpack config 1`] = `
   "cache": {
     "name": "default",
     "type": "persistent",
-    "version": "2.4.9",
+    "version": "2.4.10",
   },
   "devtool": false,
   "mode": "production",
