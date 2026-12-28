@@ -1,4 +1,3 @@
-// @ts-nocheck
 'use strict';
 
 import del from 'del';
@@ -11,18 +10,28 @@ import tempy from 'tempy';
 import writePageModule from '../src/node/write-page-module';
 
 describe('writePageModule', () => {
-  let tmp;
+  let tmp: string | null = null;
   const pageComponentPath = path.join(
     __dirname,
     './fixtures/write-page-module/page-component-module.js'
   );
 
-  const createAndReadPageModule = (batfishConfig, pageData) => {
+  const createAndReadPageModule = (
+    batfishConfig: Partial<BatfishConfig>,
+    pageData: Pick<BatfishPageData, 'path' | 'filePath'> & {
+      frontMatter?: Record<string, any>;
+    }
+  ): Promise<any> => {
     tmp = tempy.directory();
     batfishConfig.temporaryDirectory = tmp;
     return mkdirp(tmp)
-      .then(() => writePageModule(batfishConfig, pageData))
-      .then((filePath) => nativeRequire(filePath));
+      .then(() =>
+        writePageModule(
+          batfishConfig as BatfishConfig,
+          pageData as BatfishPageData
+        )
+      )
+      .then((filePath: string) => nativeRequire(filePath));
   };
 
   afterEach(() => {

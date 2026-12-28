@@ -1,25 +1,25 @@
-// @ts-nocheck
 'use strict';
 
 import path from 'path';
 import createBabelConfig from '../src/node/create-babel-config';
 
-const abs = (x) => path.join(__dirname, x);
+const abs = (x: string) => path.join(__dirname, x);
 
-const defaultBatfishConfig = () => ({
-  babelPlugins: [],
-  babelPresets: [],
-  jsxtremeMarkdownOptions: {},
-  browserslist: 'mock-browserslist',
-  production: true
-});
+const defaultBatfishConfig = () =>
+  ({
+    babelPlugins: [],
+    babelPresets: [],
+    jsxtremeMarkdownOptions: {},
+    browserslist: 'mock-browserslist',
+    production: true
+  } as unknown as BatfishConfig);
 
-const relativize = (p) => {
+const relativize = (p: string) => {
   const relativePath = path.relative(__dirname, p).split(path.sep).join('/');
   return `./${relativePath}`;
 };
 
-const relativizeBabelSetting = (p) => {
+const relativizeBabelSetting = (p: any) => {
   if (!Array.isArray(p)) {
     return relativize(p);
   }

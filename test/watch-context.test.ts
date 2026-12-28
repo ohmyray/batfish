@@ -1,4 +1,3 @@
-// @ts-nocheck
 'use strict';
 
 import chokidar from 'chokidar';
@@ -22,16 +21,27 @@ vi.mock('../src/node/write-context-module', () => {
   return { default: vi.fn(() => Promise.resolve('mock/context.js')) };
 });
 
+const mockedChokidar = chokidar as unknown as {
+  watch: ReturnType<typeof vi.fn>;
+  watcher: { on: ReturnType<typeof vi.fn> };
+};
+const mockedWriteContextModule = writeContextModule as unknown as ReturnType<
+  typeof vi.fn
+>;
+
 describe('watchContext', () => {
-  let onError;
+  let onError: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     onError = vi.fn();
   });
 
   test('creates a watcher', () => {
-    watchContext({ pagesDirectory: 'src/pages/' }, { onError });
-    expect(chokidar.watch).toHaveBeenCalledWith('**/*.{js,md}', {
+    watchContext(
+      { pagesDirectory: 'src/pages/' } as BatfishConfig,
+      { onError } as unknown as BatfishWatcherOptions
+    );
+    expect(mockedChokidar.watch).toHaveBeenCalledWith('**/*.{js,md}', {
       ignoreInitial: true,
       cwd: 'src/pages/',
       awaitWriteFinish: { stabilityThreshold: 100, pollInterval: 20 }
@@ -39,46 +49,57 @@ describe('watchContext', () => {
   });
 
   test('handles errors', () => {
-    watchContext({ pagesDirectory: 'src/pages/' }, { onError });
-    expect(chokidar.watcher.on).toHaveBeenCalledWith('error', onError);
+    watchContext(
+      { pagesDirectory: 'src/pages/' } as BatfishConfig,
+      { onError } as unknown as BatfishWatcherOptions
+    );
+    expect(mockedChokidar.watcher.on).toHaveBeenCalledWith('error', onError);
   });
 
   test('rebuilds the context module on change events', () => {
-    const batfishConfig = { pagesDirectory: 'src/pages/' };
-    watchContext(batfishConfig, { onError });
-    expect(chokidar.watcher.on.mock.calls[0][0]).toBe('change');
+    const batfishConfig = { pagesDirectory: 'src/pages/' } as BatfishConfig;
+    watchContext(batfishConfig, {
+      onError
+    } as unknown as BatfishWatcherOptions);
+    expect(mockedChokidar.watcher.on.mock.calls[0][0]).toBe('change');
     // Manually trigger a change event.
-    chokidar.watcher.on.mock.calls[0][1]();
+    mockedChokidar.watcher.on.mock.calls[0][1]();
     expect(writeContextModule).toHaveBeenCalledWith(batfishConfig);
   });
 
   test('rebuilds the context module on unlink events', () => {
-    const batfishConfig = { pagesDirectory: 'src/pages/' };
-    watchContext(batfishConfig, { onError });
-    expect(chokidar.watcher.on.mock.calls[1][0]).toBe('unlink');
+    const batfishConfig = { pagesDirectory: 'src/pages/' } as BatfishConfig;
+    watchContext(batfishConfig, {
+      onError
+    } as unknown as BatfishWatcherOptions);
+    expect(mockedChokidar.watcher.on.mock.calls[1][0]).toBe('unlink');
     // Manually trigger a change event.
-    chokidar.watcher.on.mock.calls[1][1]();
+    mockedChokidar.watcher.on.mock.calls[1][1]();
     expect(writeContextModule).toHaveBeenCalledWith(batfishConfig);
   });
 
   test('rebuilds the context module on add events', () => {
-    const batfishConfig = { pagesDirectory: 'src/pages/' };
-    watchContext(batfishConfig, { onError });
-    expect(chokidar.watcher.on.mock.calls[2][0]).toBe('add');
+    const batfishConfig = { pagesDirectory: 'src/pages/' } as BatfishConfig;
+    watchContext(batfishConfig, {
+      onError
+    } as unknown as BatfishWatcherOptions);
+    expect(mockedChokidar.watcher.on.mock.calls[2][0]).toBe('add');
     // Manually trigger a change event.
-    chokidar.watcher.on.mock.calls[2][1]();
+    mockedChokidar.watcher.on.mock.calls[2][1]();
     expect(writeContextModule).toHaveBeenCalledWith(batfishConfig);
   });
 
   test('handles errors writing the context module', () => {
-    const batfishConfig = { pagesDirectory: 'src/pages/' };
-    watchContext(batfishConfig, { onError });
-    expect(chokidar.watcher.on.mock.calls[0][0]).toBe('change');
+    const batfishConfig = { pagesDirectory: 'src/pages/' } as BatfishConfig;
+    watchContext(batfishConfig, {
+      onError
+    } as unknown as BatfishWatcherOptions);
+    expect(mockedChokidar.watcher.on.mock.calls[0][0]).toBe('change');
     // Set up the error.
     const error = new Error();
-    writeContextModule.mockReturnValue(Promise.reject(error));
+    mockedWriteContextModule.mockReturnValue(Promise.reject(error));
     // Manually trigger a change event.
-    chokidar.watcher.on.mock.calls[0][1]();
+    mockedChokidar.watcher.on.mock.calls[0][1]();
     expect(writeContextModule).toHaveBeenCalledWith(batfishConfig);
     return new Promise((resolve) => setTimeout(resolve, 100)).then(() => {
       expect(onError).toHaveBeenCalledWith(error);

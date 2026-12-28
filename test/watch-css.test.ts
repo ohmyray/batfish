@@ -1,4 +1,3 @@
-// @ts-nocheck
 'use strict';
 
 import chokidar from 'chokidar';
@@ -22,9 +21,17 @@ vi.mock('../src/node/compile-stylesheets', () => {
   return { default: vi.fn(() => Promise.resolve('mock/compiled.css')) };
 });
 
+const mockedChokidar = chokidar as unknown as {
+  watch: ReturnType<typeof vi.fn>;
+  watcher: { on: ReturnType<typeof vi.fn> };
+};
+const mockedCompileStylesheets = compileStylesheets as unknown as ReturnType<
+  typeof vi.fn
+>;
+
 describe('watchCss', () => {
-  let onError;
-  let afterCompilation;
+  let onError: ReturnType<typeof vi.fn>;
+  let afterCompilation: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     onError = vi.fn();
@@ -32,34 +39,42 @@ describe('watchCss', () => {
   });
 
   test('does nothing if there are no stylesheets', () => {
-    watchCss({ stylesheets: [] }, { onError, afterCompilation });
-    expect(chokidar.watch).not.toHaveBeenCalled();
+    watchCss(
+      { stylesheets: [] } as unknown as BatfishConfig,
+      { onError, afterCompilation } as unknown as BatfishWatcherOptions
+    );
+    expect(mockedChokidar.watch).not.toHaveBeenCalled();
   });
 
   test('creates a watcher', () => {
     watchCss(
-      { stylesheets: ['foo.css', 'bar.css'] },
-      { onError, afterCompilation }
+      { stylesheets: ['foo.css', 'bar.css'] } as unknown as BatfishConfig,
+      { onError, afterCompilation } as unknown as BatfishWatcherOptions
     );
-    expect(chokidar.watch).toHaveBeenCalledWith(['foo.css', 'bar.css'], {
+    expect(mockedChokidar.watch).toHaveBeenCalledWith(['foo.css', 'bar.css'], {
       awaitWriteFinish: { stabilityThreshold: 100, pollInterval: 20 }
     });
   });
 
   test('handles errors', () => {
     watchCss(
-      { stylesheets: ['foo.css', 'bar.css'] },
-      { onError, afterCompilation }
+      { stylesheets: ['foo.css', 'bar.css'] } as unknown as BatfishConfig,
+      { onError, afterCompilation } as unknown as BatfishWatcherOptions
     );
-    expect(chokidar.watcher.on).toHaveBeenCalledWith('error', onError);
+    expect(mockedChokidar.watcher.on).toHaveBeenCalledWith('error', onError);
   });
 
   test('handles change events', () => {
-    const batfishConfig = { stylesheets: ['foo.css', 'bar.css'] };
-    watchCss(batfishConfig, { onError, afterCompilation });
-    expect(chokidar.watcher.on.mock.calls[0][0]).toBe('change');
+    const batfishConfig = {
+      stylesheets: ['foo.css', 'bar.css']
+    } as unknown as BatfishConfig;
+    watchCss(batfishConfig, {
+      onError,
+      afterCompilation
+    } as unknown as BatfishWatcherOptions);
+    expect(mockedChokidar.watcher.on.mock.calls[0][0]).toBe('change');
     // Manually trigger a change event.
-    chokidar.watcher.on.mock.calls[0][1]();
+    mockedChokidar.watcher.on.mock.calls[0][1]();
     expect(compileStylesheets).toHaveBeenCalledWith(
       batfishConfig,
       undefined,
@@ -71,14 +86,19 @@ describe('watchCss', () => {
   });
 
   test('handles CSS compilation errors', () => {
-    const batfishConfig = { stylesheets: ['foo.css', 'bar.css'] };
-    watchCss(batfishConfig, { onError, afterCompilation });
-    expect(chokidar.watcher.on.mock.calls[0][0]).toBe('change');
+    const batfishConfig = {
+      stylesheets: ['foo.css', 'bar.css']
+    } as unknown as BatfishConfig;
+    watchCss(batfishConfig, {
+      onError,
+      afterCompilation
+    } as unknown as BatfishWatcherOptions);
+    expect(mockedChokidar.watcher.on.mock.calls[0][0]).toBe('change');
     // Set up the error
     const error = new Error();
-    compileStylesheets.mockReturnValue(Promise.reject(error));
+    mockedCompileStylesheets.mockReturnValue(Promise.reject(error));
     // Manually trigger a change event.
-    chokidar.watcher.on.mock.calls[0][1]();
+    mockedChokidar.watcher.on.mock.calls[0][1]();
     return Promise.resolve(() => {
       expect(afterCompilation).not.toHaveBeenCalled();
       expect(onError).toHaveBeenCalledWith(error);
