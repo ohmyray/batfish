@@ -1,4 +1,3 @@
-// @ts-nocheck
 'use strict';
 
 import mkdirp from 'mkdirp';
@@ -7,12 +6,15 @@ import path from 'path';
 import fs from 'fs';
 import stripAnsi from 'strip-ansi';
 import pathType from 'path-type';
-import autoprefixer from 'autoprefixer';
-import validateConfig from '../src/node/validate-config';
-import errorTypes from '../src/node/error-types';
+import validateConfig from '../packages/core/src/config/validate-config';
+import errorTypes from '../packages/core/src/shared/error-types';
 import projectRootSerializer from './test-util/project-root-serializer';
 import nodeModulesPathSerializer from './test-util/node-modules-path-serializer';
 import normalizeSnapshotPaths from './test-util/normalize-snapshot-paths';
+import { asMock } from './test-util/mock';
+const mockmkdirp = asMock(mkdirp);
+const mockpathType = asMock(pathType);
+const mockfs = asMock(fs);
 
 expect.addSnapshotSerializer(projectRootSerializer);
 expect.addSnapshotSerializer(nodeModulesPathSerializer);
@@ -34,16 +36,13 @@ vi.mock('path-type', () => {
   };
 });
 
-// Mock autoprefixer so we can check which arguments it is passed.
-vi.mock('autoprefixer', () => ({ default: vi.fn(() => () => {}) }));
+const projectDirectory = '/my-project';
 
 describe('validateConfig', () => {
-  const projectDirectory = '/my-project';
-
   beforeEach(() => {
-    const realFsExistsSync = fs.existsSync;
+    const realFsExistsSync = mockfs.existsSync;
     // Allow for the test projectDirectory to work when checking if files exist.
-    vi.spyOn(fs, 'existsSync').mockImplementation((input) => {
+    vi.spyOn(mockfs, 'existsSync').mockImplementation((input) => {
       if (input === `${projectDirectory}/src/pages`) {
         return true;
       }
@@ -52,11 +51,11 @@ describe('validateConfig', () => {
   });
 
   afterEach(() => {
-    fs.existsSync.mockRestore();
+    mockfs.existsSync.mockRestore();
   });
 
   test('defaults', () => {
-    const config = validateConfig(undefined, projectDirectory);
+    const config = validateConfig(undefined as any, projectDirectory);
     expect(normalizeSnapshotPaths(config)).toMatchSnapshot();
   });
 
@@ -71,15 +70,18 @@ describe('validateConfig', () => {
 
   test('accepts Cordis plugin components in plugins', () => {
     const plugin = { name: 'test-plugin', apply: () => {} };
-    const config = validateConfig({ plugins: [plugin] }, projectDirectory);
+    const config = validateConfig(
+      { plugins: [plugin] } as any,
+      projectDirectory
+    );
     expect(config.plugins).toEqual([plugin]);
   });
 
   test('rejects non-object Cordis plugins', () => {
     expect.hasAssertions();
     try {
-      validateConfig({ plugins: ['not-a-plugin'] }, projectDirectory);
-    } catch (error) {
+      validateConfig({ plugins: ['not-a-plugin'] } as any, projectDirectory);
+    } catch (error: any) {
       expect(error instanceof errorTypes.ConfigValidationError).toBe(true);
       expect(error.messages.map(stripAnsi)).toEqual([
         'plugins must be an array of Cordis plugins.'
@@ -95,8 +97,8 @@ describe('validateConfig', () => {
     };
     expect.hasAssertions();
     try {
-      validateConfig(invalidPropertiesConfig);
-    } catch (error) {
+      validateConfig(invalidPropertiesConfig as any);
+    } catch (error: any) {
       expect(error instanceof errorTypes.ConfigValidationError).toBe(true);
       expect(error.messages.map(stripAnsi).sort()).toEqual([
         'fakeExternalStylesheets is not a valid configuration property.',
@@ -119,8 +121,8 @@ describe('validateConfig', () => {
     };
     expect.hasAssertions();
     try {
-      validateConfig(invalidValuesConfig);
-    } catch (error) {
+      validateConfig(invalidValuesConfig as any);
+    } catch (error: any) {
       expect(error instanceof errorTypes.ConfigValidationError).toBe(true);
       expect(error.messages.map(stripAnsi).sort()).toEqual([
         'browserslist must be a string or array of strings.',
@@ -132,35 +134,41 @@ describe('validateConfig', () => {
   });
 
   test('temporaryDirectory is created and cleared', () => {
-    const tempProject = fs.mkdtempSync(
+    const tempProject = mockfs.mkdtempSync(
       path.join(os.tmpdir(), 'batfish-validate-config-')
     );
     try {
-      fs.mkdirSync(path.join(tempProject, 'src', 'pages'), { recursive: true });
+      mockfs.mkdirSync(path.join(tempProject, 'src', 'pages'), {
+        recursive: true
+      });
       const temporaryDirectory = path.join(tempProject, '_batfish_tmp');
-      fs.mkdirSync(path.join(temporaryDirectory, 'data'), { recursive: true });
-      fs.writeFileSync(path.join(temporaryDirectory, 'stale.js'), 'stale');
-      fs.writeFileSync(path.join(temporaryDirectory, '.hidden'), 'hidden');
+      mockfs.mkdirSync(path.join(temporaryDirectory, 'data'), {
+        recursive: true
+      });
+      mockfs.writeFileSync(path.join(temporaryDirectory, 'stale.js'), 'stale');
+      mockfs.writeFileSync(path.join(temporaryDirectory, '.hidden'), 'hidden');
 
-      const result = validateConfig(undefined, tempProject);
-      expect(mkdirp.sync).toHaveBeenCalledWith(result.temporaryDirectory);
-      expect(fs.existsSync(path.join(temporaryDirectory, 'stale.js'))).toBe(
+      const result = validateConfig(undefined as any, tempProject);
+      expect(mockmkdirp.sync).toHaveBeenCalledWith(result.temporaryDirectory);
+      expect(mockfs.existsSync(path.join(temporaryDirectory, 'stale.js'))).toBe(
         false
       );
-      expect(fs.existsSync(path.join(temporaryDirectory, '.hidden'))).toBe(
+      expect(mockfs.existsSync(path.join(temporaryDirectory, '.hidden'))).toBe(
         false
       );
-      expect(fs.existsSync(path.join(temporaryDirectory, 'data'))).toBe(true);
+      expect(mockfs.existsSync(path.join(temporaryDirectory, 'data'))).toBe(
+        true
+      );
     } finally {
-      fs.rmSync(tempProject, { recursive: true, force: true });
+      mockfs.rmSync(tempProject, { recursive: true, force: true });
     }
   });
 
   test('skips temporaryDirectory cleanup when requested', () => {
-    validateConfig(undefined, projectDirectory, {
+    validateConfig(undefined as any, projectDirectory, {
       prepareTemporaryDirectory: false
     });
-    expect(mkdirp.sync).not.toHaveBeenCalled();
+    expect(mockmkdirp.sync).not.toHaveBeenCalled();
   });
 
   test('processed siteOrigin does not end with a slash', () => {
@@ -184,7 +192,7 @@ describe('validateConfig', () => {
   });
 
   test('publicAssetsPath should be configurable', () => {
-    expect(validateConfig(undefined, projectDirectory)).toHaveProperty(
+    expect(validateConfig(undefined as any, projectDirectory)).toHaveProperty(
       'publicAssetsPath',
       '/assets'
     );
@@ -204,8 +212,9 @@ describe('validateConfig', () => {
       { devBrowserslist: false, production: false },
       projectDirectory
     );
-    expect(autoprefixer.mock.calls[0][0]).toEqual({
-      overrideBrowserslist: config.browserslist
+    expect(config.postcssPlugins[0]).toMatchObject({
+      postcssPlugin: 'autoprefixer',
+      browsers: config.browserslist
     });
   });
 
@@ -214,18 +223,20 @@ describe('validateConfig', () => {
       { devBrowserslist: 'Chrome >= 60', production: true },
       projectDirectory
     );
-    expect(autoprefixer.mock.calls[0][0]).toEqual({
-      overrideBrowserslist: config.browserslist
+    expect(config.postcssPlugins[0]).toMatchObject({
+      postcssPlugin: 'autoprefixer',
+      browsers: config.browserslist
     });
   });
 
   test('if devBrowserslist is not false, it is used in non-production build to configure autoprefixer', () => {
-    validateConfig(
+    const config = validateConfig(
       { devBrowserslist: 'Chrome >= 60', production: false },
       projectDirectory
     );
-    expect(autoprefixer.mock.calls[0][0]).toEqual({
-      overrideBrowserslist: 'Chrome >= 60'
+    expect(config.postcssPlugins[0]).toMatchObject({
+      postcssPlugin: 'autoprefixer',
+      browsers: 'Chrome >= 60'
     });
   });
 
@@ -311,7 +322,7 @@ describe('validateConfig', () => {
 
   test('stylesheets file paths must exist', () => {
     expect.hasAssertions();
-    pathType.isFileSync.mockImplementation((input) => {
+    mockpathType.isFileSync.mockImplementation((input: any) => {
       return !/does-not-exist/.test(input);
     });
     try {
@@ -322,7 +333,7 @@ describe('validateConfig', () => {
           path.join(__dirname, 'does-not-exist.css')
         ]
       });
-    } catch (error) {
+    } catch (error: any) {
       expect(error instanceof errorTypes.ConfigValidationError).toBe(true);
       expect(error.messages.length).toBe(1);
       expect(stripAnsi(error.messages[0])).toMatch(

@@ -1,18 +1,22 @@
-// @ts-nocheck
 'use strict';
 
 import { get } from 'lodash-es';
 import path from 'path';
-import createWebpackConfigBase from '../src/node/create-webpack-config-base';
-import createBabelConfig from '../src/node/create-babel-config';
-import writeContextModule from '../src/node/write-context-module';
-import validateConfig from '../src/node/validate-config';
+import createWebpackConfigBase from '../packages/core/src/webpack/create-webpack-config-base';
+import createBabelConfig from '../packages/core/src/config/create-babel-config';
+import writeContextModule from '../packages/core/src/build/write-context-module';
+import validateConfig from '../packages/core/src/config/validate-config';
+import { asMock } from './test-util/mock';
+const mockcreateWebpackConfigBase = asMock(createWebpackConfigBase);
+const mockcreateBabelConfig = asMock(createBabelConfig);
+const mockwriteContextModule = asMock(writeContextModule);
+const mockvalidateConfig = asMock(validateConfig);
 
-vi.mock('../src/node/write-context-module', () => {
+vi.mock('../packages/core/src/build/write-context-module', () => {
   return { default: vi.fn(() => Promise.resolve('fake/batfish-context.js')) };
 });
 
-vi.mock('../src/node/create-babel-config', () => {
+vi.mock('../packages/core/src/config/create-babel-config', () => {
   return {
     default: vi.fn(() => ({
       presets: 'mock-babel-presets',
@@ -24,8 +28,8 @@ vi.mock('../src/node/create-babel-config', () => {
 // Mock mkdirp so validateConfig does not create a temporary directory.
 vi.mock('mkdirp', () => ({ default: { sync: vi.fn() } }));
 
-function createBatfishConfig(options) {
-  return validateConfig(
+function createBatfishConfig(options?: any): any {
+  return mockvalidateConfig(
     Object.assign(
       {
         pagesDirectory: path.join(__dirname, './fixtures/get-pages-data')
@@ -37,21 +41,21 @@ function createBatfishConfig(options) {
 
 describe('createWebpackConfigBase', () => {
   afterEach(() => {
-    createWebpackConfigBase._clearCache();
+    mockcreateWebpackConfigBase._clearCache();
   });
 
   test('default Webpack config', () => {
-    return createWebpackConfigBase(createBatfishConfig()).then(
-      (webpackConfig) => {
+    return mockcreateWebpackConfigBase(createBatfishConfig()).then(
+      (webpackConfig: any) => {
         expect(webpackConfig).toMatchSnapshot();
       }
     );
   });
 
   test('default production Webpack config', () => {
-    return createWebpackConfigBase(
+    return mockcreateWebpackConfigBase(
       createBatfishConfig({ production: true })
-    ).then((webpackConfig) => {
+    ).then((webpackConfig: any) => {
       expect(webpackConfig).toMatchSnapshot();
     });
   });
@@ -59,8 +63,8 @@ describe('createWebpackConfigBase', () => {
   test('uses separate persistent cache names for different targets', () => {
     const batfishConfig = createBatfishConfig({ production: true });
     return Promise.all([
-      createWebpackConfigBase(batfishConfig, { target: 'browser' }),
-      createWebpackConfigBase(batfishConfig, { target: 'node' })
+      mockcreateWebpackConfigBase(batfishConfig, { target: 'browser' }),
+      mockcreateWebpackConfigBase(batfishConfig, { target: 'node' })
     ]).then(([browserConfig, nodeConfig]) => {
       expect(browserConfig.cache.name).toBe('browser');
       expect(nodeConfig.cache.name).toBe('node');
@@ -69,57 +73,63 @@ describe('createWebpackConfigBase', () => {
 
   test('writes a context module and adds it to the config', () => {
     const batfishConfig = createBatfishConfig();
-    return createWebpackConfigBase(batfishConfig).then((webpackConfig) => {
-      expect(writeContextModule).toHaveBeenCalledTimes(1);
-      expect(writeContextModule).toHaveBeenCalledWith(batfishConfig);
-      expect(
-        get(webpackConfig, ['resolve', 'alias', 'batfish-internal/context'])
-      ).toBe('fake/batfish-context.js');
-    });
+    return mockcreateWebpackConfigBase(batfishConfig).then(
+      (webpackConfig: any) => {
+        expect(mockwriteContextModule).toHaveBeenCalledTimes(1);
+        expect(mockwriteContextModule).toHaveBeenCalledWith(batfishConfig);
+        expect(
+          get(webpackConfig, ['resolve', 'alias', 'batfish-internal/context'])
+        ).toBe('fake/batfish-context.js');
+      }
+    );
   });
 
-  function getMarkdownRule(webpackConfig) {
+  function getMarkdownRule(webpackConfig: any) {
     return webpackConfig.module.rules.find(
-      (rule) =>
+      (rule: any) =>
         Array.isArray(rule.use) &&
         rule.use.some(
-          (loader) => loader.loader === '@mapbox/jsxtreme-markdown-loader'
+          (loader: any) => loader.loader === '@mapbox/jsxtreme-markdown-loader'
         )
     );
   }
 
-  function getCodeRule(webpackConfig) {
+  function getCodeRule(webpackConfig: any) {
     return webpackConfig.module.rules.find(
-      (rule) => rule.resource && Array.isArray(rule.use)
+      (rule: any) => rule.resource && Array.isArray(rule.use)
     );
   }
 
   test('uses SWC to transpile Markdown output by default', () => {
     const batfishConfig = createBatfishConfig({ production: true });
-    return createWebpackConfigBase(batfishConfig).then((webpackConfig) => {
-      const [codeLoader, markdownLoader] = getMarkdownRule(webpackConfig).use;
-      expect(codeLoader.loader).toBe('builtin:swc-loader');
-      expect(codeLoader.options.jsc.transform.react).toEqual({
-        runtime: 'classic',
-        development: false
-      });
-      expect(codeLoader.options.env.targets).toBe('> 5%, last 2 versions');
-      expect(markdownLoader.options.precompile).toBe(false);
-    });
+    return mockcreateWebpackConfigBase(batfishConfig).then(
+      (webpackConfig: any) => {
+        const [codeLoader, markdownLoader] = getMarkdownRule(webpackConfig).use;
+        expect(codeLoader.loader).toBe('builtin:swc-loader');
+        expect(codeLoader.options.jsc.transform.react).toEqual({
+          runtime: 'classic',
+          development: false
+        });
+        expect(codeLoader.options.env.targets).toBe('> 5%, last 2 versions');
+        expect(markdownLoader.options.precompile).toBe(false);
+      }
+    );
   });
 
   test('uses development React transform for Markdown in dev builds', () => {
     const batfishConfig = createBatfishConfig();
-    return createWebpackConfigBase(batfishConfig).then((webpackConfig) => {
-      const [codeLoader] = getMarkdownRule(webpackConfig).use;
-      expect(codeLoader.options.jsc.transform.react.development).toBe(true);
-    });
+    return mockcreateWebpackConfigBase(batfishConfig).then(
+      (webpackConfig: any) => {
+        const [codeLoader] = getMarkdownRule(webpackConfig).use;
+        expect(codeLoader.options.jsc.transform.react.development).toBe(true);
+      }
+    );
   });
 
   test('targets the current Node version for static Markdown builds', () => {
     const batfishConfig = createBatfishConfig({ production: true });
-    return createWebpackConfigBase(batfishConfig, { target: 'node' }).then(
-      (webpackConfig) => {
+    return mockcreateWebpackConfigBase(batfishConfig, { target: 'node' }).then(
+      (webpackConfig: any) => {
         const [codeLoader] = getMarkdownRule(webpackConfig).use;
         expect(codeLoader.loader).toBe('builtin:swc-loader');
         expect(codeLoader.options.env.targets).toBe(
@@ -131,24 +141,26 @@ describe('createWebpackConfigBase', () => {
 
   test('uses SWC and an md-tag fallback loader for JS/TS pages by default', () => {
     const batfishConfig = createBatfishConfig({ production: true });
-    return createWebpackConfigBase(batfishConfig).then((webpackConfig) => {
-      const [swcLoader, mdTagLoader] = getCodeRule(webpackConfig).use;
-      expect(swcLoader.loader).toBe('builtin:swc-loader');
-      expect(swcLoader.options).toEqual({
-        detectSyntax: 'auto',
-        jsc: {
-          transform: {
-            react: { runtime: 'classic', development: false }
-          }
-        },
-        env: { targets: '> 5%, last 2 versions' }
-      });
-      expect(mdTagLoader.loader).toContain('md-tag-fallback-loader.js');
-      expect(mdTagLoader.options).toEqual({
-        presets: 'mock-babel-presets',
-        plugins: 'mock-babe-plugins'
-      });
-    });
+    return mockcreateWebpackConfigBase(batfishConfig).then(
+      (webpackConfig: any) => {
+        const [swcLoader, mdTagLoader] = getCodeRule(webpackConfig).use;
+        expect(swcLoader.loader).toBe('builtin:swc-loader');
+        expect(swcLoader.options).toEqual({
+          detectSyntax: 'auto',
+          jsc: {
+            transform: {
+              react: { runtime: 'classic', development: false }
+            }
+          },
+          env: { targets: '> 5%, last 2 versions' }
+        });
+        expect(mdTagLoader.loader).toContain('md-tag-fallback-loader.js');
+        expect(mdTagLoader.options).toEqual({
+          presets: 'mock-babel-presets',
+          plugins: 'mock-babe-plugins'
+        });
+      }
+    );
   });
 
   test('uses Babel to transpile pages when Babel is customized', async () => {
@@ -165,8 +177,8 @@ describe('createWebpackConfigBase', () => {
       }
     ];
     for (let i = 0; i < configs.length; i++) {
-      createWebpackConfigBase._clearCache();
-      const webpackConfig = await createWebpackConfigBase(
+      mockcreateWebpackConfigBase._clearCache();
+      const webpackConfig = await mockcreateWebpackConfigBase(
         createBatfishConfig(configs[i])
       );
       const [markdownCodeLoader] = getMarkdownRule(webpackConfig).use;
@@ -180,9 +192,9 @@ describe('createWebpackConfigBase', () => {
 
   test('changes Babel config for targeting node', () => {
     const batfishConfig = createBatfishConfig();
-    return createWebpackConfigBase(batfishConfig, { target: 'node' }).then(
+    return mockcreateWebpackConfigBase(batfishConfig, { target: 'node' }).then(
       () => {
-        expect(createBabelConfig).toHaveBeenCalledWith(batfishConfig, {
+        expect(mockcreateBabelConfig).toHaveBeenCalledWith(batfishConfig, {
           target: 'node'
         });
       }
@@ -230,8 +242,10 @@ describe('createWebpackConfigBase', () => {
       ),
       temporaryDirectory: path.join(__dirname, './fake/temporary/directory')
     });
-    return createWebpackConfigBase(batfishConfig).then((webpackConfig) => {
-      expect(webpackConfig).toMatchSnapshot();
-    });
+    return mockcreateWebpackConfigBase(batfishConfig).then(
+      (webpackConfig: any) => {
+        expect(webpackConfig).toMatchSnapshot();
+      }
+    );
   });
 });

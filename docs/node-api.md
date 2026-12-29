@@ -2,7 +2,7 @@
 
 All of the functions accept two optional arguments:
 
-- `batfishConfig`: See [`docs/configuration.md`](./configuration.md).
+- `batfishConfig`: A `BatfishConfigInput` object. See [`docs/configuration.md`](./configuration.md).
 - `projectDirectory`: Absolute path to the root directory of your projects.
   This is used to establish some default values for the configuration.
   For example, the default [`pagesDirectory`] value is `{projectDirectory}/src/pages`.
@@ -11,7 +11,7 @@ All of the functions accept two optional arguments:
 ## start
 
 ```
-start(batfishConfig?: Object, projectDirectory?: string): EventEmitter
+start(batfishConfig?: BatfishConfigInput, projectDirectory?: string): BatfishEventEmitter
 ```
 
 Start a development server.
@@ -25,7 +25,7 @@ Returns an EventEmitter that emits the following events.
 ## build
 
 ```
-build(batfishConfig?: Object, projectDirectory?: string): EventEmitter
+build(batfishConfig?: BatfishConfigInput, projectDirectory?: string): BatfishEventEmitter
 ```
 
 Build the static site.
@@ -40,7 +40,7 @@ Returns an EventEmitter that emits the following events.
 ## serveStatic
 
 ```
-serveStatic(batfishConfig?: Object, projectDirectory?: string): EventEmitter
+serveStatic(batfishConfig?: BatfishConfigInput, projectDirectory?: string): BatfishEventEmitter
 ```
 
 Serve the static site.
@@ -54,9 +54,9 @@ Returns an EventEmitter that emits the following events.
 ## writeBabelrc
 
 ```
-writeBabelrc(batfishConfig?: Object, options?: {
+writeBabelrc(batfishConfig?: BatfishConfigInput, options?: {
   outputDirectory: string,
-  target?: 'browser' | 'node'
+  target?: BatfishTarget | 'browser' | 'node'
 }): string
 ```
 
@@ -71,23 +71,17 @@ For example, you may want to generate a `.babelrc` file before running Vitest te
 ## createApp
 
 ```
-createApp(options: {
-  command?: 'build' | 'start' | 'serve-static' | 'write-babelrc',
-  rawConfig?: Object,
-  projectDirectory?: string,
-  commandOptions?: Object,
-  plugins?: Array<CordisPlugin>
-}): BatfishApp
+createApp(options: BatfishAppOptions): BatfishApp
 ```
 
 Create a Batfish Cordis application directly.
 The returned app exposes the Cordis `ctx`, the legacy `emitter`, the validated `configService`, a `ready` promise, and `dispose()`.
 Use this API when you want to compose Cordis plugins, subscribe to typed lifecycle events, or manage the lifecycle of a development server programmatically.
 
-```js
-const { createApp } = require('@israyyo/batfish');
+```ts
+import batfish from '@israyyo/batfish';
 
-const app = createApp({
+const app = batfish.createApp({
   command: 'build',
   rawConfig: { production: true },
   plugins: [

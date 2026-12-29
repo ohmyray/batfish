@@ -1,16 +1,18 @@
-// @ts-nocheck
 'use strict';
 
-import mdTagFallbackLoader from '../src/node/md-tag-fallback-loader';
+import mdTagFallbackLoader from '../packages/core/src/webpack/loaders/md-tag-fallback-loader';
 
-function runLoader(source, options) {
+function runLoader(
+  source: string,
+  options: any
+): Promise<{ code: any; map: any }> {
   return new Promise((resolve, reject) => {
     const context = {
       resourcePath: '/fake/page.js',
       sourceMap: false,
       query: options,
       async() {
-        return (error, code, map) => {
+        return (error: any, code: any, map: any) => {
           if (error) {
             reject(error);
             return;

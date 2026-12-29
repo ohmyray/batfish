@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * @vitest-environment jsdom
  */
@@ -7,23 +6,31 @@
 import React from 'react';
 import { shallow } from 'enzyme';
 import { mount } from 'enzyme';
-import { Router } from '../src/webpack/router';
+import { Router } from '../packages/webpack/src/app/router';
 import { routeTo } from '@israyyo/batfish/modules/route-to';
 import scrollRestorer from '@mapbox/scroll-restorer';
 import linkHijacker from '@mapbox/link-hijacker';
 import linkToLocation from '@mapbox/link-to-location';
-import * as getWindowModule from '../src/webpack/get-window';
-import { changePage } from '../src/webpack/change-page';
-import { findMatchingRoute } from '../src/webpack/find-matching-route';
+import * as getWindowModule from '../packages/webpack/src/app/get-window';
+import { changePage } from '../packages/webpack/src/app/change-page';
+import { findMatchingRoute } from '../packages/webpack/src/app/find-matching-route';
+import { asMock } from './test-util/mock';
+const mockrouteTo = asMock(routeTo);
+const mockscrollRestorer = asMock(scrollRestorer);
+const mocklinkHijacker = asMock(linkHijacker);
+const mocklinkToLocation = asMock(linkToLocation);
+const mockgetWindowModule = asMock(getWindowModule);
+const mockchangePage = asMock(changePage);
+const mockfindMatchingRoute = asMock(findMatchingRoute);
 
 vi.mock('@israyyo/batfish/modules/route-to', () => {
-  const routeTo = vi.fn();
+  const routeTo: any = vi.fn();
   routeTo._setRouteToHandler = vi.fn();
   return { routeTo };
 });
 
 vi.mock('@israyyo/batfish/modules/prefix-url', () => {
-  const prefixUrl = vi.fn();
+  const prefixUrl: any = vi.fn();
   prefixUrl._configure = vi.fn();
   return { prefixUrl };
 });
@@ -35,6 +42,8 @@ vi.mock('batfish-internal/context', () => {
         siteBasePath: 'mockSiteBasePath',
         siteOrigin: 'mockSiteOrigin',
         hijackLinks: true,
+        prefetchLinks: true,
+        routeProgress: false,
         manageScrollRestoration: true
       }
     }
@@ -63,22 +72,22 @@ vi.mock('@mapbox/link-to-location', () => {
   return { default: vi.fn() };
 });
 
-vi.mock('../src/webpack/change-page', () => {
+vi.mock('../packages/webpack/src/app/change-page', () => {
   return {
     changePage: vi.fn()
   };
 });
 
-vi.mock('../src/webpack/find-matching-route', () => {
+vi.mock('../packages/webpack/src/app/find-matching-route', () => {
   return {
     findMatchingRoute: vi.fn()
   };
 });
 
 describe('Router', () => {
-  let StartingComponent;
-  let pageProps;
-  let mockWindow;
+  let StartingComponent: any;
+  let pageProps: any;
+  let mockWindow: any;
   beforeEach(() => {
     StartingComponent = function StartingComponent() {
       return <div>magic</div>;
@@ -94,11 +103,11 @@ describe('Router', () => {
       },
       addEventListener: vi.fn()
     };
-    vi.spyOn(getWindowModule, 'getWindow').mockReturnValue(mockWindow);
+    vi.spyOn(mockgetWindowModule, 'getWindow').mockReturnValue(mockWindow);
   });
 
   afterEach(() => {
-    getWindowModule.getWindow.mockRestore();
+    mockgetWindowModule.getWindow.mockRestore();
   });
 
   test('renders the initial page without a window', () => {
@@ -133,9 +142,11 @@ describe('Router', () => {
         pageProps: pageProps
       })
     );
-    expect(scrollRestorer.start).toHaveBeenCalledTimes(1);
-    expect(scrollRestorer.start).toHaveBeenCalledWith({ autoRestore: false });
-    expect(scrollRestorer.restoreScroll).toHaveBeenCalledTimes(1);
+    expect(mockscrollRestorer.start).toHaveBeenCalledTimes(1);
+    expect(mockscrollRestorer.start).toHaveBeenCalledWith({
+      autoRestore: false
+    });
+    expect(mockscrollRestorer.restoreScroll).toHaveBeenCalledTimes(1);
   });
 
   test('on mount, sets the route handler for routeTo', () => {
@@ -146,8 +157,8 @@ describe('Router', () => {
         pageProps: pageProps
       })
     );
-    expect(routeTo._setRouteToHandler).toHaveBeenCalledTimes(1);
-    expect(routeTo._setRouteToHandler).toHaveBeenCalledWith(
+    expect(mockrouteTo._setRouteToHandler).toHaveBeenCalledTimes(1);
+    expect(mockrouteTo._setRouteToHandler).toHaveBeenCalledWith(
       wrapper.instance().routeTo
     );
   });
@@ -160,9 +171,11 @@ describe('Router', () => {
         pageProps: pageProps
       })
     );
-    expect(linkHijacker.hijack).toHaveBeenCalledTimes(1);
-    expect(linkHijacker.hijack.mock.calls[0][0]).toHaveProperty('skipFilter');
-    expect(linkHijacker.hijack.mock.calls[0][1]).toBe(
+    expect(mocklinkHijacker.hijack).toHaveBeenCalledTimes(1);
+    expect(mocklinkHijacker.hijack.mock.calls[0][0]).toHaveProperty(
+      'skipFilter'
+    );
+    expect(mocklinkHijacker.hijack.mock.calls[0][1]).toBe(
       wrapper.instance().routeTo
     );
   });
@@ -187,11 +200,11 @@ describe('Router', () => {
       preventDefault: vi.fn()
     };
     expect(mockEvent.preventDefault).not.toHaveBeenCalled();
-    expect(changePage).not.toHaveBeenCalled();
+    expect(mockchangePage).not.toHaveBeenCalled();
     mockWindow.addEventListener.mock.calls[0][1](mockEvent);
     expect(mockEvent.preventDefault).toHaveBeenCalledTimes(1);
-    expect(changePage).toHaveBeenCalledTimes(1);
-    expect(changePage).toHaveBeenCalledWith(
+    expect(mockchangePage).toHaveBeenCalledTimes(1);
+    expect(mockchangePage).toHaveBeenCalledWith(
       {
         hash: '#baz',
         pathname: '/magic/',
@@ -237,12 +250,12 @@ describe('Router', () => {
         pageProps: pageProps
       })
     );
-    linkToLocation.mockReturnValue({ pathname: '/horse/' });
-    findMatchingRoute.mockReturnValue({});
+    mocklinkToLocation.mockReturnValue({ pathname: '/horse/' });
+    mockfindMatchingRoute.mockReturnValue({});
     const instance = wrapper.instance();
     instance.routeTo('foo');
-    expect(changePage).toHaveBeenCalledTimes(1);
-    expect(changePage).toHaveBeenCalledWith(
+    expect(mockchangePage).toHaveBeenCalledTimes(1);
+    expect(mockchangePage).toHaveBeenCalledWith(
       { pathname: '/horse/' },
       expect.any(Function),
       {
@@ -260,12 +273,12 @@ describe('Router', () => {
         pageProps: pageProps
       })
     );
-    linkToLocation.mockReturnValue({ pathname: '/magic/', hash: '#dog' });
-    findMatchingRoute.mockReturnValue({});
+    mocklinkToLocation.mockReturnValue({ pathname: '/magic/', hash: '#dog' });
+    mockfindMatchingRoute.mockReturnValue({});
     const instance = wrapper.instance();
     instance.routeTo('foo');
-    expect(changePage).toHaveBeenCalledTimes(1);
-    expect(changePage).toHaveBeenCalledWith(
+    expect(mockchangePage).toHaveBeenCalledTimes(1);
+    expect(mockchangePage).toHaveBeenCalledWith(
       { pathname: '/magic/', hash: '#dog' },
       expect.any(Function),
       {
@@ -278,8 +291,8 @@ describe('Router', () => {
   test('on unmount, cleans up listeners and routeTo handler', () => {
     mockWindow.removeEventListener = vi.fn();
     const unhijack = vi.fn();
-    linkHijacker.hijack.mockReturnValue(unhijack);
-    scrollRestorer.end = vi.fn();
+    mocklinkHijacker.hijack.mockReturnValue(unhijack);
+    mockscrollRestorer.end = vi.fn();
     const wrapper = mount(
       React.createElement(Router, {
         startingPath: '/magic/',
@@ -293,8 +306,53 @@ describe('Router', () => {
       expect.any(Function)
     );
     expect(unhijack).toHaveBeenCalledTimes(1);
-    expect(scrollRestorer.end).toHaveBeenCalledTimes(1);
-    expect(routeTo._setRouteToHandler).toHaveBeenLastCalledWith(null);
+    expect(mockscrollRestorer.end).toHaveBeenCalledTimes(1);
+    expect(mockrouteTo._setRouteToHandler).toHaveBeenLastCalledWith(null);
+  });
+
+  test('prefetchRoute warms a matched route chunk once', async () => {
+    const wrapper = mount(
+      React.createElement(Router, {
+        startingPath: '/magic/',
+        startingComponent: StartingComponent,
+        pageProps: pageProps
+      })
+    );
+    const getPage = vi.fn(() => Promise.resolve({}));
+    mockfindMatchingRoute.mockReturnValue({ path: '/horse/', getPage });
+    const instance = wrapper.instance();
+    instance.prefetchRoute('/horse/');
+    instance.prefetchRoute('/horse/');
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(getPage).toHaveBeenCalledTimes(1);
+  });
+
+  test('prefetchRoute ignores unknown routes and retries failed prefetches', async () => {
+    const wrapper = mount(
+      React.createElement(Router, {
+        startingPath: '/magic/',
+        startingComponent: StartingComponent,
+        pageProps: pageProps
+      })
+    );
+    const instance = wrapper.instance();
+    mockfindMatchingRoute.mockReturnValue({ is404: true });
+    instance.prefetchRoute('/missing/');
+    expect(mockfindMatchingRoute).toHaveBeenCalledWith('/missing/');
+
+    const getPage = vi
+      .fn()
+      .mockReturnValueOnce(Promise.reject(new Error('offline')))
+      .mockReturnValueOnce(Promise.resolve({}));
+    mockfindMatchingRoute.mockReturnValue({ path: '/retry/', getPage });
+    instance.prefetchRoute('/retry/');
+    await Promise.resolve();
+    await Promise.resolve();
+    instance.prefetchRoute('/retry/');
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(getPage).toHaveBeenCalledTimes(2);
   });
 
   test('instance.routeTo redirects for non-Batfish-matching pages', () => {
@@ -305,11 +363,11 @@ describe('Router', () => {
         pageProps: pageProps
       })
     );
-    linkToLocation.mockReturnValue({ pathname: '/not/known/page' });
-    findMatchingRoute.mockReturnValue({ is404: true });
+    mocklinkToLocation.mockReturnValue({ pathname: '/not/known/page' });
+    mockfindMatchingRoute.mockReturnValue({ is404: true });
     const instance = wrapper.instance();
     instance.routeTo('/not/known/page');
-    expect(changePage).not.toHaveBeenCalled();
+    expect(mockchangePage).not.toHaveBeenCalled();
     expect(mockWindow.location.assign).toHaveBeenCalledTimes(1);
     expect(mockWindow.location.assign).toHaveBeenCalledWith('/not/known/page');
   });

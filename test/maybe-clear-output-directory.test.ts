@@ -1,9 +1,10 @@
 'use strict';
+import type { BatfishConfig } from '@israyyo/batfish-types';
 
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import maybeClearOutputDirectory from '../src/node/maybe-clear-output-directory';
+import maybeClearOutputDirectory from '../packages/core/src/build/maybe-clear-output-directory';
 
 describe('maybeClearOutputDirectory', () => {
   let root: string;

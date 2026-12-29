@@ -1,7 +1,8 @@
 'use strict';
+import type { BatfishConfig } from '@israyyo/batfish-types';
 
 import path from 'path';
-import getWebpackAssetAbsolutePath from '../src/node/get-webpack-asset-absolute-path';
+import getWebpackAssetAbsolutePath from '../packages/core/src/webpack/get-webpack-asset-absolute-path';
 
 describe('getWebpackAssetAbsolutePath', () => {
   test('strips siteBasePath from start and joins path to outputDirectory', () => {

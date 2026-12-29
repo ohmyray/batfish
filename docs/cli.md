@@ -8,8 +8,8 @@ Build websites with batfish.
 Usage
   batfish <command> [options]
 
-  You must provide a batfish configuration module, either with
-  batfish.config.js in process.cwd() or with the --config option.
+  You must provide a batfish configuration module, either with a
+  batfish.config.* file in process.cwd() or with the --config option.
 
 Commands
   start            Start a development server.
@@ -19,8 +19,9 @@ Commands
                    like your test runner, can use.
 
 Shared options
-  -c, --config     Path to your configuration module.
-                   Default: batfish.config.js
+  -c, --config     Path to your configuration module. If omitted,
+                   Batfish looks for batfish.config.js, .ts, .mts,
+                   .mjs, or .cjs in process.cwd().
   -V, --verbose    Log extra stats.
 
 start options
@@ -54,7 +55,7 @@ Examples
     batfish serve-static
     batfish write-babelrc
   Build with your Batfish config in a special place.
-    batfish build -c conf/bf.js
+    batfish build -c conf/bf.ts
   Start with an alternate port.
     batfish start -p 9966
   Start but only build the /about pages.

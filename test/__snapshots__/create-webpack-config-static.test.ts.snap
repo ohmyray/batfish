@@ -3,9 +3,8 @@
 exports[`createWebpackConfigStatic > default Webpack config 1`] = `
 {
   "createdWebpackConfigBase": true,
-  "devtool": "source-map",
   "entry": {
-    "static": "<PROJECT_ROOT>/src/webpack/static-render-pages.js",
+    "static": "<PROJECT_ROOT>/packages/webpack/src/entries/static-render-pages.ts",
   },
   "externals": {
     "@mapbox/link-hijacker": "<PROJECT_ROOT>/node_modules/@mapbox/link-hijacker/index.js",
@@ -50,9 +49,8 @@ exports[`createWebpackConfigStatic > default Webpack config 1`] = `
 exports[`createWebpackConfigStatic > with all Batfish config options that make a difference 1`] = `
 {
   "createdWebpackConfigBase": true,
-  "devtool": "source-map",
   "entry": {
-    "static": "<PROJECT_ROOT>/src/webpack/static-render-pages.js",
+    "static": "<PROJECT_ROOT>/packages/webpack/src/entries/static-render-pages.ts",
   },
   "externals": {
     "@mapbox/link-hijacker": "<PROJECT_ROOT>/node_modules/@mapbox/link-hijacker/index.js",
@@ -103,7 +101,7 @@ exports[`createWebpackConfigStatic > with all Batfish config options that make a
     NormalModuleReplacementPlugin {
       "_args": [
         /\\\\/path\\\\/to\\\\/component\\\\/a/,
-        "<PROJECT_ROOT>/src/node/static-stubs/react-component.js",
+        "<PROJECT_ROOT>/packages/core/src/webpack/stubs/react-component.js",
       ],
       "affectedHooks": undefined,
       "name": "NormalModuleReplacementPlugin",
@@ -111,7 +109,7 @@ exports[`createWebpackConfigStatic > with all Batfish config options that make a
     NormalModuleReplacementPlugin {
       "_args": [
         /\\\\/path\\\\/to\\\\/component\\\\/b/,
-        "<PROJECT_ROOT>/src/node/static-stubs/react-component.js",
+        "<PROJECT_ROOT>/packages/core/src/webpack/stubs/react-component.js",
       ],
       "affectedHooks": undefined,
       "name": "NormalModuleReplacementPlugin",

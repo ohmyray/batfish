@@ -1,0 +1,41 @@
+{
+  "name": "@israyyo/batfish-cli",
+  "version": "2.4.12",
+  "description": "Command-line interface for Batfish",
+  "license": "ISC",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json",
+    "./bin": {
+      "types": "./dist/bin.d.ts",
+      "default": "./dist/bin.js"
+    },
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/build.ts cli"
+  },
+  "dependencies": {
+    "@israyyo/batfish-core": "2.4.12",
+    "@israyyo/batfish-types": "2.4.12",
+    "chalk": "^4.1.1",
+    "strip-ansi": "^6.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ohmyray/batfish.git"
+  },
+  "homepage": "https://github.com/ohmyray/batfish#readme"
+}

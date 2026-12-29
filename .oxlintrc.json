@@ -4,7 +4,12 @@
     "correctness": "error"
   },
   "rules": {
-    "no-unused-vars": ["warn", { "caughtErrors": "none" }],
+    "no-unused-vars": [
+      "warn",
+      {
+        "caughtErrors": "none"
+      }
+    ],
     "react/no-did-mount-set-state": "off",
     "react/jsx-no-undef": "error",
     "react/jsx-no-duplicate-props": "error",
@@ -28,6 +33,8 @@
     "dist",
     "src/node/static-stubs",
     "vendor/*",
-    "examples/babelrc-for-tests/src/pages/index.js"
+    "examples/babelrc-for-tests/src/pages/index.js",
+    "docs-site/dist",
+    "docs-site/.batfish_tmp"
   ]
 }

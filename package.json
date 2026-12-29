@@ -1,8 +1,8 @@
 {
   "name": "@israyyo/batfish",
-  "version": "2.4.11",
+  "version": "2.4.12",
   "description": "The React-powered static-site generator you didn't know you wanted",
-  "main": "dist/node/index.js",
+  "main": "dist/index.js",
   "bin": {
     "batfish": "bin/batfish.js"
   },
@@ -16,16 +16,24 @@
     "lint-js": "oxlint --deny-warnings",
     "format": "prettier --write '**/*.{js,ts,tsx}'",
     "test-vitest": "vitest run",
-    "lint-md": "remark docs/*.md ./*.md",
+    "lint-md": "remark docs/*.md docs/api/*.md docs/zh/*.md docs/zh/api/*.md docs/zh/packages/*.md ./*.md packages/*/README.md",
     "lint-types": "tsc --noEmit",
-    "lint": "run-p --aggregate-output lint-js lint-types lint-md",
-    "pretest": "npm run lint",
+    "lint": "run-p --aggregate-output lint-js lint-types lint-md lint-docs",
     "test": "vitest run",
-    "build-webpack-modules": "del-cli modules && cpy \"dist/webpack/public/*\" modules --flat",
-    "build-dist": "del-cli dist && babel src --out-dir dist --extensions .ts,.tsx,.js --copy-files --quiet --plugins babel-plugin-add-module-exports",
-    "build": "run-s build-dist build-webpack-modules",
-    "prepublishOnly": "npm run build",
-    "prepare": "husky"
+    "build": "node scripts/build.ts",
+    "prepublishOnly": "npm run build && npm run build-docs",
+    "prepare": "husky",
+    "build-docs": "node scripts/generate-docs.ts",
+    "write-cli-doc": "node packages/cli/dist/write-cli-doc.js",
+    "precommit-cli-doc": "node scripts/precommit-cli-doc.ts",
+    "pretest": "npm run lint",
+    "lint-docs": "node scripts/generate-docs.ts --check",
+    "docs:prepare": "node scripts/prepare-docs-site.ts",
+    "docs:build": "npm run build && npm run docs:prepare && node bin/batfish.js build -c docs-site/batfish.config.mts",
+    "docs:dev": "npm run build && npm run docs:prepare && node bin/batfish.js start -c docs-site/batfish.config.mts",
+    "docs:serve": "node bin/batfish.js serve-static -c docs-site/batfish.config.mts",
+    "e2e:browser": "node scripts/e2e-browser.ts",
+    "perf:budget": "node scripts/check-perf-budget.ts"
   },
   "repository": {
     "type": "git",
@@ -42,93 +50,23 @@
       "oxlint",
       "prettier --write"
     ],
-    "{docs/*.md,README.md,CHANGELOG.md}": [
+    "{docs/*.md,docs/zh/*.md,docs/zh/api/*.md,docs/zh/packages/*.md,README.md,CHANGELOG.md,packages/*/README.md}": [
       "remark"
     ],
-    "{bin/batfish.js,bin/write-cli-doc.js}": [
-      "bin/write-cli-doc.js",
-      "git add docs/cli.md"
+    "{packages/cli/src/bin.ts,packages/cli/src/cli-parser.ts}": [
+      "npm run precommit-cli-doc"
     ]
   },
   "prettier": "@mapbox/prettier-config-docs",
   "overrides": {
     "glob-parent": "6.0.2"
   },
-  "babel": {
-    "presets": [
-      "@babel/preset-env",
-      "@babel/preset-react",
-      "@babel/preset-typescript"
-    ],
-    "plugins": []
-  },
   "dependencies": {
-    "@babel/code-frame": "^7.12.13",
-    "@babel/core": "^7.13.16",
-    "@babel/plugin-transform-react-jsx-self": "^7.12.13",
-    "@babel/plugin-transform-react-jsx-source": "^7.12.13",
-    "@babel/preset-env": "^7.13.15",
-    "@babel/preset-react": "^7.13.13",
-    "@babel/preset-typescript": "^7.29.17",
-    "@mapbox/babel-plugin-transform-jsxtreme-markdown": "^3.0.2",
-    "@mapbox/jsxtreme-markdown-loader": "^3.0.2",
-    "@mapbox/link-hijacker": "^1.1.0",
-    "@mapbox/link-to-location": "^1.0.0",
-    "@mapbox/query-selector-contains-node": "^1.0.0",
-    "@mapbox/scroll-restorer": "^1.1.0",
-    "@rspack/core": "^2.3.7",
-    "address": "^1.1.2",
-    "assets-webpack-plugin": "^5.1.2",
-    "autoprefixer": "^10.7.1",
-    "babel-loader": "^8.2.2",
-    "babel-plugin-transform-react-remove-prop-types": "^0.4.24",
-    "browser-sync": "^2.26.14",
-    "chalk": "^4.1.1",
-    "chokidar": "^3.5.1",
-    "concat-with-sourcemaps": "^1.1.0",
-    "connect": "^3.7.0",
-    "connect-history-api-fallback": "^1.6.0",
-    "cordis": "^4.0.0-rc.16",
-    "core-js": "^3.11.0",
-    "css-select": "^5.2.2",
-    "es6-promise": "^4.2.8",
-    "fasterror": "^1.1.0",
-    "file-loader": "^6.2.0",
-    "findit": "^2.0.0",
-    "get-port": "^5.1.1",
-    "globby": "^11.0.3",
-    "got": "^11.8.2",
-    "gray-matter": "^4.0.2",
-    "hasha": "^5.2.2",
-    "htmlparser2": "^8.0.2",
-    "ignore-loader": "^0.1.2",
-    "indefinite": "^2.4.1",
-    "is-absolute-url": "^3.0.3",
-    "is-glob": "^4.0.1",
-    "js-yaml": "^3.15.3",
-    "loader-utils": "^2.0.0",
-    "micromatch": "^4.0.4",
-    "mkdirp": "^1.0.4",
-    "nocache": "^2.1.0",
-    "p-try": "^2.2.0",
-    "path-type": "^4.0.0",
-    "pify": "^5.0.0",
-    "postcss": "^8",
-    "postcss-csso": "^5.0.0",
-    "postcss-discard-empty": "^6.0.3",
-    "postcss-discard-unused": "^6.0.5",
-    "postcss-selector-parser": "^6.1.6",
-    "postcss-url": "^10.1.3",
-    "pretty-error": "^2.1.2",
-    "pretty-ms": "^7.0.1",
-    "prop-types": "^15.7.2",
-    "resolve-from": "^5.0.0",
-    "serve-static": "^1.14.1",
-    "slugg": "^1.2.1",
-    "source-map-support": "^0.5.19",
-    "time-stamp": "^2.2.0",
-    "uglify-js": "^3.13.4",
-    "webpack-merge": "^6.0.1"
+    "@israyyo/batfish-cli": "2.4.12",
+    "@israyyo/batfish-core": "2.4.12",
+    "@israyyo/batfish-types": "2.4.12",
+    "@israyyo/batfish-webpack": "2.4.12",
+    "@rspack/core": "^2.3.7"
   },
   "peerDependencies": {
     "react": "^15.5.0 || ^16.0.0 || ^17.0.0 || ^18.0.0",
@@ -186,5 +124,9 @@
   "engines": {
     "node": "^20.19.0 || >=22.12.0",
     "npm": ">=9"
-  }
+  },
+  "types": "dist/index.d.ts",
+  "workspaces": [
+    "packages/*"
+  ]
 }

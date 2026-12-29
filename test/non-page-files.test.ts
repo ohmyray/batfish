@@ -1,9 +1,10 @@
 'use strict';
+import type { BatfishConfig } from '@israyyo/batfish-types';
 
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import nonPageFiles from '../src/node/non-page-files';
+import nonPageFiles from '../packages/core/src/build/non-page-files';
 
 function createFixture() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'batfish-non-pages-'));

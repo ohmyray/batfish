@@ -50,7 +50,7 @@ exports[`createWebpackConfigBase > default Webpack config 1`] = `
             },
           },
           {
-            "loader": "<PROJECT_ROOT>/src/node/md-tag-fallback-loader.js",
+            "loader": "<PROJECT_ROOT>/packages/core/src/webpack/loaders/md-tag-fallback-loader.js",
             "options": {
               "plugins": "mock-babe-plugins",
               "presets": "mock-babel-presets",
@@ -169,7 +169,8 @@ exports[`createWebpackConfigBase > default Webpack config 1`] = `
   "resolve": {
     "alias": {
       "@israyyo/batfish/data": "<PROJECT_ROOT>/_batfish_tmp/data",
-      "batfish-internal/application-wrapper": "<PROJECT_ROOT>/src/webpack/empty-application-wrapper.ts",
+      "@israyyo/batfish/modules": "<PROJECT_ROOT>/packages/webpack/src/public",
+      "batfish-internal/application-wrapper": "<PROJECT_ROOT>/packages/webpack/src/app/empty-application-wrapper.ts",
       "batfish-internal/context": "fake/batfish-context.js",
     },
     "extensions": [
@@ -182,7 +183,7 @@ exports[`createWebpackConfigBase > default Webpack config 1`] = `
   },
   "resolveLoader": {
     "alias": {
-      "react-helmet-postcss-loader": "<PROJECT_ROOT>/src/node/react-helmet-postcss-loader.js",
+      "react-helmet-postcss-loader": "<PROJECT_ROOT>/packages/core/src/webpack/loaders/react-helmet-postcss-loader.js",
     },
     "modules": [
       "<PROJECT_ROOT>/node_modules",
@@ -198,7 +199,7 @@ exports[`createWebpackConfigBase > default production Webpack config 1`] = `
   "cache": {
     "name": "default",
     "type": "persistent",
-    "version": "2.4.11",
+    "version": "2.4.12",
   },
   "devtool": false,
   "mode": "production",
@@ -246,7 +247,7 @@ exports[`createWebpackConfigBase > default production Webpack config 1`] = `
             },
           },
           {
-            "loader": "<PROJECT_ROOT>/src/node/md-tag-fallback-loader.js",
+            "loader": "<PROJECT_ROOT>/packages/core/src/webpack/loaders/md-tag-fallback-loader.js",
             "options": {
               "plugins": "mock-babe-plugins",
               "presets": "mock-babel-presets",
@@ -363,7 +364,8 @@ exports[`createWebpackConfigBase > default production Webpack config 1`] = `
   "resolve": {
     "alias": {
       "@israyyo/batfish/data": "<PROJECT_ROOT>/_batfish_tmp/data",
-      "batfish-internal/application-wrapper": "<PROJECT_ROOT>/src/webpack/empty-application-wrapper.ts",
+      "@israyyo/batfish/modules": "<PROJECT_ROOT>/packages/webpack/src/public",
+      "batfish-internal/application-wrapper": "<PROJECT_ROOT>/packages/webpack/src/app/empty-application-wrapper.ts",
       "batfish-internal/context": "fake/batfish-context.js",
     },
     "extensions": [
@@ -376,7 +378,7 @@ exports[`createWebpackConfigBase > default production Webpack config 1`] = `
   },
   "resolveLoader": {
     "alias": {
-      "react-helmet-postcss-loader": "<PROJECT_ROOT>/src/node/react-helmet-postcss-loader.js",
+      "react-helmet-postcss-loader": "<PROJECT_ROOT>/packages/core/src/webpack/loaders/react-helmet-postcss-loader.js",
     },
     "modules": [
       "<PROJECT_ROOT>/node_modules",
@@ -554,6 +556,7 @@ exports[`createWebpackConfigBase > with all Batfish config options that make a d
   "resolve": {
     "alias": {
       "@israyyo/batfish/data": "<PROJECT_ROOT>/test/fake/temporary/directory/data",
+      "@israyyo/batfish/modules": "<PROJECT_ROOT>/packages/webpack/src/public",
       "batfish-internal/application-wrapper": "<PROJECT_ROOT>/test/fixtures/empty-component.js",
       "batfish-internal/context": "fake/batfish-context.js",
     },
@@ -567,7 +570,7 @@ exports[`createWebpackConfigBase > with all Batfish config options that make a d
   },
   "resolveLoader": {
     "alias": {
-      "react-helmet-postcss-loader": "<PROJECT_ROOT>/src/node/react-helmet-postcss-loader.js",
+      "react-helmet-postcss-loader": "<PROJECT_ROOT>/packages/core/src/webpack/loaders/react-helmet-postcss-loader.js",
     },
     "modules": [
       "<PROJECT_ROOT>/node_modules",

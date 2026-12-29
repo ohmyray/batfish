@@ -39,7 +39,7 @@ Like `routeTo` but automatically prefixes client-side routes with your [`siteOri
 
 ### route-to examples
 
-```js
+```ts
 // Let's imagine:
 // - siteBasePath === '/about/jobs/'
 // - /about/jobs/writer/ is a page you made.
@@ -86,17 +86,20 @@ If `url` is already an absolute URL, it is returned unmodified.
 
 ### prefix-url examples
 
-```js
+```ts
 // Let's imagine:
 // - siteBasePath === '/about/jobs/'
 // - siteOrigin === 'https://mydomain.com'
-import { prefixUrl, prefixUrlAbsolute } from '@israyyo/batfish/modules/prefix-url';
+import {
+  prefixUrl,
+  prefixUrlAbsolute
+} from '@israyyo/batfish/modules/prefix-url';
 
 // The function prefixes a URL with siteBasePath.
-prefixUrl('engineer') // -> '/about/jobs/engineer'
+prefixUrl('engineer'); // -> '/about/jobs/engineer'
 
 // You can also prefix an absolute path, if you've provided siteOrigin.
-prefixUrlAbsolute('engineer') // -> 'https://mydomain.com/about/jobs/engineer'
+prefixUrlAbsolute('engineer'); // -> 'https://mydomain.com/about/jobs/engineer'
 ```
 
 ## route-change-listeners
@@ -123,15 +126,15 @@ Otherwise, all route changes will invoke the `listener`.
 
 The `listener` function receives the incoming pathname as an argument.
 
-**The `listener` will be invoked immediately *before* the incoming page chunk starts downloading.**
+**The `listener` will be invoked immediately _before_ the incoming page chunk starts downloading.**
 If you return a `Promise` from your callback, **you can use this to delay rendering of the next page** (if, for example, you want to show a loading spinner for some period of time, or load some data before switching pages).
 After the page chunk finishes downloading, the next page will not be rendered until your retured `Promise` has resolved.
 
 #### removeRouteChangeStartListener
 
-```
-removeRouteChangeStartListener(pathname?: string, listener?: Function): Function;
-removeRouteChangeStartListener(listener?: Function): Function;
+```ts
+removeRouteChangeStartListener(listener?: RouteChangeListener): void;
+removeRouteChangeStartListener(pathname: string, listener?: RouteChangeListener): void;
 ```
 
 If `pathname` is provided (i.e. the first argument is a string), `listener` will only be removed for route changes to this pathname .
@@ -141,14 +144,14 @@ If no `listener` is provided, all listeners for the matched path (either `pathna
 
 #### addRouteChangeEndListener
 
-```
-addRouteChangeEndListener(pathname: string, listener: Function): Function;
-addRouteChangeEndListener(listener: Function): Function;
+```ts
+addRouteChangeEndListener(listener: RouteChangeListener): () => void;
+addRouteChangeEndListener(pathname: string, listener: RouteChangeListener): () => void;
 ```
 
 The parameters and return value are equivalent to those for [`addRouteChangeStartListener`].
 
-The difference is that **this function will be invoked immediately *after* the incoming page renders.**
+The difference is that **this function will be invoked immediately _after_ the incoming page renders.**
 The page chunk will have downloaded, your start-listener callbacks will have been invoked, the URL will have been changed, and the page will have rendered.
 What you return from your `callback` will have no affect on page rendering.
 
@@ -156,9 +159,9 @@ What you return from your `callback` will have no affect on page rendering.
 
 #### removeRouteChangeEndListener
 
-```
-removeRouteChangeEndListener(pathname?: string, listener?: Function): Function;
-removeRouteChangeEndListener(listener?: Function): Function;
+```ts
+removeRouteChangeEndListener(listener?: RouteChangeListener): void;
+removeRouteChangeEndListener(pathname: string, listener?: RouteChangeListener): void;
 ```
 
 The parameters and return value are equivalent to those for [`removeRouteChangeStartListener`].
@@ -175,15 +178,19 @@ The function functions are named exports from `'@israyyo/batfish/modules/with-lo
 
 #### withLocation
 
-```
-withLocation(Component: React.Component): React.Component
+```ts
+withLocation<P extends { location: BatfishLocation }>(
+  Component: React.ComponentType<P>
+): React.ComponentType<Omit<P, 'location'>> & {
+  WrappedComponent: React.ComponentType<P>;
+};
 ```
 
 Wraps `Component` in a stateless function component that passes it a `location` prop.
 
 The value of `location` is an object with the following properties:
 
-- `pathname`: This is *always* available (even at build time, during static rendering) because it is provided by Batfish's router.
+- `pathname`: This is _always_ available (even at build time, during static rendering) because it is provided by Batfish's router.
 - `hash`: This will not be available during static rendering, so check for its existence before using it.
 - `search`: This will not be available during static rendering, so check for its existence before using it.
 
@@ -192,30 +199,29 @@ The returned component exposes the original, wrapped component on the `WrappedCo
 
 ### with-location example
 
-```js
-const { withLocation } = require('@israyyo/batfish/modules/with-location');
+```tsx
+import React from 'react';
+import { withLocation } from '@israyyo/batfish/modules/with-location';
+import type { BatfishLocation } from '@israyyo/batfish';
 
-class MyPage extends React.Component {
+class MyPage extends React.Component<{ location: BatfishLocation }> {
   render() {
+    const { location } = this.props;
     return (
       <div>
-        <div>pathname: {this.props.location.pathname}</div>
-        <div>hash: {this.props.location.hash}</div>
-        <div>search: {this.props.location.search}</div>
+        <div>pathname: {location.pathname}</div>
+        <div>hash: {location.hash}</div>
+        <div>search: {location.search}</div>
       </div>
-    )
+    );
   }
 }
 
-module.exports = withLocation(MyPage);
+export default withLocation(MyPage);
 ```
 
 [`sitebasepath`]: ./configuration.md#sitebasepath
-
 [`siteorigin`]: ./configuration.md#siteorigin
-
 [`addroutechangestartlistener`]: #addroutechangestartlistener
-
 [`removeroutechangestartlistener`]: #removeroutechangestartlistener
-
 [`removeroutechangeendlistener`]: #removeroutechangeendlistener

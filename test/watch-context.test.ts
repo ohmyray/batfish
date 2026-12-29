@@ -1,8 +1,12 @@
 'use strict';
+import type {
+  BatfishConfig,
+  BatfishWatcherOptions
+} from '@israyyo/batfish-types';
 
 import chokidar from 'chokidar';
-import writeContextModule from '../src/node/write-context-module';
-import watchContext from '../src/node/watch-context';
+import writeContextModule from '../packages/core/src/build/write-context-module';
+import watchContext from '../packages/core/src/watch/watch-context';
 
 vi.mock('chokidar', () => {
   const watcher = {
@@ -17,7 +21,7 @@ vi.mock('chokidar', () => {
   };
 });
 
-vi.mock('../src/node/write-context-module', () => {
+vi.mock('../packages/core/src/build/write-context-module', () => {
   return { default: vi.fn(() => Promise.resolve('mock/context.js')) };
 });
 

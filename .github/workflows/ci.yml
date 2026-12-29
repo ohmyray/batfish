@@ -22,6 +22,19 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Build documentation site
+        run: npm run docs:build
+      - name: Verify documentation site output
+        shell: bash
+        run: |
+          test -f docs-site/dist/robots.txt
+          grep -q 'hreflang="zh-CN"' docs-site/dist/sitemap.xml
+          grep -q 'src="/batfish/assets/' docs-site/dist/index.html
+          grep -q 'rel="canonical" href="https://ohmyray.github.io/batfish/"' docs-site/dist/index.html
+      - name: Browser live-reload E2E
+        run: npm run e2e:browser
+      - name: Performance budgets
+        run: npm run perf:budget
       - name: Smoke build self-contained example
         shell: bash
         run: |

@@ -1,0 +1,48 @@
+{
+  "name": "@israyyo/batfish-webpack",
+  "version": "2.4.12",
+  "description": "Rspack client and static-render runtime entries, loaders, and public browser modules for Batfish",
+  "license": "ISC",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json",
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/build.ts webpack"
+  },
+  "dependencies": {
+    "@israyyo/batfish-types": "2.4.12",
+    "@mapbox/link-hijacker": "^1.1.0",
+    "@mapbox/link-to-location": "^1.0.0",
+    "@mapbox/query-selector-contains-node": "^1.0.0",
+    "@mapbox/scroll-restorer": "^1.1.0",
+    "mkdirp": "^1.0.4",
+    "pify": "^5.0.0",
+    "prop-types": "^15.7.2",
+    "source-map-support": "^0.5.19",
+    "uglify-js": "^3.13.4"
+  },
+  "peerDependencies": {
+    "react": "^15.5.0 || ^16.0.0 || ^17.0.0 || ^18.0.0",
+    "react-dom": "^15.5.0 || ^16.0.0 || ^17.0.0 || ^18.0.0",
+    "react-helmet": "^6.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ohmyray/batfish.git"
+  },
+  "homepage": "https://github.com/ohmyray/batfish#readme"
+}

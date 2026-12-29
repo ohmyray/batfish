@@ -1,0 +1,38 @@
+{
+  "name": "@israyyo/batfish-types",
+  "version": "2.4.12",
+  "description": "Shared TypeScript types, enums, constants, and event contracts for Batfish",
+  "license": "ISC",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/build.ts types"
+  },
+  "dependencies": {
+    "cordis": "^4.0.0-rc.16"
+  },
+  "peerDependencies": {
+    "react": "^15.5.0 || ^16.0.0 || ^17.0.0 || ^18.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ohmyray/batfish.git"
+  },
+  "homepage": "https://github.com/ohmyray/batfish#readme"
+}

@@ -3,7 +3,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import writeFileIfChanged from '../src/node/write-file-if-changed';
+import writeFileIfChanged from '../packages/core/src/build/write-file-if-changed';
 
 describe('writeFileIfChanged', () => {
   test('writes new files and skips unchanged content', async () => {

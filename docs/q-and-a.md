@@ -55,7 +55,7 @@ Use the [`babelInclude`] option to point to the npm packages that need to be com
 
 For example, if you want to use the library [p-queue](https://github.com/sindresorhus/p-queue) (which includes ES2015 syntax like `class` and arrow functions, and is *not* compiled to ES5 for publication), add the following to your configuration:
 
-```
+```ts
 babelInclude: ['p-queue']
 ```
 

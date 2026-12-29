@@ -1,13 +1,12 @@
 'use strict';
 
 import path from 'path';
-import createWebpackConfigStatic from '../src/node/create-webpack-config-static';
-import createWebpackConfigBase from '../src/node/create-webpack-config-base';
-import validateConfig from '../src/node/validate-config';
-// @ts-expect-error CommonJS serializer without type declarations.
+import createWebpackConfigStatic from '../packages/core/src/webpack/create-webpack-config-static';
+import createWebpackConfigBase from '../packages/core/src/webpack/create-webpack-config-base';
+import validateConfig from '../packages/core/src/config/validate-config';
 import projectRootSerializer from './test-util/project-root-serializer';
 
-vi.mock('../src/node/create-webpack-config-base', () => {
+vi.mock('../packages/core/src/webpack/create-webpack-config-base', () => {
   return {
     default: vi.fn(() => Promise.resolve({ createdWebpackConfigBase: true }))
   };

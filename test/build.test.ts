@@ -1,47 +1,59 @@
-// @ts-nocheck
 'use strict';
 
 import path from 'path';
 import stripAnsi from 'strip-ansi';
-import build from '../src/node/build';
-import constants from '../src/node/constants';
-import inlineCss from '../src/node/inline-css';
-import generateSitemap from '../src/node/generate-sitemap';
-import compileStylesheets from '../src/node/compile-stylesheets';
-import createWebpackConfigClient from '../src/node/create-webpack-config-client';
-import createWebpackConfigStatic from '../src/node/create-webpack-config-static';
-import maybeClearOutputDirectory from '../src/node/maybe-clear-output-directory';
-import nonPageFiles from '../src/node/non-page-files';
-import writeWebpackStats from '../src/node/write-webpack-stats';
-import buildHtml from '../src/node/build-html';
-import webpackCompilePromise from '../src/node/webpack-compile-promise';
-import validateConfig from '../src/node/validate-config';
+import build from '../packages/core/src/commands/build';
+import constants from '../packages/core/src/shared/constants';
+import type { BatfishProgress } from '@israyyo/batfish-types';
+import inlineCss from '../packages/core/src/build/inline-css';
+import generateSitemap from '../packages/core/src/build/generate-sitemap';
+import compileStylesheets from '../packages/core/src/build/compile-stylesheets';
+import createWebpackConfigClient from '../packages/core/src/webpack/create-webpack-config-client';
+import createWebpackConfigStatic from '../packages/core/src/webpack/create-webpack-config-static';
+import maybeClearOutputDirectory from '../packages/core/src/build/maybe-clear-output-directory';
+import nonPageFiles from '../packages/core/src/build/non-page-files';
+import writeWebpackStats from '../packages/core/src/webpack/write-webpack-stats';
+import buildHtml from '../packages/core/src/build/build-html';
+import webpackCompilePromise from '../packages/core/src/webpack/webpack-compile-promise';
+import validateConfig from '../packages/core/src/config/validate-config';
+import { asMock } from './test-util/mock';
+const mockinlineCss = asMock(inlineCss);
+const mockgenerateSitemap = asMock(generateSitemap);
+const mockcompileStylesheets = asMock(compileStylesheets);
+const mockcreateWebpackConfigClient = asMock(createWebpackConfigClient);
+const mockcreateWebpackConfigStatic = asMock(createWebpackConfigStatic);
+const mockmaybeClearOutputDirectory = asMock(maybeClearOutputDirectory);
+const mocknonPageFiles = asMock(nonPageFiles);
+const mockwriteWebpackStats = asMock(writeWebpackStats);
+const mockbuildHtml = asMock(buildHtml);
+const mockwebpackCompilePromise = asMock(webpackCompilePromise);
+const mockvalidateConfig = asMock(validateConfig);
 
-vi.mock('../src/node/inline-css', () => {
+vi.mock('../packages/core/src/build/inline-css', () => {
   return { default: vi.fn(() => Promise.resolve()) };
 });
 
-vi.mock('../src/node/generate-sitemap', () => {
+vi.mock('../packages/core/src/build/generate-sitemap', () => {
   return { default: vi.fn(() => Promise.resolve()) };
 });
 
-vi.mock('../src/node/compile-stylesheets', () => {
+vi.mock('../packages/core/src/build/compile-stylesheets', () => {
   return { default: vi.fn(() => Promise.resolve('mock-stylesheet.css')) };
 });
 
-vi.mock('../src/node/create-webpack-config-client', () => {
+vi.mock('../packages/core/src/webpack/create-webpack-config-client', () => {
   return { default: vi.fn(() => Promise.resolve({ mockConfigClient: true })) };
 });
 
-vi.mock('../src/node/create-webpack-config-static', () => {
+vi.mock('../packages/core/src/webpack/create-webpack-config-static', () => {
   return { default: vi.fn(() => Promise.resolve({ mockConfigStatic: true })) };
 });
 
-vi.mock('../src/node/maybe-clear-output-directory', () => {
+vi.mock('../packages/core/src/build/maybe-clear-output-directory', () => {
   return { default: vi.fn(() => Promise.resolve()) };
 });
 
-vi.mock('../src/node/non-page-files', () => {
+vi.mock('../packages/core/src/build/non-page-files', () => {
   return {
     default: {
       copy: vi.fn(() => Promise.resolve())
@@ -49,15 +61,15 @@ vi.mock('../src/node/non-page-files', () => {
   };
 });
 
-vi.mock('../src/node/write-webpack-stats', () => {
+vi.mock('../packages/core/src/webpack/write-webpack-stats', () => {
   return { default: vi.fn(() => Promise.resolve()) };
 });
 
-vi.mock('../src/node/build-html', () => {
+vi.mock('../packages/core/src/build/build-html', () => {
   return { default: vi.fn(() => Promise.resolve()) };
 });
 
-vi.mock('../src/node/webpack-compile-promise', () => {
+vi.mock('../packages/core/src/webpack/webpack-compile-promise', () => {
   return {
     default: vi.fn(() =>
       Promise.resolve({
@@ -68,17 +80,19 @@ vi.mock('../src/node/webpack-compile-promise', () => {
   };
 });
 
-vi.mock('../src/node/validate-config', () => {
-  const fn = vi.fn(() => fn.mockValidatedConfig);
+vi.mock('../packages/core/src/config/validate-config', () => {
+  const fn: any = vi.fn(() => fn.mockValidatedConfig);
   fn.mockValidatedConfig = {};
   return { default: fn };
 });
 
-vi.mock('../src/node/now', () => ({ default: vi.fn(() => 10) }));
+vi.mock('../packages/core/src/shared/now', () => ({
+  default: vi.fn(() => 10)
+}));
 
 describe('build', () => {
   beforeEach(() => {
-    validateConfig.mockValidatedConfig = {
+    mockvalidateConfig.mockValidatedConfig = {
       outputDirectory: '/mock/output',
       publicAssetsPath: 'assets',
       production: true,
@@ -96,7 +110,7 @@ describe('build', () => {
     };
     const emitter = build(rawConfig, 'project-directory');
     emitter.on(constants.EVENT_ERROR, logEmitterError);
-    expect(validateConfig).toHaveBeenCalledWith(
+    expect(mockvalidateConfig).toHaveBeenCalledWith(
       {
         foo: 'bar',
         production: true
@@ -112,7 +126,7 @@ describe('build', () => {
     };
     const emitter = build(rawConfig, 'project-directory');
     emitter.on(constants.EVENT_ERROR, logEmitterError);
-    expect(validateConfig).toHaveBeenCalledWith(
+    expect(mockvalidateConfig).toHaveBeenCalledWith(
       {
         foo: 'bar',
         production: false
@@ -122,8 +136,8 @@ describe('build', () => {
   });
 
   test('creates client webpack config with custom publicAssetsPath', () =>
-    new Promise((done) => {
-      validateConfig.mockValidatedConfig = {
+    new Promise((done: (value?: unknown) => void) => {
+      mockvalidateConfig.mockValidatedConfig = {
         outputDirectory: '/mock/output',
         publicAssetsPath: 'site_assets'
       };
@@ -131,8 +145,8 @@ describe('build', () => {
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
         try {
-          expect(createWebpackConfigClient).toHaveBeenCalledTimes(1);
-          expect(createWebpackConfigClient).toHaveBeenCalledWith({
+          expect(mockcreateWebpackConfigClient).toHaveBeenCalledTimes(1);
+          expect(mockcreateWebpackConfigClient).toHaveBeenCalledWith({
             outputDirectory: path.join('/mock/output', 'site_assets'),
             publicAssetsPath: 'site_assets'
           });
@@ -144,16 +158,16 @@ describe('build', () => {
     }));
 
   test('creates static webpack config with custom publicAssetsPath', () =>
-    new Promise((done) => {
-      validateConfig.mockValidatedConfig = {
+    new Promise((done: (value?: unknown) => void) => {
+      mockvalidateConfig.mockValidatedConfig = {
         outputDirectory: '/mock/output',
         publicAssetsPath: 'site_assets'
       };
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
-        expect(createWebpackConfigStatic).toHaveBeenCalledTimes(1);
-        expect(createWebpackConfigStatic).toHaveBeenCalledWith({
+        expect(mockcreateWebpackConfigStatic).toHaveBeenCalledTimes(1);
+        expect(mockcreateWebpackConfigStatic).toHaveBeenCalledWith({
           outputDirectory: path.join('/mock/output', 'site_assets'),
           publicAssetsPath: 'site_assets'
         });
@@ -162,9 +176,9 @@ describe('build', () => {
     }));
 
   test('catches errors while validating config', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const expectedError = new Error();
-      validateConfig.mockImplementationOnce(() => {
+      mockvalidateConfig.mockImplementationOnce(() => {
         throw expectedError;
       });
       const emitter = build({ badProperty: true });
@@ -175,13 +189,13 @@ describe('build', () => {
     }));
 
   test('maybe clears the output directory', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       emitter.on(constants.EVENT_DONE, () => {
         try {
-          expect(maybeClearOutputDirectory).toHaveBeenCalledWith(
-            validateConfig.mockValidatedConfig
+          expect(mockmaybeClearOutputDirectory).toHaveBeenCalledWith(
+            mockvalidateConfig.mockValidatedConfig
           );
           done();
         } catch (error) {
@@ -191,14 +205,17 @@ describe('build', () => {
     }));
 
   test('compiles stylesheets if there are some', () =>
-    new Promise((done) => {
-      validateConfig.mockValidatedConfig.stylesheets = ['one.css', 'two.css'];
+    new Promise((done: (value?: unknown) => void) => {
+      mockvalidateConfig.mockValidatedConfig.stylesheets = [
+        'one.css',
+        'two.css'
+      ];
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
-        expect(compileStylesheets).toHaveBeenCalledTimes(1);
-        expect(compileStylesheets).toHaveBeenCalledWith(
-          validateConfig.mockValidatedConfig,
+        expect(mockcompileStylesheets).toHaveBeenCalledTimes(1);
+        expect(mockcompileStylesheets).toHaveBeenCalledWith(
+          mockvalidateConfig.mockValidatedConfig,
           path.join('/mock/output', 'assets')
         );
         done();
@@ -206,21 +223,24 @@ describe('build', () => {
     }));
 
   test('does not compile stylesheets if there are none', () =>
-    new Promise((done) => {
-      validateConfig.mockValidatedConfig.stylesheets = [];
+    new Promise((done: (value?: unknown) => void) => {
+      mockvalidateConfig.mockValidatedConfig.stylesheets = [];
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
-        expect(compileStylesheets).not.toHaveBeenCalled();
+        expect(mockcompileStylesheets).not.toHaveBeenCalled();
         done();
       });
     }));
 
   test('catches errors when compiling stylesheets', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const expectedError = new Error();
-      compileStylesheets.mockReturnValueOnce(Promise.reject(expectedError));
-      validateConfig.mockValidatedConfig.stylesheets = ['one.css', 'two.css'];
+      mockcompileStylesheets.mockReturnValueOnce(Promise.reject(expectedError));
+      mockvalidateConfig.mockValidatedConfig.stylesheets = [
+        'one.css',
+        'two.css'
+      ];
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, (error) => {
         expect(error).toBe(expectedError);
@@ -229,13 +249,13 @@ describe('build', () => {
     }));
 
   test('creates client webpack config', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
-        expect(createWebpackConfigClient).toHaveBeenCalledTimes(1);
-        expect(createWebpackConfigClient).toHaveBeenCalledWith(
-          Object.assign({}, validateConfig.mockValidatedConfig, {
+        expect(mockcreateWebpackConfigClient).toHaveBeenCalledTimes(1);
+        expect(mockcreateWebpackConfigClient).toHaveBeenCalledWith(
+          Object.assign({}, mockvalidateConfig.mockValidatedConfig, {
             outputDirectory: path.join('/mock/output', 'assets'),
             production: true
           })
@@ -245,9 +265,9 @@ describe('build', () => {
     }));
 
   test('catches errors when creating client webpack config', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const expectedError = new Error();
-      createWebpackConfigClient.mockReturnValueOnce(
+      mockcreateWebpackConfigClient.mockReturnValueOnce(
         Promise.reject(expectedError)
       );
       const emitter = build();
@@ -258,23 +278,25 @@ describe('build', () => {
     }));
 
   test('runs client webpack process', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const webpackConfig = {};
-      createWebpackConfigClient.mockReturnValueOnce(
+      mockcreateWebpackConfigClient.mockReturnValueOnce(
         Promise.resolve(webpackConfig)
       );
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
-        expect(webpackCompilePromise).toHaveBeenCalledWith(webpackConfig);
+        expect(mockwebpackCompilePromise).toHaveBeenCalledWith(webpackConfig);
         done();
       });
     }));
 
   test('catches errors when running client webpack process', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const expectedError = new Error();
-      webpackCompilePromise.mockReturnValueOnce(Promise.reject(expectedError));
+      mockwebpackCompilePromise.mockReturnValueOnce(
+        Promise.reject(expectedError)
+      );
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, (error) => {
         expect(error).toBe(expectedError);
@@ -283,21 +305,24 @@ describe('build', () => {
     }));
 
   test('writes stats from client webpack process', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const stats = {};
-      webpackCompilePromise.mockReturnValueOnce(Promise.resolve(stats));
+      mockwebpackCompilePromise.mockReturnValueOnce(Promise.resolve(stats));
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
-        expect(writeWebpackStats).toHaveBeenCalledWith('/mock/output', stats);
+        expect(mockwriteWebpackStats).toHaveBeenCalledWith(
+          '/mock/output',
+          stats
+        );
         done();
       });
     }));
 
   test('catches errors when writing stats', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const expectedError = new Error();
-      writeWebpackStats.mockReturnValueOnce(Promise.reject(expectedError));
+      mockwriteWebpackStats.mockReturnValueOnce(Promise.reject(expectedError));
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, (error) => {
         expect(error).toBe(expectedError);
@@ -306,13 +331,13 @@ describe('build', () => {
     }));
 
   test('creates static webpack config', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
-        expect(createWebpackConfigStatic).toHaveBeenCalledTimes(1);
-        expect(createWebpackConfigStatic).toHaveBeenCalledWith(
-          Object.assign({}, validateConfig.mockValidatedConfig, {
+        expect(mockcreateWebpackConfigStatic).toHaveBeenCalledTimes(1);
+        expect(mockcreateWebpackConfigStatic).toHaveBeenCalledWith(
+          Object.assign({}, mockvalidateConfig.mockValidatedConfig, {
             outputDirectory: path.join('/mock/output', 'assets'),
             production: true
           })
@@ -322,9 +347,9 @@ describe('build', () => {
     }));
 
   test('catches errors when creating static webpack config', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const expectedError = new Error();
-      createWebpackConfigStatic.mockReturnValueOnce(
+      mockcreateWebpackConfigStatic.mockReturnValueOnce(
         Promise.reject(expectedError)
       );
       const emitter = build();
@@ -335,23 +360,25 @@ describe('build', () => {
     }));
 
   test('runs static webpack process', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const webpackConfig = {};
-      createWebpackConfigStatic.mockReturnValueOnce(
+      mockcreateWebpackConfigStatic.mockReturnValueOnce(
         Promise.resolve(webpackConfig)
       );
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
-        expect(webpackCompilePromise).toHaveBeenCalledWith(webpackConfig);
+        expect(mockwebpackCompilePromise).toHaveBeenCalledWith(webpackConfig);
         done();
       });
     }));
 
   test('catches errors when running static webpack process', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const expectedError = new Error();
-      webpackCompilePromise.mockReturnValueOnce(Promise.reject(expectedError));
+      mockwebpackCompilePromise.mockReturnValueOnce(
+        Promise.reject(expectedError)
+      );
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, (error) => {
         expect(error).toBe(expectedError);
@@ -360,22 +387,22 @@ describe('build', () => {
     }));
 
   test('copies non-page files', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
-        expect(nonPageFiles.copy).toHaveBeenCalledTimes(1);
-        expect(nonPageFiles.copy).toHaveBeenCalledWith(
-          validateConfig.mockValidatedConfig
+        expect(mocknonPageFiles.copy).toHaveBeenCalledTimes(1);
+        expect(mocknonPageFiles.copy).toHaveBeenCalledWith(
+          mockvalidateConfig.mockValidatedConfig
         );
         done();
       });
     }));
 
   test('catches errors when copying non-page files', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const expectedError = new Error();
-      nonPageFiles.copy.mockReturnValueOnce(Promise.reject(expectedError));
+      mocknonPageFiles.copy.mockReturnValueOnce(Promise.reject(expectedError));
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, (error) => {
         expect(error).toBe(expectedError);
@@ -384,13 +411,13 @@ describe('build', () => {
     }));
 
   test('renders HTML', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
-        expect(buildHtml).toHaveBeenCalledTimes(1);
-        expect(buildHtml).toHaveBeenCalledWith(
-          validateConfig.mockValidatedConfig,
+        expect(mockbuildHtml).toHaveBeenCalledTimes(1);
+        expect(mockbuildHtml).toHaveBeenCalledWith(
+          mockvalidateConfig.mockValidatedConfig,
           undefined
         );
         done();
@@ -398,14 +425,17 @@ describe('build', () => {
     }));
 
   test('renders HTML with CSS', () =>
-    new Promise((done) => {
-      validateConfig.mockValidatedConfig.stylesheets = ['one.css', 'two.css'];
+    new Promise((done: (value?: unknown) => void) => {
+      mockvalidateConfig.mockValidatedConfig.stylesheets = [
+        'one.css',
+        'two.css'
+      ];
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
-        expect(buildHtml).toHaveBeenCalledTimes(1);
-        expect(buildHtml).toHaveBeenCalledWith(
-          validateConfig.mockValidatedConfig,
+        expect(mockbuildHtml).toHaveBeenCalledTimes(1);
+        expect(mockbuildHtml).toHaveBeenCalledWith(
+          mockvalidateConfig.mockValidatedConfig,
           'mock-stylesheet.css'
         );
         done();
@@ -413,9 +443,9 @@ describe('build', () => {
     }));
 
   test('catches errors when rendering HTML', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const expectedError = new Error();
-      buildHtml.mockReturnValueOnce(Promise.reject(expectedError));
+      mockbuildHtml.mockReturnValueOnce(Promise.reject(expectedError));
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, (error) => {
         expect(error).toBe(expectedError);
@@ -424,49 +454,55 @@ describe('build', () => {
     }));
 
   test('if there are no stylesheets, skip CSS inlining', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
-        expect(inlineCss).not.toHaveBeenCalled();
+        expect(mockinlineCss).not.toHaveBeenCalled();
         done();
       });
     }));
 
   test('if staticHtmlInlineDeferCss is false, skip CSS inlining', () =>
-    new Promise((done) => {
-      validateConfig.mockValidatedConfig.staticHtmlInlineDeferCss = false;
+    new Promise((done: (value?: unknown) => void) => {
+      mockvalidateConfig.mockValidatedConfig.staticHtmlInlineDeferCss = false;
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
-        expect(inlineCss).not.toHaveBeenCalled();
+        expect(mockinlineCss).not.toHaveBeenCalled();
         done();
       });
     }));
 
   test('if there are stylesheets but production option is not true, skip CSS inlining', () =>
-    new Promise((done) => {
-      validateConfig.mockValidatedConfig.stylesheets = ['one.css', 'two.css'];
-      validateConfig.mockValidatedConfig.production = false;
+    new Promise((done: (value?: unknown) => void) => {
+      mockvalidateConfig.mockValidatedConfig.stylesheets = [
+        'one.css',
+        'two.css'
+      ];
+      mockvalidateConfig.mockValidatedConfig.production = false;
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
-        expect(inlineCss).not.toHaveBeenCalled();
+        expect(mockinlineCss).not.toHaveBeenCalled();
         done();
       });
     }));
 
   test('if there are stylesheets and production is true, inline CSS', () =>
-    new Promise((done) => {
-      validateConfig.mockValidatedConfig.stylesheets = ['one.css', 'two.css'];
+    new Promise((done: (value?: unknown) => void) => {
+      mockvalidateConfig.mockValidatedConfig.stylesheets = [
+        'one.css',
+        'two.css'
+      ];
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
-        expect(inlineCss).toHaveBeenCalledTimes(1);
-        expect(inlineCss.mock.calls[0][0]).toBe('/mock/output');
-        expect(inlineCss.mock.calls[0][1]).toBe('mock-stylesheet.css');
-        expect(inlineCss.mock.calls[0][2].verbose).toBe(false);
-        expect(inlineCss.mock.calls[0][2].onNotification).toBeInstanceOf(
+        expect(mockinlineCss).toHaveBeenCalledTimes(1);
+        expect(mockinlineCss.mock.calls[0][0]).toBe('/mock/output');
+        expect(mockinlineCss.mock.calls[0][1]).toBe('mock-stylesheet.css');
+        expect(mockinlineCss.mock.calls[0][2].verbose).toBe(false);
+        expect(mockinlineCss.mock.calls[0][2].onNotification).toBeInstanceOf(
           Function
         );
         done();
@@ -474,10 +510,13 @@ describe('build', () => {
     }));
 
   test('catches errors while inlining CSS', () =>
-    new Promise((done) => {
-      validateConfig.mockValidatedConfig.stylesheets = ['one.css', 'two.css'];
+    new Promise((done: (value?: unknown) => void) => {
+      mockvalidateConfig.mockValidatedConfig.stylesheets = [
+        'one.css',
+        'two.css'
+      ];
       const expectedError = new Error();
-      inlineCss.mockReturnValueOnce(Promise.reject(expectedError));
+      mockinlineCss.mockReturnValueOnce(Promise.reject(expectedError));
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, (error) => {
         expect(error).toBe(expectedError);
@@ -486,8 +525,11 @@ describe('build', () => {
     }));
 
   test('handles notifications while inlining CSS', () =>
-    new Promise((done) => {
-      validateConfig.mockValidatedConfig.stylesheets = ['one.css', 'two.css'];
+    new Promise((done: (value?: unknown) => void) => {
+      mockvalidateConfig.mockValidatedConfig.stylesheets = [
+        'one.css',
+        'two.css'
+      ];
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
@@ -496,13 +538,13 @@ describe('build', () => {
             done();
           }
         });
-        inlineCss.mock.calls[0][2].onNotification('xyz');
+        mockinlineCss.mock.calls[0][2].onNotification('xyz');
       });
     }));
 
   test('if no CSS is inlined, build can complete', () =>
-    new Promise((done) => {
-      validateConfig.mockValidatedConfig.stylesheets = [];
+    new Promise((done: (value?: unknown) => void) => {
+      mockvalidateConfig.mockValidatedConfig.stylesheets = [];
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       emitter.on(constants.EVENT_DONE, () => {
@@ -511,21 +553,21 @@ describe('build', () => {
     }));
 
   test('if config includes siteOrigin, creates a sitemap', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
-        expect(generateSitemap).toHaveBeenCalledWith(
-          validateConfig.mockValidatedConfig
+        expect(mockgenerateSitemap).toHaveBeenCalledWith(
+          mockvalidateConfig.mockValidatedConfig
         );
         done();
       });
     }));
 
   test('handles errors creating a sitemap', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const expectedError = new Error();
-      generateSitemap.mockReturnValueOnce(Promise.reject(expectedError));
+      mockgenerateSitemap.mockReturnValueOnce(Promise.reject(expectedError));
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, (error) => {
         expect(error).toBe(expectedError);
@@ -534,31 +576,31 @@ describe('build', () => {
     }));
 
   test('if config does not include siteOrigin, does not create a sitemap', () =>
-    new Promise((done) => {
-      validateConfig.mockValidatedConfig.siteOrigin = undefined;
+    new Promise((done: (value?: unknown) => void) => {
+      mockvalidateConfig.mockValidatedConfig.siteOrigin = undefined;
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
-        expect(generateSitemap).not.toHaveBeenCalled();
+        expect(mockgenerateSitemap).not.toHaveBeenCalled();
         done();
       });
     }));
 
   test('if sitemap option is false, does not create a sitemap', () =>
-    new Promise((done) => {
-      validateConfig.mockValidatedConfig.sitemap = false;
+    new Promise((done: (value?: unknown) => void) => {
+      mockvalidateConfig.mockValidatedConfig.sitemap = false;
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
-        expect(generateSitemap).not.toHaveBeenCalled();
+        expect(mockgenerateSitemap).not.toHaveBeenCalled();
         done();
       });
     }));
 
   test('emits monotonic progress ending at 100 when done', () =>
-    new Promise((done) => {
-      validateConfig.mockValidatedConfig.stylesheets = ['one.css'];
-      inlineCss.mockImplementationOnce(() => Promise.resolve());
+    new Promise((done: (value?: unknown) => void) => {
+      mockvalidateConfig.mockValidatedConfig.stylesheets = ['one.css'];
+      mockinlineCss.mockImplementationOnce(() => Promise.resolve());
       const updates: BatfishProgress[] = [];
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
@@ -596,9 +638,9 @@ describe('build', () => {
     }));
 
   test('order of notifications, without CSS inlining or sitemap', () =>
-    new Promise((done) => {
-      delete validateConfig.mockValidatedConfig.siteOrigin;
-      const notifications = [];
+    new Promise((done: (value?: unknown) => void) => {
+      delete mockvalidateConfig.mockValidatedConfig.siteOrigin;
+      const notifications: any[] = [];
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       emitter.on(constants.EVENT_NOTIFICATION, (message) => {
@@ -611,14 +653,19 @@ describe('build', () => {
     }));
 
   test('order of notifications, *with* CSS inlining and sitemap', () =>
-    new Promise((done) => {
-      validateConfig.mockValidatedConfig.stylesheets = ['one.css', 'two.css'];
-      inlineCss.mockImplementationOnce((a, b, { onNotification }) => {
-        onNotification('CSS inlining message 1');
-        onNotification('CSS inlining message 2');
-        return Promise.resolve();
-      });
-      const notifications = [];
+    new Promise((done: (value?: unknown) => void) => {
+      mockvalidateConfig.mockValidatedConfig.stylesheets = [
+        'one.css',
+        'two.css'
+      ];
+      mockinlineCss.mockImplementationOnce(
+        (a: any, b: any, { onNotification }: any) => {
+          onNotification('CSS inlining message 1');
+          onNotification('CSS inlining message 2');
+          return Promise.resolve();
+        }
+      );
+      const notifications: any[] = [];
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       emitter.on(constants.EVENT_NOTIFICATION, (message) => {
@@ -635,6 +682,6 @@ function flush() {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-function logEmitterError(error) {
+function logEmitterError(error: any) {
   console.error(error.stack);
 }

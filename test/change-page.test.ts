@@ -1,21 +1,32 @@
-// @ts-nocheck
 'use strict';
 
 import scrollRestorer from '@mapbox/scroll-restorer';
-import { changePage } from '../src/webpack/change-page';
-import * as findMatchingRouteModule from '../src/webpack/find-matching-route';
-import { scrollToFragment } from '../src/webpack/scroll-to-fragment';
+import { changePage } from '../packages/webpack/src/app/change-page';
+import * as findMatchingRouteModule from '../packages/webpack/src/app/find-matching-route';
+import { scrollToFragment } from '../packages/webpack/src/app/scroll-to-fragment';
 import { _invokeRouteChangeStartCallbacks } from '@israyyo/batfish/modules/route-change-listeners';
 import { _invokeRouteChangeEndCallbacks } from '@israyyo/batfish/modules/route-change-listeners';
-import * as getWindowModule from '../src/webpack/get-window';
+import * as getWindowModule from '../packages/webpack/src/app/get-window';
+import { asMock } from './test-util/mock';
+const mockchangePage = asMock(changePage);
+const mockscrollRestorer = asMock(scrollRestorer);
+const mockfindMatchingRouteModule = asMock(findMatchingRouteModule);
+const mockscrollToFragment = asMock(scrollToFragment);
+const mock_invokeRouteChangeStartCallbacks = asMock(
+  _invokeRouteChangeStartCallbacks
+);
+const mock_invokeRouteChangeEndCallbacks = asMock(
+  _invokeRouteChangeEndCallbacks
+);
+const mockgetWindowModule = asMock(getWindowModule);
 
-vi.mock('../src/webpack/scroll-to-fragment', () => {
+vi.mock('../packages/webpack/src/app/scroll-to-fragment', () => {
   return {
     scrollToFragment: vi.fn()
   };
 });
 
-vi.mock('../src/webpack/get-current-location', () => {
+vi.mock('../packages/webpack/src/app/get-current-location', () => {
   return {
     getCurrentLocation: vi.fn(() => ({
       pathname: '/current/location/',
@@ -25,8 +36,8 @@ vi.mock('../src/webpack/get-current-location', () => {
   };
 });
 
-vi.mock('../src/webpack/find-matching-route', () => {
-  const mock = {};
+vi.mock('../packages/webpack/src/app/find-matching-route', () => {
+  const mock: any = {};
   mock.mockMatchinRoutePageModule = {
     component: {},
     props: {}
@@ -57,9 +68,9 @@ vi.mock('@mapbox/scroll-restorer', () => {
 });
 
 describe('changePage', () => {
-  let mockWindow;
-  let setRouterState;
-  let nextLocation;
+  let mockWindow: any;
+  let setRouterState: any;
+  let nextLocation: any;
 
   beforeEach(() => {
     setRouterState = vi.fn();
@@ -79,40 +90,42 @@ describe('changePage', () => {
       },
       scrollTo: vi.fn()
     };
-    vi.spyOn(getWindowModule, 'getWindow').mockReturnValue(mockWindow);
+    vi.spyOn(mockgetWindowModule, 'getWindow').mockReturnValue(mockWindow);
   });
 
   afterEach(() => {
-    getWindowModule.getWindow.mockRestore();
+    mockgetWindowModule.getWindow.mockRestore();
   });
 
   test('finds the matching route', () => {
-    return changePage(nextLocation, setRouterState).then(() => {
-      expect(findMatchingRouteModule.findMatchingRoute).toHaveBeenCalledTimes(
-        1
-      );
-      expect(findMatchingRouteModule.findMatchingRoute).toHaveBeenCalledWith(
-        '/bar/baz/'
-      );
+    return mockchangePage(nextLocation, setRouterState).then(() => {
+      expect(
+        mockfindMatchingRouteModule.findMatchingRoute
+      ).toHaveBeenCalledTimes(1);
+      expect(
+        mockfindMatchingRouteModule.findMatchingRoute
+      ).toHaveBeenCalledWith('/bar/baz/');
     });
   });
 
   test('invokes change-start callbacks right away', () => {
-    const result = changePage(nextLocation, setRouterState);
-    expect(_invokeRouteChangeStartCallbacks).toHaveBeenCalledTimes(1);
-    expect(_invokeRouteChangeStartCallbacks).toHaveBeenCalledWith('/bar/baz/');
-    expect(_invokeRouteChangeEndCallbacks).toHaveBeenCalledTimes(0);
+    const result = mockchangePage(nextLocation, setRouterState);
+    expect(mock_invokeRouteChangeStartCallbacks).toHaveBeenCalledTimes(1);
+    expect(mock_invokeRouteChangeStartCallbacks).toHaveBeenCalledWith(
+      '/bar/baz/'
+    );
+    expect(mock_invokeRouteChangeEndCallbacks).toHaveBeenCalledTimes(0);
     return result;
   });
 
   test('allows change-start callbacks to delay resolution', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       vi.useFakeTimers();
       const wait = new Promise((resolve) => {
         setTimeout(resolve, 500);
       });
-      _invokeRouteChangeStartCallbacks.mockReturnValue(wait);
-      changePage(nextLocation, setRouterState);
+      mock_invokeRouteChangeStartCallbacks.mockReturnValue(wait);
+      mockchangePage(nextLocation, setRouterState);
       vi.advanceTimersByTime(400);
       expect(setRouterState).not.toHaveBeenCalled();
       vi.runAllTimers();
@@ -124,13 +137,13 @@ describe('changePage', () => {
     }));
 
   test('does not invoke pushState if not instructed to', () => {
-    return changePage(nextLocation, setRouterState).then(() => {
+    return mockchangePage(nextLocation, setRouterState).then(() => {
       expect(mockWindow.history.pushState).not.toHaveBeenCalled();
     });
   });
 
   test('invokes pushState if instructed to', () => {
-    return changePage(nextLocation, setRouterState, {
+    return mockchangePage(nextLocation, setRouterState, {
       pushState: true
     }).then(() => {
       expect(mockWindow.history.pushState).toHaveBeenCalledWith(
@@ -142,13 +155,14 @@ describe('changePage', () => {
   });
 
   test('invokes setRouterState', () => {
-    return changePage(nextLocation, setRouterState).then(() => {
+    return mockchangePage(nextLocation, setRouterState).then(() => {
       expect(setRouterState).toHaveBeenCalledWith(
         {
           path: '/bar/baz/',
           PageComponent:
-            findMatchingRouteModule.mockMatchinRoutePageModule.component,
-          pageProps: findMatchingRouteModule.mockMatchinRoutePageModule.props,
+            mockfindMatchingRouteModule.mockMatchinRoutePageModule.component,
+          pageProps:
+            mockfindMatchingRouteModule.mockMatchinRoutePageModule.props,
           location: {
             pathname: '/current/location/',
             hash: '',
@@ -161,34 +175,34 @@ describe('changePage', () => {
   });
 
   test('setRouterState callback does not scroll to top unless instructed to', () => {
-    return changePage(nextLocation, setRouterState).then(() => {
+    return mockchangePage(nextLocation, setRouterState).then(() => {
       const callback = setRouterState.mock.calls[0][1];
       callback();
       expect(mockWindow.scrollTo).not.toHaveBeenCalled();
-      expect(scrollRestorer.restoreScroll).not.toHaveBeenCalled();
+      expect(mockscrollRestorer.restoreScroll).not.toHaveBeenCalled();
     });
   });
 
   test('setRouterState callback does scroll to top if instructed to', () => {
-    return changePage(nextLocation, setRouterState, {
+    return mockchangePage(nextLocation, setRouterState, {
       scrollToTop: true
     }).then(() => {
       expect(mockWindow.scrollTo).not.toHaveBeenCalled();
       const callback = setRouterState.mock.calls[0][1];
       callback();
       expect(mockWindow.scrollTo).toHaveBeenCalledWith(0, 0);
-      expect(scrollRestorer.restoreScroll).not.toHaveBeenCalled();
+      expect(mockscrollRestorer.restoreScroll).not.toHaveBeenCalled();
     });
   });
 
   test('setRouterState callback restores saved scroll', () => {
-    scrollRestorer.getSavedScroll.mockReturnValue({});
-    return changePage(nextLocation, setRouterState).then(() => {
-      expect(scrollRestorer.restoreScroll).not.toHaveBeenCalled();
+    mockscrollRestorer.getSavedScroll.mockReturnValue({});
+    return mockchangePage(nextLocation, setRouterState).then(() => {
+      expect(mockscrollRestorer.restoreScroll).not.toHaveBeenCalled();
       const callback = setRouterState.mock.calls[0][1];
       callback();
       expect(mockWindow.scrollTo).not.toHaveBeenCalled();
-      expect(scrollRestorer.restoreScroll).toHaveBeenCalled();
+      expect(mockscrollRestorer.restoreScroll).toHaveBeenCalled();
     });
   });
 
@@ -196,44 +210,48 @@ describe('changePage', () => {
     nextLocation = {
       hash: '#foo'
     };
-    scrollRestorer.getSavedScroll.mockReturnValue({});
-    return changePage(nextLocation, setRouterState).then(() => {
-      expect(scrollRestorer.restoreScroll).not.toHaveBeenCalled();
+    mockscrollRestorer.getSavedScroll.mockReturnValue({});
+    return mockchangePage(nextLocation, setRouterState).then(() => {
+      expect(mockscrollRestorer.restoreScroll).not.toHaveBeenCalled();
       const callback = setRouterState.mock.calls[0][1];
       callback();
       expect(mockWindow.scrollTo).not.toHaveBeenCalled();
-      expect(scrollRestorer.restoreScroll).not.toHaveBeenCalled();
+      expect(mockscrollRestorer.restoreScroll).not.toHaveBeenCalled();
     });
   });
 
   test('setRouterState callback does not restore scroll if none is saved', () => {
-    scrollRestorer.getSavedScroll.mockReturnValue(null);
-    return changePage(nextLocation, setRouterState).then(() => {
+    mockscrollRestorer.getSavedScroll.mockReturnValue(null);
+    return mockchangePage(nextLocation, setRouterState).then(() => {
       const callback = setRouterState.mock.calls[0][1];
       callback();
       expect(mockWindow.scrollTo).not.toHaveBeenCalled();
-      expect(scrollRestorer.restoreScroll).not.toHaveBeenCalled();
-      expect(scrollToFragment).not.toHaveBeenCalled();
+      expect(mockscrollRestorer.restoreScroll).not.toHaveBeenCalled();
+      expect(mockscrollToFragment).not.toHaveBeenCalled();
     });
   });
 
   test('setRouterState callback invokes change-end callbacks', () => {
-    return changePage(nextLocation, setRouterState).then(() => {
-      expect(_invokeRouteChangeEndCallbacks).not.toHaveBeenCalled();
+    return mockchangePage(nextLocation, setRouterState).then(() => {
+      expect(mock_invokeRouteChangeEndCallbacks).not.toHaveBeenCalled();
       const callback = setRouterState.mock.calls[0][1];
       callback();
-      expect(_invokeRouteChangeEndCallbacks).toHaveBeenCalledWith('/bar/baz/');
+      expect(mock_invokeRouteChangeEndCallbacks).toHaveBeenCalledWith(
+        '/bar/baz/'
+      );
     });
   });
 
   test('setRouterState callback invokes onFinish callback', () => {
     const onFinish = vi.fn();
-    return changePage(nextLocation, setRouterState, {}, onFinish).then(() => {
-      expect(onFinish).not.toHaveBeenCalled();
-      const callback = setRouterState.mock.calls[0][1];
-      callback();
-      expect(onFinish).toHaveBeenCalledWith();
-    });
+    return mockchangePage(nextLocation, setRouterState, {}, onFinish).then(
+      () => {
+        expect(onFinish).not.toHaveBeenCalled();
+        const callback = setRouterState.mock.calls[0][1];
+        callback();
+        expect(onFinish).toHaveBeenCalledWith();
+      }
+    );
   });
 
   test('pushes search before hash in the URL', () => {
@@ -242,7 +260,7 @@ describe('changePage', () => {
       search: '?a=1',
       hash: '#sec'
     };
-    return changePage(locationWithBoth, setRouterState, {
+    return mockchangePage(locationWithBoth, setRouterState, {
       pushState: true
     }).then(() => {
       expect(mockWindow.history.pushState).toHaveBeenCalledWith(

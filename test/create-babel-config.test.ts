@@ -1,7 +1,8 @@
 'use strict';
+import type { BatfishConfig } from '@israyyo/batfish-types';
 
 import path from 'path';
-import createBabelConfig from '../src/node/create-babel-config';
+import createBabelConfig from '../packages/core/src/config/create-babel-config';
 
 const abs = (x: string) => path.join(__dirname, x);
 

@@ -1,7 +1,6 @@
-// @ts-nocheck
 'use strict';
 
-const parseCli = require('../bin/cli-parser');
+import parseCli from '../packages/cli/src/cli-parser';
 
 describe('parseCli', () => {
   test('parses commands, aliases, and typed flags', () => {

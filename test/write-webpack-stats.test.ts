@@ -1,9 +1,10 @@
 'use strict';
+import type { BatfishCompilerStats } from '@israyyo/batfish-types';
 
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import writeWebpackStats from '../src/node/write-webpack-stats';
+import writeWebpackStats from '../packages/core/src/webpack/write-webpack-stats';
 
 describe('writeWebpackStats', () => {
   test('writes detailed stats instead of a summary', async () => {

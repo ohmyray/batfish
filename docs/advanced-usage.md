@@ -10,7 +10,7 @@
 - [Minimal builds for single-page apps](#minimal-builds-for-single-page-apps)
   - [Turn off Batfish's routing](#turn-off-batfishs-routing)
   - [Minimize the static HTML build](#minimize-the-static-html-build)
-- [Markdown within JS](#markdown-within-js)
+- [Markdown within TSX](#markdown-within-tsx)
 - [Route change listeners](#route-change-listeners)
 - [Analyzing bundles](#analyzing-bundles)
 - [Page-specific CSS](#page-specific-css)
@@ -40,52 +40,46 @@ Each data selector creates a module that can be `import`ed to inject the return 
 
 Example:
 
-```js
-// batfish.config.js
-const myBigData = require('path/to/my/big-data.json');
+```ts
+// batfish.config.ts
+import type { BatfishConfigInput } from '@israyyo/batfish';
+import myBigData from './data/recipes';
 
-module.exports = () => {
+export default function config(): BatfishConfigInput {
   return {
     /* ... */
     dataSelectors: {
-      posts: data => {
-        return data.pages.filter(pagesData => /\/posts\//.test(pagesData.path));
-      },
-      fancyDesserts: () => {
-        return myBigData.recipes.desserts;
-      }
+      posts: (data) =>
+        data.pages.filter((page) => /\/posts\//.test(page.path)),
+      fancyDesserts: () => myBigData.recipes.desserts
     }
   };
-};
+}
+```
 
-// Page
+```tsx
+// src/pages/index.tsx
 import React from 'react';
-import { DessertDisplay } from 'path/to/dessert-display';
+import { DessertDisplay } from '../components/dessert-display';
 import posts from '@israyyo/batfish/data/posts';
 import fancyDesserts from '@israyyo/batfish/data/fancy-desserts';
 
-export default class MyPage extends React.PureComponent {
-  render() {
-    return (
-      <div>
-        <h1>Page!</h1>
-        <h2>Posts</h2>
-        {posts.map(post => {
-          return (
-            <div key={post.path}>
-              <a href={post.path}>{post.frontMatter.title}</a>
-            </div>
-          );
-        })}
-        <h2>Desserts</h2>
-        {fancyDesserts.map(dessert => {
-          return (
-            <DessertDisplay key={dessert.id} {...dessert} />
-          );
-        })}
-      </div>
-    );
-  }
+export default function HomePage() {
+  return (
+    <div>
+      <h1>Page!</h1>
+      <h2>Posts</h2>
+      {posts.map((post) => (
+        <div key={post.path}>
+          <a href={post.path}>{String(post.frontMatter.title)}</a>
+        </div>
+      ))}
+      <h2>Desserts</h2>
+      {fancyDesserts.map((dessert) => (
+        <DessertDisplay key={dessert.id} {...dessert} />
+      ))}
+    </div>
+  );
 }
 ```
 
@@ -94,7 +88,7 @@ export default class MyPage extends React.PureComponent {
 If you'd like to use a client-side routing library *within a Batfish page*, like [React Router] or [nanorouter], add `internalRouting: true` to the page's front matter.
 
 By specifying that the page has internal routes, any URLs that *start with* the page's path will be considered matches.
-If the page is `pages/animals.js`, for example, then `/animals/` will match as usual, but `/animals/tiger/` and `/animals/zebra/` will *also* match.
+If the page is `pages/animals.tsx`, for example, then `/animals/` will match as usual, but `/animals/tiger/` and `/animals/zebra/` will *also* match.
 The client-side router you use within the page can determine what to do with the rest of the URL.
 
 Look at [`examples/internal-routing`](../examples/internal-routing) to see how this works.
@@ -126,48 +120,44 @@ For production apps, you probably want to think about what gets rendered *before
 
 For example:
 
-```jsx
-// Page component, which will be statically rendered.
-import React from 'react';
+```tsx
+// src/pages/index.tsx -- statically rendered page shell.
+import React, { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import InitialLoadingState from '../initial-loading-state';
+import type { ComponentType } from 'react';
 
-export default Page extends React.Component {
-  constructor() {
-    super();
-    this.state = { body: <InitialLoadingState /> };
-  }
+export default function HomePage() {
+  const [App, setApp] = useState<ComponentType | null>(null);
 
-  componentDidMount() {
-    import(/* webpackMode: "eager" */ '../app').then(AppModule => {
-      this.setState({ body: <AppModule.default /> });
+  useEffect(() => {
+    import(/* webpackMode: "eager" */ '../app').then((AppModule) => {
+      setApp(() => AppModule.default);
     });
-  }
+  }, []);
 
-  render() {
-    return (
-      <div>
-        <Helmet>
-          <title>Your title</title>
-          <meta charset='utf-8' />
-          <meta name='viewport' content='width=device-width, initial-scale=1' />
-          {/* ... other <head> things ... */}
-        </Helmet>
-        {this.state.body}
-      </div>
-    );
-  }
+  return (
+    <div>
+      <Helmet>
+        <title>Your title</title>
+        <meta charSet="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        {/* ... other <head> things ... */}
+      </Helmet>
+      {App ? <App /> : <InitialLoadingState />}
+    </div>
+  );
 }
 ```
 
-```js
-// batfish.config.js
-const path = require('path');
+```ts
+// batfish.config.ts
+import path from 'node:path';
+import type { BatfishConfigInput } from '@israyyo/batfish';
 
-module.exports = () => {
+export default function config(): BatfishConfigInput {
   return {
-    webpackStaticIgnore: path.join(__dirname, 'src/app.js')
-    // ... other config
+    webpackStaticIgnore: path.join(import.meta.dirname, 'src/app.tsx')
   };
 }
 ```
@@ -182,42 +172,42 @@ To accomplish this:
 
 For example:
 
-```jsx
-// Page component, which will be statically rendered.
+```tsx
+// src/pages/index.tsx -- statically rendered page shell.
 import React from 'react';
 import { Helmet } from 'react-helmet';
 import App from '../app';
 
-export default Page extends React.Component {
-  render() {
-    return (
-      <div>
-        <Helmet>
-          <title>Your title</title>
-          <meta charset='utf-8' />
-          <meta name='viewport' content='width=device-width, initial-scale=1' />
-          {/* ... other <head> things ... */}
-        </Helmet>
-        <App />
-      </div>
-    );
-  }
+export default function HomePage() {
+  return (
+    <div>
+      <Helmet>
+        <title>Your title</title>
+        <meta charSet="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        {/* ... other <head> things ... */}
+      </Helmet>
+      <App />
+    </div>
+  );
 }
 ```
 
-```js
-// batfish.config.js
-const path = require('path');
+```ts
+// batfish.config.ts
+import path from 'node:path';
+import type { BatfishConfigInput } from '@israyyo/batfish';
 
-module.exports = () => {
+export default function config(): BatfishConfigInput {
   return {
-    webpackStaticStubReactComponent: [path.join(__dirname, 'src/app.js')]
-    // ... other config
+    webpackStaticStubReactComponent: [
+      path.join(import.meta.dirname, 'src/app.tsx')
+    ]
   };
 }
 ```
 
-## Markdown within JS
+## Markdown within TSX
 
 You can use [jsxtreme-markdown](https://github.com/ohmyray/jsxtreme-markdown) within JS/TypeScript files (including JSX/TSX), as well as in `.md` page files.
 It is compiled by Babel, so your browser bundle will not need to include a Markdown parser!
@@ -226,30 +216,28 @@ Batfish exposes [babel-plugin-transform-jsxtreme-markdown] as `@israyyo/batfish/
 The value of this (fake) module is a [template literal tag](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals#Tagged_template_literals).
 Any template literal with this tag will be compiled as Markdown (jsxtreme-markdown, with interpolated JS expression and JSX elements) at compile time.
 
-```js
-const React = require('react');
-const md = require('@israyyo/batfish/modules/md');
+```tsx
+import React from 'react';
+import md from '@israyyo/batfish/modules/md';
 
-class MyPage extends React.Component {
-  render() {
-    const text = md`
-      # A title
+export default function MyPage(props: { location?: string }) {
+  const text = md`
+    # A title
 
-      This is a paragraph. Receives interpolated props, like this one:
-      {{this.props.location}}.
+    This is a paragraph. Receives interpolated props, like this one:
+    {{props.location}}.
 
-      You can use interpolated {{<span className="foo">JSX elements</span>}},
-      also.
-    `;
+    You can use interpolated {{<span className="foo">JSX elements</span>}},
+    also.
+  `;
 
-    return (
-      <div>
-        {/* some fancy stuff */}
-        {text}
+  return (
+    <div>
+      {/* some fancy stuff */}
+      {text}
       {/* some more fancy stuff */}
-      </div>
-    );
-  }
+    </div>
+  );
 }
 ```
 
@@ -279,20 +267,18 @@ So that's how you can page-specific CSS, when the fancy strikes.
 
 Example:
 
-```js
+```tsx
 import React from 'react';
 import SpecialStyles from './special-styles.css';
 
-export default class SomePage extends React.Component {
-  render() {
-    return (
-      <div>
-        <SpecialStyles />
-        <h1>Some page</h1>
-        {/* ... */}
-      </div>
-    );
-  }
+export default function SomePage() {
+  return (
+    <div>
+      <SpecialStyles />
+      <h1>Some page</h1>
+      {/* ... */}
+    </div>
+  );
 }
 ```
 
@@ -309,10 +295,10 @@ The value `headings` is an an array of objects; each object has the following pr
 
 - `text`: the text of the heading.
 - `slug`: the slugified heading text, which corresponds to an `id` attribute automatically added to the heading elements.
-  Use this to create hash fragment links, e.g. `<a href={`#${item.slug}`}>`.
+  Use this to create hash fragment links, e.g. ``<a href={`#${item.slug}`}>``.
 - `level`: the level of the heading (1-6).
 
-Use regular JS methods like `filter`, `map`, etc., to transform the provided data structure into the table of contents of your dreams.
+Use regular array methods like `filter`, `map`, etc., to transform the provided data structure into the table of contents of your dreams.
 For example, [`examples/table-of-contents/`](../examples/table-of-contents) includes a Markdown wrapper that creates a table of contents that only displays headings of levels 2 and 3 and indents level 3 headings.
 
 [`route-change-listeners`]: ./batfish-modules.md#route-change-listeners

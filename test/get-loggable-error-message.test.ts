@@ -1,8 +1,8 @@
 'use strict';
 
 import stripAnsi from 'strip-ansi';
-import getLoggableErrorMessage from '../src/node/get-loggable-error-message';
-import errorTypes from '../src/node/error-types';
+import getLoggableErrorMessage from '../packages/core/src/shared/get-loggable-error-message';
+import errorTypes from '../packages/core/src/shared/error-types';
 
 describe('getLoggableErrorMessage', () => {
   test('handles WebpackCompilationError without stats', () => {

@@ -6,7 +6,7 @@ import {
   escapeRegExp,
   isEmpty,
   kebabCase
-} from '../src/node/utils';
+} from '../packages/core/src/shared/helpers';
 
 describe('utils', () => {
   test('capitalize lowercases the rest like lodash capitalize', () => {

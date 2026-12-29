@@ -2,7 +2,7 @@
 
 import stripSiteBasePath, {
   stripUrlPrefix
-} from '../src/node/server-middleware/strip-site-base-path';
+} from '../packages/core/src/server/middleware/strip-site-base-path';
 
 describe('stripUrlPrefix', () => {
   test('removes a matching prefix only at a path boundary', () => {

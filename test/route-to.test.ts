@@ -1,9 +1,9 @@
 'use strict';
 
-import { routeTo } from '../src/webpack/public/route-to';
-import { routeToPrefixed } from '../src/webpack/public/route-to';
+import { routeTo } from '../packages/webpack/src/public/route-to';
+import { routeToPrefixed } from '../packages/webpack/src/public/route-to';
 
-vi.mock('../src/webpack/public/prefix-url', () => {
+vi.mock('../packages/webpack/src/public/prefix-url', () => {
   return {
     prefixUrl: vi.fn((url) => `prefixed/${url}`)
   };

@@ -3,7 +3,7 @@
 import postcss from 'postcss';
 import postcssHtmlFilter, {
   createCssHtmlFilter
-} from '../src/node/postcss-html-filter';
+} from '../packages/core/src/config/postcss-html-filter';
 
 describe('postcssHtmlFilter', () => {
   test('filters selectors, at-rules, and keyframes against the HTML', async () => {

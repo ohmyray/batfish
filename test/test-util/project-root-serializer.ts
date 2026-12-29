@@ -1,6 +1,6 @@
 'use strict';
 
-const path = require('path');
+import path from 'path';
 
 // Snapshots use POSIX separators so they are identical on Windows and macOS.
 // Project root paths are replaced with <PROJECT_ROOT>.
@@ -33,7 +33,7 @@ function normalizeRegExp(value: RegExp) {
 }
 
 // Normalize project paths in snapshots, including escaped and RegExp forms.
-module.exports = {
+export default {
   print: (value: any, serialize: any) => {
     if (value instanceof RegExp) {
       return normalizeRegExp(value);

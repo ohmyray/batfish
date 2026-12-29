@@ -1,0 +1,11 @@
+{
+  "cliStartupMs": 3000,
+  "docsSite": {
+    "coldBuildMs": 20000,
+    "incrementalBuildMs": 6000,
+    "maxIncrementalRatio": 0.6,
+    "maxJsBytes": 1400000,
+    "maxCssBytes": 80000,
+    "maxTotalBytes": 5000000
+  }
+}

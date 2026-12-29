@@ -1,9 +1,8 @@
-// @ts-nocheck
 'use strict';
 
 import path from 'path';
-import getPagesData from '../src/node/get-pages-data';
-import validateConfig from '../src/node/validate-config';
+import getPagesData from '../packages/core/src/build/get-pages-data';
+import validateConfig from '../packages/core/src/config/validate-config';
 
 describe('getPagesData', () => {
   const fixtureDir = path.join(__dirname, 'fixtures/get-pages-data');
@@ -247,7 +246,9 @@ describe('getPagesData', () => {
     return getPagesData(config).then((result) => {
       expect(result['/404/']).not.toBeUndefined();
       expect(result['/404/'].is404).toBe(true);
-      expect(result['/404/'].filePath).toMatch(/default-not-found\.js$/);
+      expect(result['/404/'].filePath).toMatch(
+        /default-not-found\.(ts|tsx|js)$/
+      );
     });
   });
 
@@ -259,7 +260,9 @@ describe('getPagesData', () => {
     return getPagesData(config).then((result) => {
       expect(result['/foo/404/']).not.toBeUndefined();
       expect(result['/foo/404/'].is404).toBe(true);
-      expect(result['/foo/404/'].filePath).toMatch(/default-not-found\.js$/);
+      expect(result['/foo/404/'].filePath).toMatch(
+        /default-not-found\.(ts|tsx|js)$/
+      );
     });
   });
 
@@ -291,7 +294,9 @@ describe('getPagesData', () => {
     return getPagesData(config).then((result) => {
       expect(result['/404/']).not.toBeUndefined();
       expect(result['/404/'].is404).toBe(true);
-      expect(result['/404/'].filePath).not.toMatch(/default-not-found\.js$/);
+      expect(result['/404/'].filePath).not.toMatch(
+        /default-not-found\.(ts|tsx|js)$/
+      );
       expect(result['/404/'].filePath).toMatch(
         /get-pages-data-404-js\/404\.js$/
       );
@@ -310,7 +315,7 @@ describe('getPagesData', () => {
       expect(result['/foo/bar/404/']).not.toBeUndefined();
       expect(result['/foo/bar/404/'].is404).toBe(true);
       expect(result['/foo/bar/404/'].filePath).not.toMatch(
-        /default-not-found\.js$/
+        /default-not-found\.(ts|tsx|js)$/
       );
       expect(result['/foo/bar/404/'].filePath).toMatch(
         /get-pages-data-404-js\/404\.js$/
@@ -328,7 +333,9 @@ describe('getPagesData', () => {
     return getPagesData(config).then((result) => {
       expect(result['/404/']).not.toBeUndefined();
       expect(result['/404/'].is404).toBe(true);
-      expect(result['/404/'].filePath).not.toMatch(/default-not-found\.js$/);
+      expect(result['/404/'].filePath).not.toMatch(
+        /default-not-found\.(ts|tsx|js)$/
+      );
       expect(result['/404/'].filePath).toMatch(
         /get-pages-data-404-md\/404\.md$/
       );

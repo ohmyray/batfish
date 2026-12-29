@@ -1,4 +1,5 @@
 'use strict';
+import type { BatfishConfig, BatfishPageData } from '@israyyo/batfish-types';
 
 import fs from 'fs';
 import path from 'path';
@@ -7,7 +8,7 @@ import { createRequire } from 'module';
 const nativeRequire = createRequire(import.meta.url);
 import mkdirp from 'mkdirp';
 import tempy from 'tempy';
-import writePageModule from '../src/node/write-page-module';
+import writePageModule from '../packages/core/src/build/write-page-module';
 
 describe('writePageModule', () => {
   let tmp: string | null = null;

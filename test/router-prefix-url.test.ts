@@ -30,7 +30,7 @@ test('when Router is required, it configures prefixUrl', async () => {
     prefixUrl as unknown as { _configure: ReturnType<typeof vi.fn> }
   )._configure;
   expect(configure).toHaveBeenCalledTimes(0);
-  await import('../src/webpack/router');
+  await import('../packages/webpack/src/app/router');
   expect(configure).toHaveBeenCalledTimes(1);
   expect(configure).toHaveBeenCalledWith('mockSiteBasePath', 'mockSiteOrigin');
 });

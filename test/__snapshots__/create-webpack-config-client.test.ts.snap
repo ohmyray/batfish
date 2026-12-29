@@ -5,9 +5,7 @@ exports[`createWebpackConfigClient > default Webpack config 1`] = `
   "createdWebpackConfigBase": true,
   "entry": {
     "app": [
-      "<PROJECT_ROOT>/node_modules/core-js/modules/es.promise.js",
-      "<PROJECT_ROOT>/node_modules/core-js/modules/es.array.iterator.js",
-      "<PROJECT_ROOT>/src/webpack/render-batfish-app.js",
+      "<PROJECT_ROOT>/packages/webpack/src/entries/render-batfish-app.tsx",
     ],
     "vendor": [
       "<PROJECT_ROOT>/node_modules/es6-promise/auto.js",
@@ -39,26 +37,12 @@ exports[`createWebpackConfigClient > default Webpack config 1`] = `
     "filename": "[name].js",
   },
   "plugins": [
-    AssetsWebpackPlugin {
+    AssetsManifestPlugin {
       "options": {
-        "fileTypes": [
-          "js",
-          "css",
-        ],
         "filename": "assets.json",
-        "fullPath": true,
-        "includeAllFileTypes": true,
-        "includeFilesWithoutChunk": false,
-        "integrity": false,
-        "keepInMemory": false,
-        "manifestFirst": true,
         "path": "<PROJECT_ROOT>/_batfish_site",
-        "prettyPrint": false,
         "processOutput": [Function],
-        "update": false,
-        "useCompilerPath": false,
       },
-      "writer": [Function],
     },
     DefinePlugin {
       "_args": [
@@ -95,9 +79,7 @@ exports[`createWebpackConfigClient > default production Webpack config 1`] = `
   "createdWebpackConfigBase": true,
   "entry": {
     "app": [
-      "<PROJECT_ROOT>/node_modules/core-js/modules/es.promise.js",
-      "<PROJECT_ROOT>/node_modules/core-js/modules/es.array.iterator.js",
-      "<PROJECT_ROOT>/src/webpack/render-batfish-app.js",
+      "<PROJECT_ROOT>/packages/webpack/src/entries/render-batfish-app.tsx",
     ],
     "vendor": [
       "<PROJECT_ROOT>/node_modules/es6-promise/auto.js",
@@ -129,26 +111,12 @@ exports[`createWebpackConfigClient > default production Webpack config 1`] = `
     "filename": "[name]-[chunkhash].js",
   },
   "plugins": [
-    AssetsWebpackPlugin {
+    AssetsManifestPlugin {
       "options": {
-        "fileTypes": [
-          "js",
-          "css",
-        ],
         "filename": "assets.json",
-        "fullPath": true,
-        "includeAllFileTypes": true,
-        "includeFilesWithoutChunk": false,
-        "integrity": false,
-        "keepInMemory": false,
-        "manifestFirst": true,
         "path": "<PROJECT_ROOT>/_batfish_site",
-        "prettyPrint": false,
         "processOutput": [Function],
-        "update": false,
-        "useCompilerPath": false,
       },
-      "writer": [Function],
     },
     DefinePlugin {
       "_args": [
@@ -185,11 +153,9 @@ exports[`createWebpackConfigClient > with all Batfish config options that make a
   "createdWebpackConfigBase": true,
   "entry": {
     "app": [
-      "<PROJECT_ROOT>/node_modules/core-js/modules/es.promise.js",
-      "<PROJECT_ROOT>/node_modules/core-js/modules/es.array.iterator.js",
       "<PROJECT_ROOT>/test/sea-creatures.js",
       "<PROJECT_ROOT>/test/land-creatures.js",
-      "<PROJECT_ROOT>/src/webpack/render-batfish-app.js",
+      "<PROJECT_ROOT>/packages/webpack/src/entries/render-batfish-app.tsx",
     ],
     "vendor": [
       "<PROJECT_ROOT>/node_modules/react",
@@ -222,26 +188,12 @@ exports[`createWebpackConfigClient > with all Batfish config options that make a
     "filename": "[name].js",
   },
   "plugins": [
-    AssetsWebpackPlugin {
+    AssetsManifestPlugin {
       "options": {
-        "fileTypes": [
-          "js",
-          "css",
-        ],
         "filename": "assets.json",
-        "fullPath": true,
-        "includeAllFileTypes": true,
-        "includeFilesWithoutChunk": false,
-        "integrity": false,
-        "keepInMemory": false,
-        "manifestFirst": true,
         "path": "<PROJECT_ROOT>/test/fake/output/directory",
-        "prettyPrint": false,
         "processOutput": [Function],
-        "update": false,
-        "useCompilerPath": false,
       },
-      "writer": [Function],
     },
     DefinePlugin {
       "_args": [

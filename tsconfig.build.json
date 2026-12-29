@@ -1,0 +1,33 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "outDir": "dist",
+    "rootDir": "src",
+    "types": [
+      "node"
+    ],
+    "paths": {
+      "@israyyo/batfish-types": [
+        "./packages/types/dist/index.d.ts"
+      ],
+      "@israyyo/batfish-core": [
+        "./packages/core/dist/index.d.ts"
+      ],
+      "@israyyo/batfish-webpack": [
+        "./packages/webpack/dist/index.d.ts"
+      ],
+      "@israyyo/batfish-cli": [
+        "./packages/cli/dist/index.d.ts"
+      ],
+      "@israyyo/batfish/modules/*": [
+        "./modules/*"
+      ]
+    }
+  },
+  "include": [
+    "src"
+  ]
+}

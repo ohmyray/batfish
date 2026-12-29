@@ -1,14 +1,21 @@
-// @ts-nocheck
 'use strict';
 
-import { createBatfishApp } from '../src/node/cordis';
-import compileStylesheets from '../src/node/compile-stylesheets';
-import watchCss from '../src/node/watch-css';
-import watchWebpack from '../src/node/watch-webpack';
-import maybeClearOutputDirectory from '../src/node/maybe-clear-output-directory';
-import validateConfig from '../src/node/validate-config';
-import devServer from '../src/node/dev-server';
-import nonPageFiles from '../src/node/non-page-files';
+import { createBatfishApp } from '../packages/core/src/cordis';
+import compileStylesheets from '../packages/core/src/build/compile-stylesheets';
+import watchCss from '../packages/core/src/watch/watch-css';
+import watchWebpack from '../packages/core/src/watch/watch-webpack';
+import maybeClearOutputDirectory from '../packages/core/src/build/maybe-clear-output-directory';
+import validateConfig from '../packages/core/src/config/validate-config';
+import devServer from '../packages/core/src/server/dev-server';
+import nonPageFiles from '../packages/core/src/build/non-page-files';
+import { asMock } from './test-util/mock';
+const mockcompileStylesheets = asMock(compileStylesheets);
+const mockwatchCss = asMock(watchCss);
+const mockwatchWebpack = asMock(watchWebpack);
+const mockmaybeClearOutputDirectory = asMock(maybeClearOutputDirectory);
+const mockvalidateConfig = asMock(validateConfig);
+const mockdevServer = asMock(devServer);
+const mocknonPageFiles = asMock(nonPageFiles);
 
 const stops = {
   css: vi.fn(),
@@ -17,26 +24,26 @@ const stops = {
   devServer: vi.fn()
 };
 
-vi.mock('../src/node/get-port', () => ({
+vi.mock('../packages/core/src/server/get-port', () => ({
   default: {
     getPort: vi.fn(() => Promise.resolve(6666)),
     portInUsageMessages: vi.fn(() => Promise.resolve([]))
   }
 }));
 
-vi.mock('../src/node/compile-stylesheets', () => ({
+vi.mock('../packages/core/src/build/compile-stylesheets', () => ({
   default: vi.fn(() => Promise.resolve('mock-stylesheet.css'))
 }));
 
-vi.mock('../src/node/watch-css', () => ({
+vi.mock('../packages/core/src/watch/watch-css', () => ({
   default: vi.fn(() => stops.css)
 }));
 
-vi.mock('../src/node/watch-webpack', () => ({
+vi.mock('../packages/core/src/watch/watch-webpack', () => ({
   default: vi.fn(() => stops.webpack)
 }));
 
-vi.mock('../src/node/dev-server', () => ({
+vi.mock('../packages/core/src/server/dev-server', () => ({
   default: vi.fn(() =>
     Promise.resolve({
       exit: stops.devServer
@@ -44,19 +51,19 @@ vi.mock('../src/node/dev-server', () => ({
   )
 }));
 
-vi.mock('../src/node/non-page-files', () => ({
+vi.mock('../packages/core/src/build/non-page-files', () => ({
   default: {
     watch: vi.fn(() => stops.assets),
     copy: vi.fn(() => Promise.resolve())
   }
 }));
 
-vi.mock('../src/node/maybe-clear-output-directory', () => ({
+vi.mock('../packages/core/src/build/maybe-clear-output-directory', () => ({
   default: vi.fn(() => Promise.resolve())
 }));
 
-vi.mock('../src/node/validate-config', () => {
-  const fn = vi.fn(() => fn.mockValidatedConfig);
+vi.mock('../packages/core/src/config/validate-config', () => {
+  const fn: any = vi.fn(() => fn.mockValidatedConfig);
   fn.mockValidatedConfig = {
     port: 6666,
     publicAssetsPath: 'assets',
@@ -81,16 +88,16 @@ describe('Cordis start lifecycle', () => {
     });
     await app.ready;
 
-    expect(maybeClearOutputDirectory).toHaveBeenCalledTimes(1);
-    expect(compileStylesheets).toHaveBeenCalledTimes(1);
-    expect(devServer).toHaveBeenCalledWith(
-      validateConfig.mockValidatedConfig,
+    expect(mockmaybeClearOutputDirectory).toHaveBeenCalledTimes(1);
+    expect(mockcompileStylesheets).toHaveBeenCalledTimes(1);
+    expect(mockdevServer).toHaveBeenCalledWith(
+      mockvalidateConfig.mockValidatedConfig,
       6666
     );
-    expect(nonPageFiles.copy).toHaveBeenCalledTimes(1);
-    expect(watchCss).toHaveBeenCalledTimes(1);
-    expect(nonPageFiles.watch).toHaveBeenCalledTimes(1);
-    expect(watchWebpack).toHaveBeenCalledTimes(1);
+    expect(mocknonPageFiles.copy).toHaveBeenCalledTimes(1);
+    expect(mockwatchCss).toHaveBeenCalledTimes(1);
+    expect(mocknonPageFiles.watch).toHaveBeenCalledTimes(1);
+    expect(mockwatchWebpack).toHaveBeenCalledTimes(1);
 
     await app.dispose();
 

@@ -2,7 +2,7 @@
 
 exports[`validateConfig > defaults 1`] = `
 {
-  "applicationWrapperPath": "<PROJECT_ROOT>/src/webpack/empty-application-wrapper.ts",
+  "applicationWrapperPath": "<PROJECT_ROOT>/packages/webpack/src/app/empty-application-wrapper.ts",
   "babelExclude": <NODE_MODULES>,
   "babelInclude": [],
   "babelPlugins": [],
@@ -33,6 +33,7 @@ exports[`validateConfig > defaults 1`] = `
   ],
   "hijackLinks": true,
   "includePromisePolyfill": true,
+  "incremental": false,
   "jsxtremeMarkdownOptions": {},
   "manageScrollRestoration": true,
   "outputDirectory": "/my-project/_batfish_site",
@@ -40,11 +41,33 @@ exports[`validateConfig > defaults 1`] = `
   "pagesDirectory": "/my-project/src/pages",
   "port": 8080,
   "postcssPlugins": [
-    [Function],
+    {
+      "browsers": [
+        "Edge >= 88",
+        "Firefox >= 85",
+        "Chrome >= 88",
+        "Safari >= 14",
+        "iOS >= 14.4",
+      ],
+      "info": [Function],
+      "options": {
+        "overrideBrowserslist": [
+          "Edge >= 88",
+          "Firefox >= 85",
+          "Chrome >= 88",
+          "Safari >= 14",
+          "iOS >= 14.4",
+        ],
+      },
+      "postcssPlugin": "autoprefixer",
+      "prepare": [Function],
+    },
   ],
+  "prefetchLinks": true,
   "production": false,
   "productionDevtool": false,
   "publicAssetsPath": "/assets",
+  "routeProgress": true,
   "siteBasePath": "",
   "sitemap": true,
   "spa": false,

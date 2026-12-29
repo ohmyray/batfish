@@ -1,7 +1,6 @@
-// @ts-nocheck
 'use strict';
 
-import * as RouteChangeListeners from '../src/webpack/public/route-change-listeners';
+import * as RouteChangeListeners from '../packages/webpack/src/public/route-change-listeners';
 
 // This mock indirectly supports route-change-listeners by
 // supporting prefix-url.

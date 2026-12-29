@@ -1,6 +1,6 @@
 'use strict';
 
-import { findMatchingRoute } from '../src/webpack/find-matching-route';
+import { findMatchingRoute } from '../packages/webpack/src/app/find-matching-route';
 // This gets the mock value defined below.
 import { batfishContext } from 'batfish-internal/context';
 

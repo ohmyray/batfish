@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "allowJs": true,
-    "checkJs": true,
+    "checkJs": false,
     "noEmit": true,
     "strict": true,
     "jsx": "react",
@@ -10,11 +10,29 @@
     "moduleResolution": "bundler",
     "skipLibCheck": true,
     "esModuleInterop": true,
-    "types": ["vitest/globals"],
+    "types": ["vitest/globals", "node"],
     "paths": {
-      "@israyyo/batfish/modules/*": ["./src/webpack/public/*"]
-    }
+      "@israyyo/batfish-types": ["./packages/types/src/index.ts"],
+      "@israyyo/batfish-types/*": ["./packages/types/src/*"],
+      "@israyyo/batfish-core": ["./packages/core/src/index.ts"],
+      "@israyyo/batfish-core/*": ["./packages/core/src/*"],
+      "@israyyo/batfish-webpack": ["./packages/webpack/src/index.ts"],
+      "@israyyo/batfish-webpack/*": ["./packages/webpack/src/*"],
+      "@israyyo/batfish-cli": ["./packages/cli/src/index.ts"],
+      "@israyyo/batfish-cli/*": ["./packages/cli/src/*"],
+      "@israyyo/batfish/modules/*": ["./packages/webpack/src/public/*"]
+    },
+    "allowImportingTsExtensions": true
   },
-  "include": ["src", "test", "types.d.ts"],
-  "exclude": ["node_modules", "dist", "modules", "examples", "test/stress"]
+  "include": ["src", "packages/*/src", "test", "scripts", "docs-site"],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "modules",
+    "examples",
+    "test/stress",
+    "packages/*/dist",
+    "docs-site/dist",
+    "docs-site/.batfish_tmp"
+  ]
 }

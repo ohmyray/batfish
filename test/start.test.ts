@@ -1,40 +1,49 @@
-// @ts-nocheck
 'use strict';
 
-import start from '../src/node/start';
-import compileStylesheets from '../src/node/compile-stylesheets';
-import watchCss from '../src/node/watch-css';
-import watchWebpack from '../src/node/watch-webpack';
-import maybeClearOutputDirectory from '../src/node/maybe-clear-output-directory';
-import constants from '../src/node/constants';
-import validateConfig from '../src/node/validate-config';
-import devServer from '../src/node/dev-server';
-import nonPageFiles from '../src/node/non-page-files';
+import start from '../packages/core/src/commands/start';
+import compileStylesheets from '../packages/core/src/build/compile-stylesheets';
+import watchCss from '../packages/core/src/watch/watch-css';
+import watchWebpack from '../packages/core/src/watch/watch-webpack';
+import maybeClearOutputDirectory from '../packages/core/src/build/maybe-clear-output-directory';
+import constants from '../packages/core/src/shared/constants';
+import validateConfig from '../packages/core/src/config/validate-config';
+import devServer from '../packages/core/src/server/dev-server';
+import nonPageFiles from '../packages/core/src/build/non-page-files';
+import { asMock } from './test-util/mock';
+const mockcompileStylesheets = asMock(compileStylesheets);
+const mockwatchCss = asMock(watchCss);
+const mockwatchWebpack = asMock(watchWebpack);
+const mockmaybeClearOutputDirectory = asMock(maybeClearOutputDirectory);
+const mockvalidateConfig = asMock(validateConfig);
+const mockdevServer = asMock(devServer);
+const mocknonPageFiles = asMock(nonPageFiles);
 
-vi.mock('../src/node/get-port', () => ({
+vi.mock('../packages/core/src/server/get-port', () => ({
   default: {
     getPort: vi.fn(() => Promise.resolve('mock-port')),
     portInUsageMessages: vi.fn(() => Promise.resolve('mock-port'))
   }
 }));
 
-vi.mock('../src/node/create-webpack-config-client', () => {
+vi.mock('../packages/core/src/webpack/create-webpack-config-client', () => {
   return { default: vi.fn(() => Promise.resolve({ mockConfigClient: true })) };
 });
 
-vi.mock('../src/node/compile-stylesheets', () => {
+vi.mock('../packages/core/src/build/compile-stylesheets', () => {
   return { default: vi.fn(() => Promise.resolve('mock-stylesheet.css')) };
 });
 
-vi.mock('../src/node/watch-css', () => ({ default: vi.fn() }));
+vi.mock('../packages/core/src/watch/watch-css', () => ({ default: vi.fn() }));
 
-vi.mock('../src/node/watch-webpack', () => ({ default: vi.fn() }));
+vi.mock('../packages/core/src/watch/watch-webpack', () => ({
+  default: vi.fn()
+}));
 
-vi.mock('../src/node/dev-server', () => {
+vi.mock('../packages/core/src/server/dev-server', () => {
   return { default: vi.fn(() => Promise.resolve()) };
 });
 
-vi.mock('../src/node/non-page-files', () => {
+vi.mock('../packages/core/src/build/non-page-files', () => {
   return {
     default: {
       watch: vi.fn(),
@@ -43,19 +52,19 @@ vi.mock('../src/node/non-page-files', () => {
   };
 });
 
-vi.mock('../src/node/maybe-clear-output-directory', () => {
+vi.mock('../packages/core/src/build/maybe-clear-output-directory', () => {
   return { default: vi.fn(() => Promise.resolve()) };
 });
 
-vi.mock('../src/node/validate-config', () => {
-  const fn = vi.fn(() => fn.mockValidatedConfig);
+vi.mock('../packages/core/src/config/validate-config', () => {
+  const fn: any = vi.fn(() => fn.mockValidatedConfig);
   fn.mockValidatedConfig = {};
   return { default: fn };
 });
 
 describe('start', () => {
   beforeEach(() => {
-    validateConfig.mockValidatedConfig = {
+    mockvalidateConfig.mockValidatedConfig = {
       port: 6666,
       publicAssetsPath: 'assets',
       outputDirectory: '/mock/output',
@@ -69,34 +78,34 @@ describe('start', () => {
     };
     const emitter = start(rawConfig, 'project-directory');
     emitter.on(constants.EVENT_ERROR, logEmitterError);
-    expect(validateConfig).toHaveBeenCalledWith(
+    expect(mockvalidateConfig).toHaveBeenCalledWith(
       { foo: 'bar' },
       'project-directory'
     );
   });
 
   test('catches errors while validating config', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const expectedError = new Error();
-      validateConfig.mockImplementationOnce(() => {
+      mockvalidateConfig.mockImplementationOnce(() => {
         throw expectedError;
       });
       const emitter = start({ badProperty: true });
-      emitter.on(constants.EVENT_ERROR, (error) => {
+      emitter.on(constants.EVENT_ERROR, (error: any) => {
         expect(error).toBe(expectedError);
         done();
       });
     }));
 
   test('creates a server', () =>
-    new Promise((done) => {
-      validateConfig.mockValidatedConfig.siteBasePath = '/walk/';
+    new Promise((done: (value?: unknown) => void) => {
+      mockvalidateConfig.mockValidatedConfig.siteBasePath = '/walk/';
       const emitter = start();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
-        expect(devServer).toHaveBeenCalledTimes(1);
-        expect(devServer).toHaveBeenCalledWith(
-          validateConfig.mockValidatedConfig,
+        expect(mockdevServer).toHaveBeenCalledTimes(1);
+        expect(mockdevServer).toHaveBeenCalledWith(
+          mockvalidateConfig.mockValidatedConfig,
           'mock-port'
         );
         done();
@@ -104,13 +113,13 @@ describe('start', () => {
     }));
 
   test('handles errors when creating a server', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const expectedError = new Error();
-      devServer.mockImplementationOnce(() => {
+      mockdevServer.mockImplementationOnce(() => {
         throw expectedError;
       });
       const emitter = start();
-      emitter.on(constants.EVENT_ERROR, (error) => {
+      emitter.on(constants.EVENT_ERROR, (error: any) => {
         expect(error).toBe(expectedError);
         done();
       });
@@ -121,8 +130,8 @@ describe('start', () => {
       const emitter = start();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       return flush().then(() => {
-        expect(maybeClearOutputDirectory).toHaveBeenCalledTimes(1);
-        expect(maybeClearOutputDirectory.mock.calls[0][0]).toHaveProperty(
+        expect(mockmaybeClearOutputDirectory).toHaveBeenCalledTimes(1);
+        expect(mockmaybeClearOutputDirectory.mock.calls[0][0]).toHaveProperty(
           'outputDirectory',
           '/mock/output'
         );
@@ -130,12 +139,12 @@ describe('start', () => {
     }));
 
   test('compiles stylesheets', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const emitter = start();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
-        expect(compileStylesheets).toHaveBeenCalledTimes(1);
-        expect(compileStylesheets.mock.calls[0][0]).toHaveProperty(
+        expect(mockcompileStylesheets).toHaveBeenCalledTimes(1);
+        expect(mockcompileStylesheets.mock.calls[0][0]).toHaveProperty(
           'outputDirectory',
           '/mock/output'
         );
@@ -144,28 +153,28 @@ describe('start', () => {
     }));
 
   test('handles errors in stylesheet compilation', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const expectedError = new Error();
-      compileStylesheets.mockReturnValueOnce(Promise.reject(expectedError));
+      mockcompileStylesheets.mockReturnValueOnce(Promise.reject(expectedError));
       const emitter = start();
-      emitter.on(constants.EVENT_ERROR, (error) => {
+      emitter.on(constants.EVENT_ERROR, (error: any) => {
         expect(error).toBe(expectedError);
         done();
       });
     }));
 
   test('starts the css watcher', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const emitter = start();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
-        expect(watchCss).toHaveBeenCalledTimes(1);
-        expect(watchCss.mock.calls[0][0]).toHaveProperty(
+        expect(mockwatchCss).toHaveBeenCalledTimes(1);
+        expect(mockwatchCss.mock.calls[0][0]).toHaveProperty(
           'outputDirectory',
           '/mock/output'
         );
-        expect(watchCss.mock.calls[0][1].onError).toBeInstanceOf(Function);
-        expect(watchCss.mock.calls[0][1].onNotification).toBeInstanceOf(
+        expect(mockwatchCss.mock.calls[0][1].onError).toBeInstanceOf(Function);
+        expect(mockwatchCss.mock.calls[0][1].onNotification).toBeInstanceOf(
           Function
         );
         done();
@@ -173,24 +182,26 @@ describe('start', () => {
     }));
 
   test('catches errors from the css watcher', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const expectedError = new Error();
       const emitter = start();
-      emitter.on(constants.EVENT_ERROR, (error) => {
+      emitter.on(constants.EVENT_ERROR, (error: any) => {
         expect(error).toBe(expectedError);
       });
       flush().then(() => {
-        watchCss.mock.calls[0][1].onError(expectedError);
+        mockwatchCss.mock.calls[0][1].onError(expectedError);
         done();
       });
     }));
 
   test('emits startup progress ending at 100 on first compile', () =>
-    new Promise((done) => {
-      const updates = [];
-      watchWebpack.mockImplementationOnce((config, { onFirstCompile }) => {
-        onFirstCompile();
-      });
+    new Promise((done: (value?: unknown) => void) => {
+      const updates: any[] = [];
+      mockwatchWebpack.mockImplementationOnce(
+        (config: any, { onFirstCompile }: any) => {
+          onFirstCompile();
+        }
+      );
       const emitter = start();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       emitter.on(constants.EVENT_PROGRESS, (update) => {
@@ -216,7 +227,7 @@ describe('start', () => {
     }));
 
   test('handles notifications from the css watcher', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const expectedMessage = 'mock message';
       const emitter = start();
       emitter.on(constants.EVENT_NOTIFICATION, (message) => {
@@ -225,25 +236,27 @@ describe('start', () => {
         }
       });
       flush().then(() => {
-        watchCss.mock.calls[0][1].onNotification(expectedMessage);
+        mockwatchCss.mock.calls[0][1].onNotification(expectedMessage);
       });
     }));
 
   test('starts the webpack watcher', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const emitter = start();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
-        expect(watchWebpack).toHaveBeenCalledTimes(1);
-        expect(watchWebpack.mock.calls[0][0]).toHaveProperty(
+        expect(mockwatchWebpack).toHaveBeenCalledTimes(1);
+        expect(mockwatchWebpack.mock.calls[0][0]).toHaveProperty(
           'outputDirectory',
           '/mock/output'
         );
-        expect(watchWebpack.mock.calls[0][1].onError).toBeInstanceOf(Function);
-        expect(watchWebpack.mock.calls[0][1].onNotification).toBeInstanceOf(
+        expect(mockwatchWebpack.mock.calls[0][1].onError).toBeInstanceOf(
           Function
         );
-        expect(watchWebpack.mock.calls[0][1].onFirstCompile).toBeInstanceOf(
+        expect(mockwatchWebpack.mock.calls[0][1].onNotification).toBeInstanceOf(
+          Function
+        );
+        expect(mockwatchWebpack.mock.calls[0][1].onFirstCompile).toBeInstanceOf(
           Function
         );
         done();
@@ -251,36 +264,40 @@ describe('start', () => {
     }));
 
   test('catches webpack watcher unexpected errors', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const expectedError = new Error();
-      watchWebpack.mockImplementationOnce(() => {
+      mockwatchWebpack.mockImplementationOnce(() => {
         throw expectedError;
       });
       const emitter = start();
-      emitter.on(constants.EVENT_ERROR, (error) => {
+      emitter.on(constants.EVENT_ERROR, (error: any) => {
         expect(error).toBe(expectedError);
         done();
       });
     }));
 
   test('catches webpack watcher expected errors', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const expectedError = new Error();
-      watchWebpack.mockImplementationOnce((config, { onError }) => {
-        onError(expectedError);
-      });
+      mockwatchWebpack.mockImplementationOnce(
+        (config: any, { onError }: any) => {
+          onError(expectedError);
+        }
+      );
       const emitter = start();
-      emitter.on(constants.EVENT_ERROR, (error) => {
+      emitter.on(constants.EVENT_ERROR, (error: any) => {
         expect(error).toBe(expectedError);
         done();
       });
     }));
 
   test('catches webpack watcher notifications', () =>
-    new Promise((done) => {
-      watchWebpack.mockImplementationOnce((config, { onNotification }) => {
-        onNotification('mock-notification');
-      });
+    new Promise((done: (value?: unknown) => void) => {
+      mockwatchWebpack.mockImplementationOnce(
+        (config: any, { onNotification }: any) => {
+          onNotification('mock-notification');
+        }
+      );
       const emitter = start();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       emitter.on(constants.EVENT_NOTIFICATION, (message) => {
@@ -291,55 +308,57 @@ describe('start', () => {
     }));
 
   test('starts the non-page-file watcher', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const emitter = start();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
-        expect(nonPageFiles.watch).toHaveBeenCalledTimes(1);
-        expect(nonPageFiles.watch.mock.calls[0][0]).toHaveProperty(
+        expect(mocknonPageFiles.watch).toHaveBeenCalledTimes(1);
+        expect(mocknonPageFiles.watch.mock.calls[0][0]).toHaveProperty(
           'outputDirectory',
           '/mock/output'
         );
-        expect(nonPageFiles.watch.mock.calls[0][1].onError).toBeInstanceOf(
+        expect(mocknonPageFiles.watch.mock.calls[0][1].onError).toBeInstanceOf(
           Function
         );
         expect(
-          nonPageFiles.watch.mock.calls[0][1].onNotification
+          mocknonPageFiles.watch.mock.calls[0][1].onNotification
         ).toBeInstanceOf(Function);
         done();
       });
     }));
 
   test('catches non-page-file watcher unexpected errors', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const expectedError = new Error();
-      nonPageFiles.watch.mockImplementationOnce(() => {
+      mocknonPageFiles.watch.mockImplementationOnce(() => {
         throw expectedError;
       });
       const emitter = start();
-      emitter.on(constants.EVENT_ERROR, (error) => {
+      emitter.on(constants.EVENT_ERROR, (error: any) => {
         expect(error).toBe(expectedError);
         done();
       });
     }));
 
   test('catches non-page-file watcher expected errors', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const expectedError = new Error();
-      nonPageFiles.watch.mockImplementationOnce((config, { onError }) => {
-        onError(expectedError);
-      });
+      mocknonPageFiles.watch.mockImplementationOnce(
+        (config: any, { onError }: any) => {
+          onError(expectedError);
+        }
+      );
       const emitter = start();
-      emitter.on(constants.EVENT_ERROR, (error) => {
+      emitter.on(constants.EVENT_ERROR, (error: any) => {
         expect(error).toBe(expectedError);
         done();
       });
     }));
 
   test('catches non-page-file watcher notifications', () =>
-    new Promise((done) => {
-      nonPageFiles.watch.mockImplementationOnce(
-        (config, { onNotification }) => {
+    new Promise((done: (value?: unknown) => void) => {
+      mocknonPageFiles.watch.mockImplementationOnce(
+        (config: any, { onNotification }: any) => {
           onNotification('mock-notification');
         }
       );
@@ -357,6 +376,6 @@ function flush() {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-function logEmitterError(error) {
+function logEmitterError(error: any) {
   console.error(error);
 }

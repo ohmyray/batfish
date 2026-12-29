@@ -1,6 +1,6 @@
 'use strict';
 
-import joinUrlParts from '../src/node/join-url-parts';
+import joinUrlParts from '../packages/core/src/shared/join-url-parts';
 
 describe('joinUrlParts', () => {
   test('with no arguments returns empty string', () => {

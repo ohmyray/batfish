@@ -7,6 +7,8 @@ exports[`writeContextModule > with 404 and some config variation 1`] = `
               siteBasePath: "/different/base/path",
               siteOrigin: "",
               hijackLinks: false,
+              prefetchLinks: undefined,
+              routeProgress: undefined,
               manageScrollRestoration: undefined
             },
             routes: [{
@@ -53,6 +55,8 @@ exports[`writeContextModule > without 404 1`] = `
               siteBasePath: "/fake/site/base/path",
               siteOrigin: "https://www.fake-origin.com",
               hijackLinks: true,
+              prefetchLinks: undefined,
+              routeProgress: undefined,
               manageScrollRestoration: undefined
             },
             routes: [{

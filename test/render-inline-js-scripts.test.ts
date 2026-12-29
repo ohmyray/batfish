@@ -1,7 +1,7 @@
 'use strict';
 
 import fs from 'fs';
-import renderInlineJsScripts from '../src/node/render-inline-js-scripts';
+import renderInlineJsScripts from '../packages/webpack/src/render/render-inline-js-scripts';
 
 describe('renderInlineJsScripts', () => {
   test('escapes closing script tags in inline JS', () => {

@@ -1,0 +1,23 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "outDir": "dist",
+    "rootDir": "src",
+    "types": [
+      "node"
+    ],
+    "paths": {
+      "@israyyo/batfish/modules/*": [
+        "./src/public/*"
+      ]
+    }
+  },
+  "include": [
+    "src",
+    "../types/dist/ambient.d.ts"
+  ],
+  "exclude": []
+}

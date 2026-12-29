@@ -1,13 +1,16 @@
-// @ts-nocheck
 'use strict';
 
 import path from 'path';
-import createWebpackConfigClient from '../src/node/create-webpack-config-client';
-import createWebpackConfigBase from '../src/node/create-webpack-config-base';
-import validateConfig from '../src/node/validate-config';
+import createWebpackConfigClient from '../packages/core/src/webpack/create-webpack-config-client';
+import createWebpackConfigBase from '../packages/core/src/webpack/create-webpack-config-base';
+import validateConfig from '../packages/core/src/config/validate-config';
 import projectRootSerializer from './test-util/project-root-serializer';
+import { asMock } from './test-util/mock';
+const mockcreateWebpackConfigClient = asMock(createWebpackConfigClient);
+const mockcreateWebpackConfigBase = asMock(createWebpackConfigBase);
+const mockvalidateConfig = asMock(validateConfig);
 
-vi.mock('../src/node/create-webpack-config-base', () => {
+vi.mock('../packages/core/src/webpack/create-webpack-config-base', () => {
   return {
     default: vi.fn(() => Promise.resolve({ createdWebpackConfigBase: true }))
   };
@@ -24,8 +27,8 @@ vi.mock('path-type', () => {
 
 expect.addSnapshotSerializer(projectRootSerializer);
 
-function createBatfishConfig(options) {
-  return validateConfig(
+function createBatfishConfig(options?: any): any {
+  return mockvalidateConfig(
     Object.assign(
       {
         pagesDirectory: path.join(__dirname, './fixtures/get-pages-data')
@@ -38,34 +41,39 @@ function createBatfishConfig(options) {
 describe('createWebpackConfigClient', () => {
   test('creates a base config', () => {
     const batfishConfig = createBatfishConfig();
-    return createWebpackConfigClient(batfishConfig).then((webpackConfig) => {
-      expect(createWebpackConfigBase).toHaveBeenCalledTimes(1);
-      expect(createWebpackConfigBase).toHaveBeenCalledWith(batfishConfig, {
-        target: 'browser'
-      });
-      expect(webpackConfig.createdWebpackConfigBase).toBe(true);
-    });
+    return mockcreateWebpackConfigClient(batfishConfig).then(
+      (webpackConfig: any) => {
+        expect(mockcreateWebpackConfigBase).toHaveBeenCalledTimes(1);
+        expect(mockcreateWebpackConfigBase).toHaveBeenCalledWith(
+          batfishConfig,
+          {
+            target: 'browser'
+          }
+        );
+        expect(webpackConfig.createdWebpackConfigBase).toBe(true);
+      }
+    );
   });
 
   test('default Webpack config', () => {
-    return createWebpackConfigClient(createBatfishConfig()).then(
-      (webpackConfig) => {
+    return mockcreateWebpackConfigClient(createBatfishConfig()).then(
+      (webpackConfig: any) => {
         expect(webpackConfig).toMatchSnapshot();
       }
     );
   });
 
   test('default production Webpack config', () => {
-    return createWebpackConfigClient(
+    return mockcreateWebpackConfigClient(
       createBatfishConfig({ production: true })
-    ).then((webpackConfig) => {
+    ).then((webpackConfig: any) => {
       expect(webpackConfig).toMatchSnapshot();
     });
   });
 
   test('vendor cache group matches node_modules modules', () => {
-    return createWebpackConfigClient(createBatfishConfig()).then(
-      (webpackConfig) => {
+    return mockcreateWebpackConfigClient(createBatfishConfig()).then(
+      (webpackConfig: any) => {
         const vendorGroup =
           webpackConfig.optimization.splitChunks.cacheGroups.vendor;
         expect(
@@ -95,13 +103,15 @@ describe('createWebpackConfigClient', () => {
         { filename: path.join(__dirname, './sea-creatures.js') },
         { filename: path.join(__dirname, './land-creatures.js') }
       ],
-      webpackConfigClientTransform: (x) => {
+      webpackConfigClientTransform: (x: any) => {
         x.underwentClientTransform = true;
         return x;
       }
     });
-    return createWebpackConfigClient(batfishConfig).then((webpackConfig) => {
-      expect(webpackConfig).toMatchSnapshot();
-    });
+    return mockcreateWebpackConfigClient(batfishConfig).then(
+      (webpackConfig: any) => {
+        expect(webpackConfig).toMatchSnapshot();
+      }
+    );
   });
 });

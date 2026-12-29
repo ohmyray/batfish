@@ -1,17 +1,25 @@
 # Configuration
 
-To use the Batfish CLI, your configuration file should be a Node module that exports a function returning a configuration object.
+To use the Batfish CLI, create a TypeScript configuration module that default-exports a function returning a configuration object.
 
-```js
-module.exports = () => {
-  return { .. };
-};
+```ts
+import type { BatfishConfigInput } from '@israyyo/batfish';
+
+export default function config(): BatfishConfigInput {
+  return {
+    siteBasePath: '/my-site/',
+    siteOrigin: 'https://example.com'
+  };
+}
 ```
 
 (This format mirrors Rspack's configuration setup, which allows for unlimited flexibility and extensibility.)
 
-By default, the Batfish CLI looks for a `batfish.config.js` file in the current working directory.
-You can specify an alternate location.
+TypeScript configuration files require Node.js 22.18+, which loads `.ts` and `.mts` modules with native type stripping enabled by default.
+JavaScript modules that export a function (CommonJS `module.exports` or ESM `export default`) are also supported on Node.js 20.19+.
+
+By default, the Batfish CLI looks for `batfish.config.js`, `batfish.config.ts`, `batfish.config.mts`, `batfish.config.mjs`, then `batfish.config.cjs` in the current working directory.
+You can specify an alternate location with `--config` / `-c`.
 
 **Below, "project directory" means either**:
 
@@ -35,6 +43,8 @@ You can specify an alternate location.
   - [dataSelectors](#dataselectors)
   - [vendorModules](#vendormodules)
   - [hijackLinks](#hijacklinks)
+  - [prefetchLinks](#prefetchlinks)
+  - [routeProgress](#routeprogress)
   - [manageScrollRestoration](#managescrollrestoration)
   - [spa](#spa)
   - [webpackLoaders](#webpackloaders)
@@ -53,6 +63,7 @@ You can specify an alternate location.
   - [jsxtremeMarkdownOptions](#jsxtrememarkdownoptions)
   - [includePromisePolyfill](#includepromisepolyfill)
   - [inlineJs](#inlinejs)
+  - [incremental](#incremental)
   - [sitemap](#sitemap)
   - [production](#production)
   - [developmentDevtool](#developmentdevtool)
@@ -87,9 +98,9 @@ Type: `string`.
 
 Origin where the site will be deployed.
 
-*Required if you want to use `prefixUrl.absolute`* (see ["Prefixing URLs"]).
+_Required if you want to use `prefixUrl.absolute`_ (see ["Prefixing URLs"]).
 
-Also, *required if you want a sitemap* (see [`sitemap`] option).
+Also, _required if you want a sitemap_ (see [`sitemap`] option).
 
 ### publicAssetsPath
 
@@ -103,7 +114,7 @@ Default folder where batfish assets will be placed for static webpack build (aka
 Type: `string`.
 
 Absolute path to a module exporting a React component that will wrap your React application.
-The component must be exported with `export default = YourWrapperComponent` or `module.exports = YourWrapperComponent`.
+The component must be the module's default export (`export default YourWrapperComponent`).
 
 This component will mount only once, wrapping Batfish's `Router` component, which in turn wraps your pages.
 
@@ -116,7 +127,7 @@ An array of **URLs, filenames, or globs** pointing to stylesheets that you want 
 If an item is a URL, it must start with `http(s)` and must be publicly available, so Batfish can download it and work it into the CSS optimizations.
 If using filenames and globs, provide absolute paths.
 
-*If you need to control the order of your stylesheets, avoid globs.*
+_If you need to control the order of your stylesheets, avoid globs._
 Batfish cannot guarantee the order in which files matching your glob will be concatenated.
 
 `url()`s referenced in your stylesheets will be hashed and copied to Batfish's [`outputDirectory`].
@@ -138,7 +149,7 @@ During development (`batfish start`), this will be overridden by [`devBrowsersli
 Type: `Array<string> | false`.
 Default: `['Edge >= 88', 'Firefox >= 85', 'Chrome >= 88', 'Safari >= 14', 'iOS >= 14.4']`.
 
-A [Browserslist](https://github.com/ai/browserslist) value to specify which browsers you need to support *with the development build* (`batfish start`).
+A [Browserslist](https://github.com/ai/browserslist) value to specify which browsers you need to support _with the development build_ (`batfish start`).
 If this value is `false`, [`browserslist`] will be used for both production and development builds.
 
 This option is used to process your CSS through [Autoprefixer] and determine which Babel transforms to apply through [@babel/preset-env].
@@ -147,7 +158,7 @@ This option is used to process your CSS through [Autoprefixer] and determine whi
 For production builds (`batfish build`), [`browserslist`] will be used**.
 
 You can also override this value from the CLI with the `--browsers` flag.
-If, for example, you spend *most* of your time developing in Chrome 60+, you can run `batfish start --browsers "Chrome >= 60"`, which would dramatically reduce the amount of transformation Babel performs.
+If, for example, you spend _most_ of your time developing in Chrome 60+, you can run `batfish start --browsers "Chrome >= 60"`, which would dramatically reduce the amount of transformation Babel performs.
 When you want to check all the browsers you support in production, you can run `batfish start --browsers false`.
 
 ### pagesDirectory
@@ -191,7 +202,7 @@ The object received as an argument contains the following properties:
   - `filePath`: Absolute path to the page's file.
   - `frontMatter`: Parsed front matter from the page's file.
 
-The return values of `dataSelectors` *must be stringifiable as JSON*.
+The return values of `dataSelectors` _must be stringifiable as JSON_.
 These values can be used in your components pages by `import`ing modules from `@israyyo/batfish/data/*`.
 See ["Injecting data"].
 
@@ -215,6 +226,34 @@ If you want to disable this link hijacking altogether, handling it yourself, you
 
 Use this option if you are having trouble with link hijacking or simply don't want it.
 If you have a single-page app that completely handles routing on its own (e.g. with React Router), you should set the [`spa`] option to `true`, which turns off link hijacking in addition to other things.
+
+### prefetchLinks
+
+Type: `boolean`.
+Default `true`.
+
+When link hijacking and client-side routing are active, Batfish prefetches the
+async page chunk for an internal link as soon as a visitor hovers, focuses, or
+touches it, before they click. This makes subsequent route transitions feel
+instant without downloading every page upfront.
+
+Links marked with `data-batfish-no-hijack`, external links, download links,
+new-tab links, and fragment-only links are ignored. Set this option to `false`
+to disable intent prefetching entirely.
+
+### routeProgress
+
+Type: `boolean`.
+Default `true`.
+
+Shows a slim progress bar at the top of the viewport while a client-side route
+transition is loading its page chunk. The bar waits briefly before appearing,
+so prefetched or instant transitions do not flash, and it fades out once the
+new page is ready.
+
+The default bar uses a blue-to-violet gradient. Override the
+`--batfish-route-progress-color` CSS custom property on `:root` (or any
+ancestor) to match your brand. Set this option to `false` to disable it.
 
 ### manageScrollRestoration
 
@@ -250,42 +289,42 @@ The following things happen:
 
 In SPA mode, you may be able to reduce your build time by using the [`webpackStaticIgnore`] option to reduce the quantity of modules that need to be parsed by Rspack during the build of static HTML files.
 For example, if there is loading spinner blocking much of the page until some data is fetched via HTTP, you could put all the content that will replace the spinner (after the data loads) in its own component, then ignore that component during the static build.
-That way, Rspack won't parse the component and all of its dependencies — which may even include *all* of your code, if that component includes your client-side router's route definitions and imports components for every route.
+That way, Rspack won't parse the component and all of its dependencies — which may even include _all_ of your code, if that component includes your client-side router's route definitions and imports components for every route.
 
 To accomplish this, the component for your one page might look something like this:
 
-```jsx
-import React from 'react';
+```tsx
+import React, { useEffect, useState } from 'react';
 import PageShell from '../component/page-shell';
 import Spinner from '../component/spinner';
 
-export default class HtmlPage extends React.Component {
-  constructor() {
-    super();
-    this.state = { App: null };
-  }
+export default function HtmlPage() {
+  const [App, setApp] = useState<React.ComponentType | null>(null);
 
-  componentDidMount() {
+  useEffect(() => {
     // "eager" mode means that in the client-side bundling this import
     // will not create a new async chunk: the code will be included in
     // the main bundle, saving an HTTP request.
-    import(/* webpackMode: "eager" */ '../app').then(appModule => {
-      this.setState({ App: appModule.default });
+    import(/* webpackMode: "eager" */ '../app').then((appModule) => {
+      setApp(() => appModule.default);
     });
-  }
+  }, []);
 
-  render() {
-    const { App } = this.state;
-    const content = App ? <App /> : <Spinner />;
-    return <PageShell>{content}</PageShell>;
-  }
+  return <PageShell>{App ? <App /> : <Spinner />}</PageShell>;
 }
 ```
 
-And in your `batfish.config.js` file you'd use [`webpackStaticIgnore`] so the module at `'../app'` doesn't actually get parsed during the static HTML build:
+And in your `batfish.config.ts` file you'd use [`webpackStaticIgnore`] so the module at `'../app'` doesn't actually get parsed during the static HTML build:
 
-```js
-{ webpackStaticIgnore: [path.join(__dirname, './src/app')] }
+```ts
+import path from 'node:path';
+import type { BatfishConfigInput } from '@israyyo/batfish';
+
+export default function config(): BatfishConfigInput {
+  return {
+    webpackStaticIgnore: [path.join(import.meta.dirname, 'src/app')]
+  };
+}
 ```
 
 ### webpackLoaders
@@ -307,14 +346,19 @@ For plugins exposed on the `rspack` module itself (e.g. `rspack.DefinePlugin`), 
 That will prevent any version incompatibilities.
 **The Batfish package exposes its version of Rspack as the `rspack` property of its export.**
 
-Here, for example, is how you could use the `DefinePlugin` in your `batfish.config.js`:
+Here, for example, is how you could use the `DefinePlugin` in your `batfish.config.ts`:
 
-```js
-const batfish = require('@israyyo/batfish');
+```ts
+import batfish from '@israyyo/batfish';
+import type { BatfishConfigInput } from '@israyyo/batfish';
 
-module.exports = () => {
+export default function config(): BatfishConfigInput {
   return {
-    webpackPlugins: new batfish.rspack.DefinePlugin(..)
+    webpackPlugins: [
+      new batfish.rspack.DefinePlugin({
+        __APP_VERSION__: JSON.stringify('1.0.0')
+      })
+    ]
   };
 }
 ```
@@ -328,8 +372,10 @@ Batfish itself is composed of Cordis services and command plugins, so these plug
 
 Each entry can be a Cordis component (a function, class, or object with an `apply` method) or an object with `plugin` and `config` properties:
 
-```js
-module.exports = () => {
+```ts
+import type { BatfishConfigInput } from '@israyyo/batfish';
+
+export default function config(): BatfishConfigInput {
   return {
     plugins: [
       {
@@ -337,15 +383,17 @@ module.exports = () => {
           name: 'my-plugin',
           inject: ['batfishConfig', 'batfishReporter'],
           apply(ctx) {
-            ctx.on('batfish/build/before', (config) => {
-              ctx.batfishReporter.notify(`Building ${config.outputDirectory}`);
+            ctx.on('batfish/build/before', (buildConfig) => {
+              ctx.batfishReporter.notify(
+                `Building ${buildConfig.outputDirectory}`
+              );
             });
           }
         }
       }
     ]
   };
-};
+}
 ```
 
 Built-in services are exposed on the Cordis context as `batfishConfig`, `batfishReporter`, `batfishWorkspace`, `batfishWebpack`, `batfishStylesheets`, `batfishAssets`, `batfishHtml`, `batfishServer`, `batfishWatcher`, and `batfishBabelrc`.
@@ -358,10 +406,10 @@ Type: `Array<string>`.
 An array of absolute paths to React component modules that you would like to stub during the static Rspack build.
 When these files are `import`ed, what you'll get is a simple React component that renders `null`:
 
-```js
-module.exports = function StubbedComponent() {
+```ts
+export default function StubbedComponent() {
   return null;
-};
+}
 ```
 
 You might want to use this if you are working on a simple app and don't care at all how it initially renders — i.e. a create-react-app-style app where the static HTML that is served contains no content, just waits for the JS to download and execute.
@@ -387,7 +435,7 @@ Default: `true`.
 By default, Batfish reads your rendered HTML pages, inlines the CSS that they need, and defers loading the rest of your CSS until after the `DOMContentLoaded` event, so it does not block page rendering.
 
 Usually, this is exactly what you want, giving your users the fastest possible initial render.
-However, if you've used [`webpackStaticStubReactComponent`], [`webpackStaticIgnore`], or other means to reduce the amount of HTML that gets generated — so your static HTML does not in fact include all that you need for the page's initial rendering (see ["Minimal builds for single-page apps"])— then the CSS inlined on that HTML page will *not* cover all of its needs.
+However, if you've used [`webpackStaticStubReactComponent`], [`webpackStaticIgnore`], or other means to reduce the amount of HTML that gets generated — so your static HTML does not in fact include all that you need for the page's initial rendering (see ["Minimal builds for single-page apps"])— then the CSS inlined on that HTML page will _not_ cover all of its needs.
 When the JS downloads and executes and your actual app gets rendered, you might have a flash of unstyled content lasting until the complete CSS (whose loading was deferred) finishes downloading.
 
 To get around this, you can turn off Batfish's optimization by setting `staticHtmlInlineDeferCss: false`.
@@ -404,12 +452,21 @@ Otherwise, Babel might end up looking in the wrong place for the npm package.
 
 By default, Batfish transpiles pages with Rspack's built-in SWC loader; Babel is used automatically when any of `babelPlugins`, `babelPresets`, or `babelPresetEnvOptions` is customized. The `md` tagged template in JS/TS pages is still compiled automatically.
 
-*(The prior recommendation to `require` plugins is deprecated. Instead of `require`ing plugins you should `require.resolve` them.)*
+_(The prior recommendation to `require` plugins is deprecated. Instead of `require`ing plugins you should `require.resolve` them.)_
 
-For example:
+For example, in an ESM/TypeScript config:
 
-```js
-{ babelPlugins: [require.resolve('babel-plugin-transform-fancy-syntax')] }
+```ts
+import { createRequire } from 'node:module';
+import type { BatfishConfigInput } from '@israyyo/batfish';
+
+const require = createRequire(import.meta.url);
+
+export default function config(): BatfishConfigInput {
+  return {
+    babelPlugins: [require.resolve('babel-plugin-transform-fancy-syntax')]
+  };
+}
 ```
 
 Plugins you provide are concatenated to the following default plugins:
@@ -433,12 +490,21 @@ Additional presets to pass to Babel during both Rspack builds (client bundling a
 **You should `require.resolve()` your presets.**
 Otherwise, Babel might end up looking in the wrong place for the npm package.
 
-*(The prior recommendation to `require` presets is deprecated. Instead of `require`ing presets you should `require.resolve` them.)*
+_(The prior recommendation to `require` presets is deprecated. Instead of `require`ing presets you should `require.resolve` them.)_
 
 For example:
 
-```js
-{ babelPresets: [require.resolve('babel-preset-magic')] }
+```ts
+import { createRequire } from 'node:module';
+import type { BatfishConfigInput } from '@israyyo/batfish';
+
+const require = createRequire(import.meta.url);
+
+export default function config(): BatfishConfigInput {
+  return {
+    babelPresets: [require.resolve('babel-preset-magic')]
+  };
+}
 ```
 
 The two presets [@babel/preset-react] and [@babel/preset-env] are automatically applied.
@@ -487,29 +553,28 @@ Some examples:
 
 To compile `p-queue`:
 
-```js
-[`p-queue`]
+```ts
+['p-queue'];
 ```
 
-To compile both `p-queue` and `@mapbox/mapbox-gl-style-spec` *except for* its `dist/` directory and any nested `node_modules`:
+To compile both `p-queue` and `@mapbox/mapbox-gl-style-spec` _except for_ its `dist/` directory and any nested `node_modules`:
 
-```js
+```ts
+const styleSpecRoot = path.resolve(
+  import.meta.dirname,
+  'node_modules/@mapbox/mapbox-gl-style-spec'
+);
+
 [
   'p-queue',
   {
-    include: path.resolve(__dirname, 'node_modules/@mapbox/mapbox-gl-style-spec'),
+    include: styleSpecRoot,
     exclude: [
-      path.resolve(
-        __dirname,
-        'node_modules/@mapbox/mapbox-gl-style-spec/dist'
-      ),
-      path.resolve(
-        __dirname,
-        'node_modules/@mapbox/mapbox-gl-style-spec/node_modules'
-      )
+      path.join(styleSpecRoot, 'dist'),
+      path.join(styleSpecRoot, 'node_modules')
     ]
   }
-]
+];
 ```
 
 ### postcssPlugins
@@ -547,7 +612,7 @@ But here are some of the options you are more likely to want to use with Batfish
 
 - `remarkPlugins` and `rehypePlugins` allow you provide [remark](https://github.com/wooorm/remark) and [rehype](https://github.com/wooorm/rehype) plugins, which get applied as your Markdown is converted to a React component.
   There are a wide variety of plugins, from header slug insertions to Markdown syntax extensions to code block syntax highlighting and so on.
-- `prependJs` allows you to prepend JS to *every* Markdown page in your site.
+- `prependJs` allows you to prepend JS to _every_ Markdown page in your site.
   For example, if you have a utility function that you want to make available to every Markdown page, you can use this option to `import` it.
 
 ### includePromisePolyfill
@@ -574,6 +639,13 @@ Each item is an object with the following properties:
 - **filename** (`string`): Path to the JS file.
 - **uglify** (`boolean`, default `true`): Whether or not to process the file with [UglifyJs] before inserting into the `<head>` during the static build.
 
+### incremental
+
+Type: `boolean`.
+Default: `false`.
+
+When enabled, `batfish build` caches the rendered static HTML in the temporary directory and reuses it when the compiled browser bundle, static-render bundle, assets manifest, compiled CSS, and HTML-related configuration are unchanged. It also caches compiled CSS for literal local stylesheets that do not reference assets or `@import` rules. When any input changes, Batfish falls back to the regular compilation path. Sitemaps are always regenerated.
+
 ### sitemap
 
 Type: `boolean | Object`.
@@ -584,20 +656,41 @@ By default, if you have set [`siteOrigin`] a `sitemap.xml` file will be generate
 - Set this to `false` to skip this step if you do not want a sitemap.
 - To exclude files or a directory from the sitemap, set `sitemap` to:
 
-```js
+```ts
 sitemap: {
-  ignoreFile: 'path/to-ignore-file.js'
+  ignoreFile: 'path/to/sitemap-ignore.cjs';
 }
 ```
 
-The value of `ignoreFile` is the pathname to a JavaScript file. The JavaScript file must export an array of file paths or directories that you do not want Batfish to include in the sitemap. Each path must include the [`outputDirectory`]. 
+The value of `ignoreFile` is the pathname (relative to `process.cwd()`) to a CommonJS module that exports an array of file paths or directories that you do not want Batfish to include in the sitemap. Each path must include the [`outputDirectory`], because the generated sitemap already skips `404.html` automatically.
+
+To declare translated versions of each page, add an `alternates` resolver. Batfish calls it with each site-relative output path (`''` for home, `'configuration/'`, `'zh/configuration/'`, and so on) and writes the returned absolute URLs as `<xhtml:link rel="alternate" hreflang="…" href="…">` entries:
+
+```ts
+sitemap: {
+  alternates: (pathname) => {
+    const path = pathname ? `/${pathname}` : '/';
+    return [
+      { hreflang: 'en', href: new URL(path, 'https://example.com/').href },
+      {
+        hreflang: 'zh-CN',
+        href: new URL(`/zh${path}`, 'https://example.com/').href
+      },
+      { hreflang: 'x-default', href: new URL(path, 'https://example.com/').href }
+    ];
+  }
+}
+```
 
 Example:
 
 ```js
+// sitemap-ignore.cjs
+const path = require('node:path');
+
 module.exports = [
-  `${process.cwd()}/_batfish_site/assets/`,
-  `${process.cwd()}/_batfish_site/demo/simple-map.html`
+  path.join(process.cwd(), '_batfish_site/assets/'),
+  path.join(process.cwd(), '_batfish_site/demo/simple-map.html')
 ];
 ```
 
@@ -641,7 +734,7 @@ An array of globs **relative to the [`pagesDirectory`]**.
 By default, all `.js`, `.jsx`, `.ts`, `.tsx`, and `.md` files within the [`pagesDirectory`] are processed as pages, producing HTML files at their paths.
 If you would like instead to copy any of these page source files as static files, without creating corresponding HTML files, use this option.
 
-For example, if you have a `scripts/` directory and all the `.js` files within it are *not* pages, but are static JavaScript files that you want to expose at `/scripts/*.js` URLs, you could set `unprocessedPageFiles` to `['scripts/**/*.js']`.
+For example, if you have a `scripts/` directory and all the `.js` files within it are _not_ pages, but are static JavaScript files that you want to expose at `/scripts/*.js` URLs, you could set `unprocessedPageFiles` to `['scripts/**/*.js']`.
 
 ### includePages
 
@@ -662,11 +755,11 @@ Type: `Array<string>`.
 
 An array of globs **relative to the [`pagesDirectory`]**.
 
-By default, all files within the [`pagesDirectory`] that are *not* page source files (`.js`, `.jsx`, `.ts`, `.tsx`, `.md`) are copied to corresponding paths in the [`outputDirectory`].
+By default, all files within the [`pagesDirectory`] that are _not_ page source files (`.js`, `.jsx`, `.ts`, `.tsx`, `.md`) are copied to corresponding paths in the [`outputDirectory`].
 (See ["Non-page files within the pages directory"] for why you might use this feature.)
-Sometimes, however, you want to colocate files with your pages and *do not* want those files to be copied into the [`outputDirectory`], because you don't want them to available at public URLs when you deploy your site.
+Sometimes, however, you want to colocate files with your pages and _do not_ want those files to be copied into the [`outputDirectory`], because you don't want them to available at public URLs when you deploy your site.
 
-This option allows you to provide globs specifying files in the [`pagesDirectory`] that should *not* be copied.
+This option allows you to provide globs specifying files in the [`pagesDirectory`] that should _not_ be copied.
 
 For example, if you have HTML files in your [`pagesDirectory`] that your JS pages will import with [Rspack's raw-loader], you could prevent them from being copied to the [`outputDirectory`] with `ignoreWithinPagesDirectory: ['**/*.html']`.
 
@@ -712,63 +805,33 @@ Default: `false`.
 If `true`, more information will be logged to the console.
 
 [uglifyjs]: https://github.com/mishoo/UglifyJS2
-
 [autoprefixer]: https://github.com/postcss/autoprefixer
-
 ["prefixing urls"]: ../README.md#prefixing-urls
-
 [`outputdirectory`]: #outputdirectory
-
 [`pagesdirectory`]: #pagesdirectory
-
 [`stylesheets`]: #stylesheets
-
 [`babelexclude`]: #babelexclude
-
 [`spa`]: #spa
-
 [`hijacklinks`]: #hijacklinks
-
 [`managescrollrestoration`]: #managescrollrestoration
-
 [`jsxtrememarkdownoptions`]: #jsxtrememarkdownoptions
-
 ["injecting data"]: ./advanced-usage.md#injecting-data
-
 ["page-specific css"]: ./advanced-usage.md#page-specific-css
-
 [`jsxtrememarkdown.tocomponentmodule`]: https://github.com/ohmyray/jsxtreme-markdown#tocomponentmodule
-
 [link-hijacker]: https://github.com/ohmyray/link-hijacker
-
 [webpack `condition`]: https://webpack.js.org/configuration/module/#condition
-
 [@babel/preset-react]: https://babeljs.io/docs/plugins/preset-react/
-
 [@babel/preset-env]: https://babeljs.io/docs/plugins/preset-env/
-
 [`babelpresetenvoptions`]: #babelpresetenvoptions
-
 [options for @babel/preset-env]: https://babeljs.io/docs/plugins/preset-env/#options
-
 ["non-page files within the pages directory"]: ../README.md#non-page-files-within-the-pages-directory
-
 [webpack's raw-loader]: https://github.com/webpack-contrib/raw-loader
-
 [scroll-restorer]: https://github.com/ohmyray/scroll-restorer
-
 [`webpackstaticignore`]: #webpackstaticignore
-
 [`webpackstaticstubreactcomponent`]: #webpackstaticstubreactcomponent
-
 [`statichtmlinlinedefercss`]: #statichtmlinlinedefercss
-
 [`devbrowserslist`]: #devbrowserslist
-
 [`browserslist`]: #browserslist
-
 [`siteorigin`]: #siteorigin
-
 [`sitemap`]: #sitemap
-
 ["minimal builds for single-page apps"]: ./advanced-usage.md#minimal-builds-for-single-page-apps

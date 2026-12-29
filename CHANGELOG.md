@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+- Replace browser-sync with a lightweight Server-Sent Events live-reload endpoint driven by Batfish's own watchers, with targeted CSS stylesheet refresh and page reloads
+- Add opt-in incremental static HTML caching (`incremental: true`) keyed by bundle, asset manifest, CSS, and HTML configuration inputs
+- Remove unused `browser-sync`, `core-js`, `prop-types`, and `@mapbox/query-selector-contains-node` dependencies from core
+- Remove remaining `@ts-nocheck` directives from tests, type the test suite under strict TypeScript, and tighten dev-server and Cordis service contracts
+- Add browser E2E live-reload checks and performance budget gates
+- Speed up build hot paths by replacing globby scans with a lightweight recursive file walker and lazy-loading globby only for custom glob patterns
+- Extend `incremental: true` to cache compiled CSS for literal local stylesheets without referenced assets or imports
+- Lazy-load Autoprefixer, UglifyJS, and replace `assets-webpack-plugin` with a lightweight manifest writer; skip HTML/inline-CSS module preloading when incremental builds may reuse cached HTML
+- Add a conservative flat-YAML front matter parser with js-yaml fallback, and lazy-load PostCSS, `concat-with-sourcemaps`, and `postcss-url` so warm incremental builds skip unused parser and CSS compiler dependencies
+
+## 2.4.12
+
+- Migrate the runtime to a Cordis plugin architecture with TypeScript workspace packages for types, webpack runtime, core, and CLI
+- Add native JSX/TSX page support, faster Markdown page compilation, and faster static HTML CSS inlining
+- Support docs-site internationalization with English and Chinese documentation, localized search, and accessible navigation
+- Add sitemap `alternates` support for multilingual `hreflang` links, plus docs-site `robots.txt` and Open Graph/Twitter metadata
+- Improve incremental docs-site builds, production output, CLI entry points, and package/version consistency checks
+
 ## 2.4.11
 
 - Add a terminal progress bar for build and startup

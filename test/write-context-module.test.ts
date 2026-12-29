@@ -1,4 +1,3 @@
-// @ts-nocheck
 'use strict';
 
 import { defaults, values } from 'lodash-es';
@@ -6,12 +5,16 @@ import pify from 'pify';
 import fs from 'fs';
 import mkdirp from 'mkdirp';
 import tempy from 'tempy';
-import writeContextModule from '../src/node/write-context-module';
-import writePageModule from '../src/node/write-page-module';
-import writeDataModules from '../src/node/write-data-modules';
-import getPagesData from '../src/node/get-pages-data';
+import writeContextModule from '../packages/core/src/build/write-context-module';
+import writePageModule from '../packages/core/src/build/write-page-module';
+import writeDataModules from '../packages/core/src/build/write-data-modules';
+import getPagesData from '../packages/core/src/build/get-pages-data';
+import { asMock } from './test-util/mock';
+const mockwritePageModule = asMock(writePageModule);
+const mockwriteDataModules = asMock(writeDataModules);
+const mockgetPagesData = asMock(getPagesData);
 
-vi.mock('../src/node/write-page-module', () => {
+vi.mock('../packages/core/src/build/write-page-module', () => {
   return {
     default: vi.fn((config, pageData) =>
       Promise.resolve(`module/file/path/for${pageData.filePath}`)
@@ -19,18 +22,18 @@ vi.mock('../src/node/write-page-module', () => {
   };
 });
 
-vi.mock('../src/node/write-data-modules', () => {
+vi.mock('../packages/core/src/build/write-data-modules', () => {
   return { default: vi.fn(() => Promise.resolve()) };
 });
 
-vi.mock('../src/node/get-pages-data', () => {
+vi.mock('../packages/core/src/build/get-pages-data', () => {
   return { default: vi.fn() };
 });
 
 describe('writeContextModule', () => {
-  let tmp;
+  let tmp: string | undefined;
 
-  const createAndReadContextModule = (batfishConfig = {}) => {
+  const createAndReadContextModule = (batfishConfig: any = {}) => {
     tmp = tempy.directory();
     // defaults keeps the object reference the same so we can use that for
     // tests below.
@@ -45,14 +48,14 @@ describe('writeContextModule', () => {
       mkdirp(tmp)
         .then(() => writeContextModule(batfishConfig))
         // We cannot import this file because it includes imports
-        .then((filePath) => pify(fs.readFile)(filePath, 'utf8'))
+        .then((filePath: string) => pify(fs.readFile)(filePath, 'utf8'))
     );
   };
 
   afterEach(() => {
     if (tmp) {
-      fs.rmSync(tmp, { recursive: true, force: true });
-      tmp = null;
+      fs.rmSync(tmp as string, { recursive: true, force: true });
+      tmp = undefined;
     }
   });
 
@@ -80,18 +83,18 @@ describe('writeContextModule', () => {
         }
       }
     };
-    getPagesData.mockReturnValue(Promise.resolve(pagesData));
+    mockgetPagesData.mockReturnValue(Promise.resolve(pagesData));
 
     const config = {};
-    return createAndReadContextModule(config).then((result) => {
+    return createAndReadContextModule(config).then((result: any) => {
       expect(result).toMatchSnapshot();
-      expect(writePageModule).toHaveBeenCalledTimes(3);
-      expect(writePageModule).toHaveBeenCalledWith(config, {
+      expect(mockwritePageModule).toHaveBeenCalledTimes(3);
+      expect(mockwritePageModule).toHaveBeenCalledWith(config, {
         filePath: 'fake/pages/directory/one.js',
         path: '/one/',
         frontMatter: {}
       });
-      expect(writePageModule).toHaveBeenCalledWith(config, {
+      expect(mockwritePageModule).toHaveBeenCalledWith(config, {
         filePath: 'fake/pages/directory/two/index.md',
         path: '/two/',
         frontMatter: {
@@ -99,7 +102,7 @@ describe('writeContextModule', () => {
           isGreat: true
         }
       });
-      expect(writePageModule).toHaveBeenCalledWith(config, {
+      expect(mockwritePageModule).toHaveBeenCalledWith(config, {
         filePath: 'fake/pages/directory/three/four/index.js',
         path: '/three/four/',
         frontMatter: {
@@ -107,15 +110,15 @@ describe('writeContextModule', () => {
           horseNames: ['gerald', 'rose']
         }
       });
-      expect(writeDataModules).toHaveBeenCalledTimes(1);
-      expect(writeDataModules).toHaveBeenCalledWith(config, {
+      expect(mockwriteDataModules).toHaveBeenCalledTimes(1);
+      expect(mockwriteDataModules).toHaveBeenCalledWith(config, {
         pages: values(pagesData)
       });
     });
   });
 
   test('with 404 and some config variation', () => {
-    getPagesData.mockReturnValue(
+    mockgetPagesData.mockReturnValue(
       Promise.resolve({
         '/one/': {
           filePath: 'fake/pages/directory/one.js',
@@ -143,14 +146,14 @@ describe('writeContextModule', () => {
       siteBasePath: '/different/base/path',
       siteOrigin: '',
       hijackLinks: false
-    }).then((result) => {
+    }).then((result: any) => {
       expect(result).toMatchSnapshot();
     });
   });
 
   describe('includePages, set by --include flag, reduces routes included in config module', () => {
     beforeEach(() => {
-      getPagesData.mockReturnValue(
+      mockgetPagesData.mockReturnValue(
         Promise.resolve({
           '/one/': {
             filePath: 'fake/pages/directory/one.js',
@@ -187,7 +190,7 @@ describe('writeContextModule', () => {
     test('with an allow listed directory', () => {
       return createAndReadContextModule({
         includePages: ['/three/**']
-      }).then((result) => {
+      }).then((result: any) => {
         expect(result).toMatch('path: "/three/four/"');
         expect(result).toMatch('path: "/three/four/five/"');
         expect(result).not.toMatch('path: "/one/"');
@@ -199,7 +202,7 @@ describe('writeContextModule', () => {
     test('with an allow listed file', () => {
       return createAndReadContextModule({
         includePages: ['/two/']
-      }).then((result) => {
+      }).then((result: any) => {
         expect(result).toMatch('path: "/two/"');
         expect(result).not.toMatch('path: "/three/four/"');
         expect(result).not.toMatch('path: "/three/four/five/"');

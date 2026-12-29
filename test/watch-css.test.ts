@@ -1,8 +1,12 @@
 'use strict';
+import type {
+  BatfishConfig,
+  BatfishWatcherOptions
+} from '@israyyo/batfish-types';
 
 import chokidar from 'chokidar';
-import compileStylesheets from '../src/node/compile-stylesheets';
-import watchCss from '../src/node/watch-css';
+import compileStylesheets from '../packages/core/src/build/compile-stylesheets';
+import watchCss from '../packages/core/src/watch/watch-css';
 
 vi.mock('chokidar', () => {
   const watcher = {
@@ -17,7 +21,7 @@ vi.mock('chokidar', () => {
   };
 });
 
-vi.mock('../src/node/compile-stylesheets', () => {
+vi.mock('../packages/core/src/build/compile-stylesheets', () => {
   return { default: vi.fn(() => Promise.resolve('mock/compiled.css')) };
 });
 

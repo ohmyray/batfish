@@ -1,7 +1,7 @@
 'use strict';
 
-import { getCurrentLocation } from '../src/webpack/get-current-location';
-import * as getWindowModule from '../src/webpack/get-window';
+import { getCurrentLocation } from '../packages/webpack/src/app/get-current-location';
+import * as getWindowModule from '../packages/webpack/src/app/get-window';
 
 describe('getCurrentLocation', () => {
   let mockWindow: { location: Record<string, unknown> };

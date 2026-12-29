@@ -3,8 +3,8 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import inlineCss from '../src/node/inline-css';
-import constants from '../src/node/constants';
+import inlineCss from '../packages/core/src/build/inline-css';
+import constants from '../packages/core/src/shared/constants';
 
 describe('inlineCss', () => {
   test('inlines CSS into a small number of pages in-process', async () => {

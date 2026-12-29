@@ -15,7 +15,7 @@ A static-site generator powered by React and Rspack.
   - [CLI](#cli)
   - [Node API](#node-api)
 - [Pages](#pages)
-  - [JS pages](#js-pages)
+  - [JS and TypeScript pages](#js-and-typescript-pages)
   - [Markdown pages](#markdown-pages)
   - [Non-page files within the pages directory](#non-page-files-within-the-pages-directory)
   - [Path not found: 404](#path-not-found-404)
@@ -37,6 +37,12 @@ A static-site generator powered by React and Rspack.
 - [`docs/batfish-modules.md`](docs/batfish-modules.md)
 - [`docs/cli.md`](docs/cli.md)
 - [`docs/node-api.md`](docs/node-api.md)
+- [`docs/architecture.md`](docs/architecture.md)
+- [`docs/api/types.md`](docs/api/types.md)
+
+The documentation site in `docs-site/` is built by Batfish itself. Run
+`npm run docs:build` to generate `docs-site/dist`, or `npm run docs:dev` to
+preview it locally.
 
 ## Goals
 
@@ -48,7 +54,7 @@ Batfish aims to provide *the essentials* for building excellent static websites 
 - **Super-powered Markdown pages.**
   Batfish supports [jsxtreme-markdown] pages, which allow for interpolated JS expressions and JSX elements.
 - **Client-side routing with key features and minimal overhead.**
-  There is often no need for a big router library, but there *is* a need for often-overlooked features like automatic link hijacking (via [link-hijacker]) and scroll restoration (via [scroll-restorer]).
+  There is often no need for a big router library, but there *is* a need for often-overlooked features like automatic link hijacking (via [link-hijacker]), intent-based chunk prefetching, and scroll restoration (via [scroll-restorer]).
 - **Essential optimizations.**
   JS bundles split by page and loaded on demand.
   Hashed asset filenames for long-term caching.
@@ -115,19 +121,15 @@ Then run `npm run start`, `npm run build`, and `npm run serve-static`, as needed
   "serve-static": "batfish serve-static",
   ```
 
-- Create your first page file at `src/pages/index.js`.
+- Create your first page file at `src/pages/index.tsx`.
 
 - Export from that page file a React component that renders something. Maybe something like this:
 
-  ```jsx
+  ```tsx
   import React from 'react';
 
-  export default class Home extends React.Component {
-    render() {
-      return (
-        <div>Hello world</div>
-      );
-    }
+  export default function Home() {
+    return <div>Hello world</div>;
   }
   ```
 
@@ -141,7 +143,7 @@ Then run `npm run start`, `npm run build`, and `npm run serve-static`, as needed
 
 - Put your `_batfish_site/` directory on the Internet.
 
-If you need to add configuration, create a `batfish.config.js` module in your project root.
+If you need to add configuration, create a `batfish.config.ts` module in your project root.
 See ["Configuration"](#configuration).
 
 Look at [`examples/basic/`](examples/basic) for a simple example project.
@@ -152,13 +154,16 @@ Or [`examples/miscellany/`](examples/miscellany), for a more advanced example pr
 
 ### Configuration
 
-By default, all Batfish CLI commands look for `batfish.config.js` at the root of your project.
-It should export a function that returns your configuration object.
+By default, all Batfish CLI commands look for `batfish.config.js`, `batfish.config.ts`, `batfish.config.mts`, `batfish.config.mjs`, or `batfish.config.cjs` at the root of your project (in that order).
+The module should default-export a function that returns your configuration object.
+TypeScript configuration files are loaded natively by Node.js 22.18+.
 
 For example:
 
-```js
-module.exports = () => {
+```ts
+import type { BatfishConfigInput } from '@israyyo/batfish';
+
+export default function config(): BatfishConfigInput {
   return {
     siteBasePath: '/my/site/base/path',
     siteOrigin: 'https://www.mydomain.com'
@@ -208,27 +213,31 @@ When a page is rendered, its component is passed the following props:
 
 ### JS and TypeScript pages
 
-JS, JSX, TypeScript, and TSX pages must export a React component with either `export default` (ES2015 modules) or `module.exports` (Node.js modules).
+TSX, TS, JSX, and JS pages must export a React component with `export default` (or `module.exports` for CommonJS JavaScript pages).
 
 These pages can include front matter within block comments, delimited by `/*---` and `---*/`.
 
 For example:
 
-```js
+```tsx
 /*---
 title: Power tie catalog
 ---*/
 import React from 'react';
 
-export default class PowerTiePage extends React.PureComponent {
-  render() {
-    return (
-      <div>
-        <h1>{this.props.frontMatter.title}</h1>
-        <p>Content forthcoming ...</p>
-      </div>
-    );
-  }
+interface PowerTiePageProps {
+  frontMatter: {
+    title: string;
+  };
+}
+
+export default function PowerTiePage(props: PowerTiePageProps) {
+  return (
+    <div>
+      <h1>{props.frontMatter.title}</h1>
+      <p>Content forthcoming ...</p>
+    </div>
+  );
 }
 ```
 
@@ -264,27 +273,32 @@ Because it will receive the page's front matter as `this.props.frontMatter`, you
 
 Example:
 
-```js
-// blog-post-wrapper.js
+```tsx
+// blog-post-wrapper.tsx
 import React from 'react';
 import { MyPageShell } from './my-page-shell';
 
-export default class BlogPostWrapper extends React.PureComponent {
-  render() {
-    const { frontMatter } = this.props;
-    return (
-      <MyPageShell>
-        <h1>{frontMatter.title}</h1>
-        <p>
-          <strong>Summary:</strong> {frontMatter.summary}
-        </p>
-        <p>
-          Posted on {frontMatter.date}
-        </p>
-        {this.props.children}
-      </MyPageShell>
-    );
-  }
+interface BlogPostWrapperProps {
+  frontMatter: {
+    title: string;
+    summary: string;
+    date: string;
+  };
+  children?: React.ReactNode;
+}
+
+export default function BlogPostWrapper(props: BlogPostWrapperProps) {
+  const { frontMatter } = props;
+  return (
+    <MyPageShell>
+      <h1>{frontMatter.title}</h1>
+      <p>
+        <strong>Summary:</strong> {frontMatter.summary}
+      </p>
+      <p>Posted on {frontMatter.date}</p>
+      {props.children}
+    </MyPageShell>
+  );
 }
 ```
 
@@ -352,8 +366,8 @@ You may want to [prefix the URLs](#prefixing-urls), also.
 Create a custom 404 page by adding `404.js` (or another supported page extension, e.g. `404.tsx` or `404.md`) to the root of your [`pagesDirectory`].
 
 In development, you can expect to see your 404 page by entering an invalid path.
-When you build for [`production`], though, your 404 page will need to be handled and rendered by the server.
-(If you run your [`production`] build locally with `serve-static`, expect to see `Cannot GET /yourInvalidPathHere`.)
+When you build for [`production`], Batfish writes your 404 page to `404.html`; when you serve a production build locally with `serve-static`, unknown routes return that page with a 404 status.
+Your hosting provider should likewise serve `404.html` for missing routes.
 
 ## Routing
 

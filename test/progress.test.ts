@@ -1,7 +1,7 @@
 'use strict';
 
 import stripAnsi from 'strip-ansi';
-import createProgressReporter from '../src/node/progress';
+import createProgressReporter from '../packages/core/src/shared/progress';
 
 function createStream(options: { isTTY?: boolean; columns?: number } = {}) {
   const chunks: string[] = [];

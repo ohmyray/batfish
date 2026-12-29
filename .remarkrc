@@ -1,0 +1,33 @@
+{
+  "settings": {
+    "listItemIndent": 1,
+    "emphasis": "*",
+    "strong": "*",
+    "bullet": "-",
+    "fences": true
+  },
+  "plugins": [
+    "remark-frontmatter",
+    "remark-validate-links",
+    [
+      "remark-toc",
+      {
+        "maxDepth": 3,
+        "tight": true
+      }
+    ],
+    [
+      "remark-lint-blockquote-indentation",
+      2
+    ],
+    [
+      "remark-lint-file-extension",
+      "md"
+    ],
+    "remark-lint-final-definition",
+    "remark-lint-no-duplicate-definitions",
+    "remark-lint-no-multiple-toplevel-headings",
+    "remark-lint-no-tabs",
+    "remark-lint-no-undefined-references"
+  ]
+}

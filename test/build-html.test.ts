@@ -1,12 +1,15 @@
-// @ts-nocheck
 'use strict';
 
 import fs from 'fs';
 import Module from 'module';
 import path from 'path';
 import UglifyJs from 'uglify-js';
-import buildHtml from '../src/node/build-html';
-import errorTypes from '../src/node/error-types';
+import buildHtml from '../packages/core/src/build/build-html';
+import errorTypes from '../packages/core/src/shared/error-types';
+import { asMock } from './test-util/mock';
+const mockfs = asMock(fs);
+const mockModule = asMock(Module);
+const mockUglifyJs = asMock(UglifyJs);
 
 const MOCK_ASSETS_DIRECTORY = '/mock/output/assets';
 const MOCK_MANIFEST_JS_PATH = 'mock-asset-manifest-js-path';
@@ -23,17 +26,19 @@ vi.mock('uglify-js', () => {
   };
 });
 
-vi.mock('../src/node/get-webpack-asset-absolute-path', () => {
+vi.mock('../packages/core/src/webpack/get-webpack-asset-absolute-path', () => {
   return { default: vi.fn(() => 'mock-asset-manifest-js-path') };
 });
 
-const mockStaticRenderPages = vi.fn(() => Promise.resolve());
+const mockStaticRenderPages = vi.fn<(...args: any[]) => Promise<void>>(() =>
+  Promise.resolve()
+);
 const virtualStaticRenderPagesPath = path.join(
   MOCK_ASSETS_DIRECTORY,
   'static-render-pages.js'
 );
-const originalModuleLoad = Module._load;
-Module._load = function (request, parent, isMain) {
+const originalModuleLoad = mockModule._load;
+mockModule._load = function (request: any, parent: any, isMain: any) {
   if (request === virtualStaticRenderPagesPath) {
     return { default: mockStaticRenderPages };
   }
@@ -41,7 +46,7 @@ Module._load = function (request, parent, isMain) {
 };
 
 describe('buildHtml', () => {
-  let batfishConfig;
+  let batfishConfig: any;
 
   beforeEach(() => {
     batfishConfig = {
@@ -50,7 +55,7 @@ describe('buildHtml', () => {
       siteBasePath: '/base',
       stylesheets: ['one.css', 'two.css']
     };
-    vi.spyOn(fs, 'readFileSync').mockImplementation((filename) => {
+    vi.spyOn(mockfs, 'readFileSync').mockImplementation((filename: any) => {
       if (filename === path.join(MOCK_ASSETS_DIRECTORY, 'assets.json')) {
         return JSON.stringify({
           manifest: { js: 'mock-manifest.js' },
@@ -64,12 +69,12 @@ describe('buildHtml', () => {
   });
 
   afterEach(() => {
-    fs.readFileSync.mockRestore();
+    mockfs.readFileSync.mockRestore();
   });
 
   test('reads assets.json', () => {
     return buildHtml(batfishConfig, 'mock-stylesheet.css').then(() => {
-      expect(fs.readFileSync).toHaveBeenCalledWith(
+      expect(mockfs.readFileSync).toHaveBeenCalledWith(
         path.join(MOCK_ASSETS_DIRECTORY, 'assets.json'),
         'utf8'
       );
@@ -78,7 +83,7 @@ describe('buildHtml', () => {
 
   test('reads manifest', () => {
     return buildHtml(batfishConfig, 'mock-stylesheet.css').then(() => {
-      expect(fs.readFileSync).toHaveBeenCalledWith(
+      expect(mockfs.readFileSync).toHaveBeenCalledWith(
         MOCK_MANIFEST_JS_PATH,
         'utf8'
       );
@@ -87,7 +92,7 @@ describe('buildHtml', () => {
 
   test('uglifies manifest', () => {
     return buildHtml(batfishConfig, 'mock-stylesheet.css').then(() => {
-      expect(UglifyJs.minify).toHaveBeenCalledWith(MOCK_MANIFEST_JS);
+      expect(mockUglifyJs.minify).toHaveBeenCalledWith(MOCK_MANIFEST_JS);
     });
   });
 
@@ -107,9 +112,18 @@ describe('buildHtml', () => {
     });
   });
 
+  test('skips re-minifying the already minified production manifest', () => {
+    batfishConfig.production = true;
+    mockUglifyJs.minify.mockClear();
+    return buildHtml(batfishConfig, 'mock-stylesheet.css').then(() => {
+      expect(mockUglifyJs.minify).not.toHaveBeenCalled();
+      expect(mockStaticRenderPages.mock.calls[0][2]).toBe(MOCK_MANIFEST_JS);
+    });
+  });
+
   test('handles errors when reading assets.json', () => {
     const expectedError = new Error();
-    fs.readFileSync.mockImplementation((filename) => {
+    mockfs.readFileSync.mockImplementation((filename: any) => {
       if (filename === path.join(MOCK_ASSETS_DIRECTORY, 'assets.json')) {
         throw expectedError;
       } else {
@@ -121,7 +135,7 @@ describe('buildHtml', () => {
 
   test('handles errors when reading man', () => {
     const expectedError = new Error();
-    fs.readFileSync.mockImplementation((filename) => {
+    mockfs.readFileSync.mockImplementation((filename: any) => {
       if (filename === path.join(MOCK_ASSETS_DIRECTORY, 'assets.json')) {
         return JSON.stringify({ manifest: { js: 'mock-manifest.js' } });
       } else if (filename === MOCK_MANIFEST_JS_PATH) {

@@ -1,8 +1,8 @@
 'use strict';
 
 import { rspack } from '@rspack/core';
-import webpackCompilePromise from '../src/node/webpack-compile-promise';
-import errorTypes from '../src/node/error-types';
+import webpackCompilePromise from '../packages/core/src/webpack/webpack-compile-promise';
+import errorTypes from '../packages/core/src/shared/error-types';
 
 vi.mock('@rspack/core', () => {
   const compiler = {

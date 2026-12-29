@@ -1,10 +1,11 @@
-// @ts-nocheck
 'use strict';
 
 import { unescape } from 'lodash-es';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';
-import { renderHtmlPage } from '../src/webpack/render-html-page';
+import { renderHtmlPage } from '../packages/webpack/src/render/render-html-page';
+import { asMock } from './test-util/mock';
+const mockReactDOMServer = asMock(ReactDOMServer);
 
 vi.mock('react-helmet', () => {
   const mockHelmetHead = {
@@ -31,7 +32,7 @@ vi.mock('batfish-internal/application-wrapper', () => {
   const { omit } = require('lodash-es');
   const React = require('react');
   return {
-    default: function ApplicationWrapper(props) {
+    default: function ApplicationWrapper(props: any) {
       return React.createElement(
         'div',
         { id: 'application-wrapper' },
@@ -42,11 +43,11 @@ vi.mock('batfish-internal/application-wrapper', () => {
   };
 });
 
-vi.mock('../src/webpack/router', () => {
+vi.mock('../packages/webpack/src/app/router', () => {
   const { omit } = require('lodash-es');
   const React = require('react');
   return {
-    Router: function Router(props) {
+    Router: function Router(props: any) {
       return React.createElement(
         'div',
         {
@@ -59,11 +60,11 @@ vi.mock('../src/webpack/router', () => {
   };
 });
 
-vi.mock('../src/webpack/static-html-page', () => {
+vi.mock('../packages/webpack/src/render/static-html-page', () => {
   const { omit } = require('lodash-es');
   const React = require('react');
   return {
-    StaticHtmlPage: function StaticHtmlPage(props) {
+    StaticHtmlPage: function StaticHtmlPage(props: any) {
       return React.createElement(
         'div',
         {
@@ -77,8 +78,8 @@ vi.mock('../src/webpack/static-html-page', () => {
 });
 
 describe('renderHtmlPage', () => {
-  let mockRoute;
-  let mockPageModule;
+  let mockRoute: any;
+  let mockPageModule: any;
 
   beforeEach(() => {
     mockPageModule = {
@@ -96,7 +97,8 @@ describe('renderHtmlPage', () => {
       route: mockRoute,
       inlineJsScripts: 'inline-js-scripts',
       css: 'css',
-      appendToBody: ['append', 'to', 'body']
+      appendToBody: ['append', 'to', 'body'],
+      spa: false
     }).then((html) => {
       expect(unescape(html)).toMatchSnapshot();
     });
@@ -104,42 +106,46 @@ describe('renderHtmlPage', () => {
 
   test('registers errors from React.renderToString errors', () => {
     const expectedError = new Error();
-    vi.spyOn(ReactDOMServer, 'renderToString').mockImplementation(() => {
+    vi.spyOn(mockReactDOMServer, 'renderToString').mockImplementation(() => {
       throw expectedError;
     });
     return renderHtmlPage({
       route: mockRoute,
       inlineJsScripts: 'inline-js-scripts',
       css: 'css',
-      appendToBody: ['append', 'to', 'body']
+      appendToBody: ['append', 'to', 'body'],
+      spa: false
     }).then(
       () => {
         throw new Error('should have errored');
       },
       (error) => {
         expect(error).toBe(expectedError);
-        ReactDOMServer.renderToString.mockRestore();
+        mockReactDOMServer.renderToString.mockRestore();
       }
     );
   });
 
   test('registers errors from React.renderToStaticMarkup errors', () => {
     const expectedError = new Error();
-    vi.spyOn(ReactDOMServer, 'renderToStaticMarkup').mockImplementation(() => {
-      throw expectedError;
-    });
+    vi.spyOn(mockReactDOMServer, 'renderToStaticMarkup').mockImplementation(
+      () => {
+        throw expectedError;
+      }
+    );
     return renderHtmlPage({
       route: mockRoute,
       inlineJsScripts: 'inline-js-scripts',
       css: 'css',
-      appendToBody: ['append', 'to', 'body']
+      appendToBody: ['append', 'to', 'body'],
+      spa: false
     }).then(
       () => {
         throw new Error('should have errored');
       },
       (error) => {
         expect(error).toBe(expectedError);
-        ReactDOMServer.renderToStaticMarkup.mockRestore();
+        mockReactDOMServer.renderToStaticMarkup.mockRestore();
       }
     );
   });

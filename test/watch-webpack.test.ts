@@ -1,34 +1,38 @@
-// @ts-nocheck
 'use strict';
 
 import { rspack, HtmlRspackPlugin } from '@rspack/core';
-import watchWebpack from '../src/node/watch-webpack';
-import createWebpackConfigClient from '../src/node/create-webpack-config-client';
-import errorTypes from '../src/node/error-types';
-import watchContext from '../src/node/watch-context';
+import watchWebpack from '../packages/core/src/watch/watch-webpack';
+import createWebpackConfigClient from '../packages/core/src/webpack/create-webpack-config-client';
+import errorTypes from '../packages/core/src/shared/error-types';
+import watchContext from '../packages/core/src/watch/watch-context';
+import { asMock } from './test-util/mock';
+const mockrspack = asMock(rspack);
+const mockHtmlRspackPlugin = asMock(HtmlRspackPlugin);
+const mockcreateWebpackConfigClient = asMock(createWebpackConfigClient);
+const mockwatchContext = asMock(watchContext);
 
 vi.mock('@rspack/core', () => {
   const compiler = {
     watch: vi.fn()
   };
-  const mockRspack = vi.fn(() => compiler);
+  const mockRspack: any = vi.fn(() => compiler);
   mockRspack.compiler = compiler;
   return { rspack: mockRspack, HtmlRspackPlugin: vi.fn() };
 });
 
-vi.mock('../src/node/create-webpack-config-client', () => {
+vi.mock('../packages/core/src/webpack/create-webpack-config-client', () => {
   return { default: vi.fn(() => Promise.resolve({ mockClientClient: true })) };
 });
 
-vi.mock('../src/node/watch-context', () => {
+vi.mock('../packages/core/src/watch/watch-context', () => {
   return { default: vi.fn() };
 });
 
-vi.mock('../src/node/write-webpack-stats', () => {
+vi.mock('../packages/core/src/webpack/write-webpack-stats', () => {
   return { default: vi.fn(() => Promise.resolve()) };
 });
 
-function createMockStats(hash) {
+function createMockStats(hash: any) {
   return {
     hash,
     toJson: vi.fn(() => 'stats-to-json'),
@@ -37,16 +41,16 @@ function createMockStats(hash) {
 }
 
 describe('watchWebpack', () => {
-  let batfishConfig;
-  let onError;
-  let onNotification;
-  let onFirstCompile;
+  let batfishConfig: any;
+  let onError: any;
+  let onNotification: any;
+  let onFirstCompile: any;
 
   beforeEach(() => {
     onError = vi.fn();
     onNotification = vi.fn();
     onFirstCompile = vi.fn();
-    HtmlRspackPlugin.mockClear();
+    mockHtmlRspackPlugin.mockClear();
     batfishConfig = {
       outputDirectory: '/mock/output/directory/',
       pagesDirectory: '/mock/pages/directory/',
@@ -58,30 +62,31 @@ describe('watchWebpack', () => {
 
   test('creates a webpack client config', () => {
     watchWebpack(batfishConfig, { onError, onNotification, onFirstCompile });
-    expect(createWebpackConfigClient).toHaveBeenCalledWith(batfishConfig, {
+    expect(mockcreateWebpackConfigClient).toHaveBeenCalledWith(batfishConfig, {
       devServer: true
     });
   });
 
   test('passes CSS basename through Rspack 2 template parameters', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       watchWebpack(batfishConfig, { onError, onNotification, onFirstCompile });
       process.nextTick(() => {
-        expect(HtmlRspackPlugin).toHaveBeenCalledTimes(1);
-        const options = HtmlRspackPlugin.mock.calls[0][0];
+        expect(mockHtmlRspackPlugin).toHaveBeenCalledTimes(1);
+        const options = mockHtmlRspackPlugin.mock.calls[0][0];
         const parameters = { htmlRspackPlugin: { tags: {} } };
         expect(options.templateParameters(parameters)).toEqual({
           ...parameters,
-          cssBasename: 'batfish-styles.css'
+          cssBasename: 'batfish-styles.css',
+          publicAssetsUrl: '/assets/'
         });
         done();
       });
     }));
 
   test('handles webpack configuration errors', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const webpackError = new Error();
-      rspack.mockImplementationOnce(() => {
+      mockrspack.mockImplementationOnce(() => {
         throw webpackError;
       });
       watchWebpack(batfishConfig, { onError, onNotification, onFirstCompile });
@@ -95,59 +100,61 @@ describe('watchWebpack', () => {
     }));
 
   test("starts webpack's watch", () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       watchWebpack(batfishConfig, { onError, onNotification, onFirstCompile });
       process.nextTick(() => {
-        expect(rspack.compiler.watch).toHaveBeenCalledTimes(1);
-        expect(rspack.compiler.watch.mock.calls[0][0]).toEqual({
+        expect(mockrspack.compiler.watch).toHaveBeenCalledTimes(1);
+        expect(mockrspack.compiler.watch.mock.calls[0][0]).toEqual({
           ignored: [/node_modules/]
         });
-        expect(rspack.compiler.watch.mock.calls[0][1]).toBeInstanceOf(Function);
+        expect(mockrspack.compiler.watch.mock.calls[0][1]).toBeInstanceOf(
+          Function
+        );
         done();
       });
     }));
 
   test('starts the context watcher', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       watchWebpack(batfishConfig, { onError, onNotification, onFirstCompile });
       process.nextTick(() => {
-        expect(watchContext).toHaveBeenCalledTimes(1);
-        expect(watchContext.mock.calls[0][0]).toBe(batfishConfig);
-        expect(watchContext.mock.calls[0][1]).toHaveProperty('onError');
+        expect(mockwatchContext).toHaveBeenCalledTimes(1);
+        expect(mockwatchContext.mock.calls[0][0]).toBe(batfishConfig);
+        expect(mockwatchContext.mock.calls[0][1]).toHaveProperty('onError');
         done();
       });
     }));
 
   test('catches errors from context watcher', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const expectedError = new Error();
       watchWebpack(batfishConfig, { onError, onNotification, onFirstCompile });
       process.nextTick(() => {
-        watchContext.mock.calls[0][1].onError(expectedError);
+        mockwatchContext.mock.calls[0][1].onError(expectedError);
         expect(onError).toHaveBeenLastCalledWith(expectedError);
         done();
       });
     }));
 
   test('on first compilation calls callbak', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       watchWebpack(batfishConfig, { onError, onNotification, onFirstCompile });
       process.nextTick(() => {
         // Invoke the watcher callback twice.
-        rspack.compiler.watch.mock.calls[0][1](null, createMockStats('a'));
+        mockrspack.compiler.watch.mock.calls[0][1](null, createMockStats('a'));
         expect(onFirstCompile).toHaveBeenCalledTimes(1);
-        rspack.compiler.watch.mock.calls[0][1](null, createMockStats('b'));
+        mockrspack.compiler.watch.mock.calls[0][1](null, createMockStats('b'));
         done();
       });
     }));
 
   test('handles fatal errors', () =>
-    new Promise((done) => {
+    new Promise((done: (value?: unknown) => void) => {
       const expectedError = new Error();
       watchWebpack(batfishConfig, { onError, onNotification, onFirstCompile });
       process.nextTick(() => {
         // Invoke the watcher callback with an error.
-        rspack.compiler.watch.mock.calls[0][1](
+        mockrspack.compiler.watch.mock.calls[0][1](
           expectedError,
           createMockStats('a')
         );

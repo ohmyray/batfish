@@ -1,4 +1,3 @@
-// @ts-nocheck
 'use strict';
 
 import {
@@ -14,50 +13,52 @@ import {
   BatfishServer,
   BatfishWatcher,
   BatfishBabelrc
-} from '../src/node/cordis';
-import constants from '../src/node/constants';
-import validateConfig from '../src/node/validate-config';
+} from '../packages/core/src/cordis';
+import constants from '../packages/core/src/shared/constants';
+import validateConfig from '../packages/core/src/config/validate-config';
+import { asMock } from './test-util/mock';
+const mockvalidateConfig = asMock(validateConfig);
 
-vi.mock('../src/node/inline-css', () => ({
+vi.mock('../packages/core/src/build/inline-css', () => ({
   default: vi.fn(() => Promise.resolve())
 }));
 
-vi.mock('../src/node/generate-sitemap', () => ({
+vi.mock('../packages/core/src/build/generate-sitemap', () => ({
   default: vi.fn(() => Promise.resolve())
 }));
 
-vi.mock('../src/node/compile-stylesheets', () => ({
+vi.mock('../packages/core/src/build/compile-stylesheets', () => ({
   default: vi.fn(() => Promise.resolve('mock-stylesheet.css'))
 }));
 
-vi.mock('../src/node/create-webpack-config-client', () => ({
+vi.mock('../packages/core/src/webpack/create-webpack-config-client', () => ({
   default: vi.fn(() => Promise.resolve({ mockConfigClient: true }))
 }));
 
-vi.mock('../src/node/create-webpack-config-static', () => ({
+vi.mock('../packages/core/src/webpack/create-webpack-config-static', () => ({
   default: vi.fn(() => Promise.resolve({ mockConfigStatic: true }))
 }));
 
-vi.mock('../src/node/maybe-clear-output-directory', () => ({
+vi.mock('../packages/core/src/build/maybe-clear-output-directory', () => ({
   default: vi.fn(() => Promise.resolve())
 }));
 
-vi.mock('../src/node/non-page-files', () => ({
+vi.mock('../packages/core/src/build/non-page-files', () => ({
   default: {
     copy: vi.fn(() => Promise.resolve()),
     watch: vi.fn()
   }
 }));
 
-vi.mock('../src/node/write-webpack-stats', () => ({
+vi.mock('../packages/core/src/webpack/write-webpack-stats', () => ({
   default: vi.fn(() => Promise.resolve())
 }));
 
-vi.mock('../src/node/build-html', () => ({
+vi.mock('../packages/core/src/build/build-html', () => ({
   default: vi.fn(() => Promise.resolve())
 }));
 
-vi.mock('../src/node/webpack-compile-promise', () => ({
+vi.mock('../packages/core/src/webpack/webpack-compile-promise', () => ({
   default: vi.fn(() =>
     Promise.resolve({
       startTime: 10,
@@ -66,8 +67,8 @@ vi.mock('../src/node/webpack-compile-promise', () => ({
   )
 }));
 
-vi.mock('../src/node/validate-config', () => {
-  const fn = vi.fn((rawConfig) =>
+vi.mock('../packages/core/src/config/validate-config', () => {
+  const fn: any = vi.fn((rawConfig: any) =>
     Object.assign({}, fn.mockValidatedConfig, rawConfig)
   );
   fn.mockValidatedConfig = {};
@@ -76,7 +77,7 @@ vi.mock('../src/node/validate-config', () => {
 
 describe('Cordis runtime', () => {
   beforeEach(() => {
-    validateConfig.mockValidatedConfig = {
+    mockvalidateConfig.mockValidatedConfig = {
       outputDirectory: '/mock/output',
       publicAssetsPath: 'assets',
       production: true,
@@ -118,17 +119,17 @@ describe('Cordis runtime', () => {
     const calls: any[] = [];
     const configPlugin = {
       name: 'test-config-plugin',
-      apply(ctx, config) {
+      apply(ctx: any, config: any) {
         calls.push(['config-plugin', config.value]);
       }
     };
     const hookPlugin = {
       name: 'test-hook-plugin',
       inject: ['batfishConfig', 'batfishReporter'],
-      apply(ctx) {
+      apply(ctx: any) {
         calls.push('apply');
         ctx.effect(() => () => calls.push('disposed'));
-        ctx.on('batfish/build/before', (config) => {
+        ctx.on('batfish/build/before', (config: any) => {
           calls.push(['before', config.outputDirectory]);
         });
         ctx.on('batfish/build/after', () => {
@@ -176,14 +177,14 @@ describe('Cordis runtime', () => {
 
   test('emits config validation errors asynchronously from the legacy adapter', async () => {
     const expectedError = new Error('bad config');
-    validateConfig.mockImplementationOnce(() => {
+    mockvalidateConfig.mockImplementationOnce(() => {
       throw expectedError;
     });
     expect(() => createBatfishApp({ command: 'build', rawConfig: {} })).toThrow(
       expectedError
     );
 
-    validateConfig.mockImplementationOnce(() => {
+    mockvalidateConfig.mockImplementationOnce(() => {
       throw expectedError;
     });
     const emitter = createCommandEmitter({ command: 'build', rawConfig: {} });

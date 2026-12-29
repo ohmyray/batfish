@@ -1,7 +1,7 @@
 'use strict';
 
-import { prefixUrl } from '../src/webpack/public/prefix-url';
-import { prefixUrlAbsolute } from '../src/webpack/public/prefix-url';
+import { prefixUrl } from '../packages/webpack/src/public/prefix-url';
+import { prefixUrlAbsolute } from '../packages/webpack/src/public/prefix-url';
 
 describe('prefixUrl', () => {
   beforeEach(() => {

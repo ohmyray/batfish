@@ -1,0 +1,197 @@
+import type { Context, Component } from 'cordis';
+import type { BatfishProgress } from './events';
+import type { BatfishPageData } from './pages';
+import type { BatfishCompilerStats } from './compiler';
+import type {
+  BatfishConfig,
+  BatfishAppOptions,
+  BatfishOptions,
+  BatfishWatcherOptions,
+  BatfishWriteBabelrcOptions,
+  BatfishPluginEntry,
+  BatfishDevServer
+} from './config';
+import type { Server as HttpServer } from 'http';
+
+/** Minimal EventEmitter contract used by the public Node API. */
+export interface BatfishEventEmitter {
+  on(event: string, listener: (...args: any[]) => void): this;
+  once(event: string, listener: (...args: any[]) => void): this;
+  emit(event: string, ...args: any[]): boolean;
+  removeListener(event: string, listener: (...args: any[]) => void): this;
+}
+
+/** Contract for the validated configuration service (`batfishConfig`). */
+export interface BatfishConfigServiceContract {
+  readonly rawConfig: Record<string, any>;
+  readonly projectDirectory: string;
+  readonly config: BatfishConfig;
+  readonly outputDirectory: string;
+  readonly assetsDirectory: string;
+  readonly assetsConfig: BatfishConfig;
+  readonly stylesheetsIsEmpty: boolean;
+  readonly shouldInlineCss: boolean;
+  readonly shouldGenerateSitemap: boolean;
+}
+
+/** Contract for the event/progress reporting service (`batfishReporter`). */
+export interface BatfishReporterContract {
+  notify(message: string): void;
+  notifyAll(...messages: string[]): void;
+  progress(update: BatfishProgress): void;
+  progressAt(percent: number, label: string, done?: boolean): void;
+  error(error: unknown): void;
+  done(): void;
+}
+
+/** Contract for output and temporary-directory cleanup (`batfishWorkspace`). */
+export interface BatfishWorkspaceContract {
+  clearOutput(config: BatfishConfig): Promise<void>;
+  cleanUpTempFiles(config: BatfishConfig): Promise<void>;
+}
+
+/** Contract for lazily loaded Rspack configuration and compilation (`batfishWebpack`). */
+export interface BatfishWebpackContract {
+  createClientConfig(config: BatfishConfig, options?: any): Promise<any>;
+  createStaticConfig(config: BatfishConfig): Promise<any>;
+  compile(config: BatfishConfig): Promise<BatfishCompilerStats>;
+  writeStats(outputDirectory: string, stats: any): Promise<void>;
+}
+
+/** Contract for CSS compilation and watching (`batfishStylesheets`). */
+export interface BatfishStylesheetsContract {
+  compile(
+    config: BatfishConfig,
+    outputDirectory?: string,
+    cache?: Map<string, any>
+  ): Promise<string | undefined>;
+  watch(
+    config: BatfishConfig,
+    options: BatfishWatcherOptions
+  ): Promise<(() => void) | undefined>;
+}
+
+/** Contract for copying and watching non-page files (`batfishAssets`). */
+export interface BatfishAssetsContract {
+  copy(config: BatfishConfig): Promise<void>;
+  watch(
+    config: BatfishConfig,
+    options: BatfishWatcherOptions
+  ): Promise<(() => void) | undefined>;
+}
+
+/** Contract for HTML rendering and post-build generation (`batfishHtml`). */
+export interface BatfishHtmlContract {
+  preloadBuild(): void;
+  preloadInlineCss(): void;
+  build(config: BatfishConfig, cssFilename?: string): Promise<void>;
+  inlineCss(
+    outputDirectory: string,
+    cssFilename: string,
+    options: BatfishOptions
+  ): Promise<void>;
+  generateSitemap(config: BatfishConfig): Promise<void>;
+}
+
+/** Contract for port checks and HTTP servers (`batfishServer`). */
+export interface BatfishServerContract {
+  checkPort(port: number, notify?: (message: string) => void): Promise<number>;
+  startDevServer(
+    config: BatfishConfig,
+    actualPort: number
+  ): Promise<BatfishDevServer>;
+  stopDevServer(server: BatfishDevServer | null | undefined): void;
+  getPagesData(config: BatfishConfig): Promise<Record<string, BatfishPageData>>;
+  createStaticServer(
+    config: BatfishConfig,
+    pagesData: Record<string, BatfishPageData>
+  ): Promise<any>;
+  closeServer(server: HttpServer): Promise<void>;
+}
+
+/** Contract for development watchers (`batfishWatcher`). */
+export interface BatfishWatcherContract {
+  watchWebpack(
+    config: BatfishConfig,
+    options: BatfishWatcherOptions
+  ): Promise<(() => void) | undefined>;
+  watchCss(
+    config: BatfishConfig,
+    options: BatfishWatcherOptions
+  ): Promise<(() => void) | undefined>;
+  watchNonPageFiles(
+    config: BatfishConfig,
+    options: BatfishWatcherOptions
+  ): Promise<(() => void) | undefined>;
+}
+
+/** Contract for writing `.babelrc` files (`batfishBabelrc`). */
+export interface BatfishBabelrcContract {
+  write(options?: BatfishWriteBabelrcOptions): string;
+}
+
+/** Full Cordis context augmentation contributed by the Batfish runtime. */
+export interface BatfishCordisContext extends Context {
+  batfishConfig: BatfishConfigServiceContract;
+  batfishReporter: BatfishReporterContract;
+  batfishWorkspace: BatfishWorkspaceContract;
+  batfishWebpack: BatfishWebpackContract;
+  batfishStylesheets: BatfishStylesheetsContract;
+  batfishAssets: BatfishAssetsContract;
+  batfishHtml: BatfishHtmlContract;
+  batfishServer: BatfishServerContract;
+  batfishWatcher: BatfishWatcherContract;
+  batfishBabelrc: BatfishBabelrcContract;
+}
+
+/** Public return value of `createApp` / `createBatfishApp`. */
+export interface BatfishApp {
+  /** Root Cordis context with all built-in services. */
+  ctx: BatfishCordisContext;
+  /** Legacy EventEmitter facade for Node API consumers. */
+  emitter: BatfishEventEmitter;
+  /** Validated configuration service. */
+  configService: BatfishConfigServiceContract;
+  /** Resolves after services, user plugins, and the command plugin are ready. */
+  ready: Promise<void>;
+  /** Dispose the Cordis context and run plugin/service disposers. */
+  dispose(): Promise<void>;
+}
+
+export type {
+  BatfishAppOptions,
+  BatfishConfig,
+  BatfishOptions,
+  BatfishWatcherOptions,
+  BatfishPluginEntry
+};
+
+/** Cordis plugin component alias used in public option types. */
+export type BatfishCordisComponent = Component;
+
+declare module 'cordis' {
+  interface Context {
+    batfishConfig: BatfishConfigServiceContract;
+    batfishReporter: BatfishReporterContract;
+    batfishWorkspace: BatfishWorkspaceContract;
+    batfishWebpack: BatfishWebpackContract;
+    batfishStylesheets: BatfishStylesheetsContract;
+    batfishAssets: BatfishAssetsContract;
+    batfishHtml: BatfishHtmlContract;
+    batfishServer: BatfishServerContract;
+    batfishWatcher: BatfishWatcherContract;
+    batfishBabelrc: BatfishBabelrcContract;
+  }
+
+  interface Events {
+    'batfish/notification'(message: string): void;
+    'batfish/progress'(update: BatfishProgress): void;
+    'batfish/error'(error: unknown): void;
+    'batfish/done'(): void;
+    'batfish/build/before'(config: BatfishConfig): void;
+    'batfish/build/after'(config: BatfishConfig): void;
+    'batfish/start/ready'(port: number): void;
+    'batfish/server/listening'(port: number): void;
+    'batfish/write-babelrc'(filepath: string): void;
+  }
+}
