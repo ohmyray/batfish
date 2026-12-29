@@ -230,7 +230,12 @@ Live-reload instruction emitted by development watchers.
 
 ```ts
 type BatfishReloadEvent =
-  | { type: 'reload'; path?: string }
+  | {
+      type: 'reload';
+      path?: string;
+      /** Page paths that should refresh. Omit to reload all open pages. */
+      routes?: string[];
+    }
   | { type: 'css'; path?: string };
 ```
 

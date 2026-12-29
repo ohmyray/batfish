@@ -15,6 +15,7 @@
 - Add the `examples/mapbox-gl-js-docs` documentation-site example with data selectors for navigation and filters, downstream-style `?code` and `?iframe` example loaders, a Markdown rehype link plugin, a responsive docs shell, and an interactive examples gallery
 - Cache incremental static HTML per page using route chunk hashes, reuse unchanged pages while injecting the current runtime manifest, and inline CSS only for newly rendered pages
 - Add a no-change incremental build fast path that validates source snapshots, compiler dependencies, and existing outputs before skipping compilation, CSS, asset copying, and HTML rendering
+- Target development live reloads to affected routes by comparing client chunk hashes and route manifests, falling back to a full reload when shared chunks, 404 routes, or the route set change
 
 ## 2.4.12
 

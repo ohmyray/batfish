@@ -393,9 +393,9 @@ Batfish 对 [react-helmet] 有 [peer dependency](https://nodejs.org/en/blog/npm/
 
 ## 开发服务器
 
-开发服务器（用于 `start` 与 `serve-static` 命令）是一个 [Browsersync] 服务器，跨设备测试体验很好。
+开发服务器（用于 `start` 与 `serve-static` 命令）内置轻量级的 Server-Sent Events 实时刷新，跨设备测试体验很好。
 
-修改文件后，Rspack 会重新编译，浏览器会自动刷新。
+修改文件后，Rspack 会重新编译：修改页面时只刷新对应路由，修改共享代码或路由集合时回退为全量刷新；修改样式表时只更新样式链接，不重载页面。
 
 （为什么没有热模块替换？
 因为它的麻烦可能超过收益。
@@ -458,8 +458,6 @@ Batfish 还包含一些我们认为重要但类似项目常忽略的能力，例
 [scroll-restorer]: https://github.com/ohmyray/scroll-restorer
 
 [react-helmet]: https://github.com/nfl/react-helmet
-
-[browsersync]: https://www.browsersync.io/
 
 [postcss-html-filter]: https://github.com/ohmyray/postcss-html-filter
 

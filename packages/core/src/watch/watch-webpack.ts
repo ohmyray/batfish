@@ -15,6 +15,11 @@ import type {
 import createWebpackConfigClient from '../webpack/create-webpack-config-client';
 import createWebpackStatsError from '../webpack/create-webpack-stats-error';
 import watchContext from './watch-context';
+import {
+  createTargetedReloadEvent,
+  readDevReloadState
+} from './targeted-reload';
+import type { DevReloadState } from './targeted-reload';
 import { isEmpty } from '../shared/helpers';
 import joinUrlParts from '../shared/join-url-parts';
 
@@ -46,6 +51,25 @@ function watchWebpack(
   let disposed = false;
   let watching: any;
   let stopContextWatcher: (() => void) | undefined;
+  let previousDevState: DevReloadState | undefined;
+  let reloadQueue: Promise<void> = Promise.resolve();
+
+  const enqueueReload = (stats: any, shouldNotify: boolean) => {
+    reloadQueue = reloadQueue
+      .then(async () => {
+        if (disposed) return;
+        const currentState = await readDevReloadState(batfishConfig, stats);
+        const event =
+          shouldNotify && previousDevState
+            ? createTargetedReloadEvent(previousDevState, currentState)
+            : undefined;
+        previousDevState = currentState;
+        if (event && onReload && !disposed) {
+          onReload(event);
+        }
+      })
+      .catch(onError);
+  };
 
   createWebpackConfigClient(batfishConfig, { devServer: true })
     .then((clientConfig: any) => {
@@ -105,8 +129,8 @@ function watchWebpack(
         onNotification(
           appendTaskTime('Webpack compiled', stats.startTime, stats.endTime)
         );
-        if (firstCompileNotified && onReload) {
-          onReload({ type: 'reload' });
+        if (onReload) {
+          enqueueReload(stats, firstCompileNotified);
         }
         firstCompileNotified = true;
       };

@@ -5,11 +5,13 @@ import watchWebpack from '../packages/core/src/watch/watch-webpack';
 import createWebpackConfigClient from '../packages/core/src/webpack/create-webpack-config-client';
 import errorTypes from '../packages/core/src/shared/error-types';
 import watchContext from '../packages/core/src/watch/watch-context';
+import { readRouteManifest } from '../packages/core/src/build/route-manifest';
 import { asMock } from './test-util/mock';
 const mockrspack = asMock(rspack);
 const mockHtmlRspackPlugin = asMock(HtmlRspackPlugin);
 const mockcreateWebpackConfigClient = asMock(createWebpackConfigClient);
 const mockwatchContext = asMock(watchContext);
+const mockReadRouteManifest = asMock(readRouteManifest);
 
 vi.mock('@rspack/core', () => {
   const compiler = {
@@ -28,13 +30,25 @@ vi.mock('../packages/core/src/watch/watch-context', () => {
   return { default: vi.fn() };
 });
 
+vi.mock('../packages/core/src/build/route-manifest', () => {
+  return { readRouteManifest: vi.fn(() => Promise.resolve([])) };
+});
+
 vi.mock('../packages/core/src/webpack/write-webpack-stats', () => {
   return { default: vi.fn(() => Promise.resolve()) };
 });
 
-function createMockStats(hash: any) {
+function createMockStats(hash: any, chunks?: Record<string, string>) {
   return {
     hash,
+    compilation: {
+      chunks: chunks
+        ? Object.entries(chunks).map(([name, chunkHash]) => ({
+            name,
+            hash: chunkHash
+          }))
+        : []
+    },
     toJson: vi.fn(() => 'stats-to-json'),
     hasErrors: vi.fn(() => false)
   };
@@ -51,6 +65,8 @@ describe('watchWebpack', () => {
     onNotification = vi.fn();
     onFirstCompile = vi.fn();
     mockHtmlRspackPlugin.mockClear();
+    mockReadRouteManifest.mockReset();
+    mockReadRouteManifest.mockResolvedValue([]);
     batfishConfig = {
       outputDirectory: '/mock/output/directory/',
       pagesDirectory: '/mock/pages/directory/',
@@ -145,6 +161,74 @@ describe('watchWebpack', () => {
         expect(onFirstCompile).toHaveBeenCalledTimes(1);
         mockrspack.compiler.watch.mock.calls[0][1](null, createMockStats('b'));
         done();
+      });
+    }));
+
+  test('reloads only changed routes and falls back for shared chunks', () =>
+    new Promise((done: (value?: unknown) => void) => {
+      const routes = [
+        { path: '/e2e/', chunkName: 'e2e', is404: false },
+        { path: '/e2e/about/', chunkName: 'e2e-about', is404: false }
+      ];
+      mockReadRouteManifest.mockResolvedValue(routes);
+      const onReload = vi.fn();
+      watchWebpack(batfishConfig, {
+        onError,
+        onNotification,
+        onFirstCompile,
+        onReload
+      });
+      process.nextTick(() => {
+        const callback = mockrspack.compiler.watch.mock.calls[0][1];
+        callback(
+          null,
+          createMockStats('first', {
+            app: 'app-1',
+            manifest: 'manifest-1',
+            e2e: 'page-1',
+            'e2e-about': 'about-1'
+          })
+        );
+        callback(
+          null,
+          createMockStats('second', {
+            app: 'app-1',
+            manifest: 'manifest-2',
+            e2e: 'page-2',
+            'e2e-about': 'about-1'
+          })
+        );
+        const waitForReload = (expectedCalls: number): Promise<void> => {
+          if (onReload.mock.calls.length >= expectedCalls) {
+            return Promise.resolve();
+          }
+          return new Promise<void>((resolve) => setTimeout(resolve, 5)).then(
+            () => waitForReload(expectedCalls)
+          );
+        };
+        waitForReload(1)
+          .then(() => {
+            expect(onReload).toHaveBeenCalledTimes(1);
+            expect(onReload).toHaveBeenLastCalledWith({
+              type: 'reload',
+              routes: ['/e2e/']
+            });
+            callback(
+              null,
+              createMockStats('third', {
+                app: 'app-2',
+                manifest: 'manifest-3',
+                e2e: 'page-2',
+                'e2e-about': 'about-1'
+              })
+            );
+            return waitForReload(2);
+          })
+          .then(() => {
+            expect(onReload).toHaveBeenCalledTimes(2);
+            expect(onReload).toHaveBeenLastCalledWith({ type: 'reload' });
+            done();
+          });
       });
     }));
 

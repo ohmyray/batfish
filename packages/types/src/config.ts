@@ -34,7 +34,12 @@ export interface BatfishValidationOptions {
 
 /** Live-reload instruction emitted by development watchers. */
 export type BatfishReloadEvent =
-  | { type: 'reload'; path?: string }
+  | {
+      type: 'reload';
+      path?: string;
+      /** Page paths that should refresh. Omit to reload all open pages. */
+      routes?: string[];
+    }
   | { type: 'css'; path?: string };
 
 /** Handle for the lightweight development server with live reload. */

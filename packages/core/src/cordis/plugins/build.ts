@@ -9,6 +9,7 @@ import fs from 'fs';
 import appendTaskTime from '../../shared/append-task-time';
 import { capitalize } from '../../shared/helpers';
 import now from '../../shared/now';
+import getChunkHashes from '../../shared/get-chunk-hashes';
 const loadHtmlCache = () => import('../../build/html-cache');
 const loadBuildState = () => import('../../build/build-state');
 
@@ -41,36 +42,6 @@ function collectCompilerDependencies(
   } catch (error) {
     // Dependency snapshots are only used by the opt-in no-change fast path.
   }
-}
-
-function getChunkHashes(stats: BatfishCompilerStats): Record<string, string> {
-  const chunkHashes: Record<string, string> = {};
-  try {
-    const chunks = (stats.compilation as any)?.chunks;
-    if (!chunks) return chunkHashes;
-    for (const chunk of chunks) {
-      if (!chunk) continue;
-      const name =
-        chunk.name || (Array.isArray(chunk.names) ? chunk.names[0] : undefined);
-      const hash =
-        chunk.hash ||
-        (chunk.contentHash &&
-          (chunk.contentHash.javascript ||
-            Object.values(chunk.contentHash)[0]));
-      if (
-        typeof name === 'string' &&
-        name &&
-        typeof hash === 'string' &&
-        hash
-      ) {
-        chunkHashes[name] = hash;
-      }
-    }
-  } catch (error) {
-    // Chunk-level hashes are an incremental-build optimization; fall back to
-    // full static rendering when a compiler does not expose them.
-  }
-  return chunkHashes;
 }
 
 const buildPlugin = {

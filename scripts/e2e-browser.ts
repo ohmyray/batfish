@@ -134,6 +134,16 @@ export default class Page extends React.Component {
 `
   );
   fs.writeFileSync(
+    path.join(projectDirectory, 'src', 'pages', 'about.js'),
+    `import React from 'react';
+export default class AboutPage extends React.Component {
+  render() {
+    return <div><p id="about">E2E about content</p></div>;
+  }
+}
+`
+  );
+  fs.writeFileSync(
     path.join(projectDirectory, 'src', 'style.css'),
     '#app { color: rgb(255, 0, 0); }\n'
   );
@@ -329,6 +339,7 @@ async function main() {
   let devServer: ReturnType<typeof spawn> | undefined;
   let devLogs = '';
   let cdp: CdpClient | undefined;
+  let aboutCdp: CdpClient | undefined;
 
   try {
     await waitFor(
@@ -396,6 +407,15 @@ async function main() {
       `document.querySelector('#app')?.textContent?.includes('E2E initial content') && window.__BATFISH_E2E_INLINE__ === 'inline-ok' && getComputedStyle(document.querySelector('#app')).color === 'rgb(255, 0, 0)'`,
       'development page content, inline script, and CSS'
     );
+    aboutCdp = await CdpClient.connect(
+      debugPort,
+      `http://127.0.0.1:${devPort}/e2e/about/`
+    );
+    await aboutCdp.waitFor(
+      `document.querySelector('#about')?.textContent?.includes('E2E about content')`,
+      'development about page content'
+    );
+    await new Promise((resolve) => setTimeout(resolve, 300));
 
     // 3. Editing CSS hot-swaps the stylesheet without reloading the page.
     await cdp.evaluate(`window.__E2E_MARKER__ = 'still-here'`);
@@ -422,7 +442,9 @@ async function main() {
       throw new Error(`Stylesheet URL was not cache-busted: ${cssState.href}`);
     }
 
-    // 4. Editing a page triggers a full reload with updated content.
+    // 4. Editing a page triggers a targeted reload with updated content,
+    // leaving other open routes untouched.
+    await aboutCdp.evaluate(`window.__E2E_MARKER__ = 'about-still-here'`);
     fs.writeFileSync(
       path.join(projectDirectory, 'src', 'pages', 'index.js'),
       `import React from 'react';
@@ -444,13 +466,23 @@ export default class Page extends React.Component {
     if (reloadedMarker !== undefined) {
       throw new Error('Page reload did not reset the window marker');
     }
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    const aboutMarker = await aboutCdp.evaluate<string | undefined>(
+      `window.__E2E_MARKER__`
+    );
+    if (aboutMarker !== 'about-still-here') {
+      throw new Error(
+        'Editing one route unexpectedly reloaded an unrelated route'
+      );
+    }
 
     console.log(
-      'Browser E2E passed: production render, CSS live reload, page reload.'
+      'Browser E2E passed: production render, CSS live reload, targeted page reload.'
     );
   } finally {
     try {
       cdp?.close();
+      aboutCdp?.close();
     } catch {}
     const stopChild = async (child: ReturnType<typeof spawn> | undefined) => {
       if (!child || child.exitCode !== null || child.signalCode !== null)

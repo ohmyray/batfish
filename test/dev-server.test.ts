@@ -105,6 +105,12 @@ describe('development server', () => {
       server.reload({ type: 'reload' });
       await waitFor(() => received.includes('event: reload'));
       expect(received).toContain('data: {"type":"reload"}');
+
+      server.reload({ type: 'reload', routes: ['/site/guide/'] });
+      await waitFor(() => received.includes('/site/guide/'));
+      expect(received).toContain(
+        'data: {"type":"reload","routes":["/site/guide/"]}'
+      );
     } finally {
       response?.destroy();
       request.destroy();
