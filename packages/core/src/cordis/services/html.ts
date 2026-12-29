@@ -31,8 +31,17 @@ export default class BatfishHtml extends Service {
     });
   }
 
-  build(config: BatfishConfig, cssFilename?: string): Promise<void> {
-    return loadBuildHtml().then((buildHtml) => buildHtml(config, cssFilename));
+  build(
+    config: BatfishConfig,
+    cssFilename?: string,
+    options?: any
+  ): Promise<any> {
+    return loadBuildHtml().then((buildHtml) => {
+      if (options !== undefined) {
+        return buildHtml(config, cssFilename, options);
+      }
+      return buildHtml(config, cssFilename);
+    });
   }
 
   inlineCss(

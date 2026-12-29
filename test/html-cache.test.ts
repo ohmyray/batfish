@@ -5,6 +5,11 @@ import os from 'os';
 import path from 'path';
 import {
   computeHtmlCacheKey,
+  computePageCacheKeys,
+  finalizeRenderedHtml,
+  getPageCacheDirectory,
+  PAGE_CACHE_MANIFEST_PLACEHOLDER,
+  prunePageCache,
   restoreHtmlCache,
   saveHtmlCache
 } from '../packages/core/src/build/html-cache';
@@ -122,5 +127,115 @@ describe('incremental HTML cache', () => {
       fs.readFileSync(path.join(outputDirectory, 'guide', 'index.html'), 'utf8')
     ).toBe('guide');
     expect(await restoreHtmlCache(config, 'unknown-key')).toBe(false);
+  });
+
+  test('computes per-route page cache keys independent of other pages and the runtime manifest', () => {
+    const config = createConfig();
+    const routes = [
+      { path: '/base/', chunkName: 'home', is404: false },
+      { path: '/base/guide/', chunkName: 'guide', is404: false }
+    ];
+    const assets = {
+      manifest: { js: 'manifest-1.js' },
+      app: { js: 'app-1.js' },
+      vendor: { js: 'vendor-1.js' },
+      home: { js: 'home-1.js' },
+      guide: { js: 'guide-1.js' }
+    };
+    const first = computePageCacheKeys(config, {
+      assets,
+      clientChunkHashes: { home: 'home-a', guide: 'guide-a' },
+      routes
+    });
+    const changedGuide = computePageCacheKeys(config, {
+      assets: {
+        ...assets,
+        manifest: { js: 'manifest-2.js' },
+        guide: { js: 'guide-2.js' }
+      },
+      clientChunkHashes: { home: 'home-a', guide: 'guide-b' },
+      routes
+    });
+    expect(changedGuide['/base/']).toBe(first['/base/']);
+    expect(changedGuide['/base/guide/']).not.toBe(first['/base/guide/']);
+  });
+
+  test('invalidates all page cache keys when a shared asset changes', () => {
+    const config = createConfig();
+    const routes = [
+      { path: '/base/', chunkName: 'home', is404: false },
+      { path: '/base/guide/', chunkName: 'guide', is404: false }
+    ];
+    const assets = {
+      manifest: { js: 'manifest.js' },
+      app: { js: 'app-1.js' },
+      vendor: { js: 'vendor.js' },
+      home: { js: 'home.js' },
+      guide: { js: 'guide.js' }
+    };
+    const first = computePageCacheKeys(config, {
+      assets,
+      clientChunkHashes: { home: 'home-a', guide: 'guide-a' },
+      routes
+    });
+    const changedApp = computePageCacheKeys(config, {
+      assets: { ...assets, app: { js: 'app-2.js' } },
+      clientChunkHashes: { home: 'home-a', guide: 'guide-a' },
+      routes
+    });
+    expect(changedApp['/base/']).not.toBe(first['/base/']);
+    expect(changedApp['/base/guide/']).not.toBe(first['/base/guide/']);
+  });
+
+  test('skips page cache keys without chunk hashes and for routes without one', () => {
+    const config = createConfig();
+    const routes = [
+      { path: '/base/', chunkName: 'home', is404: false },
+      { path: '/base/other/', chunkName: 'other', is404: false }
+    ];
+    expect(
+      computePageCacheKeys(config, {
+        routes,
+        clientChunkHashes: {}
+      })
+    ).toEqual({});
+    const keys = computePageCacheKeys(config, {
+      routes,
+      clientChunkHashes: { home: 'home-a' }
+    });
+    expect(Object.keys(keys)).toEqual(['/base/']);
+  });
+
+  test('stores page cache entries with a manifest placeholder and injects the manifest into final HTML', async () => {
+    const config = createConfig();
+    const cacheDirectory = getPageCacheDirectory(config);
+    expect(cacheDirectory).toContain(path.join('html-cache', 'v2', 'pages'));
+    const htmlPath = path.join(outputDirectory, 'index.html');
+    fs.writeFileSync(
+      htmlPath,
+      `<script>${PAGE_CACHE_MANIFEST_PLACEHOLDER}</script><div>page</div>`
+    );
+    fs.mkdirSync(cacheDirectory, { recursive: true });
+    fs.writeFileSync(path.join(cacheDirectory, 'stale.html'), 'stale');
+    await finalizeRenderedHtml({
+      cacheDirectory,
+      entries: [
+        { routePath: '/base/', cacheKey: 'page-key', filePath: htmlPath }
+      ],
+      renderedFiles: [htmlPath],
+      manifestJs: 'window.__manifest__ = "current";'
+    });
+    expect(fs.readFileSync(htmlPath, 'utf8')).toBe(
+      '<script>window.__manifest__ = "current";</script><div>page</div>'
+    );
+    expect(
+      fs.readFileSync(path.join(cacheDirectory, 'page-key.html'), 'utf8')
+    ).toContain(PAGE_CACHE_MANIFEST_PLACEHOLDER);
+
+    await prunePageCache(cacheDirectory, { '/base/': 'page-key' });
+    expect(fs.existsSync(path.join(cacheDirectory, 'page-key.html'))).toBe(
+      true
+    );
+    expect(fs.existsSync(path.join(cacheDirectory, 'stale.html'))).toBe(false);
   });
 });

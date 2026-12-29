@@ -5,13 +5,66 @@
 
 import 'source-map-support/register';
 import fs from 'fs';
-import pify from 'pify';
 import mkdirp from 'mkdirp';
 import path from 'path';
 import { batfishContext } from 'batfish-internal/context';
 import renderInlineJsScripts from '../render/render-inline-js-scripts';
-import type { BatfishConfig } from '@israyyo/batfish-types';
+import type { BatfishConfig, BatfishRoute } from '@israyyo/batfish-types';
 import { renderHtmlPage } from '../render/render-html-page';
+
+const PAGE_CACHE_MANIFEST_PLACEHOLDER = '/*__BATFISH_PAGE_CACHE_MANIFEST__*/';
+
+export interface StaticRenderPageCacheOptions {
+  cacheDirectory: string;
+  routeKeys?: Record<string, string>;
+}
+
+export interface StaticRenderPagesOptions {
+  pageCache?: StaticRenderPageCacheOptions;
+}
+
+export interface RenderedPageInfo {
+  routePath: string;
+  cacheKey?: string;
+  filePath: string;
+}
+
+export interface StaticRenderPagesResult {
+  totalPages: number;
+  renderedFiles: string[];
+  renderedPages: RenderedPageInfo[];
+}
+
+async function writeFileIfChanged(
+  filePath: string,
+  content: string
+): Promise<void> {
+  try {
+    const existing = await fs.promises.readFile(filePath, 'utf8');
+    if (existing === content) return;
+  } catch (error) {
+    // Missing or unreadable files are simply written below.
+  }
+  await fs.promises.writeFile(filePath, content);
+}
+
+function getOutputFilePath(
+  route: BatfishRoute,
+  batfishConfig: BatfishConfig
+): string {
+  if (route.is404) {
+    return path.join(batfishConfig.outputDirectory, '404.html');
+  }
+  const baseRelativePath =
+    route.path === batfishConfig.siteBasePath
+      ? '/'
+      : route.path.slice(batfishConfig.siteBasePath.length);
+  return path.join(
+    batfishConfig.outputDirectory,
+    baseRelativePath,
+    'index.html'
+  );
+}
 
 // Statically render pages as HTML.
 // Returned Promise resolves when all HTML pages have been rendered and written.
@@ -19,9 +72,15 @@ function staticRenderPages(
   batfishConfig: BatfishConfig,
   assets: any,
   manifestJs: any,
-  cssUrl: any
-) {
+  cssUrl: any,
+  options: StaticRenderPagesOptions = {}
+): Promise<StaticRenderPagesResult> {
   const inlineJsScripts = renderInlineJsScripts(batfishConfig.inlineJs);
+  const pageCache = options.pageCache;
+  const cleanManifestJs = manifestJs.replace(/\/\/#.*?map$/, '');
+  const manifestScript = pageCache
+    ? PAGE_CACHE_MANIFEST_PLACEHOLDER
+    : cleanManifestJs;
 
   // Load the full stylesheet lazily, after DOMContentLoaded. The page will
   // still render quickly because it will have its own CSS injected inline.
@@ -37,46 +96,64 @@ function staticRenderPages(
 
   const appendToBody = [
     // The Webpack manifest is inlined because it is very small.
-    `<script>${manifestJs.replace(/\/\/#.*?map$/, '')}</script>`,
+    `<script>${manifestScript}</script>`,
     `<script src="${assets.vendor.js}"></script>`,
     `<script src="${assets.app.js}"></script>`
   ];
 
-  const writePage = (route: any) => {
-    return renderHtmlPage({
+  const renderedFiles: string[] = [];
+  const renderedPages: RenderedPageInfo[] = [];
+
+  const writePage = async (route: BatfishRoute) => {
+    const outputFile = getOutputFilePath(route, batfishConfig);
+    const cacheKey =
+      pageCache && pageCache.routeKeys
+        ? pageCache.routeKeys[route.path]
+        : undefined;
+    if (cacheKey && pageCache) {
+      const cacheFile = path.join(pageCache.cacheDirectory, `${cacheKey}.html`);
+      try {
+        const cachedHtml = await fs.promises.readFile(cacheFile, 'utf8');
+        const finalHtml = cachedHtml
+          .split(PAGE_CACHE_MANIFEST_PLACEHOLDER)
+          .join(cleanManifestJs);
+        await mkdirp(path.dirname(outputFile));
+        await writeFileIfChanged(outputFile, finalHtml);
+        return;
+      } catch (error) {
+        // Missing cache entries fall through to a fresh render below.
+      }
+    }
+
+    const html = await renderHtmlPage({
       route,
       inlineJsScripts,
       css,
       appendToBody,
       spa: batfishConfig.spa
-    }).then((html: any) => {
-      // Write every page as an index.html file in the directory corresponding
-      // to its route's path. Except the 404 page.
-      if (route.is404) {
-        return mkdirp(batfishConfig.outputDirectory).then(() => {
-          return pify(fs.writeFile)(
-            path.join(batfishConfig.outputDirectory, '404.html'),
-            html
-          );
-        });
-      }
-
-      const baseRelativePath =
-        route.path === batfishConfig.siteBasePath
-          ? '/'
-          : route.path.slice(batfishConfig.siteBasePath.length);
-      const directory = path.join(
-        batfishConfig.outputDirectory,
-        baseRelativePath
-      );
-      const indexFile = path.join(directory, 'index.html');
-      return mkdirp(directory).then(() => {
-        return pify(fs.writeFile)(indexFile, html);
-      });
     });
+    await mkdirp(path.dirname(outputFile));
+    await writeFileIfChanged(outputFile, html);
+    renderedFiles.push(outputFile);
+    if (cacheKey) {
+      renderedPages.push({
+        routePath: route.path,
+        cacheKey,
+        filePath: outputFile
+      });
+    }
   };
 
-  return Promise.all(batfishContext.routes.map(writePage));
+  const routes = batfishContext.routes;
+  return Promise.all(routes.map(writePage)).then(() => {
+    renderedFiles.sort();
+    renderedPages.sort((a, b) => a.routePath.localeCompare(b.routePath));
+    return {
+      totalPages: routes.length,
+      renderedFiles,
+      renderedPages
+    };
+  });
 }
 
 export default staticRenderPages;

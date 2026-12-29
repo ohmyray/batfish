@@ -5,6 +5,7 @@ import pify from 'pify';
 import postcss from 'postcss';
 import constants from '../shared/constants';
 import rethrowPostcssError from '../shared/rethrow-postcss-error';
+import writeFileIfChanged from './write-file-if-changed';
 
 type CssHtmlFilter = (html: string) => string;
 
@@ -38,7 +39,7 @@ async function inlineCssPage(
     constants.INLINE_CSS_MARKER,
     `<style>${css!}</style>`
   );
-  await pify(fs.writeFile)(htmlPath, htmlWithCss);
+  await writeFileIfChanged(htmlPath, htmlWithCss);
 }
 
 export default inlineCssPage;

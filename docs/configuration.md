@@ -644,7 +644,7 @@ Each item is an object with the following properties:
 Type: `boolean`.
 Default: `false`.
 
-When enabled, `batfish build` caches the rendered static HTML in the temporary directory and reuses it when the compiled browser bundle, static-render bundle, assets manifest, compiled CSS, and HTML-related configuration are unchanged. It also caches compiled CSS for literal local stylesheets that do not reference assets or `@import` rules. When any input changes, Batfish falls back to the regular compilation path. Sitemaps are always regenerated.
+When enabled, `batfish build` caches rendered static HTML per page in the temporary directory and reuses cached pages when only other pages change. A no-change build also verifies the previous build inputs and output snapshot and skips compilation and HTML rendering entirely. Any source, dependency, configuration, or output change falls back to the regular compilation pipeline, and affected pages are re-rendered and re-inlined selectively. It also caches compiled CSS for literal local stylesheets that do not reference assets or `@import` rules.
 
 ### sitemap
 

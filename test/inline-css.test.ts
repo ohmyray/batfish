@@ -73,4 +73,60 @@ describe('inlineCss', () => {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  test('only processes pages listed in onlyFiles', async () => {
+    const dir = fs.mkdtempSync(
+      path.join(os.tmpdir(), 'batfish-inline-css-only-test-')
+    );
+    try {
+      const cssPath = path.join(dir, 'style.css');
+      const firstHtmlPath = path.join(dir, 'first.html');
+      const secondHtmlPath = path.join(dir, 'second.html');
+      fs.writeFileSync(
+        cssPath,
+        '.first { color: red; } .second { color: blue; }'
+      );
+      fs.writeFileSync(
+        firstHtmlPath,
+        `<div class="first"></div>${constants.INLINE_CSS_MARKER}`
+      );
+      fs.writeFileSync(
+        secondHtmlPath,
+        `<div class="second"></div>${constants.INLINE_CSS_MARKER}`
+      );
+      await inlineCss(dir, cssPath, {
+        verbose: false,
+        minified: true,
+        onlyFiles: [firstHtmlPath]
+      });
+      const firstHtml = fs.readFileSync(firstHtmlPath, 'utf8');
+      const secondHtml = fs.readFileSync(secondHtmlPath, 'utf8');
+      expect(firstHtml).not.toContain(constants.INLINE_CSS_MARKER);
+      expect(firstHtml).toContain('color: red');
+      expect(secondHtml).toContain(constants.INLINE_CSS_MARKER);
+      expect(secondHtml).not.toContain('<style>');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('returns immediately when onlyFiles is empty', async () => {
+    const dir = fs.mkdtempSync(
+      path.join(os.tmpdir(), 'batfish-inline-css-empty-test-')
+    );
+    try {
+      const htmlPath = path.join(dir, 'index.html');
+      fs.writeFileSync(htmlPath, constants.INLINE_CSS_MARKER);
+      await inlineCss(dir, path.join(dir, 'missing.css'), {
+        verbose: false,
+        minified: true,
+        onlyFiles: []
+      });
+      expect(fs.readFileSync(htmlPath, 'utf8')).toBe(
+        constants.INLINE_CSS_MARKER
+      );
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

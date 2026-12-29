@@ -152,6 +152,46 @@ describe('buildHtml', () => {
     });
   });
 
+  test('passes page cache options to staticRenderPages and returns the manifest', () => {
+    const pageCache = {
+      cacheDirectory: '/mock/html-cache/pages',
+      routeKeys: { '/base/': 'page-key' }
+    };
+    const renderedResult = {
+      totalPages: 1,
+      renderedFiles: ['/mock/output/index.html'],
+      renderedPages: [
+        {
+          routePath: '/base/',
+          cacheKey: 'page-key',
+          filePath: '/mock/output/index.html'
+        }
+      ]
+    };
+    mockStaticRenderPages.mockImplementationOnce(() =>
+      Promise.resolve(renderedResult as any)
+    );
+    return buildHtml(batfishConfig, 'mock-stylesheet.css', {
+      pageCache
+    }).then((result: any) => {
+      expect(mockStaticRenderPages).toHaveBeenCalledWith(
+        batfishConfig,
+        {
+          manifest: { js: 'mock-manifest.js' },
+          app: { js: 'mock-app.js' },
+          vendor: { js: 'mock-app.js' }
+        },
+        'minified-js',
+        '/base/assets/mock-stylesheet.css',
+        { pageCache }
+      );
+      expect(result).toMatchObject({
+        ...renderedResult,
+        manifestJs: 'minified-js'
+      });
+    });
+  });
+
   test('catches errors parsing compiled static-render-pages.js', () => {
     const expectedError = new Error();
 

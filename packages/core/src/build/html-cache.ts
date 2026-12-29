@@ -5,15 +5,40 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import walkFiles from '../shared/walk-files';
+import { hashStable } from '../shared/stable-hash';
+import { readRouteManifest } from './route-manifest';
+import type { BatfishRouteManifestEntry } from './route-manifest';
 
-const CACHE_VERSION = 'v1';
+export { readRouteManifest };
+
+const CACHE_VERSION = 'v2';
 const CACHE_DIRECTORY = 'html-cache';
+
+// The runtime manifest contains the filename hash for every async chunk, so a
+// change to one page changes the manifest script for every page. Page cache
+// entries keep this placeholder instead of the concrete manifest and inject
+// the current manifest whenever a cached page is restored or saved.
+export const PAGE_CACHE_MANIFEST_PLACEHOLDER =
+  '/*__BATFISH_PAGE_CACHE_MANIFEST__*/';
 
 export interface HtmlCacheKeyInput {
   clientHash?: string;
   staticHash?: string;
   assets?: unknown;
   cssFilename?: string;
+}
+
+export interface PageCacheKeyInput {
+  assets?: any;
+  clientChunkHashes?: Record<string, string>;
+  cssFilename?: string;
+  routes: BatfishRouteManifestEntry[];
+}
+
+export interface RenderedPageCacheEntry {
+  routePath: string;
+  cacheKey?: string;
+  filePath: string;
 }
 
 function canonicalize(value: unknown): unknown {
@@ -48,6 +73,16 @@ function getCacheRoot(batfishConfig: BatfishConfig): string {
     CACHE_DIRECTORY,
     CACHE_VERSION
   );
+}
+
+function getPackageVersion(): string {
+  try {
+    return JSON.parse(
+      fs.readFileSync(path.join(__dirname, '../../package.json'), 'utf8')
+    ).version;
+  } catch (error) {
+    return 'unknown';
+  }
 }
 
 export function computeHtmlCacheKey(
@@ -89,6 +124,183 @@ export function computeHtmlCacheKey(
     .createHash('sha256')
     .update(JSON.stringify(canonicalize(payload)))
     .digest('hex');
+}
+
+export function getPageCacheDirectory(batfishConfig: BatfishConfig): string {
+  return path.join(getCacheRoot(batfishConfig), 'pages');
+}
+
+// Compute a stable cache key for each route. Shared assets (app/vendor),
+// CSS, inline scripts, and configuration form the shared prefix; the route's
+// own client chunk hash is the only per-page input that changes when a single
+// page's content changes. The runtime manifest is intentionally excluded: it
+// embeds every chunk hash and is injected into HTML separately.
+export function computePageCacheKeys(
+  batfishConfig: BatfishConfig,
+  input: PageCacheKeyInput
+): Record<string, string> {
+  const routes = input.routes || [];
+  if (routes.length === 0) return {};
+  const chunkHashes = input.clientChunkHashes || {};
+  const hasChunkHashes = routes.some((route) =>
+    Boolean(route.chunkName && chunkHashes[route.chunkName])
+  );
+  if (!hasChunkHashes) return {};
+
+  const assets =
+    input.assets && typeof input.assets === 'object' ? input.assets : {};
+  const routeChunkNames = new Set(
+    routes.map((route) => route.chunkName).filter(Boolean)
+  );
+  const globalAssets: Record<string, unknown> = {};
+  Object.keys(assets).forEach((key) => {
+    if (key === 'manifest' || routeChunkNames.has(key)) return;
+    globalAssets[key] = assets[key];
+  });
+
+  let cssHash = '';
+  if (input.cssFilename) {
+    try {
+      cssHash = crypto
+        .createHash('sha256')
+        .update(fs.readFileSync(input.cssFilename))
+        .digest('hex');
+    } catch (error) {
+      cssHash = 'missing';
+    }
+  }
+  const inlineJs = (batfishConfig.inlineJs || []).map((entry) => ({
+    filename: entry.filename,
+    uglify: entry.uglify,
+    contents: hashFileContents([entry.filename])
+  }));
+  const sharedKey = hashStable({
+    version: CACHE_VERSION,
+    packageVersion: getPackageVersion(),
+    config: batfishConfig,
+    outputDirectory: path.resolve(batfishConfig.outputDirectory),
+    siteBasePath: batfishConfig.siteBasePath,
+    publicAssetsPath: batfishConfig.publicAssetsPath,
+    production: batfishConfig.production,
+    spa: batfishConfig.spa,
+    staticHtmlInlineDeferCss: batfishConfig.staticHtmlInlineDeferCss,
+    inlineJs,
+    cssFilename: input.cssFilename ? path.basename(input.cssFilename) : '',
+    cssHash,
+    globalAssets
+  });
+
+  const routeKeys: Record<string, string> = {};
+  routes.forEach((route) => {
+    const chunkHash = route.chunkName
+      ? chunkHashes[route.chunkName]
+      : undefined;
+    if (!chunkHash) return;
+    routeKeys[route.path] = hashStable({
+      sharedKey,
+      path: route.path,
+      is404: Boolean(route.is404),
+      chunkName: route.chunkName,
+      chunkHash,
+      chunkAssets: assets[route.chunkName] || null
+    });
+  });
+  return routeKeys;
+}
+
+export async function prunePageCache(
+  cacheDirectory: string,
+  routeKeys: Record<string, string>
+): Promise<void> {
+  const liveFileNames = new Set(
+    Object.keys(routeKeys)
+      .map((routePath) => routeKeys[routePath])
+      .filter(Boolean)
+      .map((key) => `${key}.html`)
+  );
+  if (liveFileNames.size === 0) return;
+  try {
+    const entries = await fs.promises.readdir(cacheDirectory, {
+      withFileTypes: true
+    });
+    await Promise.all(
+      entries
+        .filter(
+          (entry) =>
+            entry.isFile() &&
+            entry.name.endsWith('.html') &&
+            !liveFileNames.has(entry.name)
+        )
+        .map((entry) =>
+          fs.promises.rm(path.join(cacheDirectory, entry.name), {
+            force: true
+          })
+        )
+    );
+  } catch (error) {
+    // A missing cache directory simply means there is nothing to prune.
+  }
+}
+
+async function writePageCacheFile(
+  cacheDirectory: string,
+  cacheKey: string,
+  content: string
+): Promise<void> {
+  await fs.promises.mkdir(cacheDirectory, { recursive: true });
+  const destination = path.join(cacheDirectory, `${cacheKey}.html`);
+  const temporary = `${destination}.${process.pid}.${Math.random()
+    .toString(36)
+    .slice(2)}.tmp`;
+  try {
+    await fs.promises.writeFile(temporary, content);
+    await fs.promises.rename(temporary, destination);
+  } catch (error) {
+    await fs.promises.rm(temporary, { force: true }).catch(() => {});
+    throw error;
+  }
+}
+
+// Rendered pages still contain the manifest placeholder so the same HTML can
+// be stored in the page cache before the concrete manifest is injected into
+// the final output file.
+export async function finalizeRenderedHtml(options: {
+  cacheDirectory?: string;
+  entries?: RenderedPageCacheEntry[];
+  renderedFiles?: string[];
+  manifestJs: string;
+}): Promise<void> {
+  const {
+    cacheDirectory,
+    entries = [],
+    renderedFiles = [],
+    manifestJs
+  } = options;
+  const filesToProcess =
+    renderedFiles.length > 0
+      ? renderedFiles
+      : entries.map((entry) => entry.filePath);
+  const entryByFile = new Map(
+    entries.map((entry) => [path.resolve(entry.filePath), entry])
+  );
+  await Promise.all(
+    Array.from(new Set(filesToProcess.map((file) => path.resolve(file)))).map(
+      async (filePath) => {
+        const html = await fs.promises.readFile(filePath, 'utf8');
+        const hasPlaceholder = html.includes(PAGE_CACHE_MANIFEST_PLACEHOLDER);
+        const entry = entryByFile.get(filePath);
+        if (cacheDirectory && entry && entry.cacheKey && hasPlaceholder) {
+          await writePageCacheFile(cacheDirectory, entry.cacheKey, html);
+        }
+        if (hasPlaceholder) {
+          await fs.promises.writeFile(
+            filePath,
+            html.split(PAGE_CACHE_MANIFEST_PLACEHOLDER).join(manifestJs)
+          );
+        }
+      }
+    )
+  );
 }
 
 async function copyHtmlFiles(

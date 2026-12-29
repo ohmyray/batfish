@@ -11,7 +11,18 @@ import UglifyJs from 'uglify-js';
 import getWebpackAssetAbsolutePath from '../webpack/get-webpack-asset-absolute-path';
 import { isEmpty } from '../shared/helpers';
 
-function buildHtml(batfishConfig: BatfishConfig, cssFilename?: any) {
+export interface BuildHtmlOptions {
+  pageCache?: {
+    cacheDirectory: string;
+    routeKeys?: Record<string, string>;
+  };
+}
+
+function buildHtml(
+  batfishConfig: BatfishConfig,
+  cssFilename?: any,
+  options: BuildHtmlOptions = {}
+) {
   return pTry(() => {
     const assetsDirectory = path.join(
       batfishConfig.outputDirectory,
@@ -38,6 +49,7 @@ function buildHtml(batfishConfig: BatfishConfig, cssFilename?: any) {
       if (uglified.error) throw uglified.error;
       uglifiedManifestJs = uglified.code;
     }
+    const cleanManifestJs = uglifiedManifestJs.replace(/\/\/#.*?map$/, '');
 
     let cssUrl;
     if (!isEmpty(batfishConfig.stylesheets) && cssFilename) {
@@ -57,14 +69,23 @@ function buildHtml(batfishConfig: BatfishConfig, cssFilename?: any) {
       const staticRenderPagesModule = require(staticRenderPagesPath);
       const staticRenderPages =
         staticRenderPagesModule.default || staticRenderPagesModule;
-      return staticRenderPages(
-        batfishConfig,
-        assets,
-        uglifiedManifestJs,
-        cssUrl
-      ).catch((error: any) => {
-        throw wrapError(error, errorTypes.WebpackNodeExecutionError);
-      });
+      const renderPromise = options.pageCache
+        ? staticRenderPages(batfishConfig, assets, uglifiedManifestJs, cssUrl, {
+            pageCache: options.pageCache
+          })
+        : staticRenderPages(batfishConfig, assets, uglifiedManifestJs, cssUrl);
+      return renderPromise
+        .then((result: any) => {
+          if (options.pageCache && result && typeof result === 'object') {
+            return Object.assign({}, result, {
+              manifestJs: cleanManifestJs
+            });
+          }
+          return result;
+        })
+        .catch((error: any) => {
+          throw wrapError(error, errorTypes.WebpackNodeExecutionError);
+        });
     } catch (requireError) {
       throw wrapError(requireError, errorTypes.WebpackNodeParseError);
     }

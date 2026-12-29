@@ -580,7 +580,7 @@ Rspack 与 Batfish 都依赖 Promise，因此如需支持 IE11，需要 Promise 
 类型：`boolean`。
 默认值：`false`。
 
-开启后，`batfish build` 会把渲染好的静态 HTML 缓存到临时目录；当浏览器 bundle、静态渲染 bundle、assets manifest、编译后的 CSS 以及影响 HTML 的配置都没有变化时直接复用缓存。对于不包含资源引用或 `@import` 的本地固定样式表，也会缓存编译后的 CSS。任意输入发生变化时会回退到常规编译流程。sitemap 始终会重新生成。
+开启后，`batfish build` 会按页面把渲染好的静态 HTML 缓存到临时目录，只有部分页面变化时复用未变化的页面缓存；完全无变化的构建还会校验上次构建的输入和输出快照，直接跳过编译与 HTML 渲染。任意源码、依赖、配置或输出发生变化时会回退到常规编译流程，并只重新渲染、内联受影响的页面。对于不包含资源引用或 `@import` 的本地固定样式表，也会缓存编译后的 CSS。
 
 ### sitemap
 

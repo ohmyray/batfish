@@ -212,8 +212,9 @@ export interface BatfishConfigInput {
   /** Whether to clear `outputDirectory` before building. */
   clearOutputDirectory?: boolean;
   /**
-   * Whether to reuse cached static HTML when compile outputs, assets, CSS,
-   * and inline scripts are unchanged.
+   * Whether to cache rendered static HTML per page and skip completely
+   * unchanged builds when compilation, asset, CSS, and configuration inputs
+   * are unchanged.
    */
   incremental?: boolean;
   /** Page globs excluded from page compilation. */

@@ -10,6 +10,8 @@ import writePageModule from './write-page-module';
 import type { PageModuleContentCache } from './write-page-module';
 import writeDataModules from './write-data-modules';
 import writeFileIfChanged from './write-file-if-changed';
+import { getRouteManifestPath } from './route-manifest';
+import type { BatfishRouteManifestEntry } from './route-manifest';
 
 export interface WriteContextModuleOptions {
   pagesDataCache?: PagesDataCache;
@@ -56,6 +58,7 @@ function writeContextModule(
     // join the items to create the fully stringified list, ready
     // to be written.
     const stringifiedRoutes: any[] = [];
+    const routeManifest: BatfishRouteManifestEntry[] = [];
     // index is used to keep these routes in the original order
     const stringifyPageRoute = (pagePath: any, index: number) => {
       const pageData = pagesData[pagePath];
@@ -99,6 +102,11 @@ function writeContextModule(
 
         // Maintain order to avoid unnecessary cache busting.
         stringifiedRoutes[index] = stringifiedRouteData;
+        routeManifest[index] = {
+          path: pagePath,
+          chunkName,
+          is404: Boolean(pageData.is404)
+        };
       });
     };
 
@@ -132,7 +140,17 @@ function writeContextModule(
             routes: ${stringifiedRoutesArray},
             notFoundRoute: ${notFoundStringifiedRouteData}
           };`;
-        return writeFileIfChanged(filePath, content);
+        const manifestContent = JSON.stringify(
+          routeManifest.filter(Boolean),
+          null,
+          2
+        );
+        return writeFileIfChanged(filePath, content).then(() =>
+          writeFileIfChanged(
+            getRouteManifestPath(batfishConfig),
+            manifestContent
+          )
+        );
       })
       .then(() => filePath);
   });

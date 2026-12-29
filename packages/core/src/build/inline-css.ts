@@ -107,24 +107,40 @@ function inlineCssWithWorkers(
 // Small numbers of pages are processed in-process; larger sites are divided
 // up according to the number of cpus available and processed by worker threads.
 // Returned Promise resolves when all the inlining is complete.
-function inlineCss(htmlRoot: any, cssPath: any, options: BatfishOptions) {
-  const { onNotification, verbose, minified } = options;
+function inlineCss(
+  htmlRoot: any,
+  cssPath: any,
+  options: BatfishOptions & { onlyFiles?: string[] }
+) {
+  const { onNotification, verbose, minified, onlyFiles } = options;
   const notifyPage = (htmlPath: any) => {
     if (verbose) {
       onNotification?.(`Inline CSS for ${htmlPath}.`);
     }
   };
 
+  if (Array.isArray(onlyFiles) && onlyFiles.length === 0) {
+    return Promise.resolve();
+  }
+
   // Read CSS once instead of once per HTML page in every worker.
+  const htmlPathsPromise: Promise<string[]> = Array.isArray(onlyFiles)
+    ? Promise.resolve(
+        onlyFiles.map((filePath) =>
+          path.normalize(path.resolve(htmlRoot, filePath))
+        )
+      )
+    : walkFiles(htmlRoot, {
+        filter: ({ relativePath }) => relativePath.endsWith('.html')
+      }).then((foundHtmlPaths: string[]) =>
+        foundHtmlPaths.map((relativePath: string) =>
+          path.normalize(path.resolve(htmlRoot, relativePath))
+        )
+      );
   return Promise.all([
-    walkFiles(htmlRoot, {
-      filter: ({ relativePath }) => relativePath.endsWith('.html')
-    }),
+    htmlPathsPromise,
     pify(fs.readFile)(cssPath, 'utf8')
-  ]).then(([foundHtmlPaths, cssContent]: [string[], string]) => {
-    const htmlPaths = foundHtmlPaths.map((relativePath: string) =>
-      path.normalize(path.resolve(htmlRoot, relativePath))
-    );
+  ]).then(([htmlPaths, cssContent]: [string[], string]) => {
     const estimatedWork =
       htmlPaths.length *
       Math.max(cssContent.length, MIN_CSS_SIZE_FOR_WORK_ESTIMATE);

@@ -417,7 +417,7 @@ Every property is optional; `validateConfig` applies defaults and validates it.
 | `developmentDevtool?` | `string \| false` | Devtool setting for development builds; `false` disables source maps. |
 | `productionDevtool?` | `string \| false` | Devtool setting for production builds; `false` disables source maps. |
 | `clearOutputDirectory?` | `boolean` | Whether to clear `outputDirectory` before building. |
-| `incremental?` | `boolean` | Whether to reuse cached static HTML when compile outputs, assets, CSS, and inline scripts are unchanged. |
+| `incremental?` | `boolean` | Whether to cache rendered static HTML per page and skip completely unchanged builds when compilation, asset, CSS, and configuration inputs are unchanged. |
 | `unprocessedPageFiles?` | `string[]` | Page globs excluded from page compilation. |
 | `ignoreWithinPagesDirectory?` | `string[]` | Globs within pages directory ignored by page discovery. |
 | `webpackConfigClientTransform?` | `BatfishWebpackConfigClientTransform` | Transform the client Rspack configuration before returning it. |

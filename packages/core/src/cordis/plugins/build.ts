@@ -10,14 +10,67 @@ import appendTaskTime from '../../shared/append-task-time';
 import { capitalize } from '../../shared/helpers';
 import now from '../../shared/now';
 const loadHtmlCache = () => import('../../build/html-cache');
+const loadBuildState = () => import('../../build/build-state');
 
-function getStatsHash(stats: BatfishCompilerStats): string {
-  if (stats.hash) return stats.hash;
+function collectCompilerDependencies(
+  stats: BatfishCompilerStats,
+  target: Set<string>
+): void {
   try {
-    return stats.toJson({ all: false, hash: true }).hash || '';
-  } catch {
-    return '';
+    const compilation: any = (stats as any).compilation;
+    if (!compilation) return;
+    const keys = [
+      'fileDependencies',
+      'buildDependencies',
+      'contextDependencies'
+    ];
+    keys.forEach((key) => {
+      const dependencies = compilation[key];
+      if (
+        !dependencies ||
+        typeof dependencies[Symbol.iterator] !== 'function'
+      ) {
+        return;
+      }
+      for (const dependency of dependencies) {
+        if (typeof dependency === 'string' && dependency) {
+          target.add(dependency);
+        }
+      }
+    });
+  } catch (error) {
+    // Dependency snapshots are only used by the opt-in no-change fast path.
   }
+}
+
+function getChunkHashes(stats: BatfishCompilerStats): Record<string, string> {
+  const chunkHashes: Record<string, string> = {};
+  try {
+    const chunks = (stats.compilation as any)?.chunks;
+    if (!chunks) return chunkHashes;
+    for (const chunk of chunks) {
+      if (!chunk) continue;
+      const name =
+        chunk.name || (Array.isArray(chunk.names) ? chunk.names[0] : undefined);
+      const hash =
+        chunk.hash ||
+        (chunk.contentHash &&
+          (chunk.contentHash.javascript ||
+            Object.values(chunk.contentHash)[0]));
+      if (
+        typeof name === 'string' &&
+        name &&
+        typeof hash === 'string' &&
+        hash
+      ) {
+        chunkHashes[name] = hash;
+      }
+    }
+  } catch (error) {
+    // Chunk-level hashes are an incremental-build optimization; fall back to
+    // full static rendering when a compiler does not expose them.
+  }
+  return chunkHashes;
 }
 
 const buildPlugin = {
@@ -102,8 +155,8 @@ const buildPlugin = {
         }
       };
 
-      let clientHash = '';
-      let staticHash = '';
+      let clientChunkHashes: Record<string, string> = {};
+      const dependencyPaths = new Set<string>();
 
       const buildClient = () => {
         emitNotification('Bundling files for the browser ...');
@@ -114,7 +167,8 @@ const buildPlugin = {
             return ctx.batfishWebpack.compile(config);
           })
           .then((stats: BatfishCompilerStats) => {
-            clientHash = getStatsHash(stats);
+            clientChunkHashes = getChunkHashes(stats);
+            collectCompilerDependencies(stats, dependencyPaths);
             emitNotification(
               appendTaskTime(
                 'Finished bundling files for the browser',
@@ -134,7 +188,7 @@ const buildPlugin = {
           .createStaticConfig(tailoredBatfishConfig)
           .then((config: any) => ctx.batfishWebpack.compile(config))
           .then((stats: BatfishCompilerStats) => {
-            staticHash = getStatsHash(stats);
+            collectCompilerDependencies(stats, dependencyPaths);
             emitNotification(
               appendTaskTime(
                 'Finished processing files for static HTML',
@@ -147,15 +201,21 @@ const buildPlugin = {
 
       let cssFilename: string | undefined;
 
-      const inlineCssInHtml = () => {
+      const inlineCssInHtml = (onlyFiles?: string[]) => {
         if (!cssFilename) {
           return Promise.resolve();
         }
-        return ctx.batfishHtml.inlineCss(outputDirectory, cssFilename, {
+        const inlineOptions: any = {
           verbose: batfishConfig.verbose,
           minified: batfishConfig.production,
           onNotification: emitNotification
-        });
+        };
+        if (onlyFiles) inlineOptions.onlyFiles = onlyFiles;
+        return ctx.batfishHtml.inlineCss(
+          outputDirectory,
+          cssFilename,
+          inlineOptions
+        );
       };
 
       const logTask = (description: any, task: () => Promise<any>) => {
@@ -186,6 +246,24 @@ const buildPlugin = {
         ? 'Bundling assets and copying files ...'
         : 'Bundling assets and compiling CSS ...';
 
+      if (batfishConfig.incremental) {
+        const buildState = await loadBuildState();
+        const upToDate = await buildState.isBuildUpToDate({
+          batfishConfig,
+          projectDirectory: configService.projectDirectory,
+          rawConfig: configService.rawConfig
+        });
+        if (upToDate) {
+          completedProgressWeight = totalProgressWeight;
+          ctx.emit('batfish/build/after', batfishConfig);
+          emitNotification('Reused cached static HTML.');
+          reportProgress('Build complete', true);
+          emitNotification(appendTaskTime('Finished build', buildStartTime));
+          reporter.done();
+          return;
+        }
+      }
+
       await ctx.batfishWorkspace.clearOutput(batfishConfig);
       completedProgressWeight += progressWeights.prepare;
       reportProgress(setupLabel);
@@ -213,60 +291,115 @@ const buildPlugin = {
       }
       await Promise.all(tasks);
 
-      let htmlCacheKey: string | undefined;
-      let htmlCacheHit = false;
+      let pageCacheOptions:
+        | { cacheDirectory: string; routeKeys: Record<string, string> }
+        | undefined;
       if (batfishConfig.incremental) {
-        let assets: unknown;
+        let assets: any;
         try {
           assets = JSON.parse(
             await fs.promises.readFile(assetsDirectory + '/assets.json', 'utf8')
           );
-        } catch {
+        } catch (error) {
           assets = undefined;
         }
         const htmlCache = await loadHtmlCache();
-        htmlCacheKey = htmlCache.computeHtmlCacheKey(batfishConfig, {
-          clientHash,
-          staticHash,
+        const routes = await htmlCache.readRouteManifest(batfishConfig);
+        const routeKeys = htmlCache.computePageCacheKeys(batfishConfig, {
+          clientChunkHashes,
           assets,
-          cssFilename
+          cssFilename,
+          routes
         });
-        htmlCacheHit = await htmlCache.restoreHtmlCache(
-          batfishConfig,
-          htmlCacheKey
+        if (Object.keys(routeKeys).length > 0) {
+          const cacheDirectory = htmlCache.getPageCacheDirectory(batfishConfig);
+          pageCacheOptions = { cacheDirectory, routeKeys };
+          await htmlCache.prunePageCache(cacheDirectory, routeKeys);
+        }
+      }
+
+      let renderedFiles: string[] | undefined;
+      let renderedPages:
+        | Array<{ routePath: string; cacheKey?: string; filePath: string }>
+        | undefined;
+      let renderedManifestJs: string | undefined;
+      let reusedPageCount = 0;
+      let totalPageCount = 0;
+
+      reportProgress('Writing static HTML ...');
+      await logTask('writing static HTML', () => {
+        const buildPromise: Promise<any> = pageCacheOptions
+          ? (
+              ctx.batfishHtml.build as (
+                config: any,
+                cssFilename?: string,
+                options?: any
+              ) => Promise<any>
+            )(batfishConfig, cssFilename, {
+              pageCache: pageCacheOptions
+            })
+          : ctx.batfishHtml.build(batfishConfig, cssFilename);
+        return buildPromise.then((result: any) => {
+          if (pageCacheOptions && result && typeof result === 'object') {
+            totalPageCount =
+              typeof result.totalPages === 'number' ? result.totalPages : 0;
+            renderedFiles = Array.isArray(result.renderedFiles)
+              ? result.renderedFiles
+              : [];
+            renderedPages = Array.isArray(result.renderedPages)
+              ? result.renderedPages
+              : [];
+            renderedManifestJs = result.manifestJs;
+            reusedPageCount = Math.max(
+              0,
+              totalPageCount - renderedFiles!.length
+            );
+          }
+        });
+      }).then(() => {
+        completeProgress(progressWeights.html, 'Writing static HTML ...');
+      });
+
+      if (totalPageCount > 0 && renderedFiles && renderedFiles.length === 0) {
+        emitNotification('Reused cached static HTML.');
+      } else if (reusedPageCount > 0) {
+        emitNotification(
+          `Reused ${reusedPageCount} cached HTML page${
+            reusedPageCount === 1 ? '' : 's'
+          }.`
         );
       }
 
-      if (htmlCacheHit) {
-        emitNotification('Reused cached static HTML.');
-        completeProgress(progressWeights.html, 'Writing static HTML ...');
+      const hasRenderedPages = !renderedFiles || renderedFiles.length > 0;
+      if (shouldInlineCss && hasRenderedPages) {
+        reportProgress('Inlining CSS in static HTML ...');
+        await logTask('inlining CSS in static HTML', () => {
+          return inlineCssInHtml(renderedFiles);
+        }).then(() => {
+          completeProgress(
+            progressWeights.inlineCss,
+            'Inlining CSS in static HTML ...'
+          );
+        });
+      } else if (!hasRenderedPages) {
         completeProgress(
           progressWeights.inlineCss,
           'Inlining CSS in static HTML ...'
         );
-      } else {
-        reportProgress('Writing static HTML ...');
-        await logTask('writing static HTML', () => {
-          return ctx.batfishHtml.build(batfishConfig, cssFilename);
-        }).then(() => {
-          completeProgress(progressWeights.html, 'Writing static HTML ...');
-        });
+      }
 
-        if (shouldInlineCss) {
-          reportProgress('Inlining CSS in static HTML ...');
-          await logTask('inlining CSS in static HTML', () => {
-            return inlineCssInHtml();
-          }).then(() => {
-            completeProgress(
-              progressWeights.inlineCss,
-              'Inlining CSS in static HTML ...'
-            );
-          });
-        }
-        if (htmlCacheKey) {
-          const htmlCache = await loadHtmlCache();
-          await htmlCache.saveHtmlCache(batfishConfig, htmlCacheKey);
-        }
+      if (
+        pageCacheOptions &&
+        renderedFiles &&
+        renderedManifestJs !== undefined
+      ) {
+        const htmlCache = await loadHtmlCache();
+        await htmlCache.finalizeRenderedHtml({
+          cacheDirectory: pageCacheOptions.cacheDirectory,
+          entries: renderedPages,
+          renderedFiles,
+          manifestJs: renderedManifestJs
+        });
       }
 
       if (shouldGenerateSitemap) {
@@ -287,6 +420,16 @@ const buildPlugin = {
           'Cleaning up temporary files ...'
         );
       });
+
+      if (batfishConfig.incremental) {
+        const buildState = await loadBuildState();
+        await buildState.saveBuildState({
+          batfishConfig,
+          projectDirectory: configService.projectDirectory,
+          rawConfig: configService.rawConfig,
+          dependencyPaths
+        });
+      }
 
       completedProgressWeight = totalProgressWeight;
       ctx.emit('batfish/build/after', batfishConfig);
