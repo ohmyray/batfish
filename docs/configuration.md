@@ -644,7 +644,7 @@ Each item is an object with the following properties:
 Type: `boolean`.
 Default: `false`.
 
-When enabled, `batfish build` caches rendered static HTML per page in the temporary directory and reuses cached pages when only other pages change. A no-change build also verifies the previous build inputs and output snapshot and skips compilation and HTML rendering entirely. Any source, dependency, configuration, or output change falls back to the regular compilation pipeline, and affected pages are re-rendered and re-inlined selectively. It also caches compiled CSS for literal local stylesheets that do not reference assets or `@import` rules.
+When enabled, `batfish build` caches rendered static HTML per page in the temporary directory and reuses cached pages when only other pages change. A no-change build also verifies the previous build inputs and output snapshot and skips compilation and HTML rendering entirely. Any source, dependency, configuration, or output change falls back to the regular compilation pipeline, and affected pages are re-rendered and re-inlined selectively. When CSS stays external (`staticHtmlInlineDeferCss: false`), CSS-only edits reuse all cached pages and only update the stylesheet URL in the output HTML. It also caches compiled CSS for literal local stylesheets that do not reference assets or `@import` rules.
 
 ### sitemap
 
@@ -676,9 +676,12 @@ sitemap: {
         hreflang: 'zh-CN',
         href: new URL(`/zh${path}`, 'https://example.com/').href
       },
-      { hreflang: 'x-default', href: new URL(path, 'https://example.com/').href }
+      {
+        hreflang: 'x-default',
+        href: new URL(path, 'https://example.com/').href
+      }
     ];
-  }
+  };
 }
 ```
 

@@ -5,13 +5,16 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import walkFiles from '../shared/walk-files';
+import mapWithConcurrency, {
+  DEFAULT_IO_CONCURRENCY
+} from '../shared/map-with-concurrency';
 import { hashStable } from '../shared/stable-hash';
 import { readRouteManifest } from './route-manifest';
 import type { BatfishRouteManifestEntry } from './route-manifest';
 
 export { readRouteManifest };
 
-const CACHE_VERSION = 'v2';
+const CACHE_VERSION = 'v3';
 const CACHE_DIRECTORY = 'html-cache';
 
 // The runtime manifest contains the filename hash for every async chunk, so a
@@ -20,6 +23,25 @@ const CACHE_DIRECTORY = 'html-cache';
 // the current manifest whenever a cached page is restored or saved.
 export const PAGE_CACHE_MANIFEST_PLACEHOLDER =
   '/*__BATFISH_PAGE_CACHE_MANIFEST__*/';
+
+// When CSS stays an external file, its URL changes on every content edit in
+// production. Cached pages keep this placeholder so CSS-only edits can reuse
+// every rendered page and simply inject the new stylesheet URL.
+export const PAGE_CACHE_CSS_URL_PLACEHOLDER = '__BATFISH_PAGE_CACHE_CSS_URL__';
+
+export function shouldUsePageCacheCssUrlPlaceholder(
+  batfishConfig: BatfishConfig,
+  cssFilename?: string
+): boolean {
+  if (!cssFilename) return false;
+  const stylesheets = batfishConfig.stylesheets;
+  const shouldInlineCss =
+    Boolean(batfishConfig.production) &&
+    Boolean(batfishConfig.staticHtmlInlineDeferCss) &&
+    Array.isArray(stylesheets) &&
+    stylesheets.length > 0;
+  return !shouldInlineCss;
+}
 
 export interface HtmlCacheKeyInput {
   clientHash?: string;
@@ -32,6 +54,7 @@ export interface PageCacheKeyInput {
   assets?: any;
   clientChunkHashes?: Record<string, string>;
   cssFilename?: string;
+  cssUrlPlaceholder?: boolean;
   routes: BatfishRouteManifestEntry[];
 }
 
@@ -174,6 +197,7 @@ export function computePageCacheKeys(
     uglify: entry.uglify,
     contents: hashFileContents([entry.filename])
   }));
+  const cssUrlPlaceholder = Boolean(input.cssUrlPlaceholder);
   const sharedKey = hashStable({
     version: CACHE_VERSION,
     packageVersion: getPackageVersion(),
@@ -185,8 +209,15 @@ export function computePageCacheKeys(
     spa: batfishConfig.spa,
     staticHtmlInlineDeferCss: batfishConfig.staticHtmlInlineDeferCss,
     inlineJs,
-    cssFilename: input.cssFilename ? path.basename(input.cssFilename) : '',
-    cssHash,
+    cssUrlPlaceholder,
+    ...(cssUrlPlaceholder
+      ? {}
+      : {
+          cssFilename: input.cssFilename
+            ? path.basename(input.cssFilename)
+            : '',
+          cssHash
+        }),
     globalAssets
   });
 
@@ -223,19 +254,18 @@ export async function prunePageCache(
     const entries = await fs.promises.readdir(cacheDirectory, {
       withFileTypes: true
     });
-    await Promise.all(
-      entries
-        .filter(
-          (entry) =>
-            entry.isFile() &&
-            entry.name.endsWith('.html') &&
-            !liveFileNames.has(entry.name)
-        )
-        .map((entry) =>
-          fs.promises.rm(path.join(cacheDirectory, entry.name), {
-            force: true
-          })
-        )
+    const staleFiles = entries
+      .filter(
+        (entry) =>
+          entry.isFile() &&
+          entry.name.endsWith('.html') &&
+          !liveFileNames.has(entry.name)
+      )
+      .map((entry) => entry.name);
+    await mapWithConcurrency(staleFiles, DEFAULT_IO_CONCURRENCY, (name) =>
+      fs.promises.rm(path.join(cacheDirectory, name), {
+        force: true
+      })
     );
   } catch (error) {
     // A missing cache directory simply means there is nothing to prune.
@@ -269,12 +299,16 @@ export async function finalizeRenderedHtml(options: {
   entries?: RenderedPageCacheEntry[];
   renderedFiles?: string[];
   manifestJs: string;
+  cssUrl?: string;
+  cssUrlPlaceholder?: boolean;
 }): Promise<void> {
   const {
     cacheDirectory,
     entries = [],
     renderedFiles = [],
-    manifestJs
+    manifestJs,
+    cssUrl,
+    cssUrlPlaceholder = false
   } = options;
   const filesToProcess =
     renderedFiles.length > 0
@@ -283,23 +317,43 @@ export async function finalizeRenderedHtml(options: {
   const entryByFile = new Map(
     entries.map((entry) => [path.resolve(entry.filePath), entry])
   );
-  await Promise.all(
-    Array.from(new Set(filesToProcess.map((file) => path.resolve(file)))).map(
-      async (filePath) => {
-        const html = await fs.promises.readFile(filePath, 'utf8');
-        const hasPlaceholder = html.includes(PAGE_CACHE_MANIFEST_PLACEHOLDER);
-        const entry = entryByFile.get(filePath);
-        if (cacheDirectory && entry && entry.cacheKey && hasPlaceholder) {
-          await writePageCacheFile(cacheDirectory, entry.cacheKey, html);
-        }
-        if (hasPlaceholder) {
-          await fs.promises.writeFile(
-            filePath,
-            html.split(PAGE_CACHE_MANIFEST_PLACEHOLDER).join(manifestJs)
-          );
-        }
+  const uniqueFiles = Array.from(
+    new Set(filesToProcess.map((file) => path.resolve(file)))
+  );
+  await mapWithConcurrency(
+    uniqueFiles,
+    DEFAULT_IO_CONCURRENCY,
+    async (filePath) => {
+      const html = await fs.promises.readFile(filePath, 'utf8');
+      const hasManifestPlaceholder = html.includes(
+        PAGE_CACHE_MANIFEST_PLACEHOLDER
+      );
+      const hasCssUrlPlaceholder =
+        cssUrlPlaceholder && html.includes(PAGE_CACHE_CSS_URL_PLACEHOLDER);
+      const entry = entryByFile.get(filePath);
+      if (
+        cacheDirectory &&
+        entry &&
+        entry.cacheKey &&
+        (hasManifestPlaceholder || hasCssUrlPlaceholder)
+      ) {
+        await writePageCacheFile(cacheDirectory, entry.cacheKey, html);
       }
-    )
+      let finalHtml = html;
+      if (hasManifestPlaceholder) {
+        finalHtml = finalHtml
+          .split(PAGE_CACHE_MANIFEST_PLACEHOLDER)
+          .join(manifestJs);
+      }
+      if (hasCssUrlPlaceholder) {
+        finalHtml = finalHtml
+          .split(PAGE_CACHE_CSS_URL_PLACEHOLDER)
+          .join(cssUrl || '');
+      }
+      if (finalHtml !== html) {
+        await fs.promises.writeFile(filePath, finalHtml);
+      }
+    }
   );
 }
 
@@ -308,13 +362,15 @@ async function copyHtmlFiles(
   destinationDirectory: string,
   files: string[]
 ): Promise<void> {
-  await Promise.all(
-    files.map(async (relativePath) => {
+  await mapWithConcurrency(
+    files,
+    DEFAULT_IO_CONCURRENCY,
+    async (relativePath) => {
       const source = path.join(sourceDirectory, relativePath);
       const destination = path.join(destinationDirectory, relativePath);
       await fs.promises.mkdir(path.dirname(destination), { recursive: true });
       await fs.promises.copyFile(source, destination);
-    })
+    }
   );
 }
 
@@ -359,13 +415,14 @@ export async function saveHtmlCache(
       })
     );
     withTimes.sort((a, b) => b.mtimeMs - a.mtimeMs);
-    await Promise.all(
-      withTimes.slice(2).map((entry) =>
+    await mapWithConcurrency(
+      withTimes.slice(2),
+      DEFAULT_IO_CONCURRENCY,
+      (entry) =>
         fs.promises.rm(path.join(cacheRoot, entry.name), {
           recursive: true,
           force: true
         })
-      )
     );
   }
 }

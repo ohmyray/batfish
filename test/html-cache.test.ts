@@ -8,10 +8,12 @@ import {
   computePageCacheKeys,
   finalizeRenderedHtml,
   getPageCacheDirectory,
+  PAGE_CACHE_CSS_URL_PLACEHOLDER,
   PAGE_CACHE_MANIFEST_PLACEHOLDER,
   prunePageCache,
   restoreHtmlCache,
-  saveHtmlCache
+  saveHtmlCache,
+  shouldUsePageCacheCssUrlPlaceholder
 } from '../packages/core/src/build/html-cache';
 
 describe('incremental HTML cache', () => {
@@ -45,6 +47,7 @@ describe('incremental HTML cache', () => {
       production: true,
       spa: false,
       staticHtmlInlineDeferCss: false,
+      stylesheets: ['styles.css'],
       inlineJs: [],
       ...extra
     };
@@ -209,7 +212,7 @@ describe('incremental HTML cache', () => {
   test('stores page cache entries with a manifest placeholder and injects the manifest into final HTML', async () => {
     const config = createConfig();
     const cacheDirectory = getPageCacheDirectory(config);
-    expect(cacheDirectory).toContain(path.join('html-cache', 'v2', 'pages'));
+    expect(cacheDirectory).toContain(path.join('html-cache', 'v3', 'pages'));
     const htmlPath = path.join(outputDirectory, 'index.html');
     fs.writeFileSync(
       htmlPath,
@@ -237,5 +240,97 @@ describe('incremental HTML cache', () => {
       true
     );
     expect(fs.existsSync(path.join(cacheDirectory, 'stale.html'))).toBe(false);
+  });
+
+  test('keeps CSS-only edits out of page cache keys when the URL is placeholderized', () => {
+    const config = createConfig();
+    const routes = [
+      { path: '/base/', chunkName: 'home', is404: false },
+      { path: '/base/guide/', chunkName: 'guide', is404: false }
+    ];
+    const assets = {
+      manifest: { js: 'manifest.js' },
+      app: { js: 'app.js' },
+      vendor: { js: 'vendor.js' },
+      home: { js: 'home.js' },
+      guide: { js: 'guide.js' }
+    };
+    const firstCss = path.join(root, 'batfish-styles-aaa.css');
+    const secondCss = path.join(root, 'batfish-styles-bbb.css');
+    fs.writeFileSync(firstCss, '.a { color: red; }');
+    fs.writeFileSync(secondCss, '.a { color: blue; }');
+
+    expect(shouldUsePageCacheCssUrlPlaceholder(config, firstCss)).toBe(true);
+    const first = computePageCacheKeys(config, {
+      assets,
+      clientChunkHashes: { home: 'home-a', guide: 'guide-a' },
+      cssFilename: firstCss,
+      cssUrlPlaceholder: true,
+      routes
+    });
+    const second = computePageCacheKeys(config, {
+      assets,
+      clientChunkHashes: { home: 'home-a', guide: 'guide-a' },
+      cssFilename: secondCss,
+      cssUrlPlaceholder: true,
+      routes
+    });
+    expect(second).toEqual(first);
+
+    const nonPlaceholderFirst = computePageCacheKeys(config, {
+      assets,
+      clientChunkHashes: { home: 'home-a', guide: 'guide-a' },
+      cssFilename: firstCss,
+      routes
+    });
+    const nonPlaceholderSecond = computePageCacheKeys(config, {
+      assets,
+      clientChunkHashes: { home: 'home-a', guide: 'guide-a' },
+      cssFilename: secondCss,
+      routes
+    });
+    expect(nonPlaceholderSecond['/base/']).not.toBe(
+      nonPlaceholderFirst['/base/']
+    );
+  });
+
+  test('disables the CSS URL placeholder when CSS is inlined', () => {
+    const config = createConfig({
+      production: true,
+      staticHtmlInlineDeferCss: true
+    });
+    const cssPath = path.join(root, 'batfish-styles-aaa.css');
+    fs.writeFileSync(cssPath, '.a { color: red; }');
+    expect(shouldUsePageCacheCssUrlPlaceholder(config, cssPath)).toBe(false);
+    expect(shouldUsePageCacheCssUrlPlaceholder(config, undefined)).toBe(false);
+  });
+
+  test('stores CSS URL placeholders in page cache and injects the current CSS URL into final HTML', async () => {
+    const config = createConfig();
+    const cacheDirectory = getPageCacheDirectory(config);
+    const htmlPath = path.join(outputDirectory, 'index.html');
+    fs.writeFileSync(
+      htmlPath,
+      `<link rel="stylesheet" href="${PAGE_CACHE_CSS_URL_PLACEHOLDER}" /><script>${PAGE_CACHE_MANIFEST_PLACEHOLDER}</script><div>page</div>`
+    );
+    await finalizeRenderedHtml({
+      cacheDirectory,
+      entries: [
+        { routePath: '/base/', cacheKey: 'page-key', filePath: htmlPath }
+      ],
+      renderedFiles: [htmlPath],
+      manifestJs: 'window.__manifest__ = "current";',
+      cssUrl: '/base/assets/batfish-styles-new.css',
+      cssUrlPlaceholder: true
+    });
+    expect(fs.readFileSync(htmlPath, 'utf8')).toBe(
+      '<link rel="stylesheet" href="/base/assets/batfish-styles-new.css" /><script>window.__manifest__ = "current";</script><div>page</div>'
+    );
+    const cachedHtml = fs.readFileSync(
+      path.join(cacheDirectory, 'page-key.html'),
+      'utf8'
+    );
+    expect(cachedHtml).toContain(PAGE_CACHE_MANIFEST_PLACEHOLDER);
+    expect(cachedHtml).toContain(PAGE_CACHE_CSS_URL_PLACEHOLDER);
   });
 });

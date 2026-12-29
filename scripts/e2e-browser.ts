@@ -153,7 +153,7 @@ export default class AboutPage extends React.Component {
   );
 }
 
-function runCliBuild() {
+function runCliBuild(): { stdout: string; stderr: string } {
   const result = spawnSync(
     process.execPath,
     [cliBin, 'build', '-c', configPath],
@@ -166,6 +166,13 @@ function runCliBuild() {
   if (result.status !== 0) {
     throw new Error(`Static build failed:\n${result.stdout}\n${result.stderr}`);
   }
+  return { stdout: result.stdout || '', stderr: result.stderr || '' };
+}
+
+function extractStylesheetHref(html: string): string {
+  const match = html.match(/<link rel="stylesheet" href="([^"]+)"/);
+  if (!match) throw new Error('Could not find stylesheet link in static HTML');
+  return match[1];
 }
 
 const CONTENT_TYPES: Record<string, string> = {
@@ -314,6 +321,46 @@ async function main() {
   // directory.
   runCliBuild();
   const outputDirectory = path.join(projectDirectory, 'dist');
+  const indexHtmlPath = path.join(outputDirectory, 'index.html');
+  const firstCssHref = extractStylesheetHref(
+    fs.readFileSync(indexHtmlPath, 'utf8')
+  );
+
+  // A CSS-only edit should reuse every cached page and update the stylesheet
+  // URL in output HTML without re-rendering pages.
+  fs.writeFileSync(
+    path.join(projectDirectory, 'src', 'style.css'),
+    '#app { color: rgb(0, 0, 255); }\n'
+  );
+  const cssOnlyBuild = runCliBuild();
+  if (!cssOnlyBuild.stdout.includes('Reused cached static HTML.')) {
+    throw new Error(
+      `CSS-only build did not reuse cached HTML:\n${cssOnlyBuild.stdout}`
+    );
+  }
+  const secondHtml = fs.readFileSync(indexHtmlPath, 'utf8');
+  const secondCssHref = extractStylesheetHref(secondHtml);
+  if (secondCssHref === firstCssHref) {
+    throw new Error('CSS-only build did not update the stylesheet URL in HTML');
+  }
+  if (secondHtml.includes('__BATFISH_PAGE_CACHE_CSS_URL__')) {
+    throw new Error('CSS URL placeholder leaked into output HTML');
+  }
+  const secondCssPath = path.join(
+    outputDirectory,
+    secondCssHref.replace(/^\/e2e\//, '')
+  );
+  if (!fs.existsSync(secondCssPath)) {
+    throw new Error(`Referenced stylesheet was not written: ${secondCssHref}`);
+  }
+
+  // Restore the initial color for the browser checks below.
+  fs.writeFileSync(
+    path.join(projectDirectory, 'src', 'style.css'),
+    '#app { color: rgb(255, 0, 0); }\n'
+  );
+  runCliBuild();
+
   const staticPort = await getFreePort();
   const staticServer = startStaticServer(outputDirectory);
   await new Promise<void>((resolve) =>
@@ -477,7 +524,7 @@ export default class Page extends React.Component {
     }
 
     console.log(
-      'Browser E2E passed: production render, CSS live reload, targeted page reload.'
+      'Browser E2E passed: CSS-only cache reuse, production render, CSS live reload, targeted page reload.'
     );
   } finally {
     try {

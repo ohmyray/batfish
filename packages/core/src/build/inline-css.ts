@@ -6,6 +6,9 @@ import os from 'os';
 import path from 'path';
 import postcss from 'postcss';
 import walkFiles from '../shared/walk-files';
+import mapWithConcurrency, {
+  DEFAULT_IO_CONCURRENCY
+} from '../shared/map-with-concurrency';
 import pify from 'pify';
 import { Worker } from 'worker_threads';
 import wrapError from '../shared/wrap-error';
@@ -147,11 +150,12 @@ function inlineCss(
     if (estimatedWork <= IN_PROCESS_WORK_BUDGET || os.cpus().length <= 1) {
       const cssRoot = postcss.parse(cssContent, { from: cssPath });
       const filterCss = createCssHtmlFilter(cssRoot, { cssPath });
-      return Promise.all(
-        htmlPaths.map((htmlPath: any) => {
-          notifyPage(htmlPath);
-          return inlineCssPage(htmlPath, cssPath, filterCss, Boolean(minified));
-        })
+      htmlPaths.forEach(notifyPage);
+      return mapWithConcurrency(
+        htmlPaths,
+        DEFAULT_IO_CONCURRENCY,
+        (htmlPath: string) =>
+          inlineCssPage(htmlPath, cssPath, filterCss, Boolean(minified))
       ).then(() => {});
     }
 

@@ -10,6 +10,9 @@ import pify from 'pify';
 import isGlob from 'is-glob';
 import loadGlobby from '../shared/load-globby';
 import walkFiles from '../shared/walk-files';
+import mapWithConcurrency, {
+  DEFAULT_IO_CONCURRENCY
+} from '../shared/map-with-concurrency';
 import { removePath } from '../shared/remove-path';
 import isAbsoluteUrl from 'is-absolute-url';
 import mkdirp from 'mkdirp';
@@ -450,15 +453,17 @@ async function copyDirectoryFiles(
   destinationDirectory: string
 ): Promise<void> {
   const files = await walkFiles(sourceDirectory);
-  await Promise.all(
-    files.map(async (relativePath) => {
+  await mapWithConcurrency(
+    files,
+    DEFAULT_IO_CONCURRENCY,
+    async (relativePath) => {
       const destination = path.join(destinationDirectory, relativePath);
       await fs.promises.mkdir(path.dirname(destination), { recursive: true });
       await fs.promises.copyFile(
         path.join(sourceDirectory, relativePath),
         destination
       );
-    })
+    }
   );
 }
 

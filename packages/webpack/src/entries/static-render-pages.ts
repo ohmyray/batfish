@@ -11,12 +11,17 @@ import { batfishContext } from 'batfish-internal/context';
 import renderInlineJsScripts from '../render/render-inline-js-scripts';
 import type { BatfishConfig, BatfishRoute } from '@israyyo/batfish-types';
 import { renderHtmlPage } from '../render/render-html-page';
+import mapWithConcurrency, {
+  DEFAULT_IO_CONCURRENCY
+} from '../utils/map-with-concurrency';
 
 const PAGE_CACHE_MANIFEST_PLACEHOLDER = '/*__BATFISH_PAGE_CACHE_MANIFEST__*/';
+const PAGE_CACHE_CSS_URL_PLACEHOLDER = '__BATFISH_PAGE_CACHE_CSS_URL__';
 
 export interface StaticRenderPageCacheOptions {
   cacheDirectory: string;
   routeKeys?: Record<string, string>;
+  cssUrlPlaceholder?: boolean;
 }
 
 export interface StaticRenderPagesOptions {
@@ -81,16 +86,20 @@ function staticRenderPages(
   const manifestScript = pageCache
     ? PAGE_CACHE_MANIFEST_PLACEHOLDER
     : cleanManifestJs;
+  const useCssUrlPlaceholder = Boolean(pageCache?.cssUrlPlaceholder && cssUrl);
+  const renderedCssUrl = useCssUrlPlaceholder
+    ? PAGE_CACHE_CSS_URL_PLACEHOLDER
+    : cssUrl;
 
   // Load the full stylesheet lazily, after DOMContentLoaded. The page will
   // still render quickly because it will have its own CSS injected inline.
   let css = '';
-  if (cssUrl) {
+  if (renderedCssUrl) {
     if (batfishConfig.staticHtmlInlineDeferCss) {
-      const loadCssJs = `document.addEventListener('DOMContentLoaded',function(){var s=document.createElement('link');s.rel='stylesheet';s.href='${cssUrl}';document.head.insertBefore(s, document.getElementById('loadCss'));});`;
+      const loadCssJs = `document.addEventListener('DOMContentLoaded',function(){var s=document.createElement('link');s.rel='stylesheet';s.href='${renderedCssUrl}';document.head.insertBefore(s, document.getElementById('loadCss'));});`;
       css = `<script id="loadCss">${loadCssJs}</script>`;
     } else {
-      css = `<link rel="stylesheet" href="${cssUrl}" />`;
+      css = `<link rel="stylesheet" href="${renderedCssUrl}" />`;
     }
   }
 
@@ -114,9 +123,14 @@ function staticRenderPages(
       const cacheFile = path.join(pageCache.cacheDirectory, `${cacheKey}.html`);
       try {
         const cachedHtml = await fs.promises.readFile(cacheFile, 'utf8');
-        const finalHtml = cachedHtml
+        let finalHtml = cachedHtml
           .split(PAGE_CACHE_MANIFEST_PLACEHOLDER)
           .join(cleanManifestJs);
+        if (pageCache.cssUrlPlaceholder) {
+          finalHtml = finalHtml
+            .split(PAGE_CACHE_CSS_URL_PLACEHOLDER)
+            .join(cssUrl || '');
+        }
         await mkdirp(path.dirname(outputFile));
         await writeFileIfChanged(outputFile, finalHtml);
         return;
@@ -145,15 +159,17 @@ function staticRenderPages(
   };
 
   const routes = batfishContext.routes;
-  return Promise.all(routes.map(writePage)).then(() => {
-    renderedFiles.sort();
-    renderedPages.sort((a, b) => a.routePath.localeCompare(b.routePath));
-    return {
-      totalPages: routes.length,
-      renderedFiles,
-      renderedPages
-    };
-  });
+  return mapWithConcurrency(routes, DEFAULT_IO_CONCURRENCY, writePage).then(
+    () => {
+      renderedFiles.sort();
+      renderedPages.sort((a, b) => a.routePath.localeCompare(b.routePath));
+      return {
+        totalPages: routes.length,
+        renderedFiles,
+        renderedPages
+      };
+    }
+  );
 }
 
 export default staticRenderPages;

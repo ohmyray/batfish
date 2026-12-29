@@ -183,11 +183,44 @@ describe('buildHtml', () => {
         },
         'minified-js',
         '/base/assets/mock-stylesheet.css',
-        { pageCache }
+        { pageCache: { ...pageCache, cssUrlPlaceholder: true } }
       );
       expect(result).toMatchObject({
         ...renderedResult,
-        manifestJs: 'minified-js'
+        manifestJs: 'minified-js',
+        cssUrl: '/base/assets/mock-stylesheet.css',
+        cssUrlPlaceholder: true
+      });
+    });
+  });
+
+  test('disables the CSS URL placeholder when CSS is inlined', () => {
+    batfishConfig.production = true;
+    batfishConfig.staticHtmlInlineDeferCss = true;
+    const pageCache = {
+      cacheDirectory: '/mock/html-cache/pages',
+      routeKeys: { '/base/': 'page-key' }
+    };
+    mockStaticRenderPages.mockImplementationOnce(() =>
+      Promise.resolve({ totalPages: 1, renderedFiles: [] } as any)
+    );
+    return buildHtml(batfishConfig, 'mock-stylesheet.css', {
+      pageCache
+    }).then((result: any) => {
+      expect(mockStaticRenderPages).toHaveBeenCalledWith(
+        batfishConfig,
+        {
+          manifest: { js: 'mock-manifest.js' },
+          app: { js: 'mock-app.js' },
+          vendor: { js: 'mock-app.js' }
+        },
+        'mock-asset-manifest-js-content',
+        '/base/assets/mock-stylesheet.css',
+        { pageCache: { ...pageCache, cssUrlPlaceholder: false } }
+      );
+      expect(result).toMatchObject({
+        cssUrl: '/base/assets/mock-stylesheet.css',
+        cssUrlPlaceholder: false
       });
     });
   });

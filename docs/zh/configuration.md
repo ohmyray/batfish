@@ -46,9 +46,9 @@ Node.js 20.19+ 也支持导出一个函数的 JavaScript 模块（CommonJS `modu
 
 站点部署的源（origin）。
 
-*使用 `prefixUrl.absolute` 时必填*（参见[“为 URL 加前缀”]）。
+_使用 `prefixUrl.absolute` 时必填_（参见[“为 URL 加前缀”]）。
 
-*需要生成 sitemap 时也必填*（参见 [`sitemap`] 选项）。
+_需要生成 sitemap 时也必填_（参见 [`sitemap`] 选项）。
 
 ### publicAssetsPath
 
@@ -75,7 +75,7 @@ Node.js 20.19+ 也支持导出一个函数的 JavaScript 模块（CommonJS `modu
 如果条目是 URL，必须以 `http(s)` 开头并且可公开访问，以便 Batfish 下载并纳入 CSS 优化。
 如果使用文件名与 glob，请提供绝对路径。
 
-*如果需要控制样式表顺序，请避免使用 glob。*
+_如果需要控制样式表顺序，请避免使用 glob。_
 Batfish 无法保证 glob 匹配文件的拼接顺序。
 
 样式表中引用的 `url()` 会被哈希并复制到 Batfish 的 [`outputDirectory`]。
@@ -390,7 +390,7 @@ Batfish 不再把 CSS 内联进 HTML（也会加快构建），也不会延迟�
 
 默认情况下 Batfish 使用 Rspack 内置 SWC loader 转换页面；当自定义 `babelPlugins`、`babelPresets` 或 `babelPresetEnvOptions` 中的任意一项时，会自动改用 Babel。JS/TS 页面中的 `md` 标签模板仍会自动编译。
 
-*（之前推荐 `require` 插件的做法已废弃，应使用 `require.resolve`。）*
+_（之前推荐 `require` 插件的做法已废弃，应使用 `require.resolve`。）_
 
 例如，在 ESM/TypeScript 配置中：
 
@@ -428,7 +428,7 @@ export default function config(): BatfishConfigInput {
 **应对 preset 使用 `require.resolve()`。**
 否则 Babel 可能会在错误位置查找 npm 包。
 
-*（之前推荐 `require` preset 的做法已废弃，应使用 `require.resolve`。）*
+_（之前推荐 `require` preset 的做法已废弃，应使用 `require.resolve`。）_
 
 例如：
 
@@ -580,7 +580,7 @@ Rspack 与 Batfish 都依赖 Promise，因此如需支持 IE11，需要 Promise 
 类型：`boolean`。
 默认值：`false`。
 
-开启后，`batfish build` 会按页面把渲染好的静态 HTML 缓存到临时目录，只有部分页面变化时复用未变化的页面缓存；完全无变化的构建还会校验上次构建的输入和输出快照，直接跳过编译与 HTML 渲染。任意源码、依赖、配置或输出发生变化时会回退到常规编译流程，并只重新渲染、内联受影响的页面。对于不包含资源引用或 `@import` 的本地固定样式表，也会缓存编译后的 CSS。
+开启后，`batfish build` 会按页面把渲染好的静态 HTML 缓存到临时目录，只有部分页面变化时复用未变化的页面缓存；完全无变化的构建还会校验上次构建的输入和输出快照，直接跳过编译与 HTML 渲染。任意源码、依赖、配置或输出发生变化时会回退到常规编译流程，并只重新渲染、内联受影响的页面。当 CSS 保持外链（`staticHtmlInlineDeferCss: false`）时，仅修改 CSS 会复用全部页面缓存，只更新输出 HTML 中的样式表 URL。对于不包含资源引用或 `@import` 的本地固定样式表，也会缓存编译后的 CSS。
 
 ### sitemap
 
@@ -612,9 +612,12 @@ sitemap: {
         hreflang: 'zh-CN',
         href: new URL(`/zh${path}`, 'https://example.com/').href
       },
-      { hreflang: 'x-default', href: new URL(path, 'https://example.com/').href }
+      {
+        hreflang: 'x-default',
+        href: new URL(path, 'https://example.com/').href
+      }
     ];
-  }
+  };
 }
 ```
 

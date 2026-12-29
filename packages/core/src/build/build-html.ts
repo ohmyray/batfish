@@ -9,6 +9,7 @@ import errorTypes from '../shared/error-types';
 import wrapError from '../shared/wrap-error';
 import UglifyJs from 'uglify-js';
 import getWebpackAssetAbsolutePath from '../webpack/get-webpack-asset-absolute-path';
+import { shouldUsePageCacheCssUrlPlaceholder } from './html-cache';
 import { isEmpty } from '../shared/helpers';
 
 export interface BuildHtmlOptions {
@@ -51,7 +52,7 @@ function buildHtml(
     }
     const cleanManifestJs = uglifiedManifestJs.replace(/\/\/#.*?map$/, '');
 
-    let cssUrl;
+    let cssUrl: string | undefined;
     if (!isEmpty(batfishConfig.stylesheets) && cssFilename) {
       cssUrl = joinUrlParts(
         batfishConfig.siteBasePath,
@@ -69,16 +70,25 @@ function buildHtml(
       const staticRenderPagesModule = require(staticRenderPagesPath);
       const staticRenderPages =
         staticRenderPagesModule.default || staticRenderPagesModule;
+      const cssUrlPlaceholder = Boolean(
+        options.pageCache &&
+          cssUrl &&
+          shouldUsePageCacheCssUrlPlaceholder(batfishConfig, cssFilename)
+      );
       const renderPromise = options.pageCache
         ? staticRenderPages(batfishConfig, assets, uglifiedManifestJs, cssUrl, {
-            pageCache: options.pageCache
+            pageCache: Object.assign({}, options.pageCache, {
+              cssUrlPlaceholder
+            })
           })
         : staticRenderPages(batfishConfig, assets, uglifiedManifestJs, cssUrl);
       return renderPromise
         .then((result: any) => {
           if (options.pageCache && result && typeof result === 'object') {
             return Object.assign({}, result, {
-              manifestJs: cleanManifestJs
+              manifestJs: cleanManifestJs,
+              cssUrl,
+              cssUrlPlaceholder
             });
           }
           return result;

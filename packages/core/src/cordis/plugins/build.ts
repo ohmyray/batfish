@@ -276,10 +276,15 @@ const buildPlugin = {
         }
         const htmlCache = await loadHtmlCache();
         const routes = await htmlCache.readRouteManifest(batfishConfig);
+        const cssUrlPlaceholder = htmlCache.shouldUsePageCacheCssUrlPlaceholder(
+          batfishConfig,
+          cssFilename
+        );
         const routeKeys = htmlCache.computePageCacheKeys(batfishConfig, {
           clientChunkHashes,
           assets,
           cssFilename,
+          cssUrlPlaceholder,
           routes
         });
         if (Object.keys(routeKeys).length > 0) {
@@ -294,6 +299,8 @@ const buildPlugin = {
         | Array<{ routePath: string; cacheKey?: string; filePath: string }>
         | undefined;
       let renderedManifestJs: string | undefined;
+      let renderedCssUrl: string | undefined;
+      let renderedCssUrlPlaceholder = false;
       let reusedPageCount = 0;
       let totalPageCount = 0;
 
@@ -321,6 +328,9 @@ const buildPlugin = {
               ? result.renderedPages
               : [];
             renderedManifestJs = result.manifestJs;
+            renderedCssUrl =
+              typeof result.cssUrl === 'string' ? result.cssUrl : undefined;
+            renderedCssUrlPlaceholder = Boolean(result.cssUrlPlaceholder);
             reusedPageCount = Math.max(
               0,
               totalPageCount - renderedFiles!.length
@@ -369,7 +379,9 @@ const buildPlugin = {
           cacheDirectory: pageCacheOptions.cacheDirectory,
           entries: renderedPages,
           renderedFiles,
-          manifestJs: renderedManifestJs
+          manifestJs: renderedManifestJs,
+          cssUrl: renderedCssUrl,
+          cssUrlPlaceholder: renderedCssUrlPlaceholder
         });
       }
 

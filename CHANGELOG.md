@@ -16,6 +16,7 @@
 - Cache incremental static HTML per page using route chunk hashes, reuse unchanged pages while injecting the current runtime manifest, and inline CSS only for newly rendered pages
 - Add a no-change incremental build fast path that validates source snapshots, compiler dependencies, and existing outputs before skipping compilation, CSS, asset copying, and HTML rendering
 - Target development live reloads to affected routes by comparing client chunk hashes and route manifests, falling back to a full reload when shared chunks, 404 routes, or the route set change
+- Bound concurrency for static page rendering, HTML cache, CSS inlining, and asset copy I/O; reuse all cached pages for CSS-only edits when stylesheets stay external by injecting the current stylesheet URL separately
 
 ## 2.4.12
 
@@ -110,7 +111,7 @@
 
 ## 2.2.0
 
-- Update caniuse-lite. 
+- Update caniuse-lite.
 - Update `devBrowserslist` default list: `['Edge >= 88', 'Firefox >= 85', 'Chrome >= 88', 'Safari >= 14', 'iOS >= 14.4']`.
 - Add `ignoreFile` option to `sitemap` Batfish configuration object. The value of `ignoreFile` is the pathname to a JavaScript file that exports an array of file paths or directories that you do not want Batfish to include in the sitemap.
 - Update some devDependencies: react-helmet, husky, lint-staged, prettier, react, react-dom, react-test-renderer.
@@ -164,8 +165,8 @@
 
 ## 1.9.8
 
-- **Fix:** Fix bug that caused `.json` files in the `pagesDirectory` *not* to be copied to the `outputDirectory`.
-- **Fix:** Fix bug that caused *some* `unprocessedPageFiles` to *sometimes* be processed as pages.
+- **Fix:** Fix bug that caused `.json` files in the `pagesDirectory` _not_ to be copied to the `outputDirectory`.
+- **Fix:** Fix bug that caused _some_ `unprocessedPageFiles` to _sometimes_ be processed as pages.
 
 ## 1.9.7
 
@@ -182,11 +183,11 @@
 
 ## 1.9.4
 
-- **Fix:** Use `webpackPlugins` in static HTML build as well as client-side bundle build, as plugins like `DefinePlugin` can provide information that is depended on for building the HTML. *If this breaks a build for you, please open an issue about your use case.*
+- **Fix:** Use `webpackPlugins` in static HTML build as well as client-side bundle build, as plugins like `DefinePlugin` can provide information that is depended on for building the HTML. _If this breaks a build for you, please open an issue about your use case._
 
 ## 1.9.3
 
-- **Fix:** Add `electron` to list of libraries that Webpack should *not* try to bundle during the HTML build.
+- **Fix:** Add `electron` to list of libraries that Webpack should _not_ try to bundle during the HTML build.
 
 ## 1.9.2
 
@@ -394,7 +395,7 @@
   The same effect can be accomplished by putting static files in the pages directory.
 - 🚨 **Breaking change:** `with-location` now provides the original component at WrappedComponent instead of WrapperComponent.
 - 🚨 **Breaking change:** change `data-no-hijack` attribute name to `data-batfish-no-hijack`.
-  Also, this attribute now blocks link hijacking on the element itself *and all its children*.
+  Also, this attribute now blocks link hijacking on the element itself _and all its children_.
 - 🚨 **Breaking change:** (maybe, maybe not) Links with fragment URLs (e.g. `href="#foo"`) are not hijacked, just left to their default behavior.
 - **Add:** Much improved logging!
 - **Add:** Much improved configuration validation!
