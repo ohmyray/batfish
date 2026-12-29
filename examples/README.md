@@ -2,6 +2,10 @@
 
 Each subdirectory in `examples/` is an example site, illustrating some subset of Batfish's features.
 
+## Featured example
+
+- [`mapbox-gl-js-docs`](./mapbox-gl-js-docs/): a full documentation site modeled after the downstream `mapbox-gl-js-docs` project, with navigation and filter data selectors, downstream-style `?code` and `?iframe` example loaders, a rehype links plugin, a responsive docs shell, and an interactive examples gallery.
+
 ### Running examples
 
 - `cd` into the example's directory.

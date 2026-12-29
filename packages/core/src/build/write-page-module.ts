@@ -5,6 +5,8 @@ import path from 'path';
 import pTry from 'p-try';
 import writeFileIfChanged from './write-file-if-changed';
 
+export type PageModuleContentCache = Map<string, string>;
+
 // Create a JS module for a page, which will be written to the file system.
 // It requires the page's component and includes the page's injected data.
 // This is the module that will by built into an async bundle by Webpack,
@@ -12,7 +14,8 @@ import writeFileIfChanged from './write-file-if-changed';
 // Return Promise resolves with the absolute path to the written module.
 function writePageModule(
   batfishConfig: BatfishConfig,
-  pageData: BatfishPageData
+  pageData: BatfishPageData,
+  contentCache?: PageModuleContentCache
 ) {
   return pTry(() => {
     const pageFileName =
@@ -37,7 +40,13 @@ function writePageModule(
       };
     `;
 
-    return writeFileIfChanged(filePath, content).then(() => filePath);
+    if (contentCache?.get(filePath) === content) {
+      return Promise.resolve(filePath);
+    }
+    return writeFileIfChanged(filePath, content).then(() => {
+      if (contentCache) contentCache.set(filePath, content);
+      return filePath;
+    });
   });
 }
 

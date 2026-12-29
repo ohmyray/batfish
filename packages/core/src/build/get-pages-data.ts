@@ -13,11 +13,32 @@ import parseFrontMatter from '../shared/parse-front-matter';
 import { webpackRuntimePaths } from '@israyyo/batfish-webpack';
 import type { BatfishConfig, BatfishPageData } from '@israyyo/batfish-types';
 
+export interface PagesDataCacheEntry {
+  mtimeMs: number;
+  size: number;
+  pageData?: BatfishPageData;
+}
+
+export interface PagesDataCache {
+  entries: Map<string, PagesDataCacheEntry>;
+}
+
+export interface GetPagesDataOptions {
+  cache?: PagesDataCache;
+}
+
+export function createPagesDataCache(): PagesDataCache {
+  return { entries: new Map() };
+}
+
 // Get data about pages. Reads the pagesDirectory, figures out URL paths, parses
 // front matter.
 // Return Promise resolves with an object whose keys are page paths and values
 // are page data. See type definition for BatfishPageData.
-function getPagesData(batfishConfig: BatfishConfig) {
+function getPagesData(
+  batfishConfig: BatfishConfig,
+  options: GetPagesDataOptions = {}
+) {
   const base = batfishConfig.siteBasePath;
   const notFoundPath = joinUrlParts(base, '404', '');
   const pageExtensionPattern = constants.PAGE_EXT_GLOB.slice(1, -1).replace(
@@ -45,39 +66,72 @@ function getPagesData(batfishConfig: BatfishConfig) {
     return joinUrlParts(base, relativePath.replace(pageExtensionRegex, ''), '');
   };
 
+  const cache = options.cache;
   let pagesData: Record<string, BatfishPageData> = {};
   const registerPage = (filePath: string) => {
     const is404 =
       filePath.replace(pageExtensionRegex, '').replace(/\\/g, '/') ===
       path.join(batfishConfig.pagesDirectory, '404').replace(/\\/g, '/');
 
-    return pify(fs.readFile)(filePath, 'utf8').then((content: any) => {
-      const isMarkdown = path.extname(filePath) === '.md';
-      const delims: [string, string] = isMarkdown
-        ? ['---', '---']
-        : ['/*---', '---*/'];
-      let frontMatter: Record<string, any>;
-      try {
-        frontMatter = parseFrontMatter(content, delims);
-      } catch (parseError) {
-        throw wrapError(parseError, errorTypes.FrontMatterError, {
-          filePath
-        });
+    const statPage = cache
+      ? fs.promises.stat(filePath)
+      : Promise.resolve(undefined);
+    return statPage.then((stats) => {
+      const cached = cache?.entries.get(filePath);
+      if (
+        stats &&
+        cached &&
+        cached.mtimeMs === stats.mtimeMs &&
+        cached.size === stats.size
+      ) {
+        if (cached.pageData) {
+          pagesData[cached.pageData.path] = cached.pageData;
+        }
+        return undefined;
       }
-      const published = frontMatter.published !== false;
-      if (!published && batfishConfig.production) return;
+      return pify(fs.readFile)(filePath, 'utf8').then((content: any) => {
+        const isMarkdown = path.extname(filePath) === '.md';
+        const delims: [string, string] = isMarkdown
+          ? ['---', '---']
+          : ['/*---', '---*/'];
+        let frontMatter: Record<string, any>;
+        try {
+          frontMatter = parseFrontMatter(content, delims);
+        } catch (parseError) {
+          throw wrapError(parseError, errorTypes.FrontMatterError, {
+            filePath
+          });
+        }
+        const published = frontMatter.published !== false;
+        if (!published && batfishConfig.production) {
+          if (cache && stats) {
+            cache.entries.set(filePath, {
+              mtimeMs: stats.mtimeMs,
+              size: stats.size
+            });
+          }
+          return;
+        }
 
-      const pagePath = pageFilePathToUrlPath(filePath);
-      const pageData: BatfishPageData = {
-        filePath,
-        path: pagePath,
-        frontMatter
-      };
-      if (is404) {
-        pageData.is404 = true;
-        pageData.path = notFoundPath;
-      }
-      pagesData[pagePath] = pageData;
+        const pagePath = pageFilePathToUrlPath(filePath);
+        const pageData: BatfishPageData = {
+          filePath,
+          path: pagePath,
+          frontMatter
+        };
+        if (is404) {
+          pageData.is404 = true;
+          pageData.path = notFoundPath;
+        }
+        pagesData[pagePath] = pageData;
+        if (cache && stats) {
+          cache.entries.set(filePath, {
+            mtimeMs: stats.mtimeMs,
+            size: stats.size,
+            pageData
+          });
+        }
+      });
     });
   };
 
@@ -107,6 +161,12 @@ function getPagesData(batfishConfig: BatfishConfig) {
         throw new errorTypes.ConfigFatalError(
           'In your Batfish config you set `spa: true`, but you have more than one page. SPA mode only allows one Batfish page.'
         );
+      }
+      if (cache) {
+        const seenFiles = new Set(pageFilePaths);
+        for (const filePath of cache.entries.keys()) {
+          if (!seenFiles.has(filePath)) cache.entries.delete(filePath);
+        }
       }
       return Promise.all(pageFilePaths.map(registerPage));
     })

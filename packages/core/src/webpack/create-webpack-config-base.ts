@@ -298,7 +298,7 @@ function createWebpackConfigBase(
             batfishConfig.publicAssetsPath,
             ''
           ),
-          pathinfo: !batfishConfig.production,
+          pathinfo: false,
           filename: '[name].js'
         },
         performance: {
@@ -329,13 +329,17 @@ function createWebpackConfigBase(
         devtool: !batfishConfig.production
           ? batfishConfig.developmentDevtool
           : batfishConfig.productionDevtool,
-        cache: batfishConfig.production
-          ? {
-              type: 'persistent',
-              name: options.target || 'default',
-              version: packageVersion
-            }
-          : true,
+        // Persist builds in both modes so restarting the dev server can reuse
+        // the previous compilation. Include the mode in the version so dev
+        // and production caches can never be mixed.
+        cache: {
+          type: 'persistent',
+          name: options.target || 'default',
+          version: `${packageVersion}-${
+            batfishConfig.production ? 'production' : 'development'
+          }`,
+          buildDependencies: [__filename]
+        },
         // Don't attempt to continue if there are any errors during
         // production build.
         bail: batfishConfig.production

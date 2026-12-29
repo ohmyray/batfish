@@ -71,6 +71,24 @@ describe('createWebpackConfigBase', () => {
     });
   });
 
+  test('persists development builds with a mode-isolated cache', async () => {
+    const devConfig = await mockcreateWebpackConfigBase(createBatfishConfig(), {
+      target: 'browser'
+    });
+    const prodConfig = await mockcreateWebpackConfigBase(
+      createBatfishConfig({ production: true }),
+      { target: 'browser' }
+    );
+    expect(devConfig.cache).toMatchObject({
+      type: 'persistent',
+      name: 'browser'
+    });
+    expect(devConfig.cache.version).not.toBe(prodConfig.cache.version);
+    expect(devConfig.cache.buildDependencies).toHaveLength(1);
+    expect(devConfig.devtool).toBe('cheap-module-source-map');
+    expect(devConfig.output.pathinfo).toBe(false);
+  });
+
   test('writes a context module and adds it to the config', () => {
     const batfishConfig = createBatfishConfig();
     return mockcreateWebpackConfigBase(batfishConfig).then(

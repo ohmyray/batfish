@@ -6,6 +6,8 @@ import type {
 } from '@israyyo/batfish-types';
 
 import chokidar from 'chokidar';
+import { createPagesDataCache } from '../build/get-pages-data';
+import type { PageModuleContentCache } from '../build/write-page-module';
 import writeContextModule from '../build/write-context-module';
 import constants from '../shared/constants';
 
@@ -24,6 +26,10 @@ function watchContext(
     cwd: batfishConfig.pagesDirectory,
     awaitWriteFinish: AWAIT_WRITE_FINISH
   });
+  // Reuse per-file page metadata and generated page modules between watch
+  // rebuilds, so changing one page doesn't re-read and re-parse every page.
+  const pagesDataCache = createPagesDataCache();
+  const pageModuleCache: PageModuleContentCache = new Map();
   let inFlight = false;
   let pending = false;
   const rebuildPages = () => {
@@ -32,7 +38,10 @@ function watchContext(
       return;
     }
     inFlight = true;
-    writeContextModule(batfishConfig)
+    writeContextModule(batfishConfig, {
+      pagesDataCache,
+      pageModuleCache
+    })
       .catch(options.onError)
       .then(() => {
         inFlight = false;

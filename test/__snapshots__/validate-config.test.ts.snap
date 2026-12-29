@@ -19,7 +19,7 @@ exports[`validateConfig > defaults 1`] = `
     "Safari >= 14",
     "iOS >= 14.4",
   ],
-  "developmentDevtool": "source-map",
+  "developmentDevtool": "cheap-module-source-map",
   "fileLoaderExtensions": [
     "jpeg",
     "jpg",

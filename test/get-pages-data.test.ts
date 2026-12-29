@@ -1,7 +1,11 @@
 'use strict';
 
+import fs from 'fs';
+import os from 'os';
 import path from 'path';
-import getPagesData from '../packages/core/src/build/get-pages-data';
+import getPagesData, {
+  createPagesDataCache
+} from '../packages/core/src/build/get-pages-data';
 import validateConfig from '../packages/core/src/config/validate-config';
 
 describe('getPagesData', () => {
@@ -227,6 +231,46 @@ describe('getPagesData', () => {
     return getPagesData(config).then((result) => {
       expect(result['/about/']).not.toBeUndefined();
     });
+  });
+
+  test('reuses cached page data and refreshes only changed files', async () => {
+    const pagesDirectory = fs.mkdtempSync(
+      path.join(os.tmpdir(), 'batfish-pages-cache-')
+    );
+    try {
+      const firstPage = path.join(pagesDirectory, 'first.md');
+      const secondPage = path.join(pagesDirectory, 'second.md');
+      fs.writeFileSync(firstPage, '---\ntitle: First\n---\n# First\n');
+      fs.writeFileSync(secondPage, '---\ntitle: Second\n---\n# Second\n');
+      const config = validateConfig({
+        pagesDirectory,
+        production: false
+      });
+      const cache = createPagesDataCache();
+      const first = await getPagesData(config, { cache });
+      const second = await getPagesData(config, { cache });
+      expect(second['/first/'].frontMatter).toBe(first['/first/'].frontMatter);
+      expect(second['/second/'].frontMatter).toBe(
+        first['/second/'].frontMatter
+      );
+
+      fs.writeFileSync(firstPage, '---\ntitle: Updated\n---\n# Updated\n');
+      const future = new Date(Date.now() + 5000);
+      fs.utimesSync(firstPage, future, future);
+      const third = await getPagesData(config, { cache });
+      expect(third['/first/'].frontMatter).toEqual({ title: 'Updated' });
+      expect(third['/first/'].frontMatter).not.toBe(
+        first['/first/'].frontMatter
+      );
+      expect(third['/second/'].frontMatter).toBe(first['/second/'].frontMatter);
+
+      fs.rmSync(secondPage);
+      const fourth = await getPagesData(config, { cache });
+      expect(fourth['/second/']).toBeUndefined();
+      expect(cache.entries.has(secondPage)).toBe(false);
+    } finally {
+      fs.rmSync(pagesDirectory, { recursive: true, force: true });
+    }
   });
 
   test('does not include draft page in production mode', () => {

@@ -11,6 +11,8 @@
 - Extend `incremental: true` to cache compiled CSS for literal local stylesheets without referenced assets or imports
 - Lazy-load Autoprefixer, UglifyJS, and replace `assets-webpack-plugin` with a lightweight manifest writer; skip HTML/inline-CSS module preloading when incremental builds may reuse cached HTML
 - Add a conservative flat-YAML front matter parser with js-yaml fallback, and lazy-load PostCSS, `concat-with-sourcemaps`, and `postcss-url` so warm incremental builds skip unused parser and CSS compiler dependencies
+- Persist development Rspack builds with mode-isolated cache versions, use lighter development source maps and disable `pathinfo`, cache page metadata and generated page modules during watch rebuilds, and overlap Webpack compilation with CSS, asset, and dev-server setup
+- Add the `examples/mapbox-gl-js-docs` documentation-site example with data selectors for navigation and filters, downstream-style `?code` and `?iframe` example loaders, a Markdown rehype link plugin, a responsive docs shell, and an interactive examples gallery
 
 ## 2.4.12
 

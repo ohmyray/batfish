@@ -299,7 +299,7 @@ function validateConfig(
     includePromisePolyfill: true,
     pageSpecificCss: true,
     staticHtmlInlineDeferCss: true,
-    developmentDevtool: 'source-map',
+    developmentDevtool: 'cheap-module-source-map',
     productionDevtool: false,
     clearOutputDirectory: true,
     incremental: false,

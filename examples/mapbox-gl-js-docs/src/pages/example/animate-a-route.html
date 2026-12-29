@@ -1,0 +1,47 @@
+<div class="demo-map" id="map">
+  <svg viewBox="0 0 800 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <rect width="800" height="520" fill="#eaf2f8" />
+    <path d="M-20 430 C 150 380 230 460 420 390 S 670 300 840 340" fill="none" stroke="#cfe2f0" stroke-width="80" opacity="0.75" />
+    <path d="M520 -20 C 470 110 560 180 530 300 S 600 450 560 540" fill="none" stroke="#cfe2f0" stroke-width="46" opacity="0.55" />
+    <g fill="#dde8f0">
+      <rect x="80" y="70" width="150" height="96" rx="16" transform="rotate(-8 80 70)" />
+      <rect x="620" y="110" width="120" height="90" rx="14" transform="rotate(12 620 110)" />
+      <rect x="120" y="330" width="130" height="100" rx="16" transform="rotate(6 120 330)" />
+      <rect x="590" y="360" width="150" height="100" rx="16" transform="rotate(-10 590 360)" />
+    </g>
+    <g fill="none" stroke="#ffffff" stroke-linecap="round">
+      <path d="M-20 230 C 150 190 260 290 420 230 S 660 150 820 210" stroke-width="18" />
+      <path d="M60 -20 C 120 140 180 260 140 440 S 100 520 120 560" stroke-width="10" />
+      <path d="M380 -20 C 420 140 360 280 430 420 S 500 520 470 560" stroke-width="12" />
+      <path d="M660 -20 C 620 130 690 260 640 400 S 680 520 700 560" stroke-width="10" />
+    </g>
+    <circle cx="128" cy="404" r="12" fill="#ffffff" stroke="#101828" stroke-width="4" />
+    <circle cx="648" cy="166" r="12" fill="#ffffff" stroke="#f59e0b" stroke-width="4" />
+    <path id="route" class="demo-route" d="M128 404 C 250 356 258 232 390 244 S 566 324 648 166" />
+    <circle id="vehicle" r="9" fill="#101828" stroke="#ffffff" stroke-width="4" />
+  </svg>
+  <div class="demo-stat">
+    <strong id="progress">0%</strong>
+    <span>along the route</span>
+  </div>
+</div>
+<script>
+  const route = document.getElementById('route');
+  const vehicle = document.getElementById('vehicle');
+  const progress = document.getElementById('progress');
+  const length = route.getTotalLength();
+  const duration = 5200;
+  let start = performance.now();
+
+  function tick(now) {
+    const elapsed = (now - start) % duration;
+    const t = elapsed / duration;
+    const point = route.getPointAtLength(length * t);
+    vehicle.setAttribute('cx', point.x.toFixed(1));
+    vehicle.setAttribute('cy', point.y.toFixed(1));
+    progress.textContent = `${Math.round(t * 100)}%`;
+    requestAnimationFrame(tick);
+  }
+
+  requestAnimationFrame(tick);
+</script>

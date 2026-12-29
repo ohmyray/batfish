@@ -1,0 +1,74 @@
+<div class="demo-map" id="map">
+  <svg viewBox="0 0 800 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <rect width="800" height="520" fill="#eaf2f8" />
+    <path d="M-20 430 C 150 380 230 460 420 390 S 670 300 840 340" fill="none" stroke="#cfe2f0" stroke-width="80" opacity="0.75" />
+    <path d="M520 -20 C 470 110 560 180 530 300 S 600 450 560 540" fill="none" stroke="#cfe2f0" stroke-width="46" opacity="0.55" />
+    <g fill="#dde8f0">
+      <rect x="80" y="70" width="150" height="96" rx="16" transform="rotate(-8 80 70)" />
+      <rect x="620" y="110" width="120" height="90" rx="14" transform="rotate(12 620 110)" />
+      <rect x="120" y="330" width="130" height="100" rx="16" transform="rotate(6 120 330)" />
+      <rect x="590" y="360" width="150" height="100" rx="16" transform="rotate(-10 590 360)" />
+    </g>
+    <g fill="#d0dfea">
+      <circle cx="290" cy="120" r="28" />
+      <circle cx="340" cy="140" r="22" />
+      <circle cx="470" cy="430" r="34" />
+      <circle cx="520" cy="450" r="24" />
+    </g>
+    <g fill="none" stroke="#ffffff" stroke-linecap="round">
+      <path d="M-20 230 C 150 190 260 290 420 230 S 660 150 820 210" stroke-width="18" />
+      <path d="M60 -20 C 120 140 180 260 140 440 S 100 520 120 560" stroke-width="10" />
+      <path d="M380 -20 C 420 140 360 280 430 420 S 500 520 470 560" stroke-width="12" />
+      <path d="M660 -20 C 620 130 690 260 640 400 S 680 520 700 560" stroke-width="10" />
+    </g>
+    <g fill="#7b93a8" font-family="Arial, sans-serif" font-size="11" letter-spacing="1.4">
+      <text x="160" y="42">WEST DISTRICT</text>
+      <text x="520" y="44">EAST HARBOR</text>
+      <text x="160" y="496">RIVERWALK</text>
+    </g>
+  </svg>
+  <div class="demo-marker demo-marker--pulse" style="left: 54%; top: 48%"></div>
+  <div class="demo-tooltip" style="left: 57%; top: 32%">
+    <strong>Battery Park</strong>
+    <span>40.7033° N, 74.0170° W</span>
+  </div>
+</div>
+<script>
+  const map = document.getElementById('map');
+  const marker = map.querySelector('.demo-marker');
+  const tooltip = map.querySelector('.demo-tooltip');
+  const label = tooltip.querySelector('span');
+
+  function placeTooltip(x, y) {
+    const bounds = map.getBoundingClientRect();
+    const width = tooltip.offsetWidth;
+    const height = tooltip.offsetHeight;
+    tooltip.style.left = `${Math.min(Math.max(x + 18, 16), bounds.width - width - 16)}px`;
+    tooltip.style.top = `${Math.min(Math.max(y - 96, 16), bounds.height - height - 16)}px`;
+  }
+
+  function placeAtMarker() {
+    const bounds = map.getBoundingClientRect();
+    const box = marker.getBoundingClientRect();
+    placeTooltip(
+      box.left - bounds.left + box.width / 2,
+      box.top - bounds.top + box.height
+    );
+  }
+
+  placeAtMarker();
+  window.addEventListener('resize', placeAtMarker);
+
+  map.addEventListener('click', (event) => {
+    const bounds = map.getBoundingClientRect();
+    const x = event.clientX - bounds.left;
+    const y = event.clientY - bounds.top;
+    const lat = (40.86 - (y / bounds.height) * 0.16).toFixed(4);
+    const lng = (-74.12 + (x / bounds.width) * 0.24).toFixed(4);
+
+    marker.style.left = `${x}px`;
+    marker.style.top = `${y}px`;
+    placeTooltip(x, y);
+    label.textContent = `${lat}° N, ${lng}° W`;
+  });
+</script>

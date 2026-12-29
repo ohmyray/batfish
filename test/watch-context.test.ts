@@ -71,7 +71,13 @@ describe('watchContext', () => {
     expect(mockedChokidar.watcher.on.mock.calls[0][0]).toBe('change');
     // Manually trigger a change event.
     mockedChokidar.watcher.on.mock.calls[0][1]();
-    expect(writeContextModule).toHaveBeenCalledWith(batfishConfig);
+    expect(writeContextModule).toHaveBeenCalledWith(
+      batfishConfig,
+      expect.objectContaining({
+        pagesDataCache: expect.anything(),
+        pageModuleCache: expect.anything()
+      })
+    );
   });
 
   test('rebuilds the context module on unlink events', () => {
@@ -82,7 +88,13 @@ describe('watchContext', () => {
     expect(mockedChokidar.watcher.on.mock.calls[1][0]).toBe('unlink');
     // Manually trigger a change event.
     mockedChokidar.watcher.on.mock.calls[1][1]();
-    expect(writeContextModule).toHaveBeenCalledWith(batfishConfig);
+    expect(writeContextModule).toHaveBeenCalledWith(
+      batfishConfig,
+      expect.objectContaining({
+        pagesDataCache: expect.anything(),
+        pageModuleCache: expect.anything()
+      })
+    );
   });
 
   test('rebuilds the context module on add events', () => {
@@ -93,7 +105,13 @@ describe('watchContext', () => {
     expect(mockedChokidar.watcher.on.mock.calls[2][0]).toBe('add');
     // Manually trigger a change event.
     mockedChokidar.watcher.on.mock.calls[2][1]();
-    expect(writeContextModule).toHaveBeenCalledWith(batfishConfig);
+    expect(writeContextModule).toHaveBeenCalledWith(
+      batfishConfig,
+      expect.objectContaining({
+        pagesDataCache: expect.anything(),
+        pageModuleCache: expect.anything()
+      })
+    );
   });
 
   test('handles errors writing the context module', () => {
@@ -107,7 +125,13 @@ describe('watchContext', () => {
     mockedWriteContextModule.mockReturnValue(Promise.reject(error));
     // Manually trigger a change event.
     mockedChokidar.watcher.on.mock.calls[0][1]();
-    expect(writeContextModule).toHaveBeenCalledWith(batfishConfig);
+    expect(writeContextModule).toHaveBeenCalledWith(
+      batfishConfig,
+      expect.objectContaining({
+        pagesDataCache: expect.anything(),
+        pageModuleCache: expect.anything()
+      })
+    );
     return new Promise((resolve) => setTimeout(resolve, 100)).then(() => {
       expect(onError).toHaveBeenCalledWith(error);
     });

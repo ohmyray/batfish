@@ -3,8 +3,15 @@
 exports[`createWebpackConfigBase > default Webpack config 1`] = `
 {
   "bail": false,
-  "cache": true,
-  "devtool": "source-map",
+  "cache": {
+    "buildDependencies": [
+      "<PROJECT_ROOT>/packages/core/src/webpack/create-webpack-config-base.ts",
+    ],
+    "name": "default",
+    "type": "persistent",
+    "version": "2.4.12-development",
+  },
+  "devtool": "cheap-module-source-map",
   "mode": "development",
   "module": {
     "rules": [
@@ -159,7 +166,7 @@ exports[`createWebpackConfigBase > default Webpack config 1`] = `
   "output": {
     "filename": "[name].js",
     "path": "<PROJECT_ROOT>/_batfish_site",
-    "pathinfo": true,
+    "pathinfo": false,
     "publicPath": "/assets/",
   },
   "performance": {
@@ -197,9 +204,12 @@ exports[`createWebpackConfigBase > default production Webpack config 1`] = `
 {
   "bail": true,
   "cache": {
+    "buildDependencies": [
+      "<PROJECT_ROOT>/packages/core/src/webpack/create-webpack-config-base.ts",
+    ],
     "name": "default",
     "type": "persistent",
-    "version": "2.4.12",
+    "version": "2.4.12-production",
   },
   "devtool": false,
   "mode": "production",
@@ -391,8 +401,15 @@ exports[`createWebpackConfigBase > default production Webpack config 1`] = `
 exports[`createWebpackConfigBase > with all Batfish config options that make a difference 1`] = `
 {
   "bail": false,
-  "cache": true,
-  "devtool": "source-map",
+  "cache": {
+    "buildDependencies": [
+      "<PROJECT_ROOT>/packages/core/src/webpack/create-webpack-config-base.ts",
+    ],
+    "name": "default",
+    "type": "persistent",
+    "version": "2.4.12-development",
+  },
+  "devtool": "cheap-module-source-map",
   "mode": "development",
   "module": {
     "rules": [
@@ -546,7 +563,7 @@ exports[`createWebpackConfigBase > with all Batfish config options that make a d
   "output": {
     "filename": "[name].js",
     "path": "<PROJECT_ROOT>/_batfish_site",
-    "pathinfo": true,
+    "pathinfo": false,
     "publicPath": "/site/base/path/assets/",
   },
   "performance": {

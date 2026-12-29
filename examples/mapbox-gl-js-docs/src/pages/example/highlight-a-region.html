@@ -1,0 +1,37 @@
+<div class="demo-map" id="map">
+  <svg viewBox="0 0 800 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <rect width="800" height="520" fill="#eaf2f8" />
+    <path d="M-20 430 C 150 380 230 460 420 390 S 670 300 840 340" fill="none" stroke="#cfe2f0" stroke-width="80" opacity="0.75" />
+    <path d="M520 -20 C 470 110 560 180 530 300 S 600 450 560 540" fill="none" stroke="#cfe2f0" stroke-width="46" opacity="0.55" />
+    <g fill="none" stroke="#ffffff" stroke-linecap="round">
+      <path d="M-20 230 C 150 190 260 290 420 230 S 660 150 820 210" stroke-width="18" />
+      <path d="M60 -20 C 120 140 180 260 140 440 S 100 520 120 560" stroke-width="10" />
+      <path d="M380 -20 C 420 140 360 280 430 420 S 500 520 470 560" stroke-width="12" />
+      <path d="M660 -20 C 620 130 690 260 640 400 S 680 520 700 560" stroke-width="10" />
+    </g>
+    <path class="demo-region is-active" data-name="Harbor district" d="M 420 190 L 560 150 L 642 236 L 596 354 L 462 372 L 384 282 Z" />
+    <path class="demo-region" data-name="Midtown" d="M 196 132 L 316 104 L 372 188 L 322 278 L 206 264 L 158 194 Z" />
+    <path class="demo-region" data-name="Riverwalk" d="M 486 396 L 622 366 L 690 430 L 616 486 L 492 470 Z" />
+    <g fill="#7b93a8" font-family="Arial, sans-serif" font-size="11" letter-spacing="1.4">
+      <text x="160" y="42">WEST DISTRICT</text>
+      <text x="520" y="44">EAST HARBOR</text>
+      <text x="160" y="496">RIVERWALK</text>
+    </g>
+  </svg>
+  <div class="demo-stat">
+    <strong id="region-name">Harbor district</strong>
+    <span>click a highlighted district</span>
+  </div>
+</div>
+<script>
+  const map = document.getElementById('map');
+  const regions = Array.from(map.querySelectorAll('.demo-region'));
+  const label = document.getElementById('region-name');
+
+  map.addEventListener('click', (event) => {
+    const region = event.target.closest('.demo-region');
+    if (!region) return;
+    regions.forEach((item) => item.classList.toggle('is-active', item === region));
+    label.textContent = region.dataset.name;
+  });
+</script>

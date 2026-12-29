@@ -1,0 +1,172 @@
+:root {
+  color-scheme: light;
+  font-family:
+    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  background: #eef3f8;
+}
+
+.demo-map {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  cursor: crosshair;
+  background:
+    radial-gradient(circle at 72% 24%, rgba(66, 100, 251, 0.12), transparent 34%),
+    #e9f1f7;
+}
+
+.demo-stat {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 12px;
+  border: 1px solid rgba(16, 24, 40, 0.1);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 4px 14px rgba(16, 24, 40, 0.1);
+  color: #101828;
+  font-size: 12px;
+  line-height: 1.35;
+  pointer-events: none;
+}
+
+.demo-stat strong {
+  font-size: 15px;
+}
+
+.demo-stat span {
+  color: #667085;
+}
+
+.demo-region {
+  cursor: pointer;
+}
+
+.demo-map svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.demo-tooltip {
+  position: absolute;
+  min-width: 168px;
+  padding: 10px 12px;
+  border: 1px solid rgba(16, 24, 40, 0.12);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(16, 24, 40, 0.16);
+  color: #101828;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.demo-tooltip strong {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 14px;
+}
+
+.demo-tooltip span {
+  color: #667085;
+}
+
+.demo-marker {
+  position: absolute;
+  width: 26px;
+  height: 34px;
+  margin-left: -13px;
+  margin-top: -34px;
+  transform-origin: 50% 100%;
+}
+
+.demo-marker::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50% 50% 50% 0;
+  background: #4264fb;
+  border: 3px solid #fff;
+  box-shadow: 0 4px 12px rgba(16, 24, 40, 0.35);
+  transform: rotate(-45deg);
+  transform-origin: 50% 50%;
+}
+
+.demo-marker::after {
+  content: '';
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.demo-marker--pulse::before {
+  animation: demo-pulse 2.2s ease-out infinite;
+}
+
+@keyframes demo-pulse {
+  0%,
+  100% {
+    box-shadow: 0 4px 12px rgba(16, 24, 40, 0.35);
+  }
+  50% {
+    box-shadow:
+      0 4px 12px rgba(16, 24, 40, 0.35),
+      0 0 0 12px rgba(66, 100, 251, 0.18);
+  }
+}
+
+.demo-route {
+  fill: none;
+  stroke: #4264fb;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 14 12;
+  animation: demo-dash 1.2s linear infinite;
+}
+
+@keyframes demo-dash {
+  to {
+    stroke-dashoffset: -26;
+  }
+}
+
+.demo-region {
+  fill: rgba(66, 100, 251, 0.18);
+  stroke: #4264fb;
+  stroke-width: 3;
+  transition:
+    fill 0.25s ease,
+    stroke-width 0.25s ease;
+}
+
+.demo-region.is-active {
+  fill: rgba(245, 158, 11, 0.32);
+  stroke: #d97706;
+  stroke-width: 4;
+}
