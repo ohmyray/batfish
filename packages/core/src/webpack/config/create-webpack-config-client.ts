@@ -14,10 +14,13 @@ const require = createRequire(import.meta.url);
 // We need the directory for the module instead of the filename to its main
 // file.
 function resolveModuleDirectoryFrom(src: any, name: any) {
-  return resolveFrom(src, name).replace(
-    /node_modules[\\/]([^\\/]+).*$/,
-    `node_modules${path.sep}$1`
-  );
+  // pnpm nests modules under node_modules/.pnpm/<pkg>/node_modules/<pkg>.
+  const parts = resolveFrom(src, name).split(/[\\/]/);
+  const index = parts.lastIndexOf('node_modules');
+  if (index === -1) return path.dirname(parts.join(path.sep));
+  let end = index + 2;
+  if (parts[end] && parts[end].startsWith('@')) end += 1;
+  return parts.slice(0, end).join(path.sep);
 }
 
 // Create a Webpack configuration for all the assets that will be loaded by the client.

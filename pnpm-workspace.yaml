@@ -1,0 +1,16 @@
+packages:
+  - 'packages/*'
+
+linkWorkspacePackages: true
+
+overrides:
+  enzyme>cheerio: 1.0.0-rc.12
+
+allowBuilds:
+  esbuild: true
+minimumReleaseAgeExclude:
+  - '@israyyo/batfish-cli@2.4.13'
+  - '@israyyo/batfish-core@2.4.13'
+  - '@israyyo/batfish-plugin-docs-api@2.4.13'
+  - '@israyyo/batfish-types@2.4.13'
+  - '@israyyo/batfish-webpack@2.4.13'

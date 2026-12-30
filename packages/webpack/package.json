@@ -45,5 +45,8 @@
     "type": "git",
     "url": "git+https://github.com/ohmyray/batfish.git"
   },
-  "homepage": "https://github.com/ohmyray/batfish#readme"
+  "homepage": "https://github.com/ohmyray/batfish#readme",
+  "devDependencies": {
+    "@types/prop-types": "^15.7.15"
+  }
 }

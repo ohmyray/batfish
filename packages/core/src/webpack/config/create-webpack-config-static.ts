@@ -1,6 +1,6 @@
 import path from 'path';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { rspack } from '@rspack/core';
 import { merge } from 'webpack-merge';
 import createWebpackConfigBase from './create-webpack-config-base';
@@ -15,6 +15,8 @@ const reactComponentStubPath = path.join(
   currentDirectory,
   '../stubs/react-component.js'
 );
+const externalPath = (name: string) =>
+  pathToFileURL(require.resolve(name)).href;
 
 // Create a Rspack configuration that compiles static-render-pages.mjs,
 // a Node ESM module that will build HTML pages.
@@ -45,15 +47,15 @@ function createWebpackConfigStatic(batfishConfig: BatfishConfig) {
         'react-dom': 'react-dom',
         'react-dom/server': 'react-dom/server',
         'react-helmet': 'react-helmet',
-        'uglify-js': require.resolve('uglify-js'),
-        mkdirp: require.resolve('mkdirp'),
-        'source-map-support/register': require.resolve(
+        'uglify-js': externalPath('uglify-js'),
+        mkdirp: externalPath('mkdirp'),
+        'source-map-support/register': externalPath(
           'source-map-support/register'
         ),
-        pify: require.resolve('pify'),
-        '@mapbox/link-hijacker': require.resolve('@mapbox/link-hijacker'),
-        '@mapbox/scroll-restorer': require.resolve('@mapbox/scroll-restorer'),
-        '@mapbox/link-to-location': require.resolve('@mapbox/link-to-location'),
+        pify: externalPath('pify'),
+        '@mapbox/link-hijacker': externalPath('@mapbox/link-hijacker'),
+        '@mapbox/scroll-restorer': externalPath('@mapbox/scroll-restorer'),
+        '@mapbox/link-to-location': externalPath('@mapbox/link-to-location'),
         // Some libraries, like got, require('electron') within a conditional;
         // Webpack can't evaluate that so tries to bundle electron and can't find it.
         electron: 'electron'
