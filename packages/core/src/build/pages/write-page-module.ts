@@ -1,5 +1,6 @@
 import type { BatfishConfig, BatfishPageData } from '@israyyo/batfish-types';
 
+import fs from 'node:fs';
 import path from 'path';
 import pTry from 'p-try';
 import writeFileIfChanged from '../../shared/fs/write-file-if-changed';
@@ -37,7 +38,8 @@ function writePageModule(
       export const props = ${JSON.stringify(props, null, 2)};
     `;
 
-    if (contentCache?.get(filePath) === content) {
+    // The temporary directory may have been cleared while the cache survived.
+    if (contentCache?.get(filePath) === content && fs.existsSync(filePath)) {
       return Promise.resolve(filePath);
     }
     return writeFileIfChanged(filePath, content).then(() => {

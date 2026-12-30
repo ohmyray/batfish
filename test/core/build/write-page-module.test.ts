@@ -57,6 +57,23 @@ describe('writePageModule', () => {
     });
   });
 
+  test('rewrites a cached page module when the file was removed', async () => {
+    tmp = tempy.directory();
+    const cache = new Map<string, string>();
+    const config = { temporaryDirectory: tmp } as BatfishConfig;
+    const pageData = {
+      path: '/404/',
+      filePath: pageComponentPath
+    } as BatfishPageData;
+
+    const filePath = await writePageModule(config, pageData, cache);
+    fs.rmSync(filePath);
+    const rewritten = await writePageModule(config, pageData, cache);
+
+    expect(rewritten).toBe(filePath);
+    expect(fs.existsSync(filePath)).toBe(true);
+  });
+
   test('non-home with front matter', () => {
     return createAndReadPageModule(
       {
