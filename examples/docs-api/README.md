@@ -41,9 +41,9 @@ npm run batfish -- start
 
 Open `http://localhost:8080/docs-api/`.
 
-The `batfish` shortcut runs `../../bin/example-batfish`, which builds the
-repository packages first and then launches the Batfish CLI. To build and serve
-a static site instead:
+The `batfish` shortcut runs `node ../../bin/example-batfish.js`, which builds
+the repository packages first and then launches the Batfish CLI; it works on
+Windows, macOS, and Linux. To build and serve a static site instead:
 
 ```bash
 npm run batfish -- build

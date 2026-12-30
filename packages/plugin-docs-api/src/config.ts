@@ -125,8 +125,19 @@ function normalizePage(
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '');
-  const output = requireString(value.output, `${label}.output`, filePath);
-  if (path.isAbsolute(output) || output.split(/[\\/]/).includes('..')) {
+  // Normalize Windows separators so generated paths, duplicate detection, and
+  // staleness messages are stable across operating systems.
+  const output = requireString(
+    value.output,
+    `${label}.output`,
+    filePath
+  ).replace(/\\/g, '/');
+  if (
+    path.posix.isAbsolute(output) ||
+    path.win32.isAbsolute(output) ||
+    /^[a-zA-Z]:/.test(output) ||
+    output.split('/').includes('..')
+  ) {
     throw new Error(
       `Invalid documentation config ${filePath}: ${label}.output must be a relative path inside the repository`
     );

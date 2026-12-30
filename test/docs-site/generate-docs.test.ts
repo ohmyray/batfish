@@ -8,6 +8,7 @@ import {
   extractExportsFromSource,
   buildDocFiles,
   generateDocs,
+  loadDocumentationConfig,
   formatMarkdownText,
   parseJsDoc
 } from '../../packages/plugin-docs-api/src/index';
@@ -297,6 +298,56 @@ export function bye(): void {}
       generateDocs({ root });
       expect(fs.existsSync(path.join(root, 'docs/api/demo.md'))).toBe(true);
       expect(generateDocs({ root, check: true }).stale).toEqual([]);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('Windows path compatibility', () => {
+  test('normalizes backslash output paths and rejects Windows absolute paths', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'batfish-docs-win-'));
+    try {
+      fs.mkdirSync(path.join(root, 'docs'), { recursive: true });
+      fs.writeFileSync(
+        path.join(root, 'src-mod.ts'),
+        `/** Win helper. */
+export function winHelper(): void {}
+`
+      );
+      const configPath = path.join(root, 'docs/documentation.yml');
+      const writeConfig = (output: string) => {
+        fs.writeFileSync(
+          configPath,
+          `toc:
+  - name: Win Demo
+    page: win-demo
+    output: '${output}'
+    sections:
+      - title: Functions
+        source: src-mod.ts
+`
+        );
+      };
+
+      writeConfig('docs\\api\\win-demo.md');
+      const files = buildDocFiles(root);
+      expect(files[0].relativePath).toBe('docs/api/win-demo.md');
+      expect(files[0].absolutePath).toBe(
+        path.resolve(root, 'docs/api/win-demo.md')
+      );
+      expect(generateDocs({ root }).stale).toEqual(['docs/api/win-demo.md']);
+      expect(generateDocs({ root, check: true }).stale).toEqual([]);
+
+      writeConfig('C:\\temp\\win-demo.md');
+      expect(() => loadDocumentationConfig(configPath)).toThrow(
+        /relative path inside the repository/
+      );
+
+      writeConfig('\\\\server\\share\\win-demo.md');
+      expect(() => loadDocumentationConfig(configPath)).toThrow(
+        /relative path inside the repository/
+      );
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }

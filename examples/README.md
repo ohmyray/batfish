@@ -21,10 +21,10 @@ Examples:
 
 ```
 # From project root directory
-bin/batfish.js --config examples/initial-experiments/batfish.config.js start
+node bin/batfish.js --config examples/initial-experiments/batfish.config.js start
 
 # From examples/initial-experiments/
-../../bin/batfish.js build && ../../bin/batfish.js serve-static
+node ../../bin/batfish.js build && node ../../bin/batfish.js serve-static
 ```
 
 ## Creating a new example
@@ -36,7 +36,7 @@ Add the following `package.json`:
 {
   "private": true,
   "scripts": {
-    "batfish": "../../bin/example-batfish"
+    "batfish": "node ../../bin/example-batfish.js"
   },
   "dependencies": {}
 }

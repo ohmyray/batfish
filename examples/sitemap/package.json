@@ -1,7 +1,7 @@
 {
   "private": true,
   "scripts": {
-    "batfish": "../../bin/example-batfish"
+    "batfish": "node ../../bin/example-batfish.js"
   },
   "dependencies": {
     "extract-loader": "^5.1.0",

@@ -2,7 +2,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "batfish": "../../bin/example-batfish"
+    "batfish": "node ../../bin/example-batfish.js"
   },
   "dependencies": {}
 }

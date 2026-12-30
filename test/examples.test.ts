@@ -58,12 +58,11 @@ describe('examples', () => {
               );
             }
             if (
-              get(pkg, 'scripts.batfish', '').indexOf(
-                '../../bin/example-batfish'
-              ) === -1
+              get(pkg, 'scripts.batfish', '') !==
+              'node ../../bin/example-batfish.js'
             ) {
               throw new Error(
-                `Bad example "${example}": missing { "scripts": { "batfish": "../../bin/example-batfish" } } in package.json`
+                `Bad example "${example}": missing { "scripts": { "batfish": "node ../../bin/example-batfish.js" } } in package.json`
               );
             }
           },
