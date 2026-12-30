@@ -17,6 +17,13 @@
 - Add a no-change incremental build fast path that validates source snapshots, compiler dependencies, and existing outputs before skipping compilation, CSS, asset copying, and HTML rendering
 - Target development live reloads to affected routes by comparing client chunk hashes and route manifests, falling back to a full reload when shared chunks, 404 routes, or the route set change
 - Bound concurrency for static page rendering, HTML cache, CSS inlining, and asset copy I/O; reuse all cached pages for CSS-only edits when stylesheets stay external by injecting the current stylesheet URL separately
+- Skip compiling the static renderer bundle when every route can be restored from the incremental page cache, reusing cached pages directly for external CSS-only and non-page asset edits
+- Cache pre-render page templates for inline CSS builds so CSS-only edits reuse every rendered page, skip static bundle compilation, and re-inline the new stylesheet without re-rendering React pages
+- Refresh watch-mode page metadata from only the changed page files and coalesce concurrent watcher events before rebuilding the context module
+- Fingerprint Batfish core and webpack runtime sources into the development Rspack persistent cache version, HTML page/template cache keys, and incremental build-state key so local compiler changes invalidate cached builds automatically
+- Deduplicate destination directory creation and use copy-on-write copy hints for non-page assets, and copy watch-mode asset changes directly instead of expanding each event through globby
+- Serialize matched rules directly into each page's filtered inline stylesheet and reuse serialized rule output across pages, skipping `postcss-url` entirely for stylesheets without `url()` declarations
+- Enable Node's module compile cache in the CLI when available to reduce repeated CLI startup overhead
 
 ## 2.4.12
 

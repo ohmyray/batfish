@@ -12,6 +12,7 @@ import loadGlobby from '../shared/load-globby';
 import appendTaskTime from '../shared/append-task-time';
 import { removePath } from '../shared/remove-path';
 import now from '../shared/now';
+import mapWithConcurrency from '../shared/map-with-concurrency';
 
 // Match cpy's ignoreJunk behavior without paying its module-loading cost.
 const JUNK_FILE = /^(?:\.DS_Store|Thumbs\.db|ehthumbs\.db|Desktop\.ini)$/i;
@@ -25,23 +26,40 @@ async function copyRelativeFiles(
   const copyable = files.filter((file) => !JUNK_FILE.test(path.basename(file)));
   if (copyable.length === 0) return;
 
-  const concurrency = Math.min(
-    copyable.length,
-    Math.max(2, (os.cpus().length || 1) * 2)
-  );
-  let nextIndex = 0;
-  const workers = Array.from({ length: concurrency }, async () => {
-    while (nextIndex < copyable.length) {
-      const relativePath = copyable[nextIndex++];
-      const sourcePath = path.resolve(pagesDirectory, relativePath);
-      const destinationPath = path.join(outputDirectory, relativePath);
-      await fs.promises.mkdir(path.dirname(destinationPath), {
-        recursive: true
-      });
+  const concurrency = Math.max(2, Math.min(32, (os.cpus().length || 1) * 2));
+  // Many assets often share one directory; create each destination directory
+  // once instead of issuing a recursive mkdir for every file.
+  const createdDirectories = new Map<string, Promise<void>>();
+  const ensureDirectory = (directory: string): Promise<void> => {
+    let promise = createdDirectories.get(directory);
+    if (!promise) {
+      promise = fs.promises.mkdir(directory, { recursive: true }).then(
+        () => undefined,
+        (error) => {
+          createdDirectories.delete(directory);
+          throw error;
+        }
+      );
+      createdDirectories.set(directory, promise);
+    }
+    return promise;
+  };
+  let copyFlags: number | undefined;
+  try {
+    copyFlags = fs.constants.COPYFILE_FICLONE;
+  } catch (error) {
+    copyFlags = undefined;
+  }
+  await mapWithConcurrency(copyable, concurrency, async (relativePath) => {
+    const sourcePath = path.resolve(pagesDirectory, relativePath);
+    const destinationPath = path.join(outputDirectory, relativePath);
+    await ensureDirectory(path.dirname(destinationPath));
+    if (copyFlags === undefined) {
       await fs.promises.copyFile(sourcePath, destinationPath);
+    } else {
+      await fs.promises.copyFile(sourcePath, destinationPath, copyFlags);
     }
   });
-  await Promise.all(workers);
 }
 
 function getNonPageFileGlob(batfishConfig: BatfishConfig) {
@@ -120,23 +138,28 @@ function watch(batfishConfig: BatfishConfig, options: BatfishWatcherOptions) {
 
   const handleChangeAdd = (filename: string) => {
     const startTime = now();
-    loadGlobby()([filename], {
-      cwd: batfishConfig.pagesDirectory,
-      ignore: batfishConfig.ignoreWithinPagesDirectory || []
-    })
-      .then((files) =>
-        copyRelativeFiles(
-          files,
+    const copyPromise = batfishConfig.ignoreWithinPagesDirectory?.length
+      ? loadGlobby()([filename], {
+          cwd: batfishConfig.pagesDirectory,
+          ignore: batfishConfig.ignoreWithinPagesDirectory
+        }).then((files) =>
+          copyRelativeFiles(
+            files,
+            batfishConfig.outputDirectory,
+            batfishConfig.pagesDirectory
+          )
+        )
+      : copyRelativeFiles(
+          [filename],
           batfishConfig.outputDirectory,
           batfishConfig.pagesDirectory
-        )
-      )
-      .then(() => {
-        if (onNotification !== undefined) {
-          onNotification(appendTaskTime(`${filename} copied`, startTime));
-        }
-        if (onReload) onReload({ type: 'reload', path: filename });
-      }, onError);
+        );
+    copyPromise.then(() => {
+      if (onNotification !== undefined) {
+        onNotification(appendTaskTime(`${filename} copied`, startTime));
+      }
+      if (onReload) onReload({ type: 'reload', path: filename });
+    }, onError);
   };
 
   const handleUnlink = (filename: string) => {

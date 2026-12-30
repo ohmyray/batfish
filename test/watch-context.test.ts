@@ -5,6 +5,7 @@ import type {
 } from '@israyyo/batfish-types';
 
 import chokidar from 'chokidar';
+import path from 'path';
 import writeContextModule from '../packages/core/src/build/write-context-module';
 import watchContext from '../packages/core/src/watch/watch-context';
 
@@ -110,6 +111,22 @@ describe('watchContext', () => {
       expect.objectContaining({
         pagesDataCache: expect.anything(),
         pageModuleCache: expect.anything()
+      })
+    );
+  });
+
+  test('passes changed page files for incremental context rebuilds', () => {
+    const batfishConfig = { pagesDirectory: 'src/pages/' } as BatfishConfig;
+    mockedWriteContextModule.mockClear();
+    watchContext(batfishConfig, {
+      onError
+    } as unknown as BatfishWatcherOptions);
+    const changeHandler = mockedChokidar.watcher.on.mock.calls[0][1];
+    changeHandler('guide.md');
+    expect(writeContextModule).toHaveBeenCalledWith(
+      batfishConfig,
+      expect.objectContaining({
+        changedPageFiles: [path.resolve('src/pages/', 'guide.md')]
       })
     );
   });

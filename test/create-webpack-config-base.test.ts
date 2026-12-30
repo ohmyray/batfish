@@ -39,6 +39,16 @@ function createBatfishConfig(options?: any): any {
   );
 }
 
+function snapshotConfig(webpackConfig: any): any {
+  return {
+    ...webpackConfig,
+    cache: {
+      ...webpackConfig.cache,
+      version: '<cache-version>'
+    }
+  };
+}
+
 describe('createWebpackConfigBase', () => {
   afterEach(() => {
     mockcreateWebpackConfigBase._clearCache();
@@ -47,7 +57,7 @@ describe('createWebpackConfigBase', () => {
   test('default Webpack config', () => {
     return mockcreateWebpackConfigBase(createBatfishConfig()).then(
       (webpackConfig: any) => {
-        expect(webpackConfig).toMatchSnapshot();
+        expect(snapshotConfig(webpackConfig)).toMatchSnapshot();
       }
     );
   });
@@ -56,7 +66,7 @@ describe('createWebpackConfigBase', () => {
     return mockcreateWebpackConfigBase(
       createBatfishConfig({ production: true })
     ).then((webpackConfig: any) => {
-      expect(webpackConfig).toMatchSnapshot();
+      expect(snapshotConfig(webpackConfig)).toMatchSnapshot();
     });
   });
 
@@ -84,6 +94,8 @@ describe('createWebpackConfigBase', () => {
       name: 'browser'
     });
     expect(devConfig.cache.version).not.toBe(prodConfig.cache.version);
+    expect(devConfig.cache.version).toMatch(/-development-[0-9a-f]{64}$/);
+    expect(prodConfig.cache.version).toMatch(/-production-[0-9a-f]{64}$/);
     expect(devConfig.cache.buildDependencies).toHaveLength(1);
     expect(devConfig.devtool).toBe('cheap-module-source-map');
     expect(devConfig.output.pathinfo).toBe(false);
@@ -262,7 +274,7 @@ describe('createWebpackConfigBase', () => {
     });
     return mockcreateWebpackConfigBase(batfishConfig).then(
       (webpackConfig: any) => {
-        expect(webpackConfig).toMatchSnapshot();
+        expect(snapshotConfig(webpackConfig)).toMatchSnapshot();
       }
     );
   });

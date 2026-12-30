@@ -153,12 +153,15 @@ export default class AboutPage extends React.Component {
   );
 }
 
-function runCliBuild(): { stdout: string; stderr: string } {
+function runCliBuildFor(
+  targetConfigPath: string,
+  targetProjectDirectory: string
+): { stdout: string; stderr: string } {
   const result = spawnSync(
     process.execPath,
-    [cliBin, 'build', '-c', configPath],
+    [cliBin, 'build', '-c', targetConfigPath],
     {
-      cwd: projectDirectory,
+      cwd: targetProjectDirectory,
       encoding: 'utf8',
       env: { ...process.env, FORCE_COLOR: '0' }
     }
@@ -167,6 +170,147 @@ function runCliBuild(): { stdout: string; stderr: string } {
     throw new Error(`Static build failed:\n${result.stdout}\n${result.stderr}`);
   }
   return { stdout: result.stdout || '', stderr: result.stderr || '' };
+}
+
+function runCliBuild(): { stdout: string; stderr: string } {
+  return runCliBuildFor(configPath, projectDirectory);
+}
+
+function verifyInlineCssTemplateCache(): void {
+  const inlineRoot = path.join(tempRoot, 'inline-site');
+  const inlineConfigPath = path.join(inlineRoot, 'batfish.config.mjs');
+  const inlinePages = path.join(inlineRoot, 'src', 'pages');
+  const inlineOutput = path.join(inlineRoot, 'dist');
+  const inlineCss = path.join(inlineRoot, 'src', 'style.css');
+  fs.mkdirSync(inlinePages, { recursive: true });
+  fs.writeFileSync(
+    inlineConfigPath,
+    `import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root = path.dirname(fileURLToPath(import.meta.url));
+export default function config() {
+  return {
+    siteBasePath: '/inline',
+    pagesDirectory: path.join(root, 'src/pages'),
+    outputDirectory: path.join(root, 'dist'),
+    temporaryDirectory: path.join(root, '.batfish_tmp'),
+    stylesheets: [path.join(root, 'src/style.css')],
+    incremental: true,
+    staticHtmlInlineDeferCss: true
+  };
+}
+`
+  );
+  fs.writeFileSync(
+    path.join(inlinePages, 'index.js'),
+    `import React from 'react';
+export default class Page extends React.Component {
+  render() {
+    return <div><p id="app">Inline index</p></div>;
+  }
+}
+`
+  );
+  fs.writeFileSync(
+    path.join(inlinePages, 'about.js'),
+    `import React from 'react';
+export default class AboutPage extends React.Component {
+  render() {
+    return <div><p id="about">Inline about</p></div>;
+  }
+}
+`
+  );
+  fs.writeFileSync(inlineCss, 'body { --inline-cache: red; }\n');
+
+  runCliBuildFor(inlineConfigPath, inlineRoot);
+  const indexHtmlPath = path.join(inlineOutput, 'index.html');
+  const aboutHtmlPath = path.join(inlineOutput, 'about', 'index.html');
+  let indexHtml = fs.readFileSync(indexHtmlPath, 'utf8');
+  let aboutHtml = fs.readFileSync(aboutHtmlPath, 'utf8');
+  for (const html of [indexHtml, aboutHtml]) {
+    if (
+      !html.includes('--inline-cache:red') ||
+      html.includes('INLINE CSS HERE')
+    ) {
+      throw new Error('Initial inline CSS build did not inline styles');
+    }
+  }
+  const templatesDirectory = path.join(
+    inlineRoot,
+    '.batfish_tmp',
+    'html-cache',
+    'v3',
+    'templates'
+  );
+  if (
+    fs.readdirSync(templatesDirectory).filter((name) => name.endsWith('.html'))
+      .length !== 2
+  ) {
+    throw new Error('Inline CSS build did not write template cache entries');
+  }
+
+  fs.writeFileSync(inlineCss, 'body { --inline-cache: blue; }\n');
+  const cssOnlyBuild = runCliBuildFor(inlineConfigPath, inlineRoot);
+  if (
+    !cssOnlyBuild.stdout.includes(
+      'Skipped compiling static HTML; all pages reused from cache.'
+    ) ||
+    cssOnlyBuild.stdout.includes('Processing files for static HTML ...')
+  ) {
+    throw new Error(
+      `Inline CSS-only build compiled the static bundle unnecessarily:\n${cssOnlyBuild.stdout}`
+    );
+  }
+  indexHtml = fs.readFileSync(indexHtmlPath, 'utf8');
+  aboutHtml = fs.readFileSync(aboutHtmlPath, 'utf8');
+  for (const html of [indexHtml, aboutHtml]) {
+    if (
+      !html.includes('--inline-cache:blue') ||
+      html.includes('INLINE CSS HERE')
+    ) {
+      throw new Error('Inline CSS-only build did not update inlined styles');
+    }
+  }
+
+  fs.writeFileSync(
+    path.join(inlinePages, 'about.js'),
+    `import React from 'react';
+export default class AboutPage extends React.Component {
+  render() {
+    return <div><p id="about">Inline about updated</p></div>;
+  }
+}
+`
+  );
+  runCliBuildFor(inlineConfigPath, inlineRoot);
+  aboutHtml = fs.readFileSync(aboutHtmlPath, 'utf8');
+  if (
+    !aboutHtml.includes('Inline about updated') ||
+    !aboutHtml.includes('--inline-cache:blue')
+  ) {
+    throw new Error('Page edit did not refresh the inline CSS template cache');
+  }
+
+  fs.writeFileSync(inlineCss, 'body { --inline-cache: green; }\n');
+  const cssAfterPageEdit = runCliBuildFor(inlineConfigPath, inlineRoot);
+  if (
+    !cssAfterPageEdit.stdout.includes(
+      'Skipped compiling static HTML; all pages reused from cache.'
+    ) ||
+    cssAfterPageEdit.stdout.includes('Processing files for static HTML ...')
+  ) {
+    throw new Error(
+      `Inline CSS build after a page edit did not reuse templates:\n${cssAfterPageEdit.stdout}`
+    );
+  }
+  aboutHtml = fs.readFileSync(aboutHtmlPath, 'utf8');
+  if (
+    !aboutHtml.includes('Inline about updated') ||
+    !aboutHtml.includes('--inline-cache:green')
+  ) {
+    throw new Error('Template cache lost updated page content after CSS edit');
+  }
 }
 
 function extractStylesheetHref(html: string): string {
@@ -320,6 +464,7 @@ async function main() {
   // Production static build first, before the dev server clears the output
   // directory.
   runCliBuild();
+  verifyInlineCssTemplateCache();
   const outputDirectory = path.join(projectDirectory, 'dist');
   const indexHtmlPath = path.join(outputDirectory, 'index.html');
   const firstCssHref = extractStylesheetHref(
@@ -336,6 +481,16 @@ async function main() {
   if (!cssOnlyBuild.stdout.includes('Reused cached static HTML.')) {
     throw new Error(
       `CSS-only build did not reuse cached HTML:\n${cssOnlyBuild.stdout}`
+    );
+  }
+  if (
+    !cssOnlyBuild.stdout.includes(
+      'Skipped compiling static HTML; all pages reused from cache.'
+    ) ||
+    cssOnlyBuild.stdout.includes('Processing files for static HTML ...')
+  ) {
+    throw new Error(
+      `CSS-only build compiled the static bundle unnecessarily:\n${cssOnlyBuild.stdout}`
     );
   }
   const secondHtml = fs.readFileSync(indexHtmlPath, 'utf8');
@@ -524,7 +679,7 @@ export default class Page extends React.Component {
     }
 
     console.log(
-      'Browser E2E passed: CSS-only cache reuse, production render, CSS live reload, targeted page reload.'
+      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, CSS live reload, targeted page reload.'
     );
   } finally {
     try {

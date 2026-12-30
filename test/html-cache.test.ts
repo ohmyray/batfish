@@ -3,15 +3,22 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import constants from '../packages/core/src/shared/constants';
 import {
   computeHtmlCacheKey,
   computePageCacheKeys,
+  convertFinalHtmlToTemplate,
   finalizeRenderedHtml,
+  getCachedPageOutputFilePath,
   getPageCacheDirectory,
+  getPageTemplateCacheDirectory,
+  isPageCacheComplete,
   PAGE_CACHE_CSS_URL_PLACEHOLDER,
   PAGE_CACHE_MANIFEST_PLACEHOLDER,
   prunePageCache,
+  restoreCachedPages,
   restoreHtmlCache,
+  restoreTemplatePages,
   saveHtmlCache,
   shouldUsePageCacheCssUrlPlaceholder
 } from '../packages/core/src/build/html-cache';
@@ -294,6 +301,75 @@ describe('incremental HTML cache', () => {
     );
   });
 
+  test('checks page cache completeness and restores every cached page', async () => {
+    const config = createConfig();
+    const cacheDirectory = getPageCacheDirectory(config);
+    const routes = [
+      { path: '/base/', chunkName: 'home', is404: false },
+      { path: '/base/guide/', chunkName: 'guide', is404: false },
+      { path: '/base/404/', chunkName: 'not-found', is404: true }
+    ];
+    const routeKeys = {
+      '/base/': 'home-key',
+      '/base/guide/': 'guide-key',
+      '/base/404/': 'not-found-key'
+    };
+    expect(await isPageCacheComplete(cacheDirectory, routeKeys, routes)).toBe(
+      false
+    );
+    expect(await isPageCacheComplete(cacheDirectory, {}, [])).toBe(false);
+
+    fs.mkdirSync(cacheDirectory, { recursive: true });
+    fs.writeFileSync(
+      path.join(cacheDirectory, 'home-key.html'),
+      `<script>${PAGE_CACHE_MANIFEST_PLACEHOLDER}</script><link href="${PAGE_CACHE_CSS_URL_PLACEHOLDER}" /><div>home</div>`
+    );
+    fs.writeFileSync(
+      path.join(cacheDirectory, 'guide-key.html'),
+      `<script>${PAGE_CACHE_MANIFEST_PLACEHOLDER}</script><div>guide</div>`
+    );
+    expect(await isPageCacheComplete(cacheDirectory, routeKeys, routes)).toBe(
+      false
+    );
+    fs.writeFileSync(
+      path.join(cacheDirectory, 'not-found-key.html'),
+      `<div>missing</div>`
+    );
+    expect(await isPageCacheComplete(cacheDirectory, routeKeys, routes)).toBe(
+      true
+    );
+    expect(getCachedPageOutputFilePath(routes[2], config)).toBe(
+      path.join(outputDirectory, '404.html')
+    );
+
+    fs.rmSync(outputDirectory, { recursive: true, force: true });
+    const result = await restoreCachedPages({
+      batfishConfig: config,
+      cacheDirectory,
+      routeKeys,
+      routes,
+      manifestJs: 'window.__manifest__ = 1;',
+      cssUrl: '/base/assets/styles-new.css',
+      cssUrlPlaceholder: true
+    });
+    expect(result).toEqual({
+      totalPages: 3,
+      renderedFiles: [],
+      renderedPages: []
+    });
+    expect(
+      fs.readFileSync(path.join(outputDirectory, 'index.html'), 'utf8')
+    ).toBe(
+      '<script>window.__manifest__ = 1;</script><link href="/base/assets/styles-new.css" /><div>home</div>'
+    );
+    expect(
+      fs.readFileSync(path.join(outputDirectory, 'guide', 'index.html'), 'utf8')
+    ).toBe('<script>window.__manifest__ = 1;</script><div>guide</div>');
+    expect(
+      fs.readFileSync(path.join(outputDirectory, '404.html'), 'utf8')
+    ).toBe('<div>missing</div>');
+  });
+
   test('disables the CSS URL placeholder when CSS is inlined', () => {
     const config = createConfig({
       production: true,
@@ -303,6 +379,146 @@ describe('incremental HTML cache', () => {
     fs.writeFileSync(cssPath, '.a { color: red; }');
     expect(shouldUsePageCacheCssUrlPlaceholder(config, cssPath)).toBe(false);
     expect(shouldUsePageCacheCssUrlPlaceholder(config, undefined)).toBe(false);
+  });
+
+  test('converts finalized inline CSS pages into reusable templates', () => {
+    const html = `<html><head><link rel='stylesheet' href='/base/assets/styles-old.css' /><style>.a{color:red}</style></head><body><script>${PAGE_CACHE_MANIFEST_PLACEHOLDER}</script></body></html>`;
+    expect(
+      convertFinalHtmlToTemplate(html, '/base/assets/styles-old.css')
+    ).toBe(
+      `<html><head><link rel='stylesheet' href='${PAGE_CACHE_CSS_URL_PLACEHOLDER}' />${constants.INLINE_CSS_MARKER}</head><body><script>${PAGE_CACHE_MANIFEST_PLACEHOLDER}</script></body></html>`
+    );
+    expect(convertFinalHtmlToTemplate(html)).toContain(
+      constants.INLINE_CSS_MARKER
+    );
+    expect(
+      convertFinalHtmlToTemplate(html, '/base/assets/styles-other.css')
+    ).toBeUndefined();
+    expect(convertFinalHtmlToTemplate('<div>no style</div>')).toBeUndefined();
+  });
+
+  test('restores pages from the pre-inline CSS template cache', async () => {
+    const config = createConfig({
+      production: true,
+      staticHtmlInlineDeferCss: true
+    });
+    const templateCacheDirectory = getPageTemplateCacheDirectory(config);
+    expect(templateCacheDirectory).toContain(
+      path.join('html-cache', 'v3', 'templates')
+    );
+    const routes = [
+      { path: '/base/', chunkName: 'home', is404: false },
+      { path: '/base/guide/', chunkName: 'guide', is404: false }
+    ];
+    fs.mkdirSync(templateCacheDirectory, { recursive: true });
+    fs.writeFileSync(
+      path.join(templateCacheDirectory, 'home-template.html'),
+      `<html><head><link rel='stylesheet' href='${PAGE_CACHE_CSS_URL_PLACEHOLDER}' />${constants.INLINE_CSS_MARKER}</head><body><script>${PAGE_CACHE_MANIFEST_PLACEHOLDER}</script></body></html>`
+    );
+    fs.writeFileSync(
+      path.join(templateCacheDirectory, 'guide-template.html'),
+      `<html><head><link rel='stylesheet' href='${PAGE_CACHE_CSS_URL_PLACEHOLDER}' />${constants.INLINE_CSS_MARKER}</head><body>guide<script>${PAGE_CACHE_MANIFEST_PLACEHOLDER}</script></body></html>`
+    );
+    fs.rmSync(outputDirectory, { recursive: true, force: true });
+    const result = await restoreTemplatePages({
+      batfishConfig: config,
+      templateCacheDirectory,
+      templateRouteKeys: {
+        '/base/': 'home-template',
+        '/base/guide/': 'guide-template'
+      },
+      routeKeys: { '/base/': 'home-final', '/base/guide/': 'guide-final' },
+      routes,
+      cssUrl: '/base/assets/styles-new.css'
+    });
+    const homeFile = path.join(outputDirectory, 'index.html');
+    expect(result).toEqual({
+      totalPages: 2,
+      renderedFiles: [
+        path.join(outputDirectory, 'guide', 'index.html'),
+        homeFile
+      ],
+      renderedPages: [
+        {
+          routePath: '/base/',
+          cacheKey: 'home-final',
+          filePath: homeFile
+        },
+        {
+          routePath: '/base/guide/',
+          cacheKey: 'guide-final',
+          filePath: path.join(outputDirectory, 'guide', 'index.html')
+        }
+      ]
+    });
+    expect(fs.readFileSync(homeFile, 'utf8')).toBe(
+      `<html><head><link rel='stylesheet' href='/base/assets/styles-new.css' />${constants.INLINE_CSS_MARKER}</head><body><script>${PAGE_CACHE_MANIFEST_PLACEHOLDER}</script></body></html>`
+    );
+  });
+
+  test('backfills missing template cache entries when restoring final pages', async () => {
+    const config = createConfig({
+      production: true,
+      staticHtmlInlineDeferCss: true
+    });
+    const cacheDirectory = getPageCacheDirectory(config);
+    const templateCacheDirectory = getPageTemplateCacheDirectory(config);
+    const routes = [{ path: '/base/', chunkName: 'home', is404: false }];
+    const cssUrl = '/base/assets/styles-old.css';
+    const finalHtml = `<html><head><link rel='stylesheet' href='${cssUrl}' /><style>.a{color:red}</style></head><body><script>${PAGE_CACHE_MANIFEST_PLACEHOLDER}</script></body></html>`;
+    fs.mkdirSync(cacheDirectory, { recursive: true });
+    fs.writeFileSync(path.join(cacheDirectory, 'home-final.html'), finalHtml);
+    fs.rmSync(outputDirectory, { recursive: true, force: true });
+    await restoreCachedPages({
+      batfishConfig: config,
+      cacheDirectory,
+      routeKeys: { '/base/': 'home-final' },
+      routes,
+      manifestJs: 'window.__manifest__ = 1;',
+      cssUrl,
+      cssUrlPlaceholder: false,
+      templateCache: {
+        cacheDirectory: templateCacheDirectory,
+        routeKeys: { '/base/': 'home-template' }
+      }
+    });
+    expect(
+      fs.readFileSync(
+        path.join(templateCacheDirectory, 'home-template.html'),
+        'utf8'
+      )
+    ).toBe(
+      `<html><head><link rel='stylesheet' href='${PAGE_CACHE_CSS_URL_PLACEHOLDER}' />${constants.INLINE_CSS_MARKER}</head><body><script>${PAGE_CACHE_MANIFEST_PLACEHOLDER}</script></body></html>`
+    );
+    expect(
+      fs.readFileSync(path.join(outputDirectory, 'index.html'), 'utf8')
+    ).toBe(
+      `<html><head><link rel='stylesheet' href='${cssUrl}' /><style>.a{color:red}</style></head><body><script>window.__manifest__ = 1;</script></body></html>`
+    );
+
+    fs.writeFileSync(
+      path.join(templateCacheDirectory, 'home-template.html'),
+      'existing-template'
+    );
+    await restoreCachedPages({
+      batfishConfig: config,
+      cacheDirectory,
+      routeKeys: { '/base/': 'home-final' },
+      routes,
+      manifestJs: 'window.__manifest__ = 1;',
+      cssUrl,
+      cssUrlPlaceholder: false,
+      templateCache: {
+        cacheDirectory: templateCacheDirectory,
+        routeKeys: { '/base/': 'home-template' }
+      }
+    });
+    expect(
+      fs.readFileSync(
+        path.join(templateCacheDirectory, 'home-template.html'),
+        'utf8'
+      )
+    ).toBe('existing-template');
   });
 
   test('stores CSS URL placeholders in page cache and injects the current CSS URL into final HTML', async () => {

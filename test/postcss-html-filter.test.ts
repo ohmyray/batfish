@@ -125,4 +125,73 @@ describe('createCssHtmlFilter', () => {
     );
     expect(filterCss('<div class="used"></div>')).toBe('.used { color: red; }');
   });
+
+  test('serializes keyframes, comments, nested at-rules, and layer blocks through the direct path', () => {
+    const css = `/* lead */
+@keyframes spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+@keyframes pulse { from { opacity: 0; } to { opacity: 1; } }
+@-webkit-keyframes spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+@media (min-width: 10px) {
+  /* inner */
+  .used { color: green; }
+  .missing { color: red; }
+}
+@supports (display: grid) {
+  .missing { display: grid; }
+}
+@layer components {
+  .used { animation: spin 1s, pulse 2s; }
+  .missing { color: red; }
+}
+@layer empty {
+  .missing { color: red; }
+}
+.used { color: blue; }
+`;
+    const filterCss = createCssHtmlFilter(
+      postcss.parse(css, { from: undefined })
+    );
+    expect(filterCss('<div class="used"></div>')).toBe(
+      `/* lead */
+@keyframes spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+@keyframes pulse { from { opacity: 0; } to { opacity: 1; } }
+@-webkit-keyframes spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+@media (min-width: 10px) {
+  /* inner */
+  .used { color: green; }
+}
+@layer components {
+  .used { animation: spin 1s, pulse 2s; }
+}
+@layer empty {
+}
+.used { color: blue; }
+`
+    );
+  });
+
+  test('reuses cached rule serialization across pages with different selector subsets', () => {
+    const filterCss = createCssHtmlFilter(
+      postcss.parse('.a, .b { color: red; } .c { color: blue; }', {
+        from: undefined
+      })
+    );
+    expect(filterCss('<div class="a"></div>')).toBe('.a { color: red; }');
+    expect(filterCss('<div class="b"></div>')).toBe('.b { color: red; }');
+    expect(filterCss('<div class="a b c"></div>')).toBe(
+      '.a, .b { color: red; } .c { color: blue; }'
+    );
+  });
+
+  test('drops keyframes that are only referenced by removed rules', () => {
+    const filterCss = createCssHtmlFilter(
+      postcss.parse(
+        '@keyframes used { to { opacity: 1; } } @keyframes unused { to { opacity: 0; } } .used { animation: used 1s; } .missing { animation: unused 1s; }',
+        { from: undefined }
+      )
+    );
+    expect(filterCss('<div class="used"></div>')).toBe(
+      '@keyframes used { to { opacity: 1; } } .used { animation: used 1s; }'
+    );
+  });
 });

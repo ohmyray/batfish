@@ -1,6 +1,15 @@
 #!/usr/bin/env node
 'use strict';
 
+// Enable Node's on-disk compile cache when available so repeated CLI runs
+// don't re-compile the same dependency modules from source each time.
+try {
+  const nodeModule = require('module');
+  if (typeof nodeModule.enableCompileCache === 'function') {
+    nodeModule.enableCompileCache();
+  }
+} catch (error) {}
+
 import type {
   BatfishConfigInput,
   BatfishEventEmitter,

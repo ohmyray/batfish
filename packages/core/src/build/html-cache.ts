@@ -9,8 +9,11 @@ import mapWithConcurrency, {
   DEFAULT_IO_CONCURRENCY
 } from '../shared/map-with-concurrency';
 import { hashStable } from '../shared/stable-hash';
+import constants from '../shared/constants';
+import { getWebpackPersistentCacheFingerprint } from '../webpack/persistent-cache-fingerprint';
 import { readRouteManifest } from './route-manifest';
 import type { BatfishRouteManifestEntry } from './route-manifest';
+import writeFileIfChanged from './write-file-if-changed';
 
 export { readRouteManifest };
 
@@ -153,6 +156,41 @@ export function getPageCacheDirectory(batfishConfig: BatfishConfig): string {
   return path.join(getCacheRoot(batfishConfig), 'pages');
 }
 
+export function getPageTemplateCacheDirectory(
+  batfishConfig: BatfishConfig
+): string {
+  return path.join(getCacheRoot(batfishConfig), 'templates');
+}
+
+export interface PageTemplateCacheOptions {
+  cacheDirectory: string;
+  routeKeys: Record<string, string>;
+}
+
+// Convert a finalized inline-CSS page back to the pre-inline template form:
+// replace the injected stylesheet with the inline CSS marker and put the CSS
+// URL placeholder back into the deferred stylesheet loader.
+export function convertFinalHtmlToTemplate(
+  html: string,
+  cssUrl?: string
+): string | undefined {
+  const styleStart = html.indexOf('<style>');
+  const styleEnd = html.indexOf('</style>', styleStart + 7);
+  if (styleStart === -1 || styleEnd === -1) return undefined;
+  let templateHtml =
+    html.slice(0, styleStart) +
+    constants.INLINE_CSS_MARKER +
+    html.slice(styleEnd + '</style>'.length);
+  if (cssUrl) {
+    const href = `href='${cssUrl}'`;
+    if (!templateHtml.includes(href)) return undefined;
+    templateHtml = templateHtml
+      .split(href)
+      .join(`href='${PAGE_CACHE_CSS_URL_PLACEHOLDER}'`);
+  }
+  return templateHtml;
+}
+
 // Compute a stable cache key for each route. Shared assets (app/vendor),
 // CSS, inline scripts, and configuration form the shared prefix; the route's
 // own client chunk hash is the only per-page input that changes when a single
@@ -201,6 +239,7 @@ export function computePageCacheKeys(
   const sharedKey = hashStable({
     version: CACHE_VERSION,
     packageVersion: getPackageVersion(),
+    runtimeFingerprint: getWebpackPersistentCacheFingerprint(),
     config: batfishConfig,
     outputDirectory: path.resolve(batfishConfig.outputDirectory),
     siteBasePath: batfishConfig.siteBasePath,
@@ -355,6 +394,179 @@ export async function finalizeRenderedHtml(options: {
       }
     }
   );
+}
+
+export function getCachedPageOutputFilePath(
+  route: Pick<BatfishRouteManifestEntry, 'path' | 'is404'>,
+  batfishConfig: BatfishConfig
+): string {
+  if (route.is404) {
+    return path.join(batfishConfig.outputDirectory, '404.html');
+  }
+  const baseRelativePath =
+    route.path === batfishConfig.siteBasePath
+      ? '/'
+      : route.path.slice(batfishConfig.siteBasePath.length);
+  return path.join(
+    batfishConfig.outputDirectory,
+    baseRelativePath,
+    'index.html'
+  );
+}
+
+export async function isPageCacheComplete(
+  cacheDirectory: string,
+  routeKeys: Record<string, string>,
+  routes: BatfishRouteManifestEntry[]
+): Promise<boolean> {
+  if (routes.length === 0) return false;
+  const checks = await mapWithConcurrency(
+    routes,
+    DEFAULT_IO_CONCURRENCY,
+    async (route) => {
+      const cacheKey = routeKeys[route.path];
+      if (!cacheKey) return false;
+      try {
+        await fs.promises.access(path.join(cacheDirectory, `${cacheKey}.html`));
+        return true;
+      } catch (error) {
+        return false;
+      }
+    }
+  );
+  return checks.every(Boolean);
+}
+
+// Restore every page from the page cache without loading the compiled
+// static-render-pages bundle. Only call this after isPageCacheComplete()
+// confirmed that each route has a cache entry.
+export async function restoreCachedPages(options: {
+  batfishConfig: BatfishConfig;
+  cacheDirectory: string;
+  routeKeys: Record<string, string>;
+  routes: BatfishRouteManifestEntry[];
+  manifestJs: string;
+  cssUrl?: string;
+  cssUrlPlaceholder?: boolean;
+  templateCache?: PageTemplateCacheOptions;
+}): Promise<{
+  totalPages: number;
+  renderedFiles: string[];
+  renderedPages: RenderedPageCacheEntry[];
+}> {
+  const {
+    batfishConfig,
+    cacheDirectory,
+    routeKeys,
+    routes,
+    manifestJs,
+    cssUrl,
+    cssUrlPlaceholder = false,
+    templateCache
+  } = options;
+  await mapWithConcurrency(routes, DEFAULT_IO_CONCURRENCY, async (route) => {
+    const cacheKey = routeKeys[route.path];
+    if (!cacheKey) {
+      throw new Error(`Missing page cache key for route: ${route.path}`);
+    }
+    const cacheFile = path.join(cacheDirectory, `${cacheKey}.html`);
+    const cachedHtml = await fs.promises.readFile(cacheFile, 'utf8');
+    if (templateCache) {
+      const templateKey = templateCache.routeKeys[route.path];
+      if (templateKey) {
+        const templateFile = path.join(
+          templateCache.cacheDirectory,
+          `${templateKey}.html`
+        );
+        try {
+          await fs.promises.access(templateFile);
+        } catch (error) {
+          const templateHtml = convertFinalHtmlToTemplate(cachedHtml, cssUrl);
+          if (templateHtml !== undefined) {
+            await writePageCacheFile(
+              templateCache.cacheDirectory,
+              templateKey,
+              templateHtml
+            );
+          }
+        }
+      }
+    }
+    let finalHtml = cachedHtml
+      .split(PAGE_CACHE_MANIFEST_PLACEHOLDER)
+      .join(manifestJs);
+    if (cssUrlPlaceholder) {
+      finalHtml = finalHtml
+        .split(PAGE_CACHE_CSS_URL_PLACEHOLDER)
+        .join(cssUrl || '');
+    }
+    const outputFile = getCachedPageOutputFilePath(route, batfishConfig);
+    await fs.promises.mkdir(path.dirname(outputFile), { recursive: true });
+    await writeFileIfChanged(outputFile, finalHtml);
+  });
+  return {
+    totalPages: routes.length,
+    renderedFiles: [],
+    renderedPages: []
+  };
+}
+
+// Restore pages from the pre-inline template cache. The returned HTML still
+// contains the manifest placeholder and inline CSS marker so the normal
+// inline + finalize steps produce a fresh final page cache entry.
+export async function restoreTemplatePages(options: {
+  batfishConfig: BatfishConfig;
+  templateCacheDirectory: string;
+  templateRouteKeys: Record<string, string>;
+  routeKeys: Record<string, string>;
+  routes: BatfishRouteManifestEntry[];
+  cssUrl?: string;
+}): Promise<{
+  totalPages: number;
+  renderedFiles: string[];
+  renderedPages: RenderedPageCacheEntry[];
+}> {
+  const {
+    batfishConfig,
+    templateCacheDirectory,
+    templateRouteKeys,
+    routeKeys,
+    routes,
+    cssUrl
+  } = options;
+  const renderedFiles: string[] = [];
+  const renderedPages: RenderedPageCacheEntry[] = [];
+  await mapWithConcurrency(routes, DEFAULT_IO_CONCURRENCY, async (route) => {
+    const templateKey = templateRouteKeys[route.path];
+    const cacheKey = routeKeys[route.path];
+    if (!templateKey || !cacheKey) {
+      throw new Error(`Missing page template key for route: ${route.path}`);
+    }
+    const templateFile = path.join(
+      templateCacheDirectory,
+      `${templateKey}.html`
+    );
+    const templateHtml = await fs.promises.readFile(templateFile, 'utf8');
+    const html = templateHtml
+      .split(PAGE_CACHE_CSS_URL_PLACEHOLDER)
+      .join(cssUrl || '');
+    const outputFile = getCachedPageOutputFilePath(route, batfishConfig);
+    await fs.promises.mkdir(path.dirname(outputFile), { recursive: true });
+    await writeFileIfChanged(outputFile, html);
+    renderedFiles.push(outputFile);
+    renderedPages.push({
+      routePath: route.path,
+      cacheKey,
+      filePath: outputFile
+    });
+  });
+  renderedFiles.sort();
+  renderedPages.sort((a, b) => a.routePath.localeCompare(b.routePath));
+  return {
+    totalPages: routes.length,
+    renderedFiles,
+    renderedPages
+  };
 }
 
 async function copyHtmlFiles(

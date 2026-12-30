@@ -6,9 +6,11 @@ import type {
 } from '@israyyo/batfish-types';
 
 import chokidar from 'chokidar';
+import path from 'path';
 import { createPagesDataCache } from '../build/get-pages-data';
 import type { PageModuleContentCache } from '../build/write-page-module';
 import writeContextModule from '../build/write-context-module';
+import type { WriteContextModuleOptions } from '../build/write-context-module';
 import constants from '../shared/constants';
 
 const AWAIT_WRITE_FINISH = {
@@ -31,22 +33,36 @@ function watchContext(
   const pagesDataCache = createPagesDataCache();
   const pageModuleCache: PageModuleContentCache = new Map();
   let inFlight = false;
-  let pending = false;
-  const rebuildPages = () => {
-    if (inFlight) {
-      pending = true;
-      return;
+  let pendingFullRescan = false;
+  const pendingChangedFiles = new Set<string>();
+  const rebuildPages = (filename?: string) => {
+    if (typeof filename === 'string' && filename) {
+      pendingChangedFiles.add(
+        path.resolve(batfishConfig.pagesDirectory, filename)
+      );
+    } else {
+      // Calls without a filename (including manual triggers) must rescan
+      // every page so callers never rely on a stale cache.
+      pendingFullRescan = true;
     }
+    if (inFlight) return;
     inFlight = true;
-    writeContextModule(batfishConfig, {
+    const fullRescan = pendingFullRescan;
+    const changedFiles = Array.from(pendingChangedFiles);
+    pendingFullRescan = false;
+    pendingChangedFiles.clear();
+    const writeOptions: WriteContextModuleOptions = {
       pagesDataCache,
       pageModuleCache
-    })
+    };
+    if (!fullRescan) {
+      writeOptions.changedPageFiles = changedFiles;
+    }
+    writeContextModule(batfishConfig, writeOptions)
       .catch(options.onError)
       .then(() => {
         inFlight = false;
-        if (pending) {
-          pending = false;
+        if (pendingFullRescan || pendingChangedFiles.size > 0) {
           rebuildPages();
         }
       });

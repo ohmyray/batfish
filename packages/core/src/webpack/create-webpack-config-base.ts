@@ -9,6 +9,7 @@ import { cloneDeep, escapeRegExp } from '../shared/helpers';
 import getPostcssPlugins from '../config/get-postcss-plugins';
 import createBabelConfig from '../config/create-babel-config';
 import getEnvBrowserslist from '../config/get-env-browserslist';
+import { getWebpackPersistentCacheFingerprint } from './persistent-cache-fingerprint';
 import { webpackRuntimePaths } from '@israyyo/batfish-webpack';
 import { BatfishTarget } from '@israyyo/batfish-types';
 import type { BatfishConfig, BatfishOptions } from '@israyyo/batfish-types';
@@ -330,14 +331,15 @@ function createWebpackConfigBase(
           ? batfishConfig.developmentDevtool
           : batfishConfig.productionDevtool,
         // Persist builds in both modes so restarting the dev server can reuse
-        // the previous compilation. Include the mode in the version so dev
-        // and production caches can never be mixed.
+        // the previous compilation. Include the mode and a runtime source
+        // fingerprint in the version so dev/production caches stay isolated
+        // and local source changes never reuse stale compilation output.
         cache: {
           type: 'persistent',
           name: options.target || 'default',
           version: `${packageVersion}-${
             batfishConfig.production ? 'production' : 'development'
-          }`,
+          }-${getWebpackPersistentCacheFingerprint()}`,
           buildDependencies: [__filename]
         },
         // Don't attempt to continue if there are any errors during

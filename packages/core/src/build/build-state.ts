@@ -4,12 +4,14 @@ import type { BatfishConfig } from '@israyyo/batfish-types';
 import fs from 'fs';
 import path from 'path';
 import { hashStable } from '../shared/stable-hash';
+import { getWebpackPersistentCacheFingerprint } from '../webpack/persistent-cache-fingerprint';
 
-const BUILD_STATE_VERSION = 'v1';
+const BUILD_STATE_VERSION = 'v2';
 const BUILD_STATE_DIRECTORY = 'build-cache';
 const MAX_SOURCE_FILES = 4000;
 const MAX_OUTPUT_FILES = 20000;
 const MAX_DEPENDENCIES = 10000;
+const PAGE_SOURCE_EXTENSIONS = new Set(['.js', '.jsx', '.ts', '.tsx', '.md']);
 
 interface FileStatSnapshot {
   path: string;
@@ -27,8 +29,21 @@ export interface BuildState {
   version: string;
   configKey: string;
   sourceSnapshot: string;
+  pagesSnapshot: string;
+  deferEligibleSnapshot: string;
   dependencies: FileStatSnapshot[];
   outputs: OutputFileSnapshot[];
+}
+
+export interface BuildStateCheckResult {
+  upToDate: boolean;
+  canDeferStatic: boolean;
+}
+
+interface SourceSnapshots {
+  sourceSnapshot: string;
+  pagesSnapshot: string;
+  deferEligibleSnapshot: string;
 }
 
 export interface BuildStateSaveInput {
@@ -67,6 +82,7 @@ function computeConfigKey(rawConfig: unknown): string {
   return hashStable({
     version: BUILD_STATE_VERSION,
     packageVersion: getPackageVersion(),
+    runtimeFingerprint: getWebpackPersistentCacheFingerprint(),
     rawConfig
   });
 }
@@ -89,6 +105,28 @@ function addPathParent(target: string[], value: unknown): void {
   if (!base) return;
   const directory = globIndex === -1 ? path.dirname(base) : base;
   if (directory) target.push(directory);
+}
+
+function collectLocalStylesheetPaths(
+  entries: unknown,
+  projectDirectory: string,
+  target: Set<string>
+): void {
+  if (Array.isArray(entries)) {
+    entries.forEach((entry) =>
+      collectLocalStylesheetPaths(entry, projectDirectory, target)
+    );
+    return;
+  }
+  if (typeof entries !== 'string' || !entries || isUrlLike(entries)) return;
+  const withoutQuery = entries.split('?')[0];
+  if (!withoutQuery) return;
+  if (/[*?[\]{}()!]/.test(withoutQuery)) return;
+  target.add(
+    path.isAbsolute(withoutQuery)
+      ? path.resolve(withoutQuery)
+      : path.resolve(projectDirectory, withoutQuery)
+  );
 }
 
 function getSourceRoots(
@@ -191,10 +229,18 @@ async function walkSourceFiles(
   return true;
 }
 
-async function computeSourceSnapshot(
+function getSortedFilesSnapshot(
+  files: Map<string, FileStatSnapshot>
+): FileStatSnapshot[] {
+  return Array.from(files.values()).sort((a, b) =>
+    a.path.localeCompare(b.path)
+  );
+}
+
+async function computeSourceSnapshots(
   batfishConfig: BatfishConfig,
   projectDirectory: string
-): Promise<string | undefined> {
+): Promise<SourceSnapshots | undefined> {
   const excludedDirectories = new Set<string>([
     path.resolve(batfishConfig.outputDirectory),
     path.resolve(batfishConfig.temporaryDirectory)
@@ -205,10 +251,52 @@ async function computeSourceSnapshot(
     const walked = await walkSourceFiles(root, excludedDirectories, files);
     if (!walked) return undefined;
   }
-  const sorted = Array.from(files.values()).sort((a, b) =>
-    a.path.localeCompare(b.path)
+  const sorted = getSortedFilesSnapshot(files);
+  const sourceSnapshot = hashStable(sorted);
+
+  const pagesRoot = path.resolve(batfishConfig.pagesDirectory);
+  const stylesheetPaths = new Set<string>();
+  collectLocalStylesheetPaths(
+    batfishConfig.stylesheets,
+    projectDirectory,
+    stylesheetPaths
   );
-  return hashStable(sorted);
+  const pageSourceFiles: FileStatSnapshot[] = [];
+  const deferEligibleFiles: FileStatSnapshot[] = [];
+  for (const file of sorted) {
+    const relativeToPages = path.relative(pagesRoot, file.path);
+    const inPagesDirectory =
+      relativeToPages === '' ||
+      (!relativeToPages.startsWith('..') && !path.isAbsolute(relativeToPages));
+    const isStylesheet = stylesheetPaths.has(path.resolve(file.path));
+    if (inPagesDirectory) {
+      if (PAGE_SOURCE_EXTENSIONS.has(path.extname(file.path))) {
+        pageSourceFiles.push(file);
+      }
+      // Non-page files in pagesDirectory are copied as static assets, and
+      // stylesheet edits can reuse pre-render templates without compiling the
+      // static renderer again.
+      continue;
+    }
+    if (isStylesheet) continue;
+    deferEligibleFiles.push(file);
+  }
+  return {
+    sourceSnapshot,
+    pagesSnapshot: hashStable(pageSourceFiles),
+    deferEligibleSnapshot: hashStable(deferEligibleFiles)
+  };
+}
+
+export async function computePagesSnapshot(
+  batfishConfig: BatfishConfig,
+  projectDirectory: string
+): Promise<string | undefined> {
+  const snapshots = await computeSourceSnapshots(
+    batfishConfig,
+    projectDirectory
+  );
+  return snapshots?.pagesSnapshot;
 }
 
 async function collectOutputFiles(
@@ -293,7 +381,7 @@ async function dependenciesMatch(saved: FileStatSnapshot[]): Promise<boolean> {
   return true;
 }
 
-async function loadBuildState(
+export async function loadBuildState(
   batfishConfig: BatfishConfig
 ): Promise<BuildState | null> {
   try {
@@ -307,6 +395,8 @@ async function loadBuildState(
       parsed.version !== BUILD_STATE_VERSION ||
       typeof parsed.configKey !== 'string' ||
       typeof parsed.sourceSnapshot !== 'string' ||
+      typeof parsed.pagesSnapshot !== 'string' ||
+      typeof parsed.deferEligibleSnapshot !== 'string' ||
       !Array.isArray(parsed.dependencies) ||
       !Array.isArray(parsed.outputs)
     ) {
@@ -318,25 +408,57 @@ async function loadBuildState(
   }
 }
 
-export async function isBuildUpToDate(
+export async function checkBuildState(
+  state: BuildState,
   input: BuildStateCheckInput
-): Promise<boolean> {
+): Promise<BuildStateCheckResult> {
   const { batfishConfig, projectDirectory, rawConfig } = input;
-  if (!batfishConfig.incremental) return false;
-  const state = await loadBuildState(batfishConfig);
-  if (!state) return false;
-  if (state.configKey !== computeConfigKey(rawConfig)) return false;
-  const sourceSnapshot = await computeSourceSnapshot(
+  if (!batfishConfig.incremental) {
+    return { upToDate: false, canDeferStatic: false };
+  }
+  if (state.configKey !== computeConfigKey(rawConfig)) {
+    return { upToDate: false, canDeferStatic: false };
+  }
+  const snapshots = await computeSourceSnapshots(
     batfishConfig,
     projectDirectory
   );
-  if (!sourceSnapshot || sourceSnapshot !== state.sourceSnapshot) {
-    return false;
+  if (!snapshots) {
+    return { upToDate: false, canDeferStatic: false };
   }
-  if (!(await dependenciesMatch(state.dependencies))) return false;
+  const canDeferStatic = Boolean(
+    state.pagesSnapshot &&
+      state.deferEligibleSnapshot &&
+      snapshots.pagesSnapshot === state.pagesSnapshot &&
+      snapshots.deferEligibleSnapshot === state.deferEligibleSnapshot
+  );
+  if (snapshots.sourceSnapshot !== state.sourceSnapshot) {
+    return { upToDate: false, canDeferStatic };
+  }
+  if (!(await dependenciesMatch(state.dependencies))) {
+    return { upToDate: false, canDeferStatic };
+  }
   const outputs = await collectOutputFiles(batfishConfig.outputDirectory);
-  if (!outputs || !outputsMatch(outputs, state.outputs)) return false;
-  return true;
+  if (!outputs || !outputsMatch(outputs, state.outputs)) {
+    return { upToDate: false, canDeferStatic };
+  }
+  return { upToDate: true, canDeferStatic };
+}
+
+export async function isBuildStateUpToDate(
+  state: BuildState,
+  input: BuildStateCheckInput
+): Promise<boolean> {
+  return (await checkBuildState(state, input)).upToDate;
+}
+
+export async function isBuildUpToDate(
+  input: BuildStateCheckInput
+): Promise<boolean> {
+  if (!input.batfishConfig.incremental) return false;
+  const state = await loadBuildState(input.batfishConfig);
+  if (!state) return false;
+  return isBuildStateUpToDate(state, input);
 }
 
 export async function saveBuildState(
@@ -345,11 +467,11 @@ export async function saveBuildState(
   const { batfishConfig, projectDirectory, rawConfig, dependencyPaths } = input;
   if (!batfishConfig.incremental) return;
   try {
-    const sourceSnapshot = await computeSourceSnapshot(
+    const snapshots = await computeSourceSnapshots(
       batfishConfig,
       projectDirectory
     );
-    if (!sourceSnapshot) return;
+    if (!snapshots) return;
     const outputs = await collectOutputFiles(batfishConfig.outputDirectory);
     if (!outputs) return;
 
@@ -384,7 +506,9 @@ export async function saveBuildState(
     const state: BuildState = {
       version: BUILD_STATE_VERSION,
       configKey: computeConfigKey(rawConfig),
-      sourceSnapshot,
+      sourceSnapshot: snapshots.sourceSnapshot,
+      pagesSnapshot: snapshots.pagesSnapshot,
+      deferEligibleSnapshot: snapshots.deferEligibleSnapshot,
       dependencies,
       outputs
     };

@@ -5,15 +5,36 @@ import Module from 'module';
 import path from 'path';
 import UglifyJs from 'uglify-js';
 import buildHtml from '../packages/core/src/build/build-html';
+import {
+  restoreCachedPages,
+  restoreTemplatePages
+} from '../packages/core/src/build/html-cache';
 import errorTypes from '../packages/core/src/shared/error-types';
 import { asMock } from './test-util/mock';
 const mockfs = asMock(fs);
 const mockModule = asMock(Module);
 const mockUglifyJs = asMock(UglifyJs);
+const mockRestoreCachedPages = asMock(restoreCachedPages);
+const mockRestoreTemplatePages = asMock(restoreTemplatePages);
 
 const MOCK_ASSETS_DIRECTORY = '/mock/output/assets';
 const MOCK_MANIFEST_JS_PATH = 'mock-asset-manifest-js-path';
 const MOCK_MANIFEST_JS = 'mock-asset-manifest-js-content';
+
+vi.mock('../packages/core/src/build/html-cache', async (importOriginal) => {
+  const actual = await importOriginal<
+    typeof import('../packages/core/src/build/html-cache')
+  >();
+  return {
+    ...actual,
+    restoreCachedPages: vi.fn(() =>
+      Promise.resolve({ totalPages: 0, renderedFiles: [], renderedPages: [] })
+    ),
+    restoreTemplatePages: vi.fn(() =>
+      Promise.resolve({ totalPages: 0, renderedFiles: [], renderedPages: [] })
+    )
+  };
+});
 
 vi.mock('uglify-js', () => {
   return {
@@ -221,6 +242,158 @@ describe('buildHtml', () => {
       expect(result).toMatchObject({
         cssUrl: '/base/assets/mock-stylesheet.css',
         cssUrlPlaceholder: false
+      });
+    });
+  });
+
+  test('restores cached pages without loading static-render-pages.js', () => {
+    const pageCache = {
+      cacheDirectory: '/mock/html-cache/pages',
+      routeKeys: { '/base/': 'page-key' }
+    };
+    const routes = [{ path: '/base/', chunkName: 'home', is404: false }];
+    mockStaticRenderPages.mockClear();
+    mockRestoreCachedPages.mockClear();
+    mockRestoreCachedPages.mockResolvedValueOnce({
+      totalPages: 1,
+      renderedFiles: [],
+      renderedPages: []
+    } as any);
+    return buildHtml(batfishConfig, 'mock-stylesheet.css', {
+      pageCache,
+      restoreCachedPagesOnly: true,
+      routes
+    }).then((result: any) => {
+      expect(mockStaticRenderPages).not.toHaveBeenCalled();
+      expect(mockRestoreCachedPages).toHaveBeenCalledWith({
+        batfishConfig,
+        cacheDirectory: pageCache.cacheDirectory,
+        routeKeys: pageCache.routeKeys,
+        routes,
+        manifestJs: 'minified-js',
+        cssUrl: '/base/assets/mock-stylesheet.css',
+        cssUrlPlaceholder: true
+      });
+      expect(result).toMatchObject({
+        totalPages: 1,
+        renderedFiles: [],
+        renderedPages: [],
+        manifestJs: 'minified-js',
+        cssUrl: '/base/assets/mock-stylesheet.css',
+        cssUrlPlaceholder: true
+      });
+    });
+  });
+
+  test('passes inline CSS template cache options to staticRenderPages', () => {
+    batfishConfig.production = true;
+    batfishConfig.staticHtmlInlineDeferCss = true;
+    const pageCache = {
+      cacheDirectory: '/mock/html-cache/pages',
+      routeKeys: { '/base/': 'page-key' },
+      templateCacheDirectory: '/mock/html-cache/templates',
+      templateRouteKeys: { '/base/': 'template-key' },
+      inlineCssTemplate: true
+    };
+    mockStaticRenderPages.mockImplementationOnce(() =>
+      Promise.resolve({ totalPages: 1, renderedFiles: [] } as any)
+    );
+    return buildHtml(batfishConfig, 'mock-stylesheet.css', {
+      pageCache
+    }).then(() => {
+      expect(mockStaticRenderPages).toHaveBeenCalledWith(
+        batfishConfig,
+        expect.any(Object),
+        'mock-asset-manifest-js-content',
+        '/base/assets/mock-stylesheet.css',
+        { pageCache: { ...pageCache, cssUrlPlaceholder: false } }
+      );
+    });
+  });
+
+  test('restores pages from template cache without loading static-render-pages.js', () => {
+    batfishConfig.production = true;
+    batfishConfig.staticHtmlInlineDeferCss = true;
+    const pageCache = {
+      cacheDirectory: '/mock/html-cache/pages',
+      routeKeys: { '/base/': 'page-key' },
+      templateCacheDirectory: '/mock/html-cache/templates',
+      templateRouteKeys: { '/base/': 'template-key' },
+      inlineCssTemplate: true
+    };
+    const routes = [{ path: '/base/', chunkName: 'home', is404: false }];
+    mockStaticRenderPages.mockClear();
+    mockRestoreTemplatePages.mockResolvedValueOnce({
+      totalPages: 1,
+      renderedFiles: ['/mock/output/index.html'],
+      renderedPages: [
+        {
+          routePath: '/base/',
+          cacheKey: 'page-key',
+          filePath: '/mock/output/index.html'
+        }
+      ]
+    } as any);
+    return buildHtml(batfishConfig, 'mock-stylesheet.css', {
+      pageCache,
+      restoreTemplatePagesOnly: true,
+      routes
+    }).then((result: any) => {
+      expect(mockStaticRenderPages).not.toHaveBeenCalled();
+      expect(mockRestoreTemplatePages).toHaveBeenCalledWith({
+        batfishConfig,
+        templateCacheDirectory: pageCache.templateCacheDirectory,
+        templateRouteKeys: pageCache.templateRouteKeys,
+        routeKeys: pageCache.routeKeys,
+        routes,
+        cssUrl: '/base/assets/mock-stylesheet.css'
+      });
+      expect(result).toMatchObject({
+        totalPages: 1,
+        renderedFiles: ['/mock/output/index.html'],
+        manifestJs: 'mock-asset-manifest-js-content',
+        cssUrl: '/base/assets/mock-stylesheet.css',
+        cssUrlPlaceholder: false
+      });
+    });
+  });
+
+  test('passes template cache to restoreCachedPages in inline mode', () => {
+    batfishConfig.production = true;
+    batfishConfig.staticHtmlInlineDeferCss = true;
+    const pageCache = {
+      cacheDirectory: '/mock/html-cache/pages',
+      routeKeys: { '/base/': 'page-key' },
+      templateCacheDirectory: '/mock/html-cache/templates',
+      templateRouteKeys: { '/base/': 'template-key' },
+      inlineCssTemplate: true
+    };
+    const routes = [{ path: '/base/', chunkName: 'home', is404: false }];
+    mockStaticRenderPages.mockClear();
+    mockRestoreCachedPages.mockClear();
+    mockRestoreCachedPages.mockResolvedValueOnce({
+      totalPages: 1,
+      renderedFiles: [],
+      renderedPages: []
+    } as any);
+    return buildHtml(batfishConfig, 'mock-stylesheet.css', {
+      pageCache,
+      restoreCachedPagesOnly: true,
+      routes
+    }).then(() => {
+      expect(mockStaticRenderPages).not.toHaveBeenCalled();
+      expect(mockRestoreCachedPages).toHaveBeenCalledWith({
+        batfishConfig,
+        cacheDirectory: pageCache.cacheDirectory,
+        routeKeys: pageCache.routeKeys,
+        routes,
+        manifestJs: 'mock-asset-manifest-js-content',
+        cssUrl: '/base/assets/mock-stylesheet.css',
+        cssUrlPlaceholder: false,
+        templateCache: {
+          cacheDirectory: pageCache.templateCacheDirectory,
+          routeKeys: pageCache.templateRouteKeys
+        }
       });
     });
   });

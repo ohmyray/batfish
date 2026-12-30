@@ -9,6 +9,7 @@ import mkdirp from 'mkdirp';
 import path from 'path';
 import { batfishContext } from 'batfish-internal/context';
 import renderInlineJsScripts from '../render/render-inline-js-scripts';
+import { INLINE_CSS_MARKER } from '@israyyo/batfish-types';
 import type { BatfishConfig, BatfishRoute } from '@israyyo/batfish-types';
 import { renderHtmlPage } from '../render/render-html-page';
 import mapWithConcurrency, {
@@ -22,6 +23,9 @@ export interface StaticRenderPageCacheOptions {
   cacheDirectory: string;
   routeKeys?: Record<string, string>;
   cssUrlPlaceholder?: boolean;
+  templateCacheDirectory?: string;
+  templateRouteKeys?: Record<string, string>;
+  inlineCssTemplate?: boolean;
 }
 
 export interface StaticRenderPagesOptions {
@@ -51,6 +55,44 @@ async function writeFileIfChanged(
     // Missing or unreadable files are simply written below.
   }
   await fs.promises.writeFile(filePath, content);
+}
+
+async function writeTemplateFile(
+  filePath: string,
+  content: string
+): Promise<void> {
+  await mkdirp(path.dirname(filePath));
+  const temporary = `${filePath}.${process.pid}.${Math.random()
+    .toString(36)
+    .slice(2)}.tmp`;
+  try {
+    await fs.promises.writeFile(temporary, content);
+    await fs.promises.rename(temporary, filePath);
+  } catch (error) {
+    await fs.promises.rm(temporary, { force: true }).catch(() => {});
+    throw error;
+  }
+}
+
+function convertFinalHtmlToTemplate(
+  html: string,
+  cssUrl?: string
+): string | undefined {
+  const styleStart = html.indexOf('<style>');
+  const styleEnd = html.indexOf('</style>', styleStart + 7);
+  if (styleStart === -1 || styleEnd === -1) return undefined;
+  let templateHtml =
+    html.slice(0, styleStart) +
+    INLINE_CSS_MARKER +
+    html.slice(styleEnd + '</style>'.length);
+  if (cssUrl) {
+    const href = `href='${cssUrl}'`;
+    if (!templateHtml.includes(href)) return undefined;
+    templateHtml = templateHtml
+      .split(href)
+      .join(`href='${PAGE_CACHE_CSS_URL_PLACEHOLDER}'`);
+  }
+  return templateHtml;
 }
 
 function getOutputFilePath(
@@ -119,10 +161,32 @@ function staticRenderPages(
       pageCache && pageCache.routeKeys
         ? pageCache.routeKeys[route.path]
         : undefined;
+    const templateKey =
+      pageCache?.inlineCssTemplate && pageCache.templateRouteKeys
+        ? pageCache.templateRouteKeys[route.path]
+        : undefined;
+    const templateFile =
+      templateKey && pageCache?.templateCacheDirectory
+        ? path.join(pageCache.templateCacheDirectory, `${templateKey}.html`)
+        : undefined;
+    const saveTemplateFromFinalHtml = async (cachedHtml: string) => {
+      if (!templateFile) return;
+      try {
+        await fs.promises.access(templateFile);
+        return;
+      } catch (error) {
+        // Missing template entries are derived from finalized cache entries.
+      }
+      const templateHtml = convertFinalHtmlToTemplate(cachedHtml, cssUrl);
+      if (templateHtml !== undefined) {
+        await writeTemplateFile(templateFile, templateHtml);
+      }
+    };
     if (cacheKey && pageCache) {
       const cacheFile = path.join(pageCache.cacheDirectory, `${cacheKey}.html`);
       try {
         const cachedHtml = await fs.promises.readFile(cacheFile, 'utf8');
+        await saveTemplateFromFinalHtml(cachedHtml);
         let finalHtml = cachedHtml
           .split(PAGE_CACHE_MANIFEST_PLACEHOLDER)
           .join(cleanManifestJs);
@@ -135,7 +199,27 @@ function staticRenderPages(
         await writeFileIfChanged(outputFile, finalHtml);
         return;
       } catch (error) {
-        // Missing cache entries fall through to a fresh render below.
+        // Missing cache entries fall through to a template or fresh render.
+      }
+    }
+
+    if (templateFile && cacheKey) {
+      try {
+        const templateHtml = await fs.promises.readFile(templateFile, 'utf8');
+        const html = templateHtml
+          .split(PAGE_CACHE_CSS_URL_PLACEHOLDER)
+          .join(cssUrl || '');
+        await mkdirp(path.dirname(outputFile));
+        await writeFileIfChanged(outputFile, html);
+        renderedFiles.push(outputFile);
+        renderedPages.push({
+          routePath: route.path,
+          cacheKey,
+          filePath: outputFile
+        });
+        return;
+      } catch (error) {
+        // Missing template entries fall through to a fresh render.
       }
     }
 
@@ -146,6 +230,20 @@ function staticRenderPages(
       appendToBody,
       spa: batfishConfig.spa
     });
+    if (templateFile) {
+      let templateHtml = html;
+      if (renderedCssUrl) {
+        const href = `href='${renderedCssUrl}'`;
+        if (templateHtml.includes(href)) {
+          templateHtml = templateHtml
+            .split(href)
+            .join(`href='${PAGE_CACHE_CSS_URL_PLACEHOLDER}'`);
+        }
+      }
+      if (templateHtml.includes(INLINE_CSS_MARKER)) {
+        await writeTemplateFile(templateFile, templateHtml);
+      }
+    }
     await mkdirp(path.dirname(outputFile));
     await writeFileIfChanged(outputFile, html);
     renderedFiles.push(outputFile);

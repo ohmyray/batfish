@@ -4,7 +4,10 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import {
+  checkBuildState,
+  computePagesSnapshot,
   isBuildUpToDate,
+  loadBuildState,
   saveBuildState
 } from '../packages/core/src/build/build-state';
 
@@ -117,6 +120,151 @@ describe('incremental build state fast path', () => {
     expect(await check()).toBe(true);
     rawConfig = { ...rawConfig, siteBasePath: '/other/' };
     expect(await check()).toBe(false);
+  });
+
+  test('persists the pages snapshot used to defer static compilation', async () => {
+    await save();
+    const state = await loadBuildState(batfishConfig);
+    const initialSnapshot = await computePagesSnapshot(
+      batfishConfig,
+      projectDirectory
+    );
+    expect(state?.pagesSnapshot).toBe(initialSnapshot);
+
+    const stylesheet = path.join(projectDirectory, 'src', 'style.css');
+    fs.writeFileSync(stylesheet, 'body { color: red; }');
+    expect(await computePagesSnapshot(batfishConfig, projectDirectory)).toBe(
+      initialSnapshot
+    );
+
+    fs.writeFileSync(path.join(pagesDirectory, 'index.md'), '# Updated');
+    expect(
+      await computePagesSnapshot(batfishConfig, projectDirectory)
+    ).not.toBe(initialSnapshot);
+  });
+
+  test('defers static compilation only for page-source and non-page asset edits', async () => {
+    const stylesheet = path.join(projectDirectory, 'src', 'style.css');
+    const component = path.join(projectDirectory, 'src', 'component.jsx');
+    const asset = path.join(pagesDirectory, 'image.png');
+    fs.writeFileSync(stylesheet, 'body { color: red; }');
+    fs.writeFileSync(component, 'export default () => null;');
+    fs.writeFileSync(asset, 'png');
+    const config = {
+      ...batfishConfig,
+      production: true,
+      staticHtmlInlineDeferCss: false,
+      stylesheets: [stylesheet]
+    };
+    const configInput = { ...rawConfig, ...config };
+    const checkState = async () => {
+      const state = (await loadBuildState(config as any))!;
+      return checkBuildState(state, {
+        batfishConfig: config as any,
+        projectDirectory,
+        rawConfig: configInput
+      });
+    };
+    await saveBuildState({
+      batfishConfig: config as any,
+      projectDirectory,
+      rawConfig: configInput,
+      dependencyPaths: []
+    });
+    expect((await checkState()).canDeferStatic).toBe(true);
+
+    fs.writeFileSync(stylesheet, 'body { color: blue; }');
+    let result = await checkState();
+    expect(result.upToDate).toBe(false);
+    expect(result.canDeferStatic).toBe(true);
+
+    await saveBuildState({
+      batfishConfig: config as any,
+      projectDirectory,
+      rawConfig: configInput,
+      dependencyPaths: []
+    });
+    fs.writeFileSync(asset, 'png updated');
+    result = await checkState();
+    expect(result.upToDate).toBe(false);
+    expect(result.canDeferStatic).toBe(true);
+
+    fs.writeFileSync(component, 'export default () => "changed";');
+    result = await checkState();
+    expect(result.upToDate).toBe(false);
+    expect(result.canDeferStatic).toBe(false);
+
+    fs.writeFileSync(path.join(pagesDirectory, 'index.md'), '# Changed');
+    result = await checkState();
+    expect(result.canDeferStatic).toBe(false);
+  });
+
+  test('defers static compilation when inline CSS changes because templates are reusable', async () => {
+    const stylesheet = path.join(projectDirectory, 'src', 'style.css');
+    fs.writeFileSync(stylesheet, 'body { color: red; }');
+    const config = {
+      ...batfishConfig,
+      production: true,
+      staticHtmlInlineDeferCss: true,
+      stylesheets: [stylesheet]
+    };
+    const configInput = { ...rawConfig, ...config };
+    await saveBuildState({
+      batfishConfig: config as any,
+      projectDirectory,
+      rawConfig: configInput,
+      dependencyPaths: []
+    });
+    let state = (await loadBuildState(config as any))!;
+    expect(
+      (
+        await checkBuildState(state, {
+          batfishConfig: config as any,
+          projectDirectory,
+          rawConfig: configInput
+        })
+      ).canDeferStatic
+    ).toBe(true);
+
+    fs.writeFileSync(stylesheet, 'body { color: green; }');
+    state = (await loadBuildState(config as any))!;
+    expect(
+      (
+        await checkBuildState(state, {
+          batfishConfig: config as any,
+          projectDirectory,
+          rawConfig: configInput
+        })
+      ).canDeferStatic
+    ).toBe(true);
+  });
+
+  test('defers static compilation when an inline stylesheet inside pagesDirectory changes', async () => {
+    const stylesheet = path.join(pagesDirectory, 'style.css');
+    fs.writeFileSync(stylesheet, 'body { color: red; }');
+    const config = {
+      ...batfishConfig,
+      production: true,
+      staticHtmlInlineDeferCss: true,
+      stylesheets: [stylesheet]
+    };
+    const configInput = { ...rawConfig, ...config };
+    await saveBuildState({
+      batfishConfig: config as any,
+      projectDirectory,
+      rawConfig: configInput,
+      dependencyPaths: []
+    });
+    const saved = (await loadBuildState(config as any))!;
+    const check = () =>
+      checkBuildState(saved, {
+        batfishConfig: config as any,
+        projectDirectory,
+        rawConfig: configInput
+      });
+    expect((await check()).canDeferStatic).toBe(true);
+    fs.writeFileSync(stylesheet, 'body { color: blue; }');
+    expect((await check()).canDeferStatic).toBe(true);
   });
 
   test('does nothing when incremental builds are disabled', async () => {

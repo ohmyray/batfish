@@ -217,21 +217,32 @@ const buildPlugin = {
         ? 'Bundling assets and copying files ...'
         : 'Bundling assets and compiling CSS ...';
 
+      let deferStaticCompilation = false;
       if (batfishConfig.incremental) {
         const buildState = await loadBuildState();
-        const upToDate = await buildState.isBuildUpToDate({
-          batfishConfig,
-          projectDirectory: configService.projectDirectory,
-          rawConfig: configService.rawConfig
-        });
-        if (upToDate) {
-          completedProgressWeight = totalProgressWeight;
-          ctx.emit('batfish/build/after', batfishConfig);
-          emitNotification('Reused cached static HTML.');
-          reportProgress('Build complete', true);
-          emitNotification(appendTaskTime('Finished build', buildStartTime));
-          reporter.done();
-          return;
+        const savedState = await buildState.loadBuildState(batfishConfig);
+        if (savedState) {
+          // Keep compiler dependencies from the previous full build when the
+          // static bundle is skipped below, so the no-change fast path still
+          // notices changes to static-only inputs.
+          savedState.dependencies.forEach((dependency) => {
+            dependencyPaths.add(dependency.path);
+          });
+          const stateCheck = await buildState.checkBuildState(savedState, {
+            batfishConfig,
+            projectDirectory: configService.projectDirectory,
+            rawConfig: configService.rawConfig
+          });
+          if (stateCheck.upToDate) {
+            completedProgressWeight = totalProgressWeight;
+            ctx.emit('batfish/build/after', batfishConfig);
+            emitNotification('Reused cached static HTML.');
+            reportProgress('Build complete', true);
+            emitNotification(appendTaskTime('Finished build', buildStartTime));
+            reporter.done();
+            return;
+          }
+          deferStaticCompilation = stateCheck.canDeferStatic;
         }
       }
 
@@ -246,7 +257,9 @@ const buildPlugin = {
       };
       const tasks: Promise<any>[] = [
         trackSetup(progressWeights.client, buildClient),
-        trackSetup(progressWeights.static, buildStatic),
+        ...(deferStaticCompilation
+          ? []
+          : [trackSetup(progressWeights.static, buildStatic)]),
         trackSetup(progressWeights.copy, () => {
           return logTask('copying non-page files', () => {
             return ctx.batfishAssets.copy(batfishConfig);
@@ -263,8 +276,17 @@ const buildPlugin = {
       await Promise.all(tasks);
 
       let pageCacheOptions:
-        | { cacheDirectory: string; routeKeys: Record<string, string> }
+        | {
+            cacheDirectory: string;
+            routeKeys: Record<string, string>;
+            templateCacheDirectory?: string;
+            templateRouteKeys?: Record<string, string>;
+            inlineCssTemplate?: boolean;
+          }
         | undefined;
+      let routeManifestEntries: any[] | undefined;
+      let pageCacheComplete = false;
+      let templateCacheComplete = false;
       if (batfishConfig.incremental) {
         let assets: any;
         try {
@@ -276,6 +298,7 @@ const buildPlugin = {
         }
         const htmlCache = await loadHtmlCache();
         const routes = await htmlCache.readRouteManifest(batfishConfig);
+        routeManifestEntries = routes;
         const cssUrlPlaceholder = htmlCache.shouldUsePageCacheCssUrlPlaceholder(
           batfishConfig,
           cssFilename
@@ -290,7 +313,68 @@ const buildPlugin = {
         if (Object.keys(routeKeys).length > 0) {
           const cacheDirectory = htmlCache.getPageCacheDirectory(batfishConfig);
           pageCacheOptions = { cacheDirectory, routeKeys };
+          if (shouldInlineCss) {
+            const templateCacheDirectory =
+              htmlCache.getPageTemplateCacheDirectory(batfishConfig);
+            const templateRouteKeys = htmlCache.computePageCacheKeys(
+              batfishConfig,
+              {
+                clientChunkHashes,
+                assets,
+                cssFilename,
+                cssUrlPlaceholder: true,
+                routes
+              }
+            );
+            if (Object.keys(templateRouteKeys).length > 0) {
+              pageCacheOptions.templateCacheDirectory = templateCacheDirectory;
+              pageCacheOptions.templateRouteKeys = templateRouteKeys;
+              pageCacheOptions.inlineCssTemplate = true;
+              if (deferStaticCompilation) {
+                templateCacheComplete = await htmlCache.isPageCacheComplete(
+                  templateCacheDirectory,
+                  templateRouteKeys,
+                  routes
+                );
+              }
+              await htmlCache.prunePageCache(
+                templateCacheDirectory,
+                templateRouteKeys
+              );
+            }
+          }
+          if (deferStaticCompilation) {
+            pageCacheComplete = await htmlCache.isPageCacheComplete(
+              cacheDirectory,
+              routeKeys,
+              routes
+            );
+          }
           await htmlCache.prunePageCache(cacheDirectory, routeKeys);
+        }
+      }
+
+      let skippedStaticCompilation = false;
+      let restoreTemplateCache = false;
+      if (deferStaticCompilation) {
+        if (pageCacheOptions && pageCacheComplete) {
+          skippedStaticCompilation = true;
+          completeProgress(progressWeights.static, setupLabel);
+          emitNotification(
+            'Skipped compiling static HTML; all pages reused from cache.'
+          );
+        } else if (
+          pageCacheOptions?.inlineCssTemplate &&
+          templateCacheComplete
+        ) {
+          skippedStaticCompilation = true;
+          restoreTemplateCache = true;
+          completeProgress(progressWeights.static, setupLabel);
+          emitNotification(
+            'Skipped compiling static HTML; all pages reused from cache.'
+          );
+        } else {
+          await trackSetup(progressWeights.static, buildStatic);
         }
       }
 
@@ -306,6 +390,17 @@ const buildPlugin = {
 
       reportProgress('Writing static HTML ...');
       await logTask('writing static HTML', () => {
+        const buildOptions: any = {};
+        if (pageCacheOptions) {
+          buildOptions.pageCache = pageCacheOptions;
+          if (restoreTemplateCache) {
+            buildOptions.restoreTemplatePagesOnly = true;
+            buildOptions.routes = routeManifestEntries || [];
+          } else if (skippedStaticCompilation) {
+            buildOptions.restoreCachedPagesOnly = true;
+            buildOptions.routes = routeManifestEntries || [];
+          }
+        }
         const buildPromise: Promise<any> = pageCacheOptions
           ? (
               ctx.batfishHtml.build as (
@@ -313,9 +408,7 @@ const buildPlugin = {
                 cssFilename?: string,
                 options?: any
               ) => Promise<any>
-            )(batfishConfig, cssFilename, {
-              pageCache: pageCacheOptions
-            })
+            )(batfishConfig, cssFilename, buildOptions)
           : ctx.batfishHtml.build(batfishConfig, cssFilename);
         return buildPromise.then((result: any) => {
           if (pageCacheOptions && result && typeof result === 'object') {

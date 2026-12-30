@@ -16,6 +16,7 @@ import type { BatfishRouteManifestEntry } from './route-manifest';
 export interface WriteContextModuleOptions {
   pagesDataCache?: PagesDataCache;
   pageModuleCache?: PageModuleContentCache;
+  changedPageFiles?: Iterable<string>;
 }
 
 // Create a JS module that can be used during Webpack compilation,
@@ -35,7 +36,10 @@ function writeContextModule(
   );
 
   const pagesDataPromise = options.pagesDataCache
-    ? getPagesData(batfishConfig, { cache: options.pagesDataCache })
+    ? getPagesData(batfishConfig, {
+        cache: options.pagesDataCache,
+        changedPageFiles: options.changedPageFiles
+      })
     : getPagesData(batfishConfig);
   return pagesDataPromise.then((pagesData: Record<string, BatfishPageData>) => {
     // Construct a data object for the entire site.

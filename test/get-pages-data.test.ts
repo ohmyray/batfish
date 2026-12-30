@@ -273,6 +273,56 @@ describe('getPagesData', () => {
     }
   });
 
+  test('refreshes only changed page files when the cache is initialized', async () => {
+    const pagesDirectory = fs.mkdtempSync(
+      path.join(os.tmpdir(), 'batfish-pages-incremental-')
+    );
+    try {
+      const firstPage = path.join(pagesDirectory, 'first.md');
+      const secondPage = path.join(pagesDirectory, 'second.md');
+      const addedPage = path.join(pagesDirectory, 'nested', 'added.md');
+      fs.writeFileSync(firstPage, '---\ntitle: First\n---\n# First\n');
+      fs.writeFileSync(secondPage, '---\ntitle: Second\n---\n# Second\n');
+      const config = validateConfig({
+        pagesDirectory,
+        production: false
+      });
+      const cache = createPagesDataCache();
+      const first = await getPagesData(config, { cache });
+      expect(cache.initialized).toBe(true);
+
+      fs.writeFileSync(firstPage, '---\ntitle: Updated\n---\n# Updated\n');
+      const second = await getPagesData(config, {
+        cache,
+        changedPageFiles: ['first.md', firstPage]
+      });
+      expect(second['/first/'].frontMatter).toEqual({ title: 'Updated' });
+      expect(second['/second/'].frontMatter).toBe(
+        first['/second/'].frontMatter
+      );
+
+      fs.mkdirSync(path.dirname(addedPage), { recursive: true });
+      fs.writeFileSync(addedPage, '---\ntitle: Added\n---\n');
+      const third = await getPagesData(config, {
+        cache,
+        changedPageFiles: ['nested/added.md', 'image.png']
+      });
+      expect(third['/nested/added/'].frontMatter).toEqual({ title: 'Added' });
+      expect(third['/second/'].frontMatter).toBe(first['/second/'].frontMatter);
+
+      fs.rmSync(secondPage);
+      const fourth = await getPagesData(config, {
+        cache,
+        changedPageFiles: ['second.md']
+      });
+      expect(fourth['/second/']).toBeUndefined();
+      expect(cache.entries.has(secondPage)).toBe(false);
+      expect(fourth['/nested/added/']).toBeDefined();
+    } finally {
+      fs.rmSync(pagesDirectory, { recursive: true, force: true });
+    }
+  });
+
   test('does not include draft page in production mode', () => {
     const config = validateConfig({
       pagesDirectory: fixtureDir,

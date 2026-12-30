@@ -2,7 +2,6 @@
 
 import fs from 'fs';
 import path from 'path';
-import pify from 'pify';
 import walkFiles from '../shared/walk-files';
 import loadGlobby from '../shared/load-globby';
 import joinUrlParts from '../shared/join-url-parts';
@@ -21,10 +20,17 @@ export interface PagesDataCacheEntry {
 
 export interface PagesDataCache {
   entries: Map<string, PagesDataCacheEntry>;
+  initialized?: boolean;
 }
 
 export interface GetPagesDataOptions {
   cache?: PagesDataCache;
+  /**
+   * When the cache is initialized and no unprocessed page globs are configured,
+   * only re-stat these changed page files instead of rescanning the pages
+   * directory. Paths may be absolute or relative to pagesDirectory.
+   */
+  changedPageFiles?: Iterable<string>;
 }
 
 export function createPagesDataCache(): PagesDataCache {
@@ -66,74 +72,156 @@ function getPagesData(
     return joinUrlParts(base, relativePath.replace(pageExtensionRegex, ''), '');
   };
 
-  const cache = options.cache;
-  let pagesData: Record<string, BatfishPageData> = {};
-  const registerPage = (filePath: string) => {
-    const is404 =
+  const is404FilePath = (filePath: string) => {
+    return (
       filePath.replace(pageExtensionRegex, '').replace(/\\/g, '/') ===
-      path.join(batfishConfig.pagesDirectory, '404').replace(/\\/g, '/');
+      path.join(batfishConfig.pagesDirectory, '404').replace(/\\/g, '/')
+    );
+  };
 
-    const statPage = cache
-      ? fs.promises.stat(filePath)
-      : Promise.resolve(undefined);
-    return statPage.then((stats) => {
-      const cached = cache?.entries.get(filePath);
-      if (
-        stats &&
-        cached &&
-        cached.mtimeMs === stats.mtimeMs &&
-        cached.size === stats.size
-      ) {
-        if (cached.pageData) {
-          pagesData[cached.pageData.path] = cached.pageData;
-        }
-        return undefined;
+  const cache = options.cache;
+
+  const readPageData = (
+    filePath: string
+  ): Promise<{ pageData?: BatfishPageData }> => {
+    return fs.promises.readFile(filePath, 'utf8').then((content: string) => {
+      const isMarkdown = path.extname(filePath) === '.md';
+      const delims: [string, string] = isMarkdown
+        ? ['---', '---']
+        : ['/*---', '---*/'];
+      let frontMatter: Record<string, any>;
+      try {
+        frontMatter = parseFrontMatter(content, delims);
+      } catch (parseError) {
+        throw wrapError(parseError, errorTypes.FrontMatterError, {
+          filePath
+        });
       }
-      return pify(fs.readFile)(filePath, 'utf8').then((content: any) => {
-        const isMarkdown = path.extname(filePath) === '.md';
-        const delims: [string, string] = isMarkdown
-          ? ['---', '---']
-          : ['/*---', '---*/'];
-        let frontMatter: Record<string, any>;
-        try {
-          frontMatter = parseFrontMatter(content, delims);
-        } catch (parseError) {
-          throw wrapError(parseError, errorTypes.FrontMatterError, {
-            filePath
-          });
-        }
-        const published = frontMatter.published !== false;
-        if (!published && batfishConfig.production) {
-          if (cache && stats) {
-            cache.entries.set(filePath, {
-              mtimeMs: stats.mtimeMs,
-              size: stats.size
-            });
-          }
-          return;
-        }
+      const published = frontMatter.published !== false;
+      if (!published && batfishConfig.production) {
+        return {};
+      }
 
-        const pagePath = pageFilePathToUrlPath(filePath);
-        const pageData: BatfishPageData = {
-          filePath,
-          path: pagePath,
-          frontMatter
-        };
-        if (is404) {
-          pageData.is404 = true;
-          pageData.path = notFoundPath;
-        }
-        pagesData[pagePath] = pageData;
-        if (cache && stats) {
-          cache.entries.set(filePath, {
-            mtimeMs: stats.mtimeMs,
-            size: stats.size,
-            pageData
-          });
-        }
-      });
+      const pagePath = pageFilePathToUrlPath(filePath);
+      const pageData: BatfishPageData = {
+        filePath,
+        path: pagePath,
+        frontMatter
+      };
+      if (is404FilePath(filePath)) {
+        pageData.is404 = true;
+        pageData.path = notFoundPath;
+      }
+      return { pageData };
     });
   };
+
+  const refreshCachedFile = async (
+    filePath: string,
+    force: boolean
+  ): Promise<void> => {
+    let stats: fs.Stats;
+    try {
+      stats = await fs.promises.stat(filePath);
+    } catch (error: any) {
+      if (error && error.code === 'ENOENT') {
+        cache!.entries.delete(filePath);
+        return;
+      }
+      throw error;
+    }
+    const cached = cache!.entries.get(filePath);
+    if (
+      !force &&
+      cached &&
+      cached.mtimeMs === stats.mtimeMs &&
+      cached.size === stats.size
+    ) {
+      return;
+    }
+    const { pageData } = await readPageData(filePath);
+    if (pageData) {
+      cache!.entries.set(filePath, {
+        mtimeMs: stats.mtimeMs,
+        size: stats.size,
+        pageData
+      });
+    } else {
+      cache!.entries.set(filePath, {
+        mtimeMs: stats.mtimeMs,
+        size: stats.size
+      });
+    }
+  };
+
+  const collectCachedPagesData = (): Record<string, BatfishPageData> => {
+    const pagesData: Record<string, BatfishPageData> = {};
+    cache!.entries.forEach((entry) => {
+      if (entry.pageData) {
+        pagesData[entry.pageData.path] = entry.pageData;
+      }
+    });
+    return pagesData;
+  };
+
+  const validateSpaPageCount = (pageCount: number) => {
+    if (batfishConfig.spa && pageCount > 1) {
+      throw new errorTypes.ConfigFatalError(
+        'In your Batfish config you set `spa: true`, but you have more than one page. SPA mode only allows one Batfish page.'
+      );
+    }
+  };
+
+  const addDefaultNotFoundPage = (
+    pagesData: Record<string, BatfishPageData>
+  ): Record<string, BatfishPageData> => {
+    if (
+      !pagesData[notFoundPath] &&
+      !batfishConfig.production &&
+      !batfishConfig.spa
+    ) {
+      pagesData[notFoundPath] = {
+        filePath: webpackRuntimePaths.defaultNotFoundPath,
+        path: notFoundPath,
+        is404: true,
+        frontMatter: {}
+      };
+    }
+    return pagesData;
+  };
+
+  if (
+    cache?.initialized &&
+    options.changedPageFiles !== undefined &&
+    (!batfishConfig.unprocessedPageFiles ||
+      batfishConfig.unprocessedPageFiles.length === 0)
+  ) {
+    const changedFiles: string[] = [];
+    for (const input of options.changedPageFiles) {
+      if (typeof input !== 'string' || !input) continue;
+      const absolutePath = path.resolve(batfishConfig.pagesDirectory, input);
+      const relativePath = path.relative(
+        batfishConfig.pagesDirectory,
+        absolutePath
+      );
+      if (
+        !relativePath ||
+        relativePath.startsWith('..') ||
+        path.isAbsolute(relativePath) ||
+        !pageExtensionRegex.test(relativePath)
+      ) {
+        continue;
+      }
+      changedFiles.push(absolutePath);
+    }
+    const uniqueChangedFiles = Array.from(new Set(changedFiles));
+    return Promise.all(
+      uniqueChangedFiles.map((filePath) => refreshCachedFile(filePath, true))
+    ).then(() => {
+      validateSpaPageCount(cache.entries.size);
+      return addDefaultNotFoundPage(collectCachedPagesData());
+    });
+  }
 
   const pagesGlob = [`**/*.${constants.PAGE_EXT_GLOB}`];
   if (batfishConfig.unprocessedPageFiles) {
@@ -155,37 +243,29 @@ function getPagesData(
         )
       );
 
-  return pageFilesPromise
-    .then((pageFilePaths: string[]) => {
-      if (batfishConfig.spa && pageFilePaths.length > 1) {
-        throw new errorTypes.ConfigFatalError(
-          'In your Batfish config you set `spa: true`, but you have more than one page. SPA mode only allows one Batfish page.'
-        );
+  return pageFilesPromise.then(async (pageFilePaths: string[]) => {
+    validateSpaPageCount(pageFilePaths.length);
+    if (cache) {
+      const seenFiles = new Set(pageFilePaths);
+      for (const filePath of cache.entries.keys()) {
+        if (!seenFiles.has(filePath)) cache.entries.delete(filePath);
       }
-      if (cache) {
-        const seenFiles = new Set(pageFilePaths);
-        for (const filePath of cache.entries.keys()) {
-          if (!seenFiles.has(filePath)) cache.entries.delete(filePath);
-        }
-      }
-      return Promise.all(pageFilePaths.map(registerPage));
-    })
-    .then(() => {
-      if (
-        !pagesData[notFoundPath] &&
-        !batfishConfig.production &&
-        !batfishConfig.spa
-      ) {
-        pagesData[notFoundPath] = {
-          filePath: webpackRuntimePaths.defaultNotFoundPath,
-          path: notFoundPath,
-          is404: true,
-          frontMatter: {}
-        };
-      }
-
-      return pagesData;
-    });
+      await Promise.all(
+        pageFilePaths.map((filePath) => refreshCachedFile(filePath, false))
+      );
+      cache.initialized = true;
+      return addDefaultNotFoundPage(collectCachedPagesData());
+    }
+    const pagesData: Record<string, BatfishPageData> = {};
+    await Promise.all(
+      pageFilePaths.map((filePath) =>
+        readPageData(filePath).then(({ pageData }) => {
+          if (pageData) pagesData[pageData.path] = pageData;
+        })
+      )
+    );
+    return addDefaultNotFoundPage(pagesData);
+  });
 }
 
 export default getPagesData;

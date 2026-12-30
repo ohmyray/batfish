@@ -458,13 +458,235 @@ function discardUnusedNodes(root: any) {
   }
 }
 
+function areDirectFilterChildrenSupported(nodes: any[]): boolean {
+  for (const child of nodes) {
+    if (child.type === 'comment') continue;
+    if (child.type === 'rule') {
+      if (child.nodes && containsNestedContainer(child.nodes)) return false;
+      if (child.nodes) {
+        for (const grandChild of child.nodes) {
+          if (grandChild.type === 'comment') continue;
+          if (grandChild.type !== 'decl') return false;
+          if (!grandChild.value && !grandChild.prop.startsWith('--')) {
+            return false;
+          }
+        }
+      }
+      continue;
+    }
+    if (child.type === 'atrule') {
+      if (!child.nodes) return false;
+      if (/keyframes/i.test(child.name)) return false;
+      if (/font-face|counter-style|namespace/i.test(child.name)) return false;
+      if (!areDirectFilterChildrenSupported(child.nodes)) return false;
+      continue;
+    }
+    return false;
+  }
+  return true;
+}
+
+function supportsDirectFilterSerialization(nodes: any[]): boolean {
+  for (const node of nodes) {
+    if (node.type === 'comment') continue;
+    if (node.type === 'rule') {
+      if (node.nodes && containsNestedContainer(node.nodes)) return false;
+      if (node.nodes) {
+        for (const child of node.nodes) {
+          if (child.type === 'comment') continue;
+          if (child.type !== 'decl') return false;
+          if (!child.value && !child.prop.startsWith('--')) return false;
+        }
+      }
+      continue;
+    }
+    if (node.type === 'atrule') {
+      if (!node.nodes) return false;
+      if (/keyframes/i.test(node.name)) continue;
+      if (/font-face|counter-style|namespace/i.test(node.name)) return false;
+      if (!areDirectFilterChildrenSupported(node.nodes)) return false;
+      continue;
+    }
+    return false;
+  }
+  return true;
+}
+
+type DirectSerializer = (page: PageInfo) => string | undefined;
+
+// Serialize filtered rules directly into a string instead of cloning each
+// matched rule into a new PostCSS tree and stringifying that tree for every
+// page. Serialized rule text is cached per selector subset, which lets pages
+// sharing a selector match reuse the same output fragment.
+function createDirectFilterSerializer(
+  cssRoot: any,
+  topLevelNodes: any[],
+  hasKeyframesCandidates: boolean
+): DirectSerializer | undefined {
+  if (!supportsDirectFilterSerialization(topLevelNodes)) return undefined;
+  const { comma, space } = (postcss as any).list;
+  const ruleBodyCache = new WeakMap<any, Map<string, string>>();
+  const wrapperCache = new WeakMap<
+    any,
+    { prefix: string; suffix: string } | null
+  >();
+  const keyframeBodyCache = new WeakMap<any, string>();
+  const rootAfter = (cssRoot.raws && cssRoot.raws.after) || '';
+
+  const getRuleBody = (rule: any, selector: string): string => {
+    let cache = ruleBodyCache.get(rule);
+    if (!cache) {
+      cache = new Map();
+      ruleBodyCache.set(rule, cache);
+    }
+    const cached = cache.get(selector);
+    if (cached !== undefined) return cached;
+    let text: string;
+    if (selector === rule.selector) {
+      text = rule.toString();
+    } else {
+      const originalSelector = rule.selector;
+      rule.selector = selector;
+      try {
+        text = rule.toString();
+      } finally {
+        rule.selector = originalSelector;
+      }
+    }
+    cache.set(selector, text);
+    return text;
+  };
+
+  const getAtRuleWrapper = (
+    atRule: any
+  ): { prefix: string; suffix: string } | null => {
+    if (wrapperCache.has(atRule)) return wrapperCache.get(atRule)!;
+    const empty = atRule.clone({ nodes: [] }).toString();
+    const after = atRule.raws.after || '';
+    const suffix = `${after}}`;
+    const wrapper = empty.endsWith(suffix)
+      ? { prefix: empty.slice(0, empty.length - suffix.length), suffix }
+      : null;
+    wrapperCache.set(atRule, wrapper);
+    return wrapper;
+  };
+
+  const getKeyframeBody = (atRule: any): string => {
+    const cached = keyframeBodyCache.get(atRule);
+    if (cached !== undefined) return cached;
+    const body = atRule.toString();
+    keyframeBodyCache.set(atRule, body);
+    return body;
+  };
+
+  const serializeNodes = (
+    nodes: any[],
+    page: PageInfo,
+    segments: Array<string | { keyframes: any }>,
+    animationValues: string[]
+  ): number => {
+    let count = 0;
+    for (const node of nodes) {
+      if (node.type === 'rule') {
+        const cleanedSelectors: string[] = [];
+        for (const descriptor of getRuleSelectors(node)) {
+          if (matchesDescriptor(descriptor, page)) {
+            cleanedSelectors.push(descriptor.selector);
+          }
+        }
+        if (cleanedSelectors.length === 0) continue;
+        if (!node.nodes || node.nodes.length === 0) continue;
+        if (hasKeyframesCandidates) {
+          for (const child of node.nodes) {
+            if (child.type === 'decl' && /animation/.test(child.prop)) {
+              for (const value of comma(child.value)) {
+                animationValues.push(...space(value));
+              }
+            }
+          }
+        }
+        const body = getRuleBody(node, cleanedSelectors.join(', '));
+        segments.push(`${node.raws.before || ''}${body}`);
+        count += 1;
+      } else if (node.type === 'atrule') {
+        if (!node.nodes) continue;
+        if (/keyframes/i.test(node.name)) {
+          segments.push({ keyframes: node });
+          count += 1;
+          continue;
+        }
+        const wrapper = getAtRuleWrapper(node);
+        if (!wrapper) return -1;
+        const childSegments: Array<string | { keyframes: any }> = [];
+        const childCount = serializeNodes(
+          node.nodes,
+          page,
+          childSegments,
+          animationValues
+        );
+        if (childCount < 0) return -1;
+        if (childCount === 0) {
+          if (node.name === 'layer' && node.params) {
+            segments.push(
+              `${node.raws.before || ''}${wrapper.prefix}${wrapper.suffix}`
+            );
+            count += 1;
+          }
+          continue;
+        }
+        segments.push(`${node.raws.before || ''}${wrapper.prefix}`);
+        segments.push(...childSegments);
+        segments.push(wrapper.suffix);
+        count += 1;
+      } else if (node.type === 'comment') {
+        segments.push(`${node.raws.before || ''}${node.toString()}`);
+        count += 1;
+      } else {
+        return -1;
+      }
+    }
+    return count;
+  };
+
+  return (page: PageInfo): string | undefined => {
+    const segments: Array<string | { keyframes: any }> = [];
+    const animationValues: string[] = [];
+    const count = serializeNodes(
+      topLevelNodes,
+      page,
+      segments,
+      animationValues
+    );
+    if (count < 0) return undefined;
+    const usedKeyframes = hasKeyframesCandidates
+      ? new Set(animationValues)
+      : undefined;
+    const output: string[] = [];
+    for (const segment of segments) {
+      if (typeof segment === 'string') {
+        output.push(segment);
+      } else {
+        const atRule = segment.keyframes;
+        if (usedKeyframes && usedKeyframes.has(atRule.params)) {
+          output.push(`${atRule.raws.before || ''}${getKeyframeBody(atRule)}`);
+        }
+      }
+    }
+    return output.join('') + rootAfter;
+  };
+}
+
 // Prepare a fast page filter for a parsed stylesheet. Unlike the PostCSS
 // plugin above, this builds a small output tree per page and applies the same
 // selector filtering and discard semantics without cloning the whole CSS AST.
 function createCssHtmlFilter(cssRoot: any, options: CssHtmlFilterOptions = {}) {
   let hasUnusedAtRuleCandidates = false;
+  let hasKeyframesCandidates = false;
   let hasSourceMapAnnotation = false;
   cssRoot.walkAtRules((atRule: any) => {
+    if (/keyframes/.test(atRule.name)) {
+      hasKeyframesCandidates = true;
+    }
     if (
       /keyframes/.test(atRule.name) ||
       /counter-style/.test(atRule.name) ||
@@ -491,8 +713,19 @@ function createCssHtmlFilter(cssRoot: any, options: CssHtmlFilterOptions = {}) {
       ? `\n/*# sourceMappingURL=${path.basename(options.cssPath)}.map */`
       : '';
 
+  const directSerializer = createDirectFilterSerializer(
+    cssRoot,
+    topLevelNodes,
+    hasKeyframesCandidates
+  );
   return (html: string): string => {
     const page = collectPageInfo(html);
+    if (directSerializer) {
+      const directOutput = directSerializer(page);
+      if (directOutput !== undefined) {
+        return directOutput + sourceMapAnnotation;
+      }
+    }
     const outputRoot: any = postcss.root();
     outputRoot.raws = { ...(cssRoot.raws || {}) };
     copyFilteredNodes(topLevelNodes, outputRoot, page);
