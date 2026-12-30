@@ -148,7 +148,7 @@ npm run build-docs
 1. 在 `packages/types/src` 中更新源码并补充 JSDoc 注释。
 2. 运行 `npm run build-docs` 重新生成 `docs/api/types.md`。
 3. 运行 `npm run lint`、`npm test` 与 `npm run build`。
-4. 保持四个 workspace 包与根门面的版本一致。
+4. 保持五个 workspace 包与根门面的版本一致。
 
 ## 发布顺序
 
@@ -157,6 +157,7 @@ Workspace 包统一版本发布，并按依赖顺序执行：
 ```bash
 npm publish -w @israyyo/batfish-types
 npm publish -w @israyyo/batfish-webpack
+npm publish -w @israyyo/batfish-plugin-docs-api
 npm publish -w @israyyo/batfish-core
 npm publish -w @israyyo/batfish-cli
 npm publish

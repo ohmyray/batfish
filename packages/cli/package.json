@@ -1,6 +1,6 @@
 {
   "name": "@israyyo/batfish-cli",
-  "version": "2.4.12",
+  "version": "2.4.13",
   "type": "module",
   "description": "Command-line interface for Batfish",
   "license": "ISC",
@@ -29,8 +29,8 @@
     "build": "node ../../scripts/build.ts cli"
   },
   "dependencies": {
-    "@israyyo/batfish-core": "2.4.12",
-    "@israyyo/batfish-types": "2.4.12",
+    "@israyyo/batfish-core": "2.4.13",
+    "@israyyo/batfish-types": "2.4.13",
     "chalk": "^4.1.1",
     "strip-ansi": "^6.0.0"
   },

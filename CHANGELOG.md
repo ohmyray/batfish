@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 2.4.13
 
+- Reorganize core, webpack, and test sources by functional domain, emit native ESM packages, and keep extensionless relative imports in source
+- Extract JSDoc API documentation generation into the publishable `@israyyo/batfish-plugin-docs-api` Cordis service package with schema validation, generation events, and watch lifecycle
+- Add the `batfishPlugins` Cordis lifecycle service with `use`, `update`, `restart`, and `dispose`, plugin change events, and schema-validated plugin configuration
 - Replace browser-sync with a lightweight Server-Sent Events live-reload endpoint driven by Batfish's own watchers, with targeted CSS stylesheet refresh and page reloads
 - Add opt-in incremental static HTML caching (`incremental: true`) keyed by bundle, asset manifest, CSS, and HTML configuration inputs
 - Remove unused `browser-sync`, `core-js`, `prop-types`, and `@mapbox/query-selector-contains-node` dependencies from core

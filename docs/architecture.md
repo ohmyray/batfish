@@ -223,7 +223,7 @@ When changing public types or enums:
 1. Update the source under `packages/types/src` with JSDoc comments.
 2. Run `npm run build-docs` to regenerate `docs/api/types.md`.
 3. Run `npm run lint`, `npm test`, and `npm run build`.
-4. Keep all four workspace package versions and the root facade version in sync.
+4. Keep all five workspace package versions and the root facade version in sync.
 
 ## Publishing order
 
@@ -232,6 +232,7 @@ The workspace packages are versioned together. Publish in dependency order:
 ```bash
 npm publish -w @israyyo/batfish-types
 npm publish -w @israyyo/batfish-webpack
+npm publish -w @israyyo/batfish-plugin-docs-api
 npm publish -w @israyyo/batfish-core
 npm publish -w @israyyo/batfish-cli
 npm publish

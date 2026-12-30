@@ -1,6 +1,6 @@
 {
   "name": "@israyyo/batfish-types",
-  "version": "2.4.12",
+  "version": "2.4.13",
   "type": "module",
   "description": "Shared TypeScript types, enums, constants, and event contracts for Batfish",
   "license": "ISC",

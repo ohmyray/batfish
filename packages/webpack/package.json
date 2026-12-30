@@ -1,6 +1,6 @@
 {
   "name": "@israyyo/batfish-webpack",
-  "version": "2.4.12",
+  "version": "2.4.13",
   "type": "module",
   "description": "Rspack client and static-render runtime entries, loaders, and public browser modules for Batfish",
   "license": "ISC",
@@ -25,7 +25,7 @@
     "build": "node ../../scripts/build.ts webpack"
   },
   "dependencies": {
-    "@israyyo/batfish-types": "2.4.12",
+    "@israyyo/batfish-types": "2.4.13",
     "@mapbox/link-hijacker": "^1.1.0",
     "@mapbox/link-to-location": "^1.0.0",
     "@mapbox/query-selector-contains-node": "^1.0.0",

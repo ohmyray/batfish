@@ -1,6 +1,6 @@
 {
   "name": "@israyyo/batfish",
-  "version": "2.4.12",
+  "version": "2.4.13",
   "type": "module",
   "description": "The React-powered static-site generator you didn't know you wanted",
   "main": "dist/index.js",
@@ -63,10 +63,10 @@
     "glob-parent": "6.0.2"
   },
   "dependencies": {
-    "@israyyo/batfish-cli": "2.4.12",
-    "@israyyo/batfish-core": "2.4.12",
-    "@israyyo/batfish-types": "2.4.12",
-    "@israyyo/batfish-webpack": "2.4.12",
+    "@israyyo/batfish-cli": "2.4.13",
+    "@israyyo/batfish-core": "2.4.13",
+    "@israyyo/batfish-types": "2.4.13",
+    "@israyyo/batfish-webpack": "2.4.13",
     "@rspack/core": "^2.3.7"
   },
   "peerDependencies": {
@@ -75,7 +75,7 @@
     "react-helmet": "^6.0.0"
   },
   "devDependencies": {
-    "@israyyo/batfish-plugin-docs-api": "2.4.12",
+    "@israyyo/batfish-plugin-docs-api": "2.4.13",
     "@babel/cli": "^7.13.16",
     "@cfaester/enzyme-adapter-react-18": "^0.8.0",
     "@mapbox/prettier-config-docs": "^0.2.1",
