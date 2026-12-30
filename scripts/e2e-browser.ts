@@ -262,6 +262,14 @@ export default class AboutPage extends React.Component {
       `Inline CSS-only build compiled the static bundle unnecessarily:\n${cssOnlyBuild.stdout}`
     );
   }
+  if (
+    !cssOnlyBuild.stdout.includes('Reused cached browser bundle') ||
+    cssOnlyBuild.stdout.includes('Bundling files for the browser')
+  ) {
+    throw new Error(
+      `Inline CSS-only build recompiled the client bundle unnecessarily:\n${cssOnlyBuild.stdout}`
+    );
+  }
   indexHtml = fs.readFileSync(indexHtmlPath, 'utf8');
   aboutHtml = fs.readFileSync(aboutHtmlPath, 'utf8');
   for (const html of [indexHtml, aboutHtml]) {
@@ -270,6 +278,34 @@ export default class AboutPage extends React.Component {
       html.includes('INLINE CSS HERE')
     ) {
       throw new Error('Inline CSS-only build did not update inlined styles');
+    }
+  }
+  const pagesCacheDirectory = path.join(
+    inlineRoot,
+    '.batfish_tmp',
+    'html-cache',
+    'v3',
+    'pages'
+  );
+  const pageCacheFiles = fs
+    .readdirSync(pagesCacheDirectory)
+    .filter((name) => name.endsWith('.html'));
+  if (pageCacheFiles.length !== 2) {
+    throw new Error('Inline CSS-only build did not refresh page cache entries');
+  }
+  for (const name of pageCacheFiles) {
+    const cachedHtml = fs.readFileSync(
+      path.join(pagesCacheDirectory, name),
+      'utf8'
+    );
+    if (
+      !cachedHtml.includes('--inline-cache:blue') ||
+      !cachedHtml.includes('/*__BATFISH_PAGE_CACHE_MANIFEST__*/') ||
+      cachedHtml.includes('INLINE CSS HERE')
+    ) {
+      throw new Error(
+        'Inline CSS-only build wrote an invalid page cache entry'
+      );
     }
   }
 

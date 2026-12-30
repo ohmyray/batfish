@@ -15,13 +15,8 @@ import wrapError from '../shared/wrap-error';
 import errorTypes from '../shared/error-types';
 import { createCssHtmlFilter } from '../config/postcss-html-filter';
 import inlineCssPage from './inline-css-page';
+import { shouldUseInProcessInlineCss } from './inline-css-budget';
 
-// Starting a worker pool costs tens of milliseconds per thread (module
-// loading and postcss/htmlparser2 initialization). With the lightweight page
-// filter, a large range of sites is faster in a single process; only switch to
-// workers once the pages and stylesheet are heavy enough to amortize startup.
-const MIN_CSS_SIZE_FOR_WORK_ESTIMATE = 24 * 1024;
-const IN_PROCESS_WORK_BUDGET = 800 * MIN_CSS_SIZE_FOR_WORK_ESTIMATE;
 const MAX_WORKERS = 4;
 
 // When errors emerge from a worker, they retain their name but lose their
@@ -144,10 +139,13 @@ function inlineCss(
     htmlPathsPromise,
     pify(fs.readFile)(cssPath, 'utf8')
   ]).then(([htmlPaths, cssContent]: [string[], string]) => {
-    const estimatedWork =
-      htmlPaths.length *
-      Math.max(cssContent.length, MIN_CSS_SIZE_FOR_WORK_ESTIMATE);
-    if (estimatedWork <= IN_PROCESS_WORK_BUDGET || os.cpus().length <= 1) {
+    if (
+      shouldUseInProcessInlineCss(
+        htmlPaths.length,
+        cssContent.length,
+        os.cpus().length
+      )
+    ) {
       const cssRoot = postcss.parse(cssContent, { from: cssPath });
       const filterCss = createCssHtmlFilter(cssRoot, { cssPath });
       htmlPaths.forEach(notifyPage);

@@ -580,7 +580,7 @@ Rspack 与 Batfish 都依赖 Promise，因此如需支持 IE11，需要 Promise 
 类型：`boolean`。
 默认值：`false`。
 
-开启后，`batfish build` 会按页面把渲染好的静态 HTML 缓存到临时目录，只有部分页面变化时复用未变化的页面缓存；完全无变化的构建还会校验上次构建的输入和输出快照，直接跳过编译与 HTML 渲染。任意源码、依赖、配置或输出发生变化时会回退到常规编译流程，并只重新渲染、内联受影响的页面。当 CSS 保持外链（`staticHtmlInlineDeferCss: false`）时，仅修改 CSS 会复用全部页面缓存，只更新输出 HTML 中的样式表 URL；如果所有路由都命中页面缓存，还会跳过静态渲染器 bundle 的编译。开启内联 CSS（`staticHtmlInlineDeferCss: true`）时，构建会缓存预渲染页面模板，仅修改 CSS 时复用这些模板，跳过静态 bundle 编译与 React 页面渲染，直接重新内联新样式表。页面与模板缓存 key 会包含 Batfish 运行时指纹，本地修改编译器源码后缓存会自动失效。对于不包含资源引用或 `@import` 的本地固定样式表，也会缓存编译后的 CSS。
+开启后，`batfish build` 会按页面把渲染好的静态 HTML 缓存到临时目录，只有部分页面变化时复用未变化的页面缓存；完全无变化的构建还会校验上次构建的输入和输出快照，直接跳过编译与 HTML 渲染。任意源码、依赖、配置或输出发生变化时会回退到常规编译流程，并只重新渲染、内联受影响的页面。当 CSS 保持外链（`staticHtmlInlineDeferCss: false`）时，仅修改 CSS 会复用全部页面缓存，只更新输出 HTML 中的样式表 URL；如果所有路由都命中页面缓存，还会跳过静态渲染器 bundle 的编译。开启内联 CSS（`staticHtmlInlineDeferCss: true`）时，构建会缓存预渲染页面模板，仅修改 CSS 时复用这些模板，跳过静态 bundle 编译与 React 页面渲染，直接重新内联新样式表。页面与模板缓存 key 会包含 Batfish 运行时指纹，本地修改编译器源码后缓存会自动失效。当客户端源码与编译器依赖未变化时，还会在临时目录中缓存浏览器 bundle 产物、chunk hash 与路由清单，因此仅修改 CSS 时也会跳过客户端 Rspack 编译（设置 `webpackStats: true` 可禁用客户端 bundle 复用）。对于使用进程内内联 CSS 的站点，模板缓存命中时会将模板恢复、CSS 内联、页面缓存写入与最终 HTML 输出合并为单趟处理。对于不包含资源引用或 `@import` 的本地固定样式表，也会缓存编译后的 CSS。
 
 ### sitemap
 

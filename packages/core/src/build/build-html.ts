@@ -28,6 +28,8 @@ export interface BuildHtmlOptions {
   restoreCachedPagesOnly?: boolean;
   /** Restore all output pages from the pre-inline CSS template cache. */
   restoreTemplatePagesOnly?: boolean;
+  /** Fuse template restore, inline CSS, and final HTML output into one pass. */
+  inlineTemplatePages?: boolean;
   routes?: BatfishRouteManifestEntry[];
 }
 
@@ -78,6 +80,32 @@ function buildHtml(
       if (options.pageCache && options.restoreTemplatePagesOnly) {
         const templateCacheDirectory = options.pageCache.templateCacheDirectory;
         if (templateCacheDirectory) {
+          if (options.inlineTemplatePages) {
+            return import('./inline-template-pages')
+              .then((inlineModule) => {
+                const inlineTemplatePages =
+                  inlineModule.default || inlineModule;
+                return inlineTemplatePages({
+                  batfishConfig,
+                  templateCacheDirectory,
+                  templateRouteKeys: options.pageCache!.templateRouteKeys || {},
+                  cacheDirectory: options.pageCache!.cacheDirectory,
+                  routeKeys: options.pageCache!.routeKeys || {},
+                  routes: options.routes || [],
+                  cssPath: cssFilename,
+                  cssUrl,
+                  cssUrlPlaceholder,
+                  manifestJs: cleanManifestJs,
+                  minified: Boolean(batfishConfig.production)
+                });
+              })
+              .then((result) => ({
+                ...result,
+                manifestJs: cleanManifestJs,
+                cssUrl,
+                cssUrlPlaceholder
+              }));
+          }
           return restoreTemplatePages({
             batfishConfig,
             templateCacheDirectory,

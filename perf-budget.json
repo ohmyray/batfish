@@ -4,6 +4,8 @@
     "coldBuildMs": 20000,
     "incrementalBuildMs": 6000,
     "maxIncrementalRatio": 0.6,
+    "cssOnlyIncrementalMs": 2500,
+    "maxCssOnlyRatio": 0.5,
     "maxJsBytes": 1400000,
     "maxCssBytes": 80000,
     "maxTotalBytes": 5000000

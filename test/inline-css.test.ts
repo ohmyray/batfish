@@ -4,6 +4,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import inlineCss from '../packages/core/src/build/inline-css';
+import { shouldUseInProcessInlineCss } from '../packages/core/src/build/inline-css-budget';
 import constants from '../packages/core/src/shared/constants';
 
 describe('inlineCss', () => {
@@ -72,6 +73,14 @@ describe('inlineCss', () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  test('chooses in-process handling from page count, CSS size, and CPU count', () => {
+    expect(shouldUseInProcessInlineCss(100, 1000, 1)).toBe(true);
+    expect(shouldUseInProcessInlineCss(29, 44 * 1024, 8)).toBe(true);
+    expect(shouldUseInProcessInlineCss(2000, 44 * 1024, 8)).toBe(false);
+    expect(shouldUseInProcessInlineCss(29, 300 * 1024, 8)).toBe(true);
+    expect(shouldUseInProcessInlineCss(500, 100 * 1024, 8)).toBe(false);
   });
 
   test('only processes pages listed in onlyFiles', async () => {

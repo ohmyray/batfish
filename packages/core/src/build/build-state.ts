@@ -6,7 +6,7 @@ import path from 'path';
 import { hashStable } from '../shared/stable-hash';
 import { getWebpackPersistentCacheFingerprint } from '../webpack/persistent-cache-fingerprint';
 
-const BUILD_STATE_VERSION = 'v2';
+const BUILD_STATE_VERSION = 'v3';
 const BUILD_STATE_DIRECTORY = 'build-cache';
 const MAX_SOURCE_FILES = 4000;
 const MAX_OUTPUT_FILES = 20000;
@@ -31,6 +31,8 @@ export interface BuildState {
   sourceSnapshot: string;
   pagesSnapshot: string;
   deferEligibleSnapshot: string;
+  clientSnapshot: string;
+  clientCacheKey?: string;
   dependencies: FileStatSnapshot[];
   outputs: OutputFileSnapshot[];
 }
@@ -38,12 +40,15 @@ export interface BuildState {
 export interface BuildStateCheckResult {
   upToDate: boolean;
   canDeferStatic: boolean;
+  canReuseClient: boolean;
+  clientCacheKey?: string;
 }
 
 interface SourceSnapshots {
   sourceSnapshot: string;
   pagesSnapshot: string;
   deferEligibleSnapshot: string;
+  clientSnapshot: string;
 }
 
 export interface BuildStateSaveInput {
@@ -51,6 +56,7 @@ export interface BuildStateSaveInput {
   projectDirectory: string;
   rawConfig: unknown;
   dependencyPaths: Iterable<string>;
+  clientCacheKey?: string;
 }
 
 export interface BuildStateCheckInput {
@@ -263,12 +269,14 @@ async function computeSourceSnapshots(
   );
   const pageSourceFiles: FileStatSnapshot[] = [];
   const deferEligibleFiles: FileStatSnapshot[] = [];
+  const clientSourceFiles: FileStatSnapshot[] = [];
   for (const file of sorted) {
     const relativeToPages = path.relative(pagesRoot, file.path);
     const inPagesDirectory =
       relativeToPages === '' ||
       (!relativeToPages.startsWith('..') && !path.isAbsolute(relativeToPages));
     const isStylesheet = stylesheetPaths.has(path.resolve(file.path));
+    if (!isStylesheet) clientSourceFiles.push(file);
     if (inPagesDirectory) {
       if (PAGE_SOURCE_EXTENSIONS.has(path.extname(file.path))) {
         pageSourceFiles.push(file);
@@ -284,7 +292,8 @@ async function computeSourceSnapshots(
   return {
     sourceSnapshot,
     pagesSnapshot: hashStable(pageSourceFiles),
-    deferEligibleSnapshot: hashStable(deferEligibleFiles)
+    deferEligibleSnapshot: hashStable(deferEligibleFiles),
+    clientSnapshot: hashStable(clientSourceFiles)
   };
 }
 
@@ -397,6 +406,9 @@ export async function loadBuildState(
       typeof parsed.sourceSnapshot !== 'string' ||
       typeof parsed.pagesSnapshot !== 'string' ||
       typeof parsed.deferEligibleSnapshot !== 'string' ||
+      typeof parsed.clientSnapshot !== 'string' ||
+      (parsed.clientCacheKey !== undefined &&
+        typeof parsed.clientCacheKey !== 'string') ||
       !Array.isArray(parsed.dependencies) ||
       !Array.isArray(parsed.outputs)
     ) {
@@ -414,17 +426,17 @@ export async function checkBuildState(
 ): Promise<BuildStateCheckResult> {
   const { batfishConfig, projectDirectory, rawConfig } = input;
   if (!batfishConfig.incremental) {
-    return { upToDate: false, canDeferStatic: false };
+    return { upToDate: false, canDeferStatic: false, canReuseClient: false };
   }
   if (state.configKey !== computeConfigKey(rawConfig)) {
-    return { upToDate: false, canDeferStatic: false };
+    return { upToDate: false, canDeferStatic: false, canReuseClient: false };
   }
   const snapshots = await computeSourceSnapshots(
     batfishConfig,
     projectDirectory
   );
   if (!snapshots) {
-    return { upToDate: false, canDeferStatic: false };
+    return { upToDate: false, canDeferStatic: false, canReuseClient: false };
   }
   const canDeferStatic = Boolean(
     state.pagesSnapshot &&
@@ -432,17 +444,53 @@ export async function checkBuildState(
       snapshots.pagesSnapshot === state.pagesSnapshot &&
       snapshots.deferEligibleSnapshot === state.deferEligibleSnapshot
   );
-  if (snapshots.sourceSnapshot !== state.sourceSnapshot) {
-    return { upToDate: false, canDeferStatic };
+  const clientReuseCandidate = Boolean(
+    canDeferStatic &&
+      typeof state.clientCacheKey === 'string' &&
+      state.clientCacheKey &&
+      snapshots.clientSnapshot === state.clientSnapshot
+  );
+  let dependenciesValid = false;
+  if (
+    clientReuseCandidate ||
+    snapshots.sourceSnapshot === state.sourceSnapshot
+  ) {
+    dependenciesValid = await dependenciesMatch(state.dependencies);
   }
-  if (!(await dependenciesMatch(state.dependencies))) {
-    return { upToDate: false, canDeferStatic };
+  const canReuseClient = Boolean(clientReuseCandidate && dependenciesValid);
+  const reuseFields = canReuseClient
+    ? { clientCacheKey: state.clientCacheKey }
+    : {};
+  if (snapshots.sourceSnapshot !== state.sourceSnapshot) {
+    return {
+      upToDate: false,
+      canDeferStatic,
+      canReuseClient,
+      ...reuseFields
+    };
+  }
+  if (!dependenciesValid) {
+    return {
+      upToDate: false,
+      canDeferStatic,
+      canReuseClient: false
+    };
   }
   const outputs = await collectOutputFiles(batfishConfig.outputDirectory);
   if (!outputs || !outputsMatch(outputs, state.outputs)) {
-    return { upToDate: false, canDeferStatic };
+    return {
+      upToDate: false,
+      canDeferStatic,
+      canReuseClient,
+      ...reuseFields
+    };
   }
-  return { upToDate: true, canDeferStatic };
+  return {
+    upToDate: true,
+    canDeferStatic,
+    canReuseClient,
+    ...reuseFields
+  };
 }
 
 export async function isBuildStateUpToDate(
@@ -464,7 +512,13 @@ export async function isBuildUpToDate(
 export async function saveBuildState(
   input: BuildStateSaveInput
 ): Promise<void> {
-  const { batfishConfig, projectDirectory, rawConfig, dependencyPaths } = input;
+  const {
+    batfishConfig,
+    projectDirectory,
+    rawConfig,
+    dependencyPaths,
+    clientCacheKey
+  } = input;
   if (!batfishConfig.incremental) return;
   try {
     const snapshots = await computeSourceSnapshots(
@@ -509,6 +563,10 @@ export async function saveBuildState(
       sourceSnapshot: snapshots.sourceSnapshot,
       pagesSnapshot: snapshots.pagesSnapshot,
       deferEligibleSnapshot: snapshots.deferEligibleSnapshot,
+      clientSnapshot: snapshots.clientSnapshot,
+      ...(typeof clientCacheKey === 'string' && clientCacheKey
+        ? { clientCacheKey }
+        : {}),
       dependencies,
       outputs
     };

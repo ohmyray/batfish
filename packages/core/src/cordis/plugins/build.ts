@@ -12,6 +12,8 @@ import now from '../../shared/now';
 import getChunkHashes from '../../shared/get-chunk-hashes';
 const loadHtmlCache = () => import('../../build/html-cache');
 const loadBuildState = () => import('../../build/build-state');
+const loadClientArtifactCache = () =>
+  import('../../build/client-artifact-cache');
 
 function collectCompilerDependencies(
   stats: BatfishCompilerStats,
@@ -129,6 +131,11 @@ const buildPlugin = {
       let clientChunkHashes: Record<string, string> = {};
       const dependencyPaths = new Set<string>();
 
+      // When only stylesheets changed, the incremental build state lets us
+      // restore the previous client bundle instead of invoking Rspack again.
+      let reusableClientCacheKey: string | undefined;
+      let clientCacheKey: string | undefined;
+
       const buildClient = () => {
         emitNotification('Bundling files for the browser ...');
         return ctx.batfishWebpack
@@ -137,7 +144,7 @@ const buildPlugin = {
             scheduleStageModulePreload();
             return ctx.batfishWebpack.compile(config);
           })
-          .then((stats: BatfishCompilerStats) => {
+          .then(async (stats: BatfishCompilerStats) => {
             clientChunkHashes = getChunkHashes(stats);
             collectCompilerDependencies(stats, dependencyPaths);
             emitNotification(
@@ -148,9 +155,44 @@ const buildPlugin = {
               )
             );
             if (tailoredBatfishConfig.webpackStats) {
-              return ctx.batfishWebpack.writeStats(outputDirectory, stats);
+              await ctx.batfishWebpack.writeStats(outputDirectory, stats);
+            }
+            if (batfishConfig.incremental) {
+              const clientArtifactCache = await loadClientArtifactCache();
+              const savedKey = await clientArtifactCache.saveClientArtifacts({
+                batfishConfig,
+                assetsDirectory,
+                stats,
+                chunkHashes: clientChunkHashes
+              });
+              if (savedKey) clientCacheKey = savedKey;
             }
           });
+      };
+
+      const buildOrReuseClient = async () => {
+        if (reusableClientCacheKey) {
+          const startTime = now();
+          try {
+            const clientArtifactCache = await loadClientArtifactCache();
+            const restored = await clientArtifactCache.restoreClientArtifacts({
+              batfishConfig,
+              key: reusableClientCacheKey,
+              assetsDirectory
+            });
+            if (restored) {
+              clientChunkHashes = restored.chunkHashes;
+              clientCacheKey = reusableClientCacheKey;
+              emitNotification(
+                appendTaskTime('Reused cached browser bundle', startTime)
+              );
+              return;
+            }
+          } catch (error) {
+            // Fall back to compiling the client bundle below.
+          }
+        }
+        return buildClient();
       };
 
       const buildStatic = () => {
@@ -243,9 +285,15 @@ const buildPlugin = {
             return;
           }
           deferStaticCompilation = stateCheck.canDeferStatic;
+          if (
+            stateCheck.canReuseClient &&
+            stateCheck.clientCacheKey &&
+            !batfishConfig.webpackStats
+          ) {
+            reusableClientCacheKey = stateCheck.clientCacheKey;
+          }
         }
       }
-
       await ctx.batfishWorkspace.clearOutput(batfishConfig);
       completedProgressWeight += progressWeights.prepare;
       reportProgress(setupLabel);
@@ -256,7 +304,7 @@ const buildPlugin = {
         });
       };
       const tasks: Promise<any>[] = [
-        trackSetup(progressWeights.client, buildClient),
+        trackSetup(progressWeights.client, buildOrReuseClient),
         ...(deferStaticCompilation
           ? []
           : [trackSetup(progressWeights.static, buildStatic)]),
@@ -353,7 +401,6 @@ const buildPlugin = {
           await htmlCache.prunePageCache(cacheDirectory, routeKeys);
         }
       }
-
       let skippedStaticCompilation = false;
       let restoreTemplateCache = false;
       if (deferStaticCompilation) {
@@ -385,6 +432,7 @@ const buildPlugin = {
       let renderedManifestJs: string | undefined;
       let renderedCssUrl: string | undefined;
       let renderedCssUrlPlaceholder = false;
+      let templateInlineCssApplied = false;
       let reusedPageCount = 0;
       let totalPageCount = 0;
 
@@ -395,6 +443,7 @@ const buildPlugin = {
           buildOptions.pageCache = pageCacheOptions;
           if (restoreTemplateCache) {
             buildOptions.restoreTemplatePagesOnly = true;
+            if (shouldInlineCss) buildOptions.inlineTemplatePages = true;
             buildOptions.routes = routeManifestEntries || [];
           } else if (skippedStaticCompilation) {
             buildOptions.restoreCachedPagesOnly = true;
@@ -424,6 +473,7 @@ const buildPlugin = {
             renderedCssUrl =
               typeof result.cssUrl === 'string' ? result.cssUrl : undefined;
             renderedCssUrlPlaceholder = Boolean(result.cssUrlPlaceholder);
+            templateInlineCssApplied = Boolean(result.inlineCssApplied);
             reusedPageCount = Math.max(
               0,
               totalPageCount - renderedFiles!.length
@@ -445,7 +495,7 @@ const buildPlugin = {
       }
 
       const hasRenderedPages = !renderedFiles || renderedFiles.length > 0;
-      if (shouldInlineCss && hasRenderedPages) {
+      if (shouldInlineCss && hasRenderedPages && !templateInlineCssApplied) {
         reportProgress('Inlining CSS in static HTML ...');
         await logTask('inlining CSS in static HTML', () => {
           return inlineCssInHtml(renderedFiles);
@@ -455,7 +505,7 @@ const buildPlugin = {
             'Inlining CSS in static HTML ...'
           );
         });
-      } else if (!hasRenderedPages) {
+      } else if (!hasRenderedPages || templateInlineCssApplied) {
         completeProgress(
           progressWeights.inlineCss,
           'Inlining CSS in static HTML ...'
@@ -465,7 +515,8 @@ const buildPlugin = {
       if (
         pageCacheOptions &&
         renderedFiles &&
-        renderedManifestJs !== undefined
+        renderedManifestJs !== undefined &&
+        !templateInlineCssApplied
       ) {
         const htmlCache = await loadHtmlCache();
         await htmlCache.finalizeRenderedHtml({
@@ -503,7 +554,8 @@ const buildPlugin = {
           batfishConfig,
           projectDirectory: configService.projectDirectory,
           rawConfig: configService.rawConfig,
-          dependencyPaths
+          dependencyPaths,
+          ...(clientCacheKey ? { clientCacheKey } : {})
         });
       }
 

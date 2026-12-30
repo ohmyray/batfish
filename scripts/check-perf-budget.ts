@@ -8,6 +8,8 @@ interface DocsSiteBudget {
   coldBuildMs: number;
   incrementalBuildMs: number;
   maxIncrementalRatio: number;
+  cssOnlyIncrementalMs: number;
+  maxCssOnlyRatio: number;
   maxJsBytes: number;
   maxCssBytes: number;
   maxTotalBytes: number;
@@ -45,6 +47,7 @@ const docsSiteRoot = path.join(root, 'docs-site');
 const docsSiteTemp = path.join(docsSiteRoot, '.batfish_tmp');
 const docsSiteOutput = path.join(docsSiteRoot, 'dist');
 const docsSiteConfig = path.join(docsSiteRoot, 'batfish.config.mts');
+const docsSiteStyles = path.join(docsSiteRoot, 'src', 'styles.css');
 
 function readBudget(): PerfBudget {
   return JSON.parse(
@@ -243,6 +246,79 @@ function main(): void {
     budget.docsSite.maxTotalBytes,
     formatBytes
   );
+
+  // CSS-only edit: change a probe custom property and verify the incremental
+  // path reuses both the client bundle and pre-render templates, updates the
+  // inlined CSS, and stays within a tighter budget than a no-change build.
+  const originalStylesheet = fs.readFileSync(docsSiteStyles, 'utf8');
+  const cssOnlyDurations: number[] = [];
+  let cssOnlyCacheReused = true;
+  let cssOnlyOutputRefreshed = true;
+  let cssOnlyFailureDetail = '';
+  try {
+    for (let index = 0; index < 3; index += 1) {
+      const probeValue = `${process.pid}${index}`;
+      const probe = `--batfish-perf-budget-probe:${probeValue}`;
+      fs.writeFileSync(
+        docsSiteStyles,
+        `${originalStylesheet}\nbody { --batfish-perf-budget-probe: ${probeValue}; }\n`
+      );
+      const result = runNode([binPath, 'build', '-c', docsSiteConfig]);
+      ensureSuccess(result, 'CSS-only docs-site build');
+      cssOnlyDurations.push(result.durationMs);
+      const cacheReused =
+        result.stdout.includes('Reused cached browser bundle') &&
+        !result.stdout.includes('Bundling files for the browser') &&
+        result.stdout.includes(
+          'Skipped compiling static HTML; all pages reused from cache.'
+        ) &&
+        !result.stdout.includes('Processing files for static HTML ...');
+      if (!cacheReused) {
+        cssOnlyCacheReused = false;
+        cssOnlyFailureDetail = `${result.stdout}\n${result.stderr}`;
+      }
+      const indexHtml = fs.readFileSync(
+        path.join(docsSiteOutput, 'index.html'),
+        'utf8'
+      );
+      if (!indexHtml.includes(probe)) {
+        cssOnlyOutputRefreshed = false;
+        cssOnlyFailureDetail = `${result.stdout}\n${result.stderr}`;
+      }
+    }
+  } finally {
+    fs.writeFileSync(docsSiteStyles, originalStylesheet);
+  }
+  const cssOnlyMs = median(cssOnlyDurations);
+  addCheck(
+    checks,
+    'docs-site CSS-only incremental build',
+    cssOnlyMs,
+    budget.docsSite.cssOnlyIncrementalMs,
+    formatMs
+  );
+  addCheck(
+    checks,
+    'CSS-only/cold ratio',
+    cssOnlyMs / coldBuild.durationMs,
+    budget.docsSite.maxCssOnlyRatio,
+    (value) => value.toFixed(2)
+  );
+  if (!cssOnlyCacheReused || !cssOnlyOutputRefreshed) {
+    console.error(cssOnlyFailureDetail);
+  }
+  checks.push({
+    name: 'CSS-only bundle cache hit',
+    actual: cssOnlyCacheReused ? 'yes' : 'no',
+    limit: 'yes',
+    passed: cssOnlyCacheReused
+  });
+  checks.push({
+    name: 'CSS-only inline CSS refreshed',
+    actual: cssOnlyOutputRefreshed ? 'yes' : 'no',
+    limit: 'yes',
+    passed: cssOnlyOutputRefreshed
+  });
 
   console.log('Performance budget:');
   for (const check of checks) {

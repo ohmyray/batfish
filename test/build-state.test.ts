@@ -60,12 +60,15 @@ describe('incremental build state fast path', () => {
     });
   }
 
-  async function save(extra: { dependencyPaths?: string[] } = {}) {
+  async function save(
+    extra: { dependencyPaths?: string[]; clientCacheKey?: string } = {}
+  ) {
     await saveBuildState({
       batfishConfig,
       projectDirectory,
       rawConfig,
-      dependencyPaths: extra.dependencyPaths || []
+      dependencyPaths: extra.dependencyPaths || [],
+      clientCacheKey: extra.clientCacheKey
     });
   }
 
@@ -265,6 +268,134 @@ describe('incremental build state fast path', () => {
     expect((await check()).canDeferStatic).toBe(true);
     fs.writeFileSync(stylesheet, 'body { color: blue; }');
     expect((await check()).canDeferStatic).toBe(true);
+  });
+
+  test('reuses client bundles for stylesheet-only changes when client inputs are unchanged', async () => {
+    const stylesheet = path.join(projectDirectory, 'src', 'style.css');
+    fs.writeFileSync(stylesheet, 'body { color: red; }');
+    const config = {
+      ...batfishConfig,
+      production: true,
+      staticHtmlInlineDeferCss: true,
+      stylesheets: [stylesheet]
+    };
+    const configInput = { ...rawConfig, ...config };
+    await saveBuildState({
+      batfishConfig: config as any,
+      projectDirectory,
+      rawConfig: configInput,
+      dependencyPaths: [],
+      clientCacheKey: 'client-key-v1'
+    });
+    const state = (await loadBuildState(config as any))!;
+    expect(state.clientCacheKey).toBe('client-key-v1');
+    expect(typeof state.clientSnapshot).toBe('string');
+    const check = () =>
+      checkBuildState(state, {
+        batfishConfig: config as any,
+        projectDirectory,
+        rawConfig: configInput
+      });
+    expect(await check()).toMatchObject({
+      upToDate: true,
+      canDeferStatic: true,
+      canReuseClient: true,
+      clientCacheKey: 'client-key-v1'
+    });
+
+    fs.writeFileSync(stylesheet, 'body { color: blue; }');
+    expect(await check()).toMatchObject({
+      upToDate: false,
+      canDeferStatic: true,
+      canReuseClient: true,
+      clientCacheKey: 'client-key-v1'
+    });
+  });
+
+  test('does not reuse the client bundle when non-page assets or dependencies change', async () => {
+    const stylesheet = path.join(projectDirectory, 'src', 'style.css');
+    const asset = path.join(pagesDirectory, 'image.png');
+    fs.writeFileSync(stylesheet, 'body { color: red; }');
+    fs.writeFileSync(asset, 'png');
+    const config = {
+      ...batfishConfig,
+      production: true,
+      staticHtmlInlineDeferCss: true,
+      stylesheets: [stylesheet]
+    };
+    const configInput = { ...rawConfig, ...config };
+    await saveBuildState({
+      batfishConfig: config as any,
+      projectDirectory,
+      rawConfig: configInput,
+      dependencyPaths: [externalDependency],
+      clientCacheKey: 'client-key-v1'
+    });
+    const state = (await loadBuildState(config as any))!;
+    const check = () =>
+      checkBuildState(state, {
+        batfishConfig: config as any,
+        projectDirectory,
+        rawConfig: configInput
+      });
+    expect((await check()).canReuseClient).toBe(true);
+
+    fs.writeFileSync(asset, 'png updated');
+    expect(await check()).toMatchObject({
+      canDeferStatic: true,
+      canReuseClient: false
+    });
+    fs.writeFileSync(asset, 'png');
+    fs.writeFileSync(externalDependency, 'export const value = 2;');
+    expect(await check()).toMatchObject({
+      canDeferStatic: true,
+      canReuseClient: false
+    });
+  });
+
+  test('does not reuse the client bundle without a cache key or after page changes', async () => {
+    const stylesheet = path.join(projectDirectory, 'src', 'style.css');
+    fs.writeFileSync(stylesheet, 'body { color: red; }');
+    const config = {
+      ...batfishConfig,
+      production: true,
+      staticHtmlInlineDeferCss: true,
+      stylesheets: [stylesheet]
+    };
+    const configInput = { ...rawConfig, ...config };
+    await saveBuildState({
+      batfishConfig: config as any,
+      projectDirectory,
+      rawConfig: configInput,
+      dependencyPaths: []
+    });
+    const noKeyState = (await loadBuildState(config as any))!;
+    expect(
+      (
+        await checkBuildState(noKeyState, {
+          batfishConfig: config as any,
+          projectDirectory,
+          rawConfig: configInput
+        })
+      ).canReuseClient
+    ).toBe(false);
+
+    await saveBuildState({
+      batfishConfig: config as any,
+      projectDirectory,
+      rawConfig: configInput,
+      dependencyPaths: [],
+      clientCacheKey: 'client-key-v1'
+    });
+    const keyedState = (await loadBuildState(config as any))!;
+    fs.writeFileSync(path.join(pagesDirectory, 'index.md'), '# Updated');
+    expect(
+      await checkBuildState(keyedState, {
+        batfishConfig: config as any,
+        projectDirectory,
+        rawConfig: configInput
+      })
+    ).toMatchObject({ canDeferStatic: false, canReuseClient: false });
   });
 
   test('does nothing when incremental builds are disabled', async () => {

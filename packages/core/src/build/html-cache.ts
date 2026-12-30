@@ -311,7 +311,7 @@ export async function prunePageCache(
   }
 }
 
-async function writePageCacheFile(
+export async function writePageCacheFile(
   cacheDirectory: string,
   cacheKey: string,
   content: string

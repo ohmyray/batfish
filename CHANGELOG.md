@@ -24,6 +24,9 @@
 - Deduplicate destination directory creation and use copy-on-write copy hints for non-page assets, and copy watch-mode asset changes directly instead of expanding each event through globby
 - Serialize matched rules directly into each page's filtered inline stylesheet and reuse serialized rule output across pages, skipping `postcss-url` entirely for stylesheets without `url()` declarations
 - Enable Node's module compile cache in the CLI when available to reduce repeated CLI startup overhead
+- Cache compiled browser bundle artifacts, chunk hashes, and the route manifest for incremental builds whose client sources and dependencies are unchanged, so CSS-only edits skip the client Rspack compilation
+- Fuse template-cache restore, inline CSS filtering, page-cache writes, and final HTML output into a single pass for single-process inline CSS builds while keeping output byte-identical
+- Add CSS-only incremental build timing, ratio, bundle-cache reuse, and inline CSS refresh gates to the performance budget checks
 
 ## 2.4.12
 
