@@ -397,7 +397,9 @@ export default function config(): BatfishConfigInput {
 ```
 
 Built-in services are exposed on the Cordis context as `batfishConfig`, `batfishReporter`, `batfishWorkspace`, `batfishWebpack`, `batfishStylesheets`, `batfishAssets`, `batfishHtml`, `batfishServer`, `batfishWatcher`, and `batfishBabelrc`.
-Build lifecycle events include `batfish/build/before` and `batfish/build/after`; development startup emits `batfish/start/ready`.
+Services declare static `inject` dependencies and register their own cleanup effects, so plugins only need to inject the services they use and do not manage watcher/server disposal.
+Build lifecycle events include `batfish/build/before` and `batfish/build/after`; development startup emits `batfish/start/ready`, `batfish/watch/first-compile`, and `batfish/reload`.
+Plugins can also subscribe to `batfish/webpack/client-config`, `batfish/webpack/static-config`, `batfish/css/before`, `batfish/css/after`, `batfish/html/before`, and `batfish/html/after` to observe or mutate phase inputs and outputs.
 
 ### webpackStaticStubReactComponent
 

@@ -10,12 +10,16 @@ import type { BatfishWriteBabelrcOptions } from '@israyyo/batfish-types';
 import errorTypes from '../../shared/error-types';
 
 export default class BatfishBabelrc extends Service {
+  static inject = ['batfishConfig'];
+  private readonly serviceContext: Context;
+
   constructor(ctx: Context) {
     super(ctx, 'batfishBabelrc');
+    this.serviceContext = ctx;
   }
 
   write(options: BatfishWriteBabelrcOptions = {}): string {
-    const batfishConfig = this.ctx.batfishConfig.config;
+    const batfishConfig = this.serviceContext.batfishConfig.config;
     const target = options.target || BatfishTarget.Node;
     const outputDirectory =
       options.outputDirectory || options.projectDirectory || process.cwd();

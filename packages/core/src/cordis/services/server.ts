@@ -22,8 +22,12 @@ const loadStaticMiddleware = createLazyModule<any>(
 );
 
 export default class BatfishServer extends Service {
+  static inject = ['batfishReporter'];
+  private readonly serviceContext: Context;
+
   constructor(ctx: Context) {
     super(ctx, 'batfishServer');
+    this.serviceContext = ctx;
   }
 
   async checkPort(
@@ -36,9 +40,13 @@ export default class BatfishServer extends Service {
       return actualPort;
     }
     const messages = await portInUsageMessages(port);
-    if (notify) {
-      [].concat(messages).forEach((message: any) => notify(String(message)));
-    }
+    const notifyMessage = (message: string) => {
+      this.serviceContext.batfishReporter.notify(message);
+      if (notify) notify(message);
+    };
+    []
+      .concat(messages)
+      .forEach((message: any) => notifyMessage(String(message)));
     return actualPort;
   }
 
@@ -47,7 +55,9 @@ export default class BatfishServer extends Service {
     actualPort: number
   ): Promise<BatfishDevServer> {
     const startServer = await loadDevServer();
-    return startServer(config, actualPort);
+    const server = await startServer(config, actualPort);
+    this.serviceContext.effect(() => () => this.stopDevServer(server));
+    return server;
   }
 
   stopDevServer(server: BatfishDevServer | null | undefined): void {
@@ -73,7 +83,9 @@ export default class BatfishServer extends Service {
     staticServerMiddleware(config, pagesData).forEach((middleware: any) => {
       app.use(middleware);
     });
-    return http.createServer(app);
+    const server = http.createServer(app);
+    this.serviceContext.effect(() => () => this.closeServer(server));
+    return server;
   }
 
   closeServer(server: http.Server): Promise<void> {

@@ -17,6 +17,7 @@ start(batfishConfig?: BatfishConfigInput, projectDirectory?: string): BatfishEve
 Start a development server.
 
 Returns an EventEmitter that emits the following events.
+The returned emitter also exposes `app` (the backing Cordis `BatfishApp`), `ctx` (alias for `app.ctx`), and `dispose()` (alias for `app.dispose()`).
 
 - `notification`: The listener is passed a string message.
   These are the messages logged by the CLI.
@@ -31,6 +32,7 @@ build(batfishConfig?: BatfishConfigInput, projectDirectory?: string): BatfishEve
 Build the static site.
 
 Returns an EventEmitter that emits the following events.
+Like `start()`, the emitter exposes `app`, `ctx`, and `dispose()`.
 
 - `done`: Emitted when the build is complete.
 - `notification`: The listener is passed a string message.
@@ -46,6 +48,7 @@ serveStatic(batfishConfig?: BatfishConfigInput, projectDirectory?: string): Batf
 Serve the static site.
 
 Returns an EventEmitter that emits the following events.
+Like `start()`, the emitter exposes `app`, `ctx`, and `dispose()`.
 
 - `notification`: The listener is passed a string message.
   These are the messages logged by the CLI.
@@ -57,12 +60,13 @@ Returns an EventEmitter that emits the following events.
 writeBabelrc(batfishConfig?: BatfishConfigInput, options?: {
   outputDirectory: string,
   target?: BatfishTarget | 'browser' | 'node'
-}): string
+}): Promise<string>
 ```
 
 Write a `.babelrc` file based on Batfish's Babel defaults and your Batfish config file.
 This `.babelrc` file can be used for other processes that run Babel and want to understand the source files that you write for Batfish (which end up going fed through Rspack).
 For example, you may want to generate a `.babelrc` file before running Vitest tests against your client-side JS, so Vitest can understand the same files that Batfish & Rspack do.
+`writeBabelrc` initializes its Cordis services asynchronously, so await the returned Promise.
 
 `options.outputDirectory` defaults to the directory of your Batfish configuration.
 
@@ -77,6 +81,7 @@ createApp(options: BatfishAppOptions): BatfishApp
 Create a Batfish Cordis application directly.
 The returned app exposes the Cordis `ctx`, the legacy `emitter`, the validated `configService`, a `ready` promise, and `dispose()`.
 Use this API when you want to compose Cordis plugins, subscribe to typed lifecycle events, or manage the lifecycle of a development server programmatically.
+Command helpers such as `start()` and `build()` return an emitter whose `app`, `ctx`, and `dispose()` properties expose the same Cordis application; `createCommandEmitter()` does the same when you need direct control.
 
 ```ts
 import batfish from '@israyyo/batfish';

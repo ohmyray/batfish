@@ -195,6 +195,14 @@ Payload map for typed Cordis events emitted by the Batfish runtime.
 | `'batfish/start/ready'` | `number` |  |
 | `'batfish/server/listening'` | `number` |  |
 | `'batfish/write-babelrc'` | `string` |  |
+| `'batfish/reload'` | `import('./config').BatfishReloadEvent` |  |
+| `'batfish/watch/first-compile'` | `undefined` |  |
+| `'batfish/webpack/client-config'` | `any` |  |
+| `'batfish/webpack/static-config'` | `any` |  |
+| `'batfish/css/before'` | `import('./config').BatfishConfig` |  |
+| `'batfish/css/after'` | `string \| undefined` |  |
+| `'batfish/html/before'` | `import('./config').BatfishConfig` |  |
+| `'batfish/html/after'` | `import('./config').BatfishConfig` |  |
 
 ## Configuration
 
@@ -691,6 +699,18 @@ Minimal EventEmitter contract used by the public Node API.
 | `emit` | `emit(event: string, ...args: any[]): boolean` |  |
 | `removeListener` | `removeListener(event: string, listener: (...args: any[]) => void): this` |  |
 
+### `BatfishCommandEmitter`
+
+EventEmitter returned by command helpers, linked to its Cordis app.
+
+Extends `BatfishEventEmitter`.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `app?` | `BatfishApp` | Cordis application backing the command, when created successfully. |
+| `ctx?` | `BatfishCordisContext` | Convenience alias for `app.ctx`. |
+| `dispose?` | `dispose?(): Promise<void>` | Convenience alias for `app.dispose()`. |
+
 ### `BatfishConfigServiceContract`
 
 Contract for the validated configuration service (`batfishConfig`).
@@ -747,7 +767,7 @@ Contract for CSS compilation and watching (`batfishStylesheets`).
 | Member | Type / Signature | Description |
 | --- | --- | --- |
 | `compile` | `compile( config: BatfishConfig, outputDirectory?: string, cache?: Map<string, any> ): Promise<string \| undefined>` |  |
-| `watch` | `watch( config: BatfishConfig, options: BatfishWatcherOptions ): Promise<(() => void) \| undefined>` |  |
+| `watch` | `watch( config: BatfishConfig, options?: Partial<BatfishWatcherOptions> ): Promise<(() => void) \| undefined>` |  |
 
 ### `BatfishAssetsContract`
 
@@ -756,7 +776,7 @@ Contract for copying and watching non-page files (`batfishAssets`).
 | Member | Type / Signature | Description |
 | --- | --- | --- |
 | `copy` | `copy(config: BatfishConfig): Promise<void>` |  |
-| `watch` | `watch( config: BatfishConfig, options: BatfishWatcherOptions ): Promise<(() => void) \| undefined>` |  |
+| `watch` | `watch( config: BatfishConfig, options?: Partial<BatfishWatcherOptions> ): Promise<(() => void) \| undefined>` |  |
 
 ### `BatfishHtmlContract`
 
@@ -789,9 +809,9 @@ Contract for development watchers (`batfishWatcher`).
 
 | Member | Type / Signature | Description |
 | --- | --- | --- |
-| `watchWebpack` | `watchWebpack( config: BatfishConfig, options: BatfishWatcherOptions ): Promise<(() => void) \| undefined>` |  |
-| `watchCss` | `watchCss( config: BatfishConfig, options: BatfishWatcherOptions ): Promise<(() => void) \| undefined>` |  |
-| `watchNonPageFiles` | `watchNonPageFiles( config: BatfishConfig, options: BatfishWatcherOptions ): Promise<(() => void) \| undefined>` |  |
+| `watchWebpack` | `watchWebpack( config: BatfishConfig, options?: Partial<BatfishWatcherOptions> ): Promise<(() => void) \| undefined>` |  |
+| `watchCss` | `watchCss( config: BatfishConfig, options?: Partial<BatfishWatcherOptions> ): Promise<(() => void) \| undefined>` |  |
+| `watchNonPageFiles` | `watchNonPageFiles( config: BatfishConfig, options?: Partial<BatfishWatcherOptions> ): Promise<(() => void) \| undefined>` |  |
 
 ### `BatfishBabelrcContract`
 

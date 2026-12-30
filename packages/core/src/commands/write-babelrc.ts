@@ -9,22 +9,22 @@ import type {
   BatfishWriteBabelrcOptions
 } from '@israyyo/batfish-types';
 
-function writeBabelrc(
+async function writeBabelrc(
   rawConfig: BatfishConfigInput = {},
   options: BatfishWriteBabelrcOptions &
     Pick<BatfishOptions, 'projectDirectory'> = {}
-) {
+): Promise<string> {
   const ctx = new Context();
-  new BatfishConfigService(ctx, {
-    rawConfig: Object.assign({ production: false }, rawConfig),
-    projectDirectory: options.projectDirectory,
-    validationOptions: { prepareTemporaryDirectory: false }
-  });
-  new BatfishBabelrcService(ctx);
   try {
+    await ctx.plugin(BatfishConfigService, {
+      rawConfig: Object.assign({ production: false }, rawConfig),
+      projectDirectory: options.projectDirectory,
+      validationOptions: { prepareTemporaryDirectory: false }
+    });
+    await ctx.plugin(BatfishBabelrcService);
     return ctx.batfishBabelrc.write(options);
   } finally {
-    void ctx.fiber.dispose();
+    await ctx.fiber.dispose();
   }
 }
 

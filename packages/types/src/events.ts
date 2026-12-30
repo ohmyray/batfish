@@ -33,4 +33,12 @@ export interface BatfishCordisEventMap {
   'batfish/start/ready': number;
   'batfish/server/listening': number;
   'batfish/write-babelrc': string;
+  'batfish/reload': import('./config').BatfishReloadEvent;
+  'batfish/watch/first-compile': undefined;
+  'batfish/webpack/client-config': any;
+  'batfish/webpack/static-config': any;
+  'batfish/css/before': import('./config').BatfishConfig;
+  'batfish/css/after': string | undefined;
+  'batfish/html/before': import('./config').BatfishConfig;
+  'batfish/html/after': import('./config').BatfishConfig;
 }

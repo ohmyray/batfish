@@ -14,6 +14,7 @@ export type {
   BatfishCliFlagDefinition,
   BatfishCliFlags,
   BatfishCommand as BatfishCommandName,
+  BatfishCommandEmitter,
   BatfishCompilerStats,
   BatfishConfig,
   BatfishConfigInput,

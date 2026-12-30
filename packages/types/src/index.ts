@@ -65,6 +65,7 @@ export type {
 } from './compiler';
 export type {
   BatfishEventEmitter,
+  BatfishCommandEmitter,
   BatfishConfigServiceContract,
   BatfishReporterContract,
   BatfishWorkspaceContract,

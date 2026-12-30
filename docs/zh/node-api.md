@@ -16,7 +16,8 @@ start(batfishConfig?: BatfishConfigInput, projectDirectory?: string): BatfishEve
 
 启动开发服务器。
 
-返回一个 EventEmitter，可触发以下事件：
+返回一个 EventEmitter，可触发以下事件。
+返回的 emitter 还附带 `app`（底层 Cordis `BatfishApp`）、`ctx`（`app.ctx` 别名）与 `dispose()`（`app.dispose()` 别名）。
 
 - `notification`：监听器会收到字符串消息。
   也就是 CLI 记录的消息。
@@ -36,6 +37,7 @@ build(batfishConfig?: BatfishConfigInput, projectDirectory?: string): BatfishEve
 - `notification`：监听器会收到字符串消息。
   也就是 CLI 记录的消息。
 - `error`：监听器会收到错误对象。
+返回的 emitter 同 `start()` 一样暴露 `app`、`ctx` 与 `dispose()`。
 
 ## serveStatic
 
@@ -50,6 +52,7 @@ serveStatic(batfishConfig?: BatfishConfigInput, projectDirectory?: string): Batf
 - `notification`：监听器会收到字符串消息。
   也就是 CLI 记录的消息。
 - `error`：监听器会收到错误对象。
+返回的 emitter 同 `start()` 一样暴露 `app`、`ctx` 与 `dispose()`。
 
 ## writeBabelrc
 
@@ -57,7 +60,7 @@ serveStatic(batfishConfig?: BatfishConfigInput, projectDirectory?: string): Batf
 writeBabelrc(batfishConfig?: BatfishConfigInput, options?: {
   outputDirectory: string,
   target?: BatfishTarget | 'browser' | 'node'
-}): string
+}): Promise<string>
 ```
 
 基于 Batfish 的 Babel 默认配置与 Batfish 配置文件写出 `.babelrc` 文件。
@@ -77,6 +80,7 @@ createApp(options: BatfishAppOptions): BatfishApp
 直接创建 Batfish Cordis 应用。
 返回的应用暴露 Cordis `ctx`、兼容旧版的 `emitter`、校验后的 `configService`、`ready` Promise 以及 `dispose()` 方法。
 当你希望组合 Cordis 插件、订阅带类型约束的生命周期事件，或以编程方式管理开发服务器生命周期时，可以使用这个 API。
+`start()`、`build()` 等命令辅助函数返回的 emitter 同样通过 `app`、`ctx`、`dispose()` 暴露背后的 Cordis 应用；需要直接控制时使用 `createCommandEmitter()`。
 
 ```ts
 import batfish from '@israyyo/batfish';

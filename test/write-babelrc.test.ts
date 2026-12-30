@@ -79,88 +79,88 @@ describe('writeBabelrc', () => {
     };
   });
 
-  test('calls mkdirp to create directory for .babelrc', () => {
-    writeBabelrc();
+  test('calls mkdirp to create directory for .babelrc', async () => {
+    await writeBabelrc();
     expect(mockmkdirp.sync).toHaveBeenCalledWith(process.cwd());
   });
 
-  test('calls mkdirp to create directory for .babelrc if options.projectDirectory is set', () => {
+  test('calls mkdirp to create directory for .babelrc if options.projectDirectory is set', async () => {
     const projectDirectory = '/foo/bar';
-    writeBabelrc({}, { projectDirectory });
+    await writeBabelrc({}, { projectDirectory });
     expect(mockmkdirp.sync).toHaveBeenCalledWith(projectDirectory);
   });
 
-  test('calls mkdirp to create directory for .babelrc if options.outputDirectory is set', () => {
+  test('calls mkdirp to create directory for .babelrc if options.outputDirectory is set', async () => {
     const outputDirectory = '/foo/bar';
-    writeBabelrc({}, { outputDirectory });
+    await writeBabelrc({}, { outputDirectory });
     expect(mockmkdirp.sync).toHaveBeenCalledWith(outputDirectory);
   });
 
-  test('writes .babelrc to the correct place', () => {
-    writeBabelrc();
+  test('writes .babelrc to the correct place', async () => {
+    await writeBabelrc();
     expect(mockfs.writeFileSync.mock.calls[0][0]).toBe(
       path.join(process.cwd(), '.babelrc')
     );
   });
 
-  test('writes .babelrc to the correct place if options.projectDirectory is set', () => {
+  test('writes .babelrc to the correct place if options.projectDirectory is set', async () => {
     const projectDirectory = '/foo/bar';
-    writeBabelrc({}, { projectDirectory });
+    await writeBabelrc({}, { projectDirectory });
     expect(mockfs.writeFileSync.mock.calls[0][0]).toBe(
       path.join(projectDirectory, '.babelrc')
     );
   });
 
-  test('writes .babelrc to the correct place if options.outputDirectory is set', () => {
+  test('writes .babelrc to the correct place if options.outputDirectory is set', async () => {
     const outputDirectory = '/foo/bar';
-    writeBabelrc({}, { outputDirectory });
+    await writeBabelrc({}, { outputDirectory });
     expect(mockfs.writeFileSync.mock.calls[0][0]).toBe(
       path.join(outputDirectory, '.babelrc')
     );
   });
 
-  test('returns filepath of .babelrc', () => {
-    const filepath = writeBabelrc();
+  test('returns filepath of .babelrc', async () => {
+    const filepath = await writeBabelrc();
     expect(filepath).toBe(path.join(process.cwd(), '.babelrc'));
   });
 
-  test('returns filepath of .babelrc if options.projectDirectory is set', () => {
+  test('returns filepath of .babelrc if options.projectDirectory is set', async () => {
     const projectDirectory = '/foo/bar';
-    const filepath = writeBabelrc({}, { projectDirectory });
+    const filepath = await writeBabelrc({}, { projectDirectory });
     expect(filepath).toBe(path.join(projectDirectory, '.babelrc'));
   });
 
-  test('returns filepath of .babelrc if options.outputDirectory is set', () => {
+  test('returns filepath of .babelrc if options.outputDirectory is set', async () => {
     const outputDirectory = '/foo/bar';
-    const filepath = writeBabelrc({}, { outputDirectory });
+    const filepath = await writeBabelrc({}, { outputDirectory });
     expect(filepath).toBe(path.join(outputDirectory, '.babelrc'));
   });
 
-  test('relativizes absolute paths in .babelrc content', () => {
+  test('relativizes absolute paths in .babelrc content', async () => {
     mockcreateBabelConfig.mockReturnValue(createMockBabelConfig(process.cwd()));
-    writeBabelrc();
+    await writeBabelrc();
     expect(
       normalizeSnapshotPaths(mockfs.writeFileSync.mock.calls[0][1])
     ).toMatchSnapshot();
   });
 
-  test('relativizes absolute paths in .babelrc content if options.projectDirectory is set', () => {
+  test('relativizes absolute paths in .babelrc content if options.projectDirectory is set', async () => {
     const projectDirectory = path.join(process.cwd(), 'eggs');
     mockcreateBabelConfig.mockReturnValue(
       createMockBabelConfig(projectDirectory)
     );
-    writeBabelrc({ projectDirectory } as any);
+    await writeBabelrc({ projectDirectory } as any);
     expect(
       normalizeSnapshotPaths(mockfs.writeFileSync.mock.calls[0][1])
     ).toMatchSnapshot();
   });
 
-  test('relativizes absolute paths in .babelrc content if options.outputDirectory is set', () => {
+  test('relativizes absolute paths in .babelrc content if options.outputDirectory is set', async () => {
     const outputDirectory = path.join(process.cwd(), 'eggs');
     mockcreateBabelConfig.mockReturnValue(
       createMockBabelConfig(outputDirectory)
     );
-    writeBabelrc({ outputDirectory });
+    await writeBabelrc({ outputDirectory });
     expect(
       normalizeSnapshotPaths(mockfs.writeFileSync.mock.calls[0][1])
     ).toMatchSnapshot();

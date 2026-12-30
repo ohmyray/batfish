@@ -15,8 +15,11 @@ const loadGenerateSitemap = createLazyModule<any>(
 );
 
 export default class BatfishHtml extends Service {
+  private readonly serviceContext: Context;
+
   constructor(ctx: Context) {
     super(ctx, 'batfishHtml');
+    this.serviceContext = ctx;
   }
 
   preloadBuild(): void {
@@ -31,32 +34,34 @@ export default class BatfishHtml extends Service {
     });
   }
 
-  build(
+  async build(
     config: BatfishConfig,
     cssFilename?: string,
     options?: any
   ): Promise<any> {
-    return loadBuildHtml().then((buildHtml) => {
+    this.serviceContext.emit('batfish/html/before', config);
+    try {
+      const buildHtml = await loadBuildHtml();
       if (options !== undefined) {
-        return buildHtml(config, cssFilename, options);
+        return await buildHtml(config, cssFilename, options);
       }
-      return buildHtml(config, cssFilename);
-    });
+      return await buildHtml(config, cssFilename);
+    } finally {
+      this.serviceContext.emit('batfish/html/after', config);
+    }
   }
 
-  inlineCss(
+  async inlineCss(
     outputDirectory: string,
     cssFilename: string,
     options: BatfishOptions
   ): Promise<void> {
-    return loadInlineCss().then((inlineCss) =>
-      inlineCss(outputDirectory, cssFilename, options)
-    );
+    const inlineCss = await loadInlineCss();
+    return inlineCss(outputDirectory, cssFilename, options);
   }
 
-  generateSitemap(config: BatfishConfig): Promise<void> {
-    return loadGenerateSitemap().then((generateSitemap) =>
-      generateSitemap(config)
-    );
+  async generateSitemap(config: BatfishConfig): Promise<void> {
+    const generateSitemap = await loadGenerateSitemap();
+    return generateSitemap(config);
   }
 }

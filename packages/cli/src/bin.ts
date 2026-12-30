@@ -207,10 +207,10 @@ if (command === BatfishCommand.Start && cli.flags.browsers) {
 
 const projectDirectory = path.dirname(configPath);
 
-(() => {
+(async () => {
   if (command === BatfishCommand.WriteBabelrc) {
     const writeBabelrc = require(commandPaths[command]);
-    writeBabelrc(config, {
+    await writeBabelrc(config, {
       projectDirectory,
       outputDirectory: cli.flags.dir,
       target: cli.flags.target

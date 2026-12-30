@@ -2,6 +2,7 @@
 
 import { Context, Service } from 'cordis';
 import { createLazyModule } from './lazy';
+import { createWatcherOptions, registerWatcherCleanup } from './watch-events';
 import type {
   BatfishConfig,
   BatfishWatcherOptions
@@ -12,8 +13,12 @@ const loadNonPageFiles = createLazyModule<any>(
 );
 
 export default class BatfishAssets extends Service {
+  static inject = ['batfishReporter'];
+  private readonly serviceContext: Context;
+
   constructor(ctx: Context) {
     super(ctx, 'batfishAssets');
+    this.serviceContext = ctx;
   }
 
   async copy(config: BatfishConfig): Promise<void> {
@@ -23,9 +28,13 @@ export default class BatfishAssets extends Service {
 
   async watch(
     config: BatfishConfig,
-    options: BatfishWatcherOptions
+    options?: Partial<BatfishWatcherOptions>
   ): Promise<(() => void) | undefined> {
     const nonPageFiles = await loadNonPageFiles();
-    return nonPageFiles.watch(config, options);
+    const stop = nonPageFiles.watch(
+      config,
+      createWatcherOptions(this.serviceContext, options)
+    );
+    return registerWatcherCleanup(this.serviceContext, stop);
   }
 }

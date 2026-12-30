@@ -2,6 +2,7 @@
 
 import { Context, Service } from 'cordis';
 import { createLazyModule } from './lazy';
+import { createWatcherOptions, registerWatcherCleanup } from './watch-events';
 import type {
   BatfishConfig,
   BatfishWatcherOptions
@@ -15,8 +16,12 @@ const loadWatchCss = createLazyModule<any>(
 );
 
 export default class BatfishStylesheets extends Service {
+  static inject = ['batfishReporter'];
+  private readonly serviceContext: Context;
+
   constructor(ctx: Context) {
     super(ctx, 'batfishStylesheets');
+    this.serviceContext = ctx;
   }
 
   async compile(
@@ -24,21 +29,29 @@ export default class BatfishStylesheets extends Service {
     outputDirectory?: string,
     cache?: Map<string, any>
   ): Promise<string | undefined> {
+    this.serviceContext.emit('batfish/css/before', config);
     const compile = await loadCompileStylesheets();
+    let result: string | undefined;
     if (arguments.length <= 1) {
-      return compile(config);
+      result = await compile(config);
+    } else if (arguments.length === 2) {
+      result = await compile(config, outputDirectory);
+    } else {
+      result = await compile(config, outputDirectory, cache);
     }
-    if (arguments.length === 2) {
-      return compile(config, outputDirectory);
-    }
-    return compile(config, outputDirectory, cache);
+    this.serviceContext.emit('batfish/css/after', result, config);
+    return result;
   }
 
   async watch(
     config: BatfishConfig,
-    options: BatfishWatcherOptions
+    options?: Partial<BatfishWatcherOptions>
   ): Promise<(() => void) | undefined> {
     const watch = await loadWatchCss();
-    return watch(config, options);
+    const stop = watch(
+      config,
+      createWatcherOptions(this.serviceContext, options)
+    );
+    return registerWatcherCleanup(this.serviceContext, stop);
   }
 }

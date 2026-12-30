@@ -93,8 +93,8 @@ packages/webpack/src/
 
 ## 运行时编排
 
-- `@israyyo/batfish-core` 为 `build`、`start`、`serve-static` 与 `write-babelrc` 提供 Cordis 命令插件。`createApp()` 组合服务与命令插件；`createCommandEmitter()` 将 Cordis 生命周期事件桥接到 CLI 与 Node API 使用的旧版 `EventEmitter` API。
-- 服务覆盖配置（`batfishConfig`）、日志（`batfishReporter`）、临时工作区（`batfishWorkspace`）、Rspack 编译（`batfishWebpack`）、样式表（`batfishStylesheets`）、生成页面与 context 模块（`batfishAssets`）、HTML 渲染（`batfishHtml`）、HTTP 服务器（`batfishServer`）、文件监听（`batfishWatcher`）以及 `.babelrc` 生成（`batfishBabelrc`）。
+- `@israyyo/batfish-core` 为 `build`、`start`、`serve-static` 与 `write-babelrc` 提供 Cordis 命令插件。`createApp()` 根据静态 `inject` 元数据按依赖层组合服务与命令插件；`createCommandEmitter()` 将 Cordis 生命周期事件桥接到旧版 `EventEmitter` API，并把返回的 emitter 关联回其应用（`app`、`ctx`、`dispose`）。每个应用使用独立的根 `Context`，因此多站点或多测试可并发运行而不会共享服务或释放状态。
+- 服务覆盖配置（`batfishConfig`）、日志（`batfishReporter`）、临时工作区（`batfishWorkspace`）、Rspack 编译（`batfishWebpack`）、样式表（`batfishStylesheets`）、生成页面与 context 模块（`batfishAssets`）、HTML 渲染（`batfishHtml`）、HTTP 服务器（`batfishServer`）、文件监听（`batfishWatcher`）以及 `.babelrc` 生成（`batfishBabelrc`）。服务通过 `ctx.effect()` 自行托管 watcher/server 清理，并通过 reporter 与 Cordis 事件通信（`batfish/reload`、`batfish/watch/first-compile`，以及 `batfish/webpack/client-config`、`batfish/css/before`、`batfish/html/before` 等阶段钩子）。
 - `@israyyo/batfish-webpack` 拥有生成的 Rspack 配置所引用的运行时文件。Core 通过 `webpackRuntimePaths` 获取它们的绝对路径，因此无需硬编码 webpack 包的构建布局。
 - `@israyyo/batfish-cli` 通过 `@israyyo/batfish-core` 的子路径导出延迟加载命令模块，以保持启动与 `--help` 速度。
 

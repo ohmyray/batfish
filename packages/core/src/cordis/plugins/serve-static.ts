@@ -12,10 +12,7 @@ const serveStaticPlugin = {
     const reporter = ctx.batfishReporter;
 
     try {
-      const checkPort = ctx.batfishServer.checkPort(
-        batfishConfig.port,
-        (message) => reporter.notify(message)
-      );
+      const checkPort = ctx.batfishServer.checkPort(batfishConfig.port);
       const [pagesData, actualPort]: any = await Promise.all([
         ctx.batfishServer.getPagesData(batfishConfig),
         checkPort
@@ -24,7 +21,6 @@ const serveStaticPlugin = {
         batfishConfig,
         pagesData
       );
-      ctx.effect(() => () => ctx.batfishServer.closeServer(server));
       server.on('error', (error: unknown) => reporter.error(error));
       server.on('listening', () => {
         reporter.notify(serverInitMessage(batfishConfig, actualPort));

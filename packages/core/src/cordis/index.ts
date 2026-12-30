@@ -7,6 +7,8 @@ import { BatfishCommand } from '@israyyo/batfish-types';
 import type {
   BatfishApp,
   BatfishAppOptions,
+  BatfishCommandEmitter,
+  BatfishEventEmitter,
   BatfishPluginEntry,
   BatfishValidationOptions,
   BatfishConfigInput
@@ -25,7 +27,6 @@ import buildPlugin from './plugins/build';
 import startPlugin from './plugins/start';
 import serveStaticPlugin from './plugins/serve-static';
 import writeBabelrcPlugin from './plugins/write-babelrc';
-import './types';
 
 export { BatfishCommand };
 
@@ -47,6 +48,30 @@ const commandPlugins: Record<BatfishCommand, Component> = {
   [BatfishCommand.ServeStatic]: serveStaticPlugin,
   [BatfishCommand.WriteBabelrc]: writeBabelrcPlugin
 };
+
+async function loadCoreServices(ctx: Context): Promise<void> {
+  let remaining = coreServices.slice();
+  while (remaining.length > 0) {
+    const ready = remaining.filter((ServiceClass) => {
+      const inject = (ServiceClass as any).inject;
+      const dependencies = Array.isArray(inject)
+        ? inject
+        : inject
+        ? Object.keys(inject)
+        : [];
+      return dependencies.every((name: string) => ctx.get(name) !== undefined);
+    });
+    if (ready.length === 0) {
+      throw new Error('Unable to resolve Batfish core service dependencies');
+    }
+    await Promise.all(
+      ready.map((ServiceClass) => ctx.plugin(ServiceClass as any))
+    );
+    remaining = remaining.filter(
+      (ServiceClass) => !ready.includes(ServiceClass)
+    );
+  }
+}
 
 function isPluginEntry(entry: any): entry is BatfishPluginEntry {
   return Boolean(
@@ -120,9 +145,9 @@ export function createBatfishApp(options: BatfishAppOptions): BatfishApp {
   });
 
   const start = async () => {
-    for (const ServiceClass of coreServices) {
-      await ctx.plugin(ServiceClass as any);
-    }
+    // Load services in dependency tiers derived from static `inject` metadata,
+    // so registration order does not depend on the coreServices array order.
+    await loadCoreServices(ctx);
     const plugins = [
       ...(configService.config.plugins || []),
       ...(options.plugins || [])
@@ -156,13 +181,33 @@ export function createBatfishApp(options: BatfishAppOptions): BatfishApp {
   };
 }
 
+function linkEmitterToApp(
+  emitter: BatfishEventEmitter,
+  app: BatfishApp
+): BatfishCommandEmitter {
+  const commandEmitter = emitter as BatfishCommandEmitter;
+  Object.defineProperty(commandEmitter, 'app', {
+    value: app,
+    enumerable: true,
+    configurable: true
+  });
+  Object.defineProperty(commandEmitter, 'ctx', {
+    get: () => app.ctx,
+    enumerable: false,
+    configurable: true
+  });
+  commandEmitter.dispose = () => app.dispose();
+  return commandEmitter;
+}
+
 export function createCommandEmitter(
   options: BatfishAppOptions
-): BatfishApp['emitter'] {
+): BatfishCommandEmitter {
   try {
-    return createBatfishApp(options).emitter;
+    const app = createBatfishApp(options);
+    return linkEmitterToApp(app.emitter, app);
   } catch (error) {
-    const emitter = new EventEmitter();
+    const emitter = new EventEmitter() as BatfishCommandEmitter;
     // setImmediate allows callers to attach listeners before the error fires.
     setImmediate(() => {
       emitter.emit(constants.EVENT_ERROR, error);

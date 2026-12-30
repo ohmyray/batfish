@@ -2,10 +2,7 @@
 
 import chalk from 'chalk';
 import type { Context } from 'cordis';
-import type {
-  BatfishDevServer,
-  BatfishReloadEvent
-} from '@israyyo/batfish-types';
+import type { BatfishDevServer } from '@israyyo/batfish-types';
 import serverInitMessage from '../../server/server-init-message';
 
 const startPlugin = {
@@ -28,10 +25,7 @@ const startPlugin = {
       reporter.notifyAll(...messages);
 
     try {
-      const checkPort = ctx.batfishServer.checkPort(
-        batfishConfig.port,
-        (message) => emitNotification(message)
-      );
+      const checkPort = ctx.batfishServer.checkPort(batfishConfig.port);
 
       await ctx.batfishWorkspace.clearOutput(batfishConfig);
       reporter.progressAt(5, 'Starting development server ...');
@@ -54,11 +48,6 @@ const startPlugin = {
       let firstCompileDone = false;
       let devServerReady = false;
       let readyEmitted = false;
-      const reload = (event: BatfishReloadEvent) => {
-        if (server && typeof server.reload === 'function') {
-          server.reload(event);
-        }
-      };
       const announceReady = () => {
         if (
           !devServerReady ||
@@ -73,35 +62,31 @@ const startPlugin = {
         emitNotification(serverInitMessage(batfishConfig, actualPort));
         ctx.emit('batfish/start/ready', actualPort);
       };
+      ctx.on('batfish/reload', (event) => {
+        if (server && typeof server.reload === 'function') {
+          server.reload(event);
+        }
+      });
+      ctx.on('batfish/watch/first-compile', () => {
+        firstCompileDone = true;
+        announceReady();
+      });
 
       // Start lazy-loading and launching the Webpack watcher immediately so
       // its first compilation overlaps CSS compilation, asset copying, and
       // dev server setup.
-      const webpackWatcherPromise = ctx.batfishWatcher.watchWebpack(
-        batfishConfig,
-        {
-          onFirstCompile: () => {
-            firstCompileDone = true;
-            announceReady();
-          },
-          onNotification: emitNotification,
-          onError: emitError,
-          onReload: reload
-        }
-      );
+      const webpackWatcherPromise =
+        ctx.batfishWatcher.watchWebpack(batfishConfig);
 
-      const [actualPortResult, , , stopWebpackWatcher] = (await Promise.all([
+      const [actualPortResult] = (await Promise.all([
         trackSetup(checkPort),
         trackSetup(
           ctx.batfishStylesheets.compile(batfishConfig).catch(emitError)
         ),
         trackSetup(ctx.batfishAssets.copy(batfishConfig)),
         webpackWatcherPromise
-      ])) as [number, unknown, unknown, (() => void) | undefined];
+      ])) as [number, unknown, unknown, unknown];
       actualPort = actualPortResult;
-      if (typeof stopWebpackWatcher === 'function') {
-        ctx.effect(() => stopWebpackWatcher);
-      }
 
       reporter.progressAt(55, 'Starting dev server ...');
       server = await ctx.batfishServer.startDevServer(
@@ -109,28 +94,9 @@ const startPlugin = {
         actualPort
       );
       devServerReady = true;
-      ctx.effect(() => () => ctx.batfishServer.stopDevServer(server));
 
-      const watcherOptions = {
-        onError: emitError,
-        onNotification: emitNotification,
-        onReload: reload
-      };
-      const stopCssWatcher = await ctx.batfishWatcher.watchCss(
-        batfishConfig,
-        watcherOptions
-      );
-      if (typeof stopCssWatcher === 'function') {
-        ctx.effect(() => stopCssWatcher);
-      }
-
-      const stopAssetWatcher = await ctx.batfishAssets.watch(
-        batfishConfig,
-        watcherOptions
-      );
-      if (typeof stopAssetWatcher === 'function') {
-        ctx.effect(() => stopAssetWatcher);
-      }
+      await ctx.batfishWatcher.watchCss(batfishConfig);
+      await ctx.batfishWatcher.watchNonPageFiles(batfishConfig);
 
       reporter.progressAt(70, 'Compiling browser bundle ...');
       announceReady();

@@ -5,12 +5,15 @@ import { BatfishLifecycleEvent } from '@israyyo/batfish-types';
 import type { BatfishProgress } from '@israyyo/batfish-types';
 
 export default class BatfishReporter extends Service {
+  private readonly serviceContext: Context;
+
   constructor(ctx: Context) {
     super(ctx, 'batfishReporter');
+    this.serviceContext = ctx;
   }
 
   notify(message: string): void {
-    this.ctx.emit(BatfishLifecycleEvent.Notification, message);
+    this.serviceContext.emit(BatfishLifecycleEvent.Notification, message);
   }
 
   notifyAll(...messages: string[]): void {
@@ -18,7 +21,7 @@ export default class BatfishReporter extends Service {
   }
 
   progress(update: BatfishProgress): void {
-    this.ctx.emit(BatfishLifecycleEvent.Progress, update);
+    this.serviceContext.emit(BatfishLifecycleEvent.Progress, update);
   }
 
   progressAt(percent: number, label: string, done = false): void {
@@ -26,10 +29,10 @@ export default class BatfishReporter extends Service {
   }
 
   error(error: unknown): void {
-    this.ctx.emit(BatfishLifecycleEvent.Error, error);
+    this.serviceContext.emit(BatfishLifecycleEvent.Error, error);
   }
 
   done(): void {
-    this.ctx.emit(BatfishLifecycleEvent.Done);
+    this.serviceContext.emit(BatfishLifecycleEvent.Done);
   }
 }

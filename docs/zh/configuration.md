@@ -336,7 +336,9 @@ export default function config(): BatfishConfigInput {
 ```
 
 内置服务通过 Cordis context 暴露为 `batfishConfig`、`batfishReporter`、`batfishWorkspace`、`batfishWebpack`、`batfishStylesheets`、`batfishAssets`、`batfishHtml`、`batfishServer`、`batfishWatcher` 与 `batfishBabelrc`。
-构建生命周期事件包括 `batfish/build/before` 与 `batfish/build/after`；开发服务器启动完成会触发 `batfish/start/ready`。
+服务通过静态 `inject` 声明依赖，并在自身托管资源清理 effect，因此插件只需注入所需服务，无需负责 watcher/server 的释放。
+构建生命周期事件包括 `batfish/build/before` 与 `batfish/build/after`；开发启动还会触发 `batfish/start/ready`、`batfish/watch/first-compile` 与 `batfish/reload`。
+插件还可以订阅 `batfish/webpack/client-config`、`batfish/webpack/static-config`、`batfish/css/before`、`batfish/css/after`、`batfish/html/before`、`batfish/html/after`，用于观察或修改各阶段输入与输出。
 
 ### webpackStaticStubReactComponent
 

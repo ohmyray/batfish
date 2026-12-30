@@ -9,7 +9,8 @@ import type {
   BatfishWatcherOptions,
   BatfishWriteBabelrcOptions,
   BatfishPluginEntry,
-  BatfishDevServer
+  BatfishDevServer,
+  BatfishReloadEvent
 } from './config';
 import type { Server as HttpServer } from 'http';
 
@@ -19,6 +20,16 @@ export interface BatfishEventEmitter {
   once(event: string, listener: (...args: any[]) => void): this;
   emit(event: string, ...args: any[]): boolean;
   removeListener(event: string, listener: (...args: any[]) => void): this;
+}
+
+/** EventEmitter returned by command helpers, linked to its Cordis app. */
+export interface BatfishCommandEmitter extends BatfishEventEmitter {
+  /** Cordis application backing the command, when created successfully. */
+  app?: BatfishApp;
+  /** Convenience alias for `app.ctx`. */
+  ctx?: BatfishCordisContext;
+  /** Convenience alias for `app.dispose()`. */
+  dispose?(): Promise<void>;
 }
 
 /** Contract for the validated configuration service (`batfishConfig`). */
@@ -67,7 +78,7 @@ export interface BatfishStylesheetsContract {
   ): Promise<string | undefined>;
   watch(
     config: BatfishConfig,
-    options: BatfishWatcherOptions
+    options?: Partial<BatfishWatcherOptions>
   ): Promise<(() => void) | undefined>;
 }
 
@@ -76,7 +87,7 @@ export interface BatfishAssetsContract {
   copy(config: BatfishConfig): Promise<void>;
   watch(
     config: BatfishConfig,
-    options: BatfishWatcherOptions
+    options?: Partial<BatfishWatcherOptions>
   ): Promise<(() => void) | undefined>;
 }
 
@@ -113,15 +124,15 @@ export interface BatfishServerContract {
 export interface BatfishWatcherContract {
   watchWebpack(
     config: BatfishConfig,
-    options: BatfishWatcherOptions
+    options?: Partial<BatfishWatcherOptions>
   ): Promise<(() => void) | undefined>;
   watchCss(
     config: BatfishConfig,
-    options: BatfishWatcherOptions
+    options?: Partial<BatfishWatcherOptions>
   ): Promise<(() => void) | undefined>;
   watchNonPageFiles(
     config: BatfishConfig,
-    options: BatfishWatcherOptions
+    options?: Partial<BatfishWatcherOptions>
   ): Promise<(() => void) | undefined>;
 }
 
@@ -193,5 +204,22 @@ declare module 'cordis' {
     'batfish/start/ready'(port: number): void;
     'batfish/server/listening'(port: number): void;
     'batfish/write-babelrc'(filepath: string): void;
+    'batfish/reload'(event: BatfishReloadEvent): void;
+    'batfish/watch/first-compile'(): void;
+    'batfish/webpack/client-config'(
+      config: any,
+      batfishConfig: BatfishConfig
+    ): void;
+    'batfish/webpack/static-config'(
+      config: any,
+      batfishConfig: BatfishConfig
+    ): void;
+    'batfish/css/before'(batfishConfig: BatfishConfig): void;
+    'batfish/css/after'(
+      filename: string | undefined,
+      batfishConfig: BatfishConfig
+    ): void;
+    'batfish/html/before'(batfishConfig: BatfishConfig): void;
+    'batfish/html/after'(batfishConfig: BatfishConfig): void;
   }
 }

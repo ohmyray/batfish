@@ -2,7 +2,10 @@
 
 import { Context, Service } from 'cordis';
 import { createLazyModule } from './lazy';
-import type { BatfishCompilerStats } from '@israyyo/batfish-types';
+import type {
+  BatfishCompilerStats,
+  BatfishConfig
+} from '@israyyo/batfish-types';
 
 const loadClientConfig = createLazyModule<any>(
   () => import('../../webpack/create-webpack-config-client')
@@ -18,20 +21,28 @@ const loadWriteStats = createLazyModule<any>(
 );
 
 export default class BatfishWebpack extends Service {
+  private readonly serviceContext: Context;
+
   constructor(ctx: Context) {
     super(ctx, 'batfishWebpack');
+    this.serviceContext = ctx;
   }
 
-  async createClientConfig(config: any, options?: any): Promise<any> {
+  async createClientConfig(config: BatfishConfig, options?: any): Promise<any> {
     const createConfig = await loadClientConfig();
-    return arguments.length > 1
-      ? createConfig(config, options)
-      : createConfig(config);
+    const result =
+      arguments.length > 1
+        ? await createConfig(config, options)
+        : await createConfig(config);
+    this.serviceContext.emit('batfish/webpack/client-config', result, config);
+    return result;
   }
 
-  async createStaticConfig(config: any): Promise<any> {
+  async createStaticConfig(config: BatfishConfig): Promise<any> {
     const createConfig = await loadStaticConfig();
-    return createConfig(config);
+    const result = await createConfig(config);
+    this.serviceContext.emit('batfish/webpack/static-config', result, config);
+    return result;
   }
 
   async compile(config: any): Promise<BatfishCompilerStats> {

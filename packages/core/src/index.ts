@@ -11,6 +11,7 @@ export type {
   BatfishApp,
   BatfishAppOptions,
   BatfishCommand as BatfishCommandName,
+  BatfishCommandEmitter,
   BatfishConfig,
   BatfishConfigInput,
   BatfishCordisContext,

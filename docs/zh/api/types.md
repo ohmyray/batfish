@@ -126,7 +126,7 @@ type BatfishErrorHandler = (error: unknown) => void;
 
 ### `BatfishCordisEventMap`
 
-Batfish 运行时触发的类型安全 Cordis 事件负载映射，对应 `BatfishLifecycleEvent` 中的事件名，例如 `'batfish/progress'` 为 `BatfishProgress`，`'batfish/build/before'` 与 `'batfish/build/after'` 为 `BatfishConfig`，`'batfish/start/ready'` 为端口号 `number`，`'batfish/write-babelrc'` 为输出路径 `string`。
+Batfish 运行时触发的类型安全 Cordis 事件负载映射，对应 `BatfishLifecycleEvent` 中的事件名，例如 `'batfish/progress'` 为 `BatfishProgress`，`'batfish/build/before'` 与 `'batfish/build/after'` 为 `BatfishConfig`，`'batfish/start/ready'` 为端口号 `number`，`'batfish/write-babelrc'` 为输出路径 `string`；还包括 `'batfish/reload'`、`'batfish/watch/first-compile'`、`'batfish/webpack/client-config'`、`'batfish/webpack/static-config'`、`'batfish/css/before'`、`'batfish/css/after'`、`'batfish/html/before'` 与 `'batfish/html/after'`。
 
 ## 配置
 
@@ -353,6 +353,10 @@ Cordis context 上暴露的服务契约与应用句柄。
 
 公共 Node API 使用的最小 EventEmitter 契约：`on`、`once`、`emit` 与 `removeListener`。
 
+### `BatfishCommandEmitter`
+
+命令辅助函数返回的 EventEmitter：在 `BatfishEventEmitter` 基础上通过 `app`、`ctx` 与 `dispose()` 关联到背后的 Cordis 应用。
+
 ### `BatfishConfigServiceContract`
 
 校验后的配置服务（`batfishConfig`）契约，暴露 `rawConfig`、`projectDirectory`、`config`、`outputDirectory`、`assetsDirectory`、`assetsConfig`、`stylesheetsIsEmpty`、`shouldInlineCss` 与 `shouldGenerateSitemap`。
@@ -387,7 +391,7 @@ HTML 渲染与构建后生成服务（`batfishHtml`）契约：`preloadBuild`、
 
 ### `BatfishWatcherContract`
 
-开发监听服务（`batfishWatcher`）契约：`watchWebpack`、`watchCss` 与 `watchNonPageFiles`。
+开发监听服务（`batfishWatcher`）契约：`watchWebpack`、`watchCss` 与 `watchNonPageFiles`（`options` 均可省略，服务默认通过 reporter 与 Cordis 事件上报）。
 
 ### `BatfishBabelrcContract`
 

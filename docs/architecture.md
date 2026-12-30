@@ -126,14 +126,20 @@ links.
 
 - `@israyyo/batfish-core` exposes Cordis command plugins for `build`, `start`,
   `serve-static`, and `write-babelrc`. `createApp()` composes services and
-  command plugins; `createCommandEmitter()` bridges Cordis lifecycle events to
-  the legacy `EventEmitter` API used by the CLI and Node API.
+  command plugins in dependency tiers derived from static `inject` metadata;
+  `createCommandEmitter()` bridges Cordis lifecycle events to the legacy
+  `EventEmitter` API and links the emitter back to its app (`app`, `ctx`,
+  `dispose`). Each app uses an isolated root `Context`, so multiple sites or
+  tests can run concurrently without sharing services or disposal state.
 - Services cover configuration (`batfishConfig`), logging (`batfishReporter`),
   temporary workspaces (`batfishWorkspace`), Rspack compilation
   (`batfishWebpack`), stylesheets (`batfishStylesheets`), generated pages and
   context modules (`batfishAssets`), HTML rendering (`batfishHtml`), HTTP
   servers (`batfishServer`), file watching (`batfishWatcher`), and `.babelrc`
-  generation (`batfishBabelrc`).
+  generation (`batfishBabelrc`). Services own watcher/server cleanup via
+  `ctx.effect()` and communicate through reporter/Cordis events
+  (`batfish/reload`, `batfish/watch/first-compile`, and phase hooks such as
+  `batfish/webpack/client-config`, `batfish/css/before`, `batfish/html/before`).
 - `@israyyo/batfish-webpack` owns the runtime files referenced by generated
   Rspack configurations. Core obtains their absolute paths through
   `webpackRuntimePaths`, so core never hardcodes the webpack package build

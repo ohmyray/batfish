@@ -78,6 +78,14 @@ vi.mock('../packages/core/src/config/validate-config', () => {
 describe('Cordis start lifecycle', () => {
   beforeEach(() => {
     Object.values(stops).forEach((stop) => stop.mockClear());
+    mockcompileStylesheets.mockClear();
+    mockwatchCss.mockClear();
+    mockwatchWebpack.mockClear();
+    mockmaybeClearOutputDirectory.mockClear();
+    mockvalidateConfig.mockClear();
+    mockdevServer.mockClear();
+    mocknonPageFiles.copy.mockClear();
+    mocknonPageFiles.watch.mockClear();
   });
 
   test('disposes dev server and all watchers when the context is disposed', async () => {
@@ -107,5 +115,32 @@ describe('Cordis start lifecycle', () => {
     expect(stops.webpack).toHaveBeenCalledTimes(1);
     expect(app.ctx.get('batfishWatcher')).toBeUndefined();
     expect(app.ctx.get('batfishServer')).toBeUndefined();
+  });
+
+  test('emits ready after first compile and forwards reload events to the dev server', async () => {
+    const reload = vi.fn();
+    mockdevServer.mockResolvedValueOnce({
+      port: 6666,
+      reload,
+      exit: stops.devServer
+    });
+    const app = createBatfishApp({
+      command: 'start',
+      rawConfig: {},
+      projectDirectory: '/mock/project'
+    });
+    const readyPorts: number[] = [];
+    app.ctx.on('batfish/start/ready', (port) => readyPorts.push(port));
+    await app.ready;
+
+    const options = mockwatchWebpack.mock.calls[0][1];
+    expect(options.onFirstCompile).toBeTypeOf('function');
+    options.onFirstCompile();
+    expect(readyPorts).toEqual([6666]);
+
+    options.onReload({ type: 'css' });
+    expect(reload).toHaveBeenCalledWith({ type: 'css' });
+
+    await app.dispose();
   });
 });

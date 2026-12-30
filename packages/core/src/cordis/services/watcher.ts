@@ -2,6 +2,7 @@
 
 import { Context, Service } from 'cordis';
 import { createLazyModule } from './lazy';
+import { createWatcherOptions, registerWatcherCleanup } from './watch-events';
 import type {
   BatfishConfig,
   BatfishWatcherOptions
@@ -18,31 +19,47 @@ const loadNonPageFiles = createLazyModule<any>(
 );
 
 export default class BatfishWatcher extends Service {
+  static inject = ['batfishReporter'];
+  private readonly serviceContext: Context;
+
   constructor(ctx: Context) {
     super(ctx, 'batfishWatcher');
+    this.serviceContext = ctx;
   }
 
   async watchWebpack(
     config: BatfishConfig,
-    options: BatfishWatcherOptions
+    options?: Partial<BatfishWatcherOptions>
   ): Promise<(() => void) | undefined> {
     const watch = await loadWatchWebpack();
-    return watch(config, options);
+    const stop = watch(
+      config,
+      createWatcherOptions(this.serviceContext, options)
+    );
+    return registerWatcherCleanup(this.serviceContext, stop);
   }
 
   async watchCss(
     config: BatfishConfig,
-    options: BatfishWatcherOptions
+    options?: Partial<BatfishWatcherOptions>
   ): Promise<(() => void) | undefined> {
     const watch = await loadWatchCss();
-    return watch(config, options);
+    const stop = watch(
+      config,
+      createWatcherOptions(this.serviceContext, options)
+    );
+    return registerWatcherCleanup(this.serviceContext, stop);
   }
 
   async watchNonPageFiles(
     config: BatfishConfig,
-    options: BatfishWatcherOptions
+    options?: Partial<BatfishWatcherOptions>
   ): Promise<(() => void) | undefined> {
     const nonPageFiles = await loadNonPageFiles();
-    return nonPageFiles.watch(config, options);
+    const stop = nonPageFiles.watch(
+      config,
+      createWatcherOptions(this.serviceContext, options)
+    );
+    return registerWatcherCleanup(this.serviceContext, stop);
   }
 }
