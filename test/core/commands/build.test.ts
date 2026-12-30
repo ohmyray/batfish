@@ -160,10 +160,14 @@ describe('build', () => {
       flush().then(() => {
         try {
           expect(mockcreateWebpackConfigClient).toHaveBeenCalledTimes(1);
-          expect(mockcreateWebpackConfigClient).toHaveBeenCalledWith({
+          const call = mockcreateWebpackConfigClient.mock.calls[0];
+          expect(call.length).toBe(3);
+          expect(call[0]).toEqual({
             outputDirectory: path.join('/mock/output', 'site_assets'),
             publicAssetsPath: 'site_assets'
           });
+          expect(call[1]).toBeUndefined();
+          expect(call[2]).toBeTruthy();
           done();
         } catch (e) {
           done(e);
@@ -181,10 +185,13 @@ describe('build', () => {
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
         expect(mockcreateWebpackConfigStatic).toHaveBeenCalledTimes(1);
-        expect(mockcreateWebpackConfigStatic).toHaveBeenCalledWith({
+        const call = mockcreateWebpackConfigStatic.mock.calls[0];
+        expect(call.length).toBe(2);
+        expect(call[0]).toEqual({
           outputDirectory: path.join('/mock/output', 'site_assets'),
           publicAssetsPath: 'site_assets'
         });
+        expect(call[1]).toBeTruthy();
         done();
       });
     }));
@@ -268,12 +275,15 @@ describe('build', () => {
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
         expect(mockcreateWebpackConfigClient).toHaveBeenCalledTimes(1);
-        expect(mockcreateWebpackConfigClient).toHaveBeenCalledWith(
+        const call = mockcreateWebpackConfigClient.mock.calls[0];
+        expect(call.length).toBe(3);
+        expect(call[0]).toEqual(
           Object.assign({}, mockvalidateConfig.mockValidatedConfig, {
             outputDirectory: path.join('/mock/output', 'assets'),
             production: true
           })
         );
+        expect(call[2]).toBeTruthy();
         done();
       });
     }));
@@ -350,12 +360,15 @@ describe('build', () => {
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
         expect(mockcreateWebpackConfigStatic).toHaveBeenCalledTimes(1);
-        expect(mockcreateWebpackConfigStatic).toHaveBeenCalledWith(
+        const staticCall = mockcreateWebpackConfigStatic.mock.calls[0];
+        expect(staticCall.length).toBe(2);
+        expect(staticCall[0]).toEqual(
           Object.assign({}, mockvalidateConfig.mockValidatedConfig, {
             outputDirectory: path.join('/mock/output', 'assets'),
             production: true
           })
         );
+        expect(staticCall[1]).toBeTruthy();
         done();
       });
     }));

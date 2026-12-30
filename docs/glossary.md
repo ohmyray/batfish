@@ -9,3 +9,4 @@
 
 - **Kernel**: minimal Cordis runtime bootstrap exposing `runtime.start()`; owns no command-specific or business logic.
 - **BuildOrchestrator**: built-in plugin service (`batfishBuildOrchestrator`) that coordinates the build pipeline and exposes `run()`.
+- **ContentPlugin**: built-in plugin service (`batfishContent`) that owns page discovery caches and context-module generation; emits `batfish/content/before` and `batfish/content/after` and resets build caches via `batfish/build/before`.

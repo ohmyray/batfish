@@ -73,6 +73,7 @@ export type {
   BatfishCommandEmitter,
   BatfishConfigServiceContract,
   BatfishBuildOrchestratorContract,
+  BatfishContentContract,
   BatfishReporterContract,
   BatfishWorkspaceContract,
   BatfishWebpackContract,

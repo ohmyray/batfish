@@ -12,7 +12,11 @@ import getEnvBrowserslist from '../../config/get-env-browserslist';
 import { getWebpackPersistentCacheFingerprint } from '../cache/persistent-cache-fingerprint';
 import { webpackRuntimePaths } from '@israyyo/batfish-webpack';
 import { BatfishTarget } from '@israyyo/batfish-types';
-import type { BatfishConfig, BatfishOptions } from '@israyyo/batfish-types';
+import type {
+  BatfishConfig,
+  BatfishContentContract,
+  BatfishOptions
+} from '@israyyo/batfish-types';
 
 const require = createRequire(import.meta.url);
 const currentFilePath = fileURLToPath(import.meta.url);
@@ -50,7 +54,13 @@ const loaderSearchDirectories = Array.from(
 const cachedConfigs = new Map<string, Promise<any>>();
 const contextModulePromises = new Map<string, Promise<any>>();
 
-function getContextModule(batfishConfig: BatfishConfig) {
+function getContextModule(
+  batfishConfig: BatfishConfig,
+  content?: BatfishContentContract
+) {
+  if (content) {
+    return content.writeContextModule(batfishConfig);
+  }
   const key = [
     batfishConfig.pagesDirectory,
     batfishConfig.outputDirectory,
@@ -70,7 +80,8 @@ function getContextModule(batfishConfig: BatfishConfig) {
 // Create the base Webpack configuration, shared by both client and static builds.
 function createWebpackConfigBase(
   batfishConfig: BatfishConfig,
-  options: BatfishOptions = {}
+  options: BatfishOptions = {},
+  content?: BatfishContentContract
 ) {
   const cacheKey = [
     batfishConfig.pagesDirectory,
@@ -82,7 +93,7 @@ function createWebpackConfigBase(
   const cached = cachedConfigs.get(cacheKey);
   if (cached) return cached;
 
-  const configPromise = getContextModule(batfishConfig)
+  const configPromise = getContextModule(batfishConfig, content)
     .then((batfishContextPath: any) => {
       const jsxtremeMarkdownOptions = cloneDeep(
         batfishConfig.jsxtremeMarkdownOptions

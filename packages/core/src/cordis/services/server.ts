@@ -11,16 +11,13 @@ const loadPort = createLazyModule<any>(() => import('../../server/get-port'));
 const loadDevServer = createLazyModule<any>(
   () => import('../../server/dev-server')
 );
-const loadPagesData = createLazyModule<any>(
-  () => import('../../build/pages/get-pages-data')
-);
 const loadConnect = createLazyModule<any>(() => import('connect'));
 const loadStaticMiddleware = createLazyModule<any>(
   () => import('../../server/middleware/static-server-middleware')
 );
 
 export default class BatfishServer extends Service {
-  static inject = ['batfishReporter'];
+  static inject = ['batfishReporter', 'batfishContent'];
   private readonly serviceContext: Context;
 
   constructor(ctx: Context) {
@@ -67,8 +64,7 @@ export default class BatfishServer extends Service {
   async getPagesData(
     config: BatfishConfig
   ): Promise<Record<string, BatfishPageData>> {
-    const getPagesData = await loadPagesData();
-    return getPagesData(config);
+    return this.serviceContext.batfishContent.getPagesData(config);
   }
 
   async createStaticServer(

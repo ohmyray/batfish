@@ -23,6 +23,7 @@ import BatfishServer from './services/server';
 import BatfishWatcher from './services/watcher';
 import BatfishBabelrc from './services/babelrc';
 import BatfishBuildOrchestrator from './plugins/build-orchestrator';
+import ContentPlugin from './plugins/content';
 
 const coreServices = [
   BatfishReporter,
@@ -38,7 +39,7 @@ const coreServices = [
   BatfishBabelrc
 ];
 
-const builtinPlugins = [BatfishBuildOrchestrator];
+const builtinPlugins = [ContentPlugin, BatfishBuildOrchestrator];
 
 export interface BatfishRuntimeOptions {
   rawConfig?: BatfishConfigInput;
@@ -59,6 +60,7 @@ async function loadComponentsByDependency(
   ctx: Context,
   components: any[]
 ): Promise<void> {
+  const builtinSet = new Set<any>(builtinPlugins);
   let remaining = components.slice();
   while (remaining.length > 0) {
     const ready = remaining.filter((component) => {
@@ -73,7 +75,13 @@ async function loadComponentsByDependency(
     if (ready.length === 0) {
       throw new Error('Unable to resolve Batfish core service dependencies');
     }
-    await Promise.all(ready.map((component) => ctx.use(component as any)));
+    await Promise.all(
+      ready.map((component) =>
+        builtinSet.has(component)
+          ? ctx.batfishPlugins.use(component)
+          : ctx.use(component as any)
+      )
+    );
     remaining = remaining.filter((component) => !ready.includes(component));
   }
 }
@@ -94,8 +102,7 @@ export function createRuntime(options: BatfishRuntimeOptions): BatfishRuntime {
   });
 
   const start = async () => {
-    await loadComponentsByDependency(ctx, coreServices);
-    await loadComponentsByDependency(ctx, builtinPlugins);
+    await loadComponentsByDependency(ctx, [...coreServices, ...builtinPlugins]);
     const plugins = [
       ...(configService.config.plugins || []),
       ...(options.plugins ? normalizeSitePlugins(options.plugins) : [])

@@ -957,6 +957,15 @@ Contract for the built-in build coordination plugin (`batfishBuildOrchestrator`)
 | --- | --- | --- |
 | `run` | `run(): Promise<void>` | Run the build pipeline and resolve when the build has finished. |
 
+### `BatfishContentContract`
+
+Contract for the content pipeline plugin (`batfishContent`).
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `writeContextModule` | `writeContextModule(config: BatfishConfig, options?: any): Promise<string>` | Generate the Rspack context module from discovered pages. |
+| `getPagesData` | `getPagesData( config: BatfishConfig ): Promise<Record<string, BatfishPageData>>` | Discover page metadata and front matter for a build or server. |
+
 ### `BatfishCordisContext`
 
 Full Cordis context augmentation contributed by the Batfish runtime.
@@ -968,6 +977,7 @@ Extends `Context`.
 | `batfishPlugins` | `BatfishPluginsContract` |  |
 | `batfishConfig` | `BatfishConfigServiceContract` |  |
 | `batfishBuildOrchestrator` | `BatfishBuildOrchestratorContract` |  |
+| `batfishContent` | `BatfishContentContract` |  |
 | `batfishReporter` | `BatfishReporterContract` |  |
 | `batfishWorkspace` | `BatfishWorkspaceContract` |  |
 | `batfishWebpack` | `BatfishWebpackContract` |  |

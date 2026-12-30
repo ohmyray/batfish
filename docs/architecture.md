@@ -245,6 +245,8 @@ the dependency packages before the root facade.
 
 - [Glossary](./glossary.md)
 - [ADR 0001: RspackBridge compiler hook tap lifecycle](./adr/0001-rspack-bridge-tap-untap.md)
+- [ADR 0002: BuildOrchestrator as a built-in plugin](./adr/0002-build-orchestrator-builtin-plugin.md)
+- [ADR 0003: ContentPlugin as the first migrated business service](./adr/0003-content-plugin.md)
 
 ## Kernel and BuildOrchestrator (P2)
 
@@ -259,3 +261,12 @@ The composition root is split into two layers:
 `BatfishBuildOrchestrator` (`batfishBuildOrchestrator`) is mounted as a
 built-in plugin. The `batfish-build` command plugin only injects it and calls
 `run()`. See [ADR 0002](./adr/0002-build-orchestrator-builtin-plugin.md).
+
+## ContentPlugin (P3)
+
+`ContentPlugin` (`batfishContent`) is the first business service built-in
+plugin. It owns page discovery/context-module caches, resets build caches on
+`batfish/build/before`, and clears listeners/resources when its fiber is
+disposed. `BatfishWebpack` and `BatfishServer` inject `batfishContent`; webpack
+config builders fall back to direct content calls only when used outside the
+runtime. See [ADR 0003](./adr/0003-content-plugin.md).

@@ -7,7 +7,10 @@ import createWebpackConfigBase from './create-webpack-config-base';
 import constants from '../../shared/constants';
 import { escapeRegExp } from '../../shared/utils/helpers';
 import { webpackRuntimePaths } from '@israyyo/batfish-webpack';
-import type { BatfishConfig } from '@israyyo/batfish-types';
+import type {
+  BatfishConfig,
+  BatfishContentContract
+} from '@israyyo/batfish-types';
 
 const require = createRequire(import.meta.url);
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -20,10 +23,15 @@ const externalPath = (name: string) =>
 
 // Create a Rspack configuration that compiles static-render-pages.mjs,
 // a Node ESM module that will build HTML pages.
-function createWebpackConfigStatic(batfishConfig: BatfishConfig) {
-  return createWebpackConfigBase(batfishConfig, {
-    target: constants.TARGET_NODE
-  }).then((baseConfig: any) => {
+function createWebpackConfigStatic(
+  batfishConfig: BatfishConfig,
+  content?: BatfishContentContract
+) {
+  const baseOptions = { target: constants.TARGET_NODE };
+  const basePromise = content
+    ? createWebpackConfigBase(batfishConfig, baseOptions, content)
+    : createWebpackConfigBase(batfishConfig, baseOptions);
+  return basePromise.then((baseConfig: any) => {
     const staticConfig = {
       entry: {
         static: webpackRuntimePaths.staticRenderPagesPath

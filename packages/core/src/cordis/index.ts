@@ -22,6 +22,7 @@ import BatfishServer from './services/server';
 import BatfishWatcher from './services/watcher';
 import BatfishBabelrc from './services/babelrc';
 import BatfishBuildOrchestrator from './plugins/build-orchestrator';
+import ContentPlugin from './plugins/content';
 import buildPlugin from './plugins/build';
 import startPlugin from './plugins/start';
 import serveStaticPlugin from './plugins/serve-static';
@@ -196,6 +197,7 @@ export {
   BatfishWatcher,
   BatfishBabelrc,
   BatfishBuildOrchestrator,
+  ContentPlugin,
   buildPlugin,
   startPlugin,
   serveStaticPlugin,

@@ -230,11 +230,20 @@ export interface BatfishBuildOrchestratorContract {
   run(): Promise<void>;
 }
 
+/** Contract for the content pipeline plugin (`batfishContent`). */
+export interface BatfishContentContract {
+  /** Generate the Rspack context module from discovered pages. */
+  writeContextModule(config: BatfishConfig, options?: any): Promise<string>;
+  /** Discover page metadata and front matter for a build or server. */
+  getPagesData(config: BatfishConfig): Promise<Record<string, BatfishPageData>>;
+}
+
 /** Full Cordis context augmentation contributed by the Batfish runtime. */
 export interface BatfishCordisContext extends Context {
   batfishPlugins: BatfishPluginsContract;
   batfishConfig: BatfishConfigServiceContract;
   batfishBuildOrchestrator: BatfishBuildOrchestratorContract;
+  batfishContent: BatfishContentContract;
   batfishReporter: BatfishReporterContract;
   batfishWorkspace: BatfishWorkspaceContract;
   batfishWebpack: BatfishWebpackContract;
@@ -276,6 +285,7 @@ declare module 'cordis' {
   interface Context {
     batfishConfig: BatfishConfigServiceContract;
     batfishBuildOrchestrator: BatfishBuildOrchestratorContract;
+    batfishContent: BatfishContentContract;
     batfishPlugins: BatfishPluginsContract;
     batfishReporter: BatfishReporterContract;
     batfishWorkspace: BatfishWorkspaceContract;
@@ -294,6 +304,8 @@ declare module 'cordis' {
     'batfish/progress'(update: BatfishProgress): void;
     'batfish/error'(error: unknown): void;
     'batfish/done'(): void;
+    'batfish/content/before'(config: BatfishConfig): void;
+    'batfish/content/after'(config: BatfishConfig): void;
     'batfish/build/before'(config: BatfishConfig): void;
     'batfish/build/after'(config: BatfishConfig): void;
     'batfish/start/ready'(port: number): void;

@@ -7,7 +7,10 @@ import resolveFrom from 'resolve-from';
 import createWebpackConfigBase from './create-webpack-config-base';
 import constants from '../../shared/constants';
 import { webpackRuntimePaths } from '@israyyo/batfish-webpack';
-import type { BatfishConfig } from '@israyyo/batfish-types';
+import type {
+  BatfishConfig,
+  BatfishContentContract
+} from '@israyyo/batfish-types';
 
 const require = createRequire(import.meta.url);
 
@@ -26,7 +29,8 @@ function resolveModuleDirectoryFrom(src: any, name: any) {
 // Create a Webpack configuration for all the assets that will be loaded by the client.
 function createWebpackConfigClient(
   batfishConfig: BatfishConfig,
-  options?: any
+  options?: any,
+  content?: BatfishContentContract
 ) {
   // Resolve these peerDependencies from the pagesDirectory so we are sure
   // to get the same version that the pages are getting. Alias them below.
@@ -42,9 +46,11 @@ function createWebpackConfigClient(
     batfishConfig.pagesDirectory,
     'react-helmet'
   );
-  return createWebpackConfigBase(batfishConfig, {
-    target: constants.TARGET_BROWSER
-  }).then((baseConfig: any) => {
+  const baseOptions = { target: constants.TARGET_BROWSER };
+  const basePromise = content
+    ? createWebpackConfigBase(batfishConfig, baseOptions, content)
+    : createWebpackConfigBase(batfishConfig, baseOptions);
+  return basePromise.then((baseConfig: any) => {
     let vendorModules = [reactPath, reactDomPath, reactHelmetPath];
     if (!batfishConfig.spa) {
       vendorModules.push(

@@ -109,7 +109,10 @@ describe('Cordis service integration', () => {
 
   test('declares service-level inject metadata', () => {
     expect((BatfishWatcher as any).inject).toEqual(['batfishReporter']);
-    expect((BatfishServer as any).inject).toEqual(['batfishReporter']);
+    expect((BatfishServer as any).inject).toEqual([
+      'batfishReporter',
+      'batfishContent'
+    ]);
     expect((BatfishBabelrc as any).inject).toEqual(['batfishConfig']);
   });
 
