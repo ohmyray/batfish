@@ -36,3 +36,57 @@ toc:
               - NotificationOptions
               - NotificationBatch
               - defaultNotificationOptions
+  - name: HTTP Client SDK
+    page: http-client
+    output: src/pages/api/http-client.md
+    description: |
+      Axios-style HTTP client built on `fetch`, generated from the JSDoc
+      comments across `src/lib/http-sdk/` by `docsApiPlugin`. Each section
+      selects exports from individual modules in the SDK directory tree.
+    sections:
+      - title: Status and methods
+        description: HTTP verbs and common status codes.
+        source:
+          - file: src/lib/http-sdk/types/status.ts
+            include:
+              - HttpMethod
+              - HttpStatus
+      - title: Request configuration
+        description: Headers, query values, client defaults, and interceptors.
+        source:
+          - file: src/lib/http-sdk/types/request.ts
+            include:
+              - HttpHeaders
+              - HttpQueryValue
+              - HttpClientOptions
+              - HttpRequestConfig
+              - RequestInterceptor
+          - file: src/lib/http-sdk/errors/http-error.ts
+            include:
+              - HttpErrorOptions
+      - title: Responses
+        description: Normalized response shape and response interceptors.
+        source:
+          - file: src/lib/http-sdk/types/response.ts
+            include:
+              - HttpResponse
+              - ResponseInterceptor
+      - title: Client and errors
+        description: The HTTP client class and its typed error model.
+        source:
+          - file: src/lib/http-sdk/core/client.ts
+            include:
+              - HttpClient
+          - file: src/lib/http-sdk/errors/http-error.ts
+            include:
+              - HttpError
+              - isHttpError
+      - title: Factory and convenience helpers
+        description: Create a client or use the shared default instance.
+        source:
+          - file: src/lib/http-sdk/instances/defaults.ts
+            include:
+              - createHttpClient
+              - http
+              - get
+              - post

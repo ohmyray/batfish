@@ -19,7 +19,9 @@ interface PageShellProps {
 const NAV_ITEMS = [
   { label: 'Overview', path: '/' },
   { label: 'Parser output', path: '/parser/' },
-  { label: 'Generated API', path: '/api/notifications/' }
+  { label: 'Generated API', path: '/api/notifications/' },
+  { label: 'HTTP Client API', path: '/api/http-client/' },
+  { label: 'SDK parser', path: '/http-sdk/' }
 ];
 
 function isActive(pathname: string, itemPath: string): boolean {

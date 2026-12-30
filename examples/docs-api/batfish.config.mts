@@ -2,7 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { BatfishConfigInput } from '@israyyo/batfish-types';
 import { docsApiPlugin } from '@israyyo/batfish-plugin-docs-api';
-import { selectParsedApi } from './src/data/selectors.ts';
+import { selectHttpSdkApi, selectParsedApi } from './src/data/selectors.ts';
 import { SITE_BASE_PATH, SITE_ORIGIN } from './src/site-config.ts';
 
 const siteRoot = path.dirname(fileURLToPath(import.meta.url));
@@ -23,7 +23,8 @@ export default function docsApiExample(): BatfishConfigInput {
       wrapper: path.join(siteRoot, 'src/components/page-shell.tsx')
     },
     dataSelectors: {
-      parsedApi: () => selectParsedApi(siteRoot)
+      parsedApi: () => selectParsedApi(siteRoot),
+      parsedHttpSdk: () => selectHttpSdkApi(siteRoot)
     },
     plugins: [
       {

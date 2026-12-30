@@ -55,6 +55,26 @@ export default function IndexPage(props: Record<string, any>) {
           </span>
           <span className="card-link">Open generated API →</span>
         </a>
+        <a className="card" href={prefixUrl('/api/http-client/')}>
+          <span className="card-kicker">Axios-style SDK</span>
+          <strong>HTTP client reference</strong>
+          <span>
+            Explore <code>src/lib/http-sdk/</code>: a fetch-based client with
+            interceptors, timeouts, typed errors, and JSDoc-generated API pages
+            for classes, enums, and helpers.
+          </span>
+          <span className="card-link">Open HTTP client API →</span>
+        </a>
+        <a className="card" href={prefixUrl('/http-sdk/')}>
+          <span className="card-kicker">Multi-file data selector</span>
+          <strong>Inspect SDK modules</strong>
+          <span>
+            See the parsed model for every TypeScript file in{' '}
+            <code>src/lib/http-sdk/</code>, including <code>@internal</code>{' '}
+            helpers omitted from the API reference.
+          </span>
+          <span className="card-link">Open SDK parser →</span>
+        </a>
       </div>
 
       <h2>How the pipeline works</h2>
