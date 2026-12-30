@@ -1,5 +1,3 @@
-'use strict';
-
 import fs from 'fs';
 import path from 'path';
 import mkdirp from 'mkdirp';
@@ -7,7 +5,7 @@ import { Context, Service } from 'cordis';
 import createBabelConfig from '../../config/create-babel-config';
 import { BatfishTarget } from '@israyyo/batfish-types';
 import type { BatfishWriteBabelrcOptions } from '@israyyo/batfish-types';
-import errorTypes from '../../shared/error-types';
+import errorTypes from '../../shared/errors/error-types';
 
 export default class BatfishBabelrc extends Service {
   static inject = ['batfishConfig'];

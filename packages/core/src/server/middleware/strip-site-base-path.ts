@@ -1,5 +1,3 @@
-'use strict';
-
 export function stripUrlPrefix(url: string, prefix: string) {
   if (!prefix) return url;
   if (url === prefix) return '/';

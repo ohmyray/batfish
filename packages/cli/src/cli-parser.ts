@@ -1,5 +1,3 @@
-'use strict';
-
 import type {
   BatfishCliFlagDefinition,
   BatfishCliFlags,
@@ -61,6 +59,21 @@ function parseDefinitionValue(
   return value;
 }
 
+/**
+ * Parse process-style CLI arguments into positional input and typed flags.
+ *
+ * Supports `--flag value`, `--flag=value`, boolean `--no-flag` negation,
+ * grouped short flags, `--` argument terminators, and unknown flags kept on
+ * the returned `flags` object.
+ *
+ * @param argv - Argument list without the executable and script path.
+ * @returns {BatfishParsedCliArgs} Positional input and parsed flags.
+ * @example
+ * ```ts
+ * parseCli(['build', '--stats', '-p8080']);
+ * // -> { input: ['build'], flags: { stats: true, port: 8080, ... } }
+ * ```
+ */
 function parseCli(argv: string[]): BatfishParsedCliArgs {
   const input: string[] = [];
   const flags: BatfishCliFlags = {

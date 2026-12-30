@@ -1,203 +1,264 @@
 # @israyyo/batfish/modules
 
-Batfish exposes a few public modules to hook into its routing system and other internals.
+Public browser modules and runtime helpers exposed by Batfish for routing, URL prefixing, route-change listeners, and location props.
 
-## Table of contents
-
-- [route-to](#route-to)
-  - [route-to API](#route-to-api)
-  - [route-to examples](#route-to-examples)
-- [prefix-url](#prefix-url)
-  - [prefix-url API](#prefix-url-api)
-  - [prefix-url examples](#prefix-url-examples)
-- [route-change-listeners](#route-change-listeners)
-  - [route-change-listeners API](#route-change-listeners-api)
-- [with-location](#with-location)
-  - [with-location API](#with-location-api)
-  - [with-location example](#with-location-example)
+*This page is generated from TypeScript source JSDoc comments by `npm run build-docs`. Do not edit it by hand; update the source comments and regenerate it.*
 
 ## route-to
 
 Import from `'@israyyo/batfish/modules/route-to'`.
 
-### route-to API
+### `routeTo`
 
-The following functions are named exports of `'@israyyo/batfish/modules/route-to'`.
+Navigate to a URL, using Batfish client-side routing when it matches a page.
 
-#### routeTo
-
-`routeTo(url: string): void`
-
-If `url` is a Batfish route, go there with client-side routing.
-If it's not, go there with a regular page load.
-
-#### routeToPrefixed
-
-`routeToPrefixed(url: string): void`
-
-Like `routeTo` but automatically prefixes client-side routes with your [`siteOrigin`] configuration option.
-
-### route-to examples
+If the URL matches a Batfish route, navigation is handled without a full page load. Otherwise the browser performs a regular navigation, which is useful for external sites and non-Batfish pages.
 
 ```ts
-// Let's imagine:
-// - siteBasePath === '/about/jobs/'
-// - /about/jobs/writer/ is a page you made.
-import { routeTo, routeToPrefixed } from '@israyyo/batfish/modules/route-to';
+routeTo(url: string)
+```
 
-// Client-side routing is used.
+**Parameters**
+
+- `url` — URL to navigate to.
+
+**Example**
+
+```ts
+import { routeTo } from '@israyyo/batfish/modules/route-to';
+
+// Client-side navigation when this matches a Batfish page.
 routeTo('/about/jobs/writer/');
 
-// Client-side routing sends you to /about/jobs/writer/.
-routeToPrefixed('writer');
-
-// Regular link behavior is used, since this is not a page that Batfish made.
+// Regular browser navigation for anything else.
 routeTo('/somewhere/else');
+```
+
+### `routeToPrefixed`
+
+Prefix a URL with the configured `siteBasePath`, then call `routeTo`.
+
+```ts
+routeToPrefixed(url: string)
+```
+
+**Parameters**
+
+- `url` — Site-relative or absolute URL to navigate to.
+
+**Example**
+
+```ts
+import { routeToPrefixed } from '@israyyo/batfish/modules/route-to';
+
+// With siteBasePath === '/about/jobs/':
+routeToPrefixed('writer'); // Client-side navigation to '/about/jobs/writer/'.
 ```
 
 ## prefix-url
 
-Use this module to prefix URLs on your site according to the [`siteBasePath`] and [`siteOrigin`] you specified in your configuration, ensuring that they point to the right place both during development and in production.
+Use this module to prefix URLs according to the [`siteBasePath`](./configuration.md#sitebasepath) and [`siteOrigin`](./configuration.md#siteorigin) configuration options, ensuring that they point to the right place during development and in production. Import from `'@israyyo/batfish/modules/prefix-url'`.
 
-Import from `'@israyyo/batfish/modules/prefix-url'`.
+### `prefixUrl`
 
-### prefix-url API
+Prefix a URL with the configured `siteBasePath`.
 
-The following functions are named exports of `'@israyyo/batfish/modules/prefix-url'`.
-
-#### prefixUrl
-
-`prefixUrl(url: string): string`
-
-Returns the URL prefixed with your [`siteBasePath`].
-
-If `url` is an absolute URL, it is returned unmodified.
-If `url` is already prefixed with your [`siteBasePath`], it is returned unmodified.
-
-#### prefixUrlAbsolute
-
-`prefixUrlAbsolute(url: string): string`
-
-Prefixes the URL with your [`siteOrigin`] and [`siteBasePath`], returning an absolute URL.
-
-If `url` is already an absolute URL, it is returned unmodified.
-
-**If you have not set [`siteOrigin`] in your configuration, this function with throw an error.**
-
-### prefix-url examples
+Absolute URLs (`http://` or `https://`) and URLs that already start with `siteBasePath` are returned unchanged. Relative paths receive a leading slash before the base path is prepended.
 
 ```ts
-// Let's imagine:
-// - siteBasePath === '/about/jobs/'
-// - siteOrigin === 'https://mydomain.com'
-import {
-  prefixUrl,
-  prefixUrlAbsolute
-} from '@israyyo/batfish/modules/prefix-url';
+prefixUrl(url: string)
+```
 
-// The function prefixes a URL with siteBasePath.
+**Parameters**
+
+- `url` — Site-relative or absolute URL to prefix.
+
+**Returns** `string` — The prefixed URL.
+
+**Example**
+
+```ts
+// With siteBasePath === '/about/jobs/':
 prefixUrl('engineer'); // -> '/about/jobs/engineer'
+```
 
-// You can also prefix an absolute path, if you've provided siteOrigin.
+### `prefixUrlAbsolute`
+
+Prefix a URL with the configured `siteOrigin` and `siteBasePath`.
+
+Absolute URLs are returned unchanged. When `siteOrigin` is not configured, this throws in non-production environments and returns the URL unchanged in production.
+
+```ts
+prefixUrlAbsolute(url: string)
+```
+
+**Parameters**
+
+- `url` — Site-relative or absolute URL to prefix.
+
+**Returns** `string` — An absolute prefixed URL, or the original absolute URL.
+
+**Throws**
+
+- `Error` — In non-production environments when `siteOrigin` is not configured.
+
+**Example**
+
+```ts
+// With siteOrigin === 'https://mydomain.com' and siteBasePath === '/about/jobs/':
 prefixUrlAbsolute('engineer'); // -> 'https://mydomain.com/about/jobs/engineer'
 ```
 
+### `isUrlPrefixed`
+
+Check whether a URL already starts with the configured `siteBasePath`.
+
+```ts
+isUrlPrefixed(url: string)
+```
+
+**Parameters**
+
+- `url` — URL to inspect.
+
+**Returns** `boolean` — `true` when the URL already carries the site base path.
+
 ## route-change-listeners
 
-Batfish exposes a few functions that allow you to do things when client-side route changes occur.
+Functions that register callbacks around client-side route changes. Import from `'@israyyo/batfish/modules/route-change-listeners'`.
 
-Import from `'@israyyo/batfish/modules/route-change-listeners'`.
+### `RouteChangeListener`
 
-### route-change-listeners API
-
-The following functions are named exports of `@israyyo/batfish/modules/route-change-listeners`.
-
-#### addRouteChangeStartListener
-
-```
-addRouteChangeStartListener(pathname: string, listener: Function): Function;
-addRouteChangeStartListener(listener: Function): Function;
-```
-
-Returns a function that will remove the listener — the equivalent of calling `removeRouteChangeStartListener` with the same arguments.
-
-If `pathname` is provided (i.e. the first argument is a string), only route changes to this pathname will invoke the `listener`.
-Otherwise, all route changes will invoke the `listener`.
-
-The `listener` function receives the incoming pathname as an argument.
-
-**The `listener` will be invoked immediately _before_ the incoming page chunk starts downloading.**
-If you return a `Promise` from your callback, **you can use this to delay rendering of the next page** (if, for example, you want to show a loading spinner for some period of time, or load some data before switching pages).
-After the page chunk finishes downloading, the next page will not be rendered until your retured `Promise` has resolved.
-
-#### removeRouteChangeStartListener
+Callback invoked when a client-side route change starts or ends.
 
 ```ts
-removeRouteChangeStartListener(listener?: RouteChangeListener): void;
-removeRouteChangeStartListener(pathname: string, listener?: RouteChangeListener): void;
+type RouteChangeListener = (pathname: string) => void | Promise<void>;
 ```
 
-If `pathname` is provided (i.e. the first argument is a string), `listener` will only be removed for route changes to this pathname .
-Otherwise, `listener` will be removed for all route changes.
+### `addRouteChangeStartListener`
 
-If no `listener` is provided, all listeners for the matched path (either `pathname` or all paths) will be removed.
+Register a listener invoked immediately before the incoming page chunk starts downloading.
 
-#### addRouteChangeEndListener
+If `pathname` is provided, only route changes to that pathname invoke the listener; otherwise all route changes invoke it. The listener receives the incoming pathname. Returning a promise delays rendering of the next page until the promise resolves, which is useful for loading spinners or loading data before switching pages.
 
 ```ts
-addRouteChangeEndListener(listener: RouteChangeListener): () => void;
-addRouteChangeEndListener(pathname: string, listener: RouteChangeListener): () => void;
+addRouteChangeStartListener(
+  listener: RouteChangeListener
+): () => void;
+addRouteChangeStartListener(
+  pathname: string,
+  listener: RouteChangeListener
+): () => void
 ```
 
-The parameters and return value are equivalent to those for [`addRouteChangeStartListener`].
+**Parameters**
 
-The difference is that **this function will be invoked immediately _after_ the incoming page renders.**
-The page chunk will have downloaded, your start-listener callbacks will have been invoked, the URL will have been changed, and the page will have rendered.
-What you return from your `callback` will have no affect on page rendering.
+- `pathname` — Optional pathname to filter route changes.
+- `listener` — Listener invoked with the incoming pathname.
 
-`addRouteChangeEndListener` returns a function that will remove this particular listener.
+**Returns** `() => void` — A function that removes this listener.
 
-#### removeRouteChangeEndListener
+**Example**
 
 ```ts
-removeRouteChangeEndListener(listener?: RouteChangeListener): void;
-removeRouteChangeEndListener(pathname: string, listener?: RouteChangeListener): void;
+import { addRouteChangeStartListener } from '@israyyo/batfish/modules/route-change-listeners';
+
+const remove = addRouteChangeStartListener((pathname) => {
+  console.log('Navigating to', pathname);
+});
+remove();
 ```
 
-The parameters and return value are equivalent to those for [`removeRouteChangeStartListener`].
+### `removeRouteChangeStartListener`
+
+Remove one or more route-change start listeners.
+
+If `pathname` is provided, only listeners for that path are removed; otherwise all matching listeners are removed. When no `listener` is provided, all listeners for the matched path are cleared.
+
+```ts
+removeRouteChangeStartListener(
+  listener?: RouteChangeListener
+): void;
+removeRouteChangeStartListener(
+  pathname: string,
+  listener?: RouteChangeListener
+): void
+```
+
+**Parameters**
+
+- `pathname` — Optional pathname to filter listener removal.
+- `listener` — Optional specific listener to remove.
+
+### `addRouteChangeEndListener`
+
+Register a listener invoked immediately after the incoming page renders.
+
+The page chunk has downloaded, start listeners have run, the URL has changed, and the page has rendered. Return values from the listener do not affect rendering. Parameters and return value are equivalent to `addRouteChangeStartListener`.
+
+```ts
+addRouteChangeEndListener(
+  listener: RouteChangeListener
+): () => void;
+addRouteChangeEndListener(
+  pathname: string,
+  listener: RouteChangeListener
+): () => void
+```
+
+**Parameters**
+
+- `pathname` — Optional pathname to filter route changes.
+- `listener` — Listener invoked with the incoming pathname.
+
+**Returns** `() => void` — A function that removes this particular listener.
+
+### `removeRouteChangeEndListener`
+
+Remove one or more route-change end listeners.
+
+Parameters and behavior are equivalent to `removeRouteChangeStartListener`.
+
+```ts
+removeRouteChangeEndListener(
+  listener?: RouteChangeListener
+): void;
+removeRouteChangeEndListener(
+  pathname: string,
+  listener?: RouteChangeListener
+): void
+```
+
+**Parameters**
+
+- `pathname` — Optional pathname to filter listener removal.
+- `listener` — Optional specific listener to remove.
 
 ## with-location
 
-Import from `'@israyyo/batfish/modules/with-location'`.
+Higher-order component that injects an abbreviated browser `Location` object into your component's props. Import from `'@israyyo/batfish/modules/with-location'`.
 
-This module exports a higher-order component that you can use to inject an abbreviated [Location](https://developer.mozilla.org/en-US/docs/Web/API/Location) object into the props of your own component.
+### `withLocation`
 
-### with-location API
+Inject an abbreviated browser `Location` object into a component's props.
 
-The function functions are named exports from `'@israyyo/batfish/modules/with-location'`.
-
-#### withLocation
+`pathname` is always available, even during static rendering, because it is provided by Batfish's router. `hash` and `search` are only available in the browser. The returned wrapper exposes the original component as `WrappedComponent`.
 
 ```ts
 withLocation<P extends { location: BatfishLocation }>(
   Component: React.ComponentType<P>
 ): React.ComponentType<Omit<P, 'location'>> & {
   WrappedComponent: React.ComponentType<P>;
-};
+}
 ```
 
-Wraps `Component` in a stateless function component that passes it a `location` prop.
+**Parameters**
 
-The value of `location` is an object with the following properties:
+- `Component` — Component that accepts a `location` prop.
 
-- `pathname`: This is _always_ available (even at build time, during static rendering) because it is provided by Batfish's router.
-- `hash`: This will not be available during static rendering, so check for its existence before using it.
-- `search`: This will not be available during static rendering, so check for its existence before using it.
+**Returns** `React.ComponentType<Omit<P, 'location'>> & { WrappedComponent: React.ComponentType<P> }` — The wrapped component.
 
-Returns the wrapper component.
-The returned component exposes the original, wrapped component on the `WrappedComponent` static property.
-
-### with-location example
+**Example**
 
 ```tsx
 import React from 'react';
@@ -207,21 +268,63 @@ import type { BatfishLocation } from '@israyyo/batfish';
 class MyPage extends React.Component<{ location: BatfishLocation }> {
   render() {
     const { location } = this.props;
-    return (
-      <div>
-        <div>pathname: {location.pathname}</div>
-        <div>hash: {location.hash}</div>
-        <div>search: {location.search}</div>
-      </div>
-    );
+    return <div>pathname: {location.pathname}</div>;
   }
 }
 
 export default withLocation(MyPage);
 ```
 
-[`sitebasepath`]: ./configuration.md#sitebasepath
-[`siteorigin`]: ./configuration.md#siteorigin
-[`addroutechangestartlistener`]: #addroutechangestartlistener
-[`removeroutechangestartlistener`]: #removeroutechangestartlistener
-[`removeroutechangeendlistener`]: #removeroutechangeendlistener
+## Runtime helpers
+
+Node-side helpers exported by `@israyyo/batfish-webpack`.
+
+### `webpackRuntimePaths`
+
+Absolute paths to the client/runtime assets owned by the webpack package.
+
+**Properties**
+
+| Property | Value | Description |
+| --- | --- | --- |
+| `publicDirectory` | `path.join(currentDirectory, 'public')` | Directory containing the public `@israyyo/batfish/modules/*` helpers. |
+| `htmlTemplatePath` | `path.join(currentDirectory, 'templates/html-page.ejs')` | EJS template used by HtmlWebpackPlugin for development. |
+| `staticRenderPagesPath` | `runtimeEntry('entries/static-render-pages')` | Entry that statically renders all pages to HTML during builds. |
+| `clientEntryPath` | `runtimeEntry('entries/render-batfish-app')` | Client entry for the standard multi-page application. |
+| `spaClientEntryPath` | `runtimeEntry('entries/render-batfish-spa-app')` | Client entry for SPA mode. |
+| `emptyApplicationWrapperPath` | `runtimeEntry( 'app/components/empty-application-wrapper' )` | Default wrapper used when `applicationWrapperPath` is not configured. |
+| `defaultNotFoundPath` | `runtimeEntry('app/components/default-not-found')` | Built-in 404 page module used when no custom 404 page exists. |
+
+### `WebpackRuntimePaths`
+
+Type of the frozen `webpackRuntimePaths` map.
+
+```ts
+type WebpackRuntimePaths = typeof webpackRuntimePaths;
+```
+
+### `renderInlineJsScripts`
+
+Render configured inline JavaScript files as `<script>` tags.
+
+Each entry is read from disk and minified with UglifyJS unless `uglify === false`. Closing `</script` sequences are escaped so the generated HTML stays valid.
+
+```ts
+renderInlineJsScripts(
+  inlineJsEntries?: BatfishInlineJsEntry[]
+): string
+```
+
+**Parameters**
+
+- `inlineJsEntries` — Inline script entries from `inlineJs` configuration.
+
+**Returns** `string` — Concatenated `<script>` tags, or an empty string when no entries are configured.
+
+**Example**
+
+```ts
+const html = renderInlineJsScripts([
+  { filename: '/path/to/theme-init.js', uglify: false }
+]);
+```

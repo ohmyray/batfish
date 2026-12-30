@@ -1,87 +1,161 @@
 # Node API
 
-All of the functions accept two optional arguments:
+Programmatic Batfish APIs for starting, building, serving, and configuring sites from Node.js. Command helpers accept an optional `BatfishConfigInput` configuration object (see [Configuration](./configuration.md)) and an optional absolute `projectDirectory` used to resolve project defaults such as [`pagesDirectory`](./configuration.md#pagesdirectory). `writeBabelrc` accepts its own output options instead of `projectDirectory` as the second argument.
 
-- `batfishConfig`: A `BatfishConfigInput` object. See [`docs/configuration.md`](./configuration.md).
-- `projectDirectory`: Absolute path to the root directory of your projects.
-  This is used to establish some default values for the configuration.
-  For example, the default [`pagesDirectory`] value is `{projectDirectory}/src/pages`.
-  Defaults to `process.cwd()`.
+*This page is generated from TypeScript source JSDoc comments by `npm run build-docs`. Do not edit it by hand; update the source comments and regenerate it.*
 
-## start
+## Command helpers
 
-```
-start(batfishConfig?: BatfishConfigInput, projectDirectory?: string): BatfishEventEmitter
-```
+Command entry points exported by `@israyyo/batfish-core` and the `@israyyo/batfish` facade.
 
-Start a development server.
+### `start`
 
-Returns an EventEmitter that emits the following events.
-The returned emitter also exposes `app` (the backing Cordis `BatfishApp`), `ctx` (alias for `app.ctx`), and `dispose()` (alias for `app.dispose()`).
+Start a Batfish development server with live reload.
 
-- `notification`: The listener is passed a string message.
-  These are the messages logged by the CLI.
-- `error`: The listener is passed the error.
+Returns a legacy `EventEmitter` that emits `notification` events with human-readable log messages and `error` events when startup fails. The returned emitter is also linked to the backing Cordis application through `app`, `ctx` (an alias for `app.ctx`), and `dispose()` (an alias for `app.dispose()`).
 
-## build
-
-```
-build(batfishConfig?: BatfishConfigInput, projectDirectory?: string): BatfishEventEmitter
+```ts
+start(
+  rawConfig: BatfishConfigInput = {},
+  projectDirectory?: string
+): BatfishCommandEmitter
 ```
 
-Build the static site.
+**Parameters**
 
-Returns an EventEmitter that emits the following events.
-Like `start()`, the emitter exposes `app`, `ctx`, and `dispose()`.
+- `rawConfig` — Batfish configuration input. Defaults to `{}`.
+- `projectDirectory` — Absolute path to the project root. Defaults to `process.cwd()`.
 
-- `done`: Emitted when the build is complete.
-- `notification`: The listener is passed a string message.
-  These are the messages logged by the CLI.
-- `error`: The listener is passed the error.
+**Returns** `BatfishCommandEmitter` — A command emitter linked to the backing Cordis application.
 
-## serveStatic
+**Example**
 
-```
-serveStatic(batfishConfig?: BatfishConfigInput, projectDirectory?: string): BatfishEventEmitter
-```
+```ts
+import batfish from '@israyyo/batfish';
 
-Serve the static site.
-
-Returns an EventEmitter that emits the following events.
-Like `start()`, the emitter exposes `app`, `ctx`, and `dispose()`.
-
-- `notification`: The listener is passed a string message.
-  These are the messages logged by the CLI.
-- `error`: The listener is passed the error.
-
-## writeBabelrc
-
-```
-writeBabelrc(batfishConfig?: BatfishConfigInput, options?: {
-  outputDirectory: string,
-  target?: BatfishTarget | 'browser' | 'node'
-}): Promise<string>
+const server = batfish.start({ port: 3000 });
+server.on('notification', (message) => console.log(message));
+server.on('error', (error) => console.error(error));
 ```
 
-Write a `.babelrc` file based on Batfish's Babel defaults and your Batfish config file.
-This `.babelrc` file can be used for other processes that run Babel and want to understand the source files that you write for Batfish (which end up going fed through Rspack).
-For example, you may want to generate a `.babelrc` file before running Vitest tests against your client-side JS, so Vitest can understand the same files that Batfish & Rspack do.
-`writeBabelrc` initializes its Cordis services asynchronously, so await the returned Promise.
+### `build`
 
-`options.outputDirectory` defaults to the directory of your Batfish configuration.
+Build the production static site.
 
-`options.target` defaults to `'node'`.
+Returns a legacy `EventEmitter` that emits `done` when the build finishes, `notification` events with human-readable log messages, and `error` events when compilation fails. Like `start()`, the emitter exposes `app`, `ctx`, and `dispose()` for the backing Cordis application.
 
-## createApp
-
+```ts
+build(
+  rawConfig: BatfishConfigInput = {},
+  projectDirectory?: string
+): BatfishCommandEmitter
 ```
+
+**Parameters**
+
+- `rawConfig` — Batfish configuration input. Defaults to `{}`.
+- `projectDirectory` — Absolute path to the project root. Defaults to `process.cwd()`.
+
+**Returns** `BatfishCommandEmitter` — A command emitter linked to the backing Cordis application.
+
+**Example**
+
+```ts
+import batfish from '@israyyo/batfish';
+
+const build = batfish.build({ production: true });
+build.on('done', () => console.log('Site built'));
+build.on('error', (error) => console.error(error));
+```
+
+### `serveStatic`
+
+Serve a previously built static site.
+
+Returns a legacy `EventEmitter` that emits `notification` events with log messages and `error` events when the server cannot start. Like `start()`, the emitter exposes `app`, `ctx`, and `dispose()` for the backing Cordis application.
+
+```ts
+serveStatic(
+  rawConfig: BatfishConfigInput = {},
+  projectDirectory?: string
+): BatfishCommandEmitter
+```
+
+**Parameters**
+
+- `rawConfig` — Batfish configuration input. Defaults to `{}`.
+- `projectDirectory` — Absolute path to the project root. Defaults to `process.cwd()`.
+
+**Returns** `BatfishCommandEmitter` — A command emitter linked to the backing Cordis application.
+
+**Example**
+
+```ts
+import batfish from '@israyyo/batfish';
+
+const server = batfish.serveStatic({ port: 3000 });
+server.on('notification', (message) => console.log(message));
+```
+
+### `writeBabelrc`
+
+Write a `.babelrc` file from Batfish's Babel defaults and your Batfish configuration.
+
+This is useful when another process, such as Vitest, also needs to compile the source files you write for Batfish. `writeBabelrc` initializes its Cordis services asynchronously, so await the returned promise.
+
+```ts
+writeBabelrc(
+  rawConfig: BatfishConfigInput = {},
+  options: BatfishWriteBabelrcOptions &
+    Pick<BatfishOptions, 'projectDirectory'> = {}
+): Promise<string>
+```
+
+**Parameters**
+
+- `rawConfig` — Batfish configuration input. Defaults to `{}`.
+- `options` — Output and target options merged with `projectDirectory`.
+- `options.outputDirectory` — Directory that receives `.babelrc`. Defaults to the configuration directory.
+- `options.projectDirectory` — Absolute path to the project root used for config defaults.
+- `options.target` — Compilation target. Defaults to `'node'`.
+
+**Returns** `Promise<string>` — Resolves with the path of the written `.babelrc` file.
+
+**Example**
+
+```ts
+import batfish from '@israyyo/batfish';
+
+const babelrcPath = await batfish.writeBabelrc(
+  { production: false },
+  { outputDirectory: process.cwd(), target: 'node' }
+);
+console.log(babelrcPath);
+```
+
+## Cordis application
+
+Compose Batfish services and lifecycle plugins programmatically.
+
+### `createApp`
+
+Create a Batfish Cordis application directly.
+
+The returned app exposes the root Cordis `ctx`, the legacy `emitter`, the validated `configService`, a `ready` promise that resolves after services, user plugins, and the command plugin are ready, and `dispose()`. Configured and programmatic plugins are mounted through the `batfishPlugins` service, which tracks their Cordis fibers and supports `update`, `restart`, and `dispose` at runtime.
+
+Use this API when you want to compose Cordis plugins, subscribe to typed lifecycle events, or manage the lifecycle of a development server programmatically. Command helpers such as `start()` and `build()` return an emitter whose `app`, `ctx`, and `dispose()` properties expose the same Cordis application.
+
+```ts
 createApp(options: BatfishAppOptions): BatfishApp
 ```
 
-Create a Batfish Cordis application directly.
-The returned app exposes the Cordis `ctx`, the legacy `emitter`, the validated `configService`, a `ready` promise, and `dispose()`.
-Use this API when you want to compose Cordis plugins, subscribe to typed lifecycle events, or manage the lifecycle of a development server programmatically.
-Command helpers such as `start()` and `build()` return an emitter whose `app`, `ctx`, and `dispose()` properties expose the same Cordis application; `createCommandEmitter()` does the same when you need direct control.
+**Parameters**
+
+- `options` — Command, configuration input, plugins, and command options for the application.
+
+**Returns** `BatfishApp` — A Cordis application handle with Batfish services and lifecycle helpers.
+
+**Example**
 
 ```ts
 import batfish from '@israyyo/batfish';
@@ -103,4 +177,91 @@ await app.ready;
 await app.dispose();
 ```
 
-[`pagesdirectory`]: ./configuration.md#pagesdirectory
+### `createCommandEmitter`
+
+Create a command emitter linked to a backing Cordis application.
+
+Errors thrown while creating the application are emitted as an `error` event on the returned emitter instead of being thrown synchronously, giving callers a chance to attach listeners first.
+
+```ts
+createCommandEmitter(
+  options: BatfishAppOptions
+): BatfishCommandEmitter
+```
+
+**Parameters**
+
+- `options` — Command, configuration input, plugins, and command options for the application.
+
+**Returns** `BatfishCommandEmitter` — A legacy EventEmitter augmented with `app`, `ctx`, and `dispose()`.
+
+**Example**
+
+```ts
+import { createCommandEmitter } from '@israyyo/batfish';
+
+const emitter = createCommandEmitter({
+  command: 'build',
+  rawConfig: {}
+});
+emitter.on('done', () => console.log('Build complete'));
+```
+
+## CLI helpers
+
+Argument parsing and configuration path resolution from `@israyyo/batfish-cli`.
+
+### `parseCli`
+
+Parse process-style CLI arguments into positional input and typed flags.
+
+Supports `--flag value`, `--flag=value`, boolean `--no-flag` negation, grouped short flags, `--` argument terminators, and unknown flags kept on the returned `flags` object.
+
+```ts
+parseCli(argv: string[]): BatfishParsedCliArgs
+```
+
+**Parameters**
+
+- `argv` — Argument list without the executable and script path.
+
+**Returns** `BatfishParsedCliArgs` — Positional input and parsed flags.
+
+**Example**
+
+```ts
+parseCli(['build', '--stats', '-p8080']);
+// -> { input: ['build'], flags: { stats: true, port: 8080, ... } }
+```
+
+### `DEFAULT_CONFIG_FILENAMES`
+
+Configuration filenames checked in order when `--config` is omitted.
+
+```ts
+DEFAULT_CONFIG_FILENAMES = [
+  'batfish.config.js',
+  'batfish.config.ts',
+  'batfish.config.mts',
+  'batfish.config.mjs',
+  'batfish.config.cjs'
+]
+```
+
+### `resolveConfigPath`
+
+Resolve an explicit configuration path, or discover the first default configuration file in `cwd`.
+
+```ts
+resolveConfigPath(
+  explicitConfig: string | undefined,
+  cwd: string = process.cwd()
+): string
+```
+
+**Parameters**
+
+- `explicitConfig` — Path supplied via `--config`, if any.
+- `cwd` — Directory searched for default configuration files. Defaults to `process.cwd()`.
+
+**Returns** `string` — Absolute path to the resolved configuration file.

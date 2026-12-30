@@ -1,6 +1,7 @@
 {
   "name": "@israyyo/batfish-webpack",
   "version": "2.4.12",
+  "type": "module",
   "description": "Rspack client and static-render runtime entries, loaders, and public browser modules for Batfish",
   "license": "ISC",
   "main": "dist/index.js",

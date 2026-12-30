@@ -1,23 +1,21 @@
-'use strict';
-
 import { Context, Service } from 'cordis';
-import { createLazyModule } from './lazy';
+import { createLazyModule } from '../helpers/lazy';
 import type {
   BatfishCompilerStats,
   BatfishConfig
 } from '@israyyo/batfish-types';
 
 const loadClientConfig = createLazyModule<any>(
-  () => import('../../webpack/create-webpack-config-client')
+  () => import('../../webpack/config/create-webpack-config-client')
 );
 const loadStaticConfig = createLazyModule<any>(
-  () => import('../../webpack/create-webpack-config-static')
+  () => import('../../webpack/config/create-webpack-config-static')
 );
 const loadCompile = createLazyModule<any>(
-  () => import('../../webpack/webpack-compile-promise')
+  () => import('../../webpack/utils/webpack-compile-promise')
 );
 const loadWriteStats = createLazyModule<any>(
-  () => import('../../webpack/write-webpack-stats')
+  () => import('../../webpack/utils/write-webpack-stats')
 );
 
 export default class BatfishWebpack extends Service {

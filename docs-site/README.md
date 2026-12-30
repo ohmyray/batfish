@@ -9,16 +9,22 @@ full-text search, and a light/dark theme.
 
 Run these scripts from the repository root:
 
-- `npm run docs:build` — build the packages, generate docs pages, and write the
-  static site to `docs-site/dist`.
-- `npm run docs:dev` — build the packages, prepare docs pages, and start the
-  Batfish development server.
+- `npm run docs:build` — build the packages and site. The docs API plugin
+  generates API reference pages from source JSDoc and prepares docs pages
+  before the static site is written to `docs-site/dist`.
+- `npm run docs:dev` — build the packages and start the Batfish development
+  server; the docs API plugin generates/prepares pages and watches its docs
+  config and listed source files for changes.
 - `npm run docs:serve` — serve the existing `docs-site/dist` output.
 
 ## How it works
 
 - `batfish.config.mts` is a Batfish configuration module written in TypeScript.
-  The CLI accepts default-exported configuration modules.
+  The CLI accepts default-exported configuration modules. It loads
+  `@israyyo/batfish-plugin-docs-api` through `plugins` to generate API reference
+  pages; a second `docs-site-prepare` plugin injects `batfishDocsApi`, runs
+  `prepareDocsSite` once at startup, and subscribes to
+  `batfish/docs-api/generated` to prepare pages after each regeneration pass.
 - `scripts/prepare-docs-site.ts` copies `README.md`, `docs/**`, and package
   READMEs into ignored `.md` pages under `docs-site/src/pages`, adding front
   matter and assets. Edit the source docs, not the generated pages.

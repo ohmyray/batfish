@@ -1,6 +1,6 @@
 import type { Component } from 'cordis';
 import type { BatfishErrorHandler, BatfishNotificationHandler } from './events';
-import type { BatfishTarget } from './enums';
+import type { BatfishCommand, BatfishTarget } from './enums';
 import type { BatfishConfigServiceContract } from './services';
 
 /**
@@ -311,6 +311,8 @@ export interface BatfishConfigServiceOptions {
   rawConfig?: BatfishConfigInput;
   projectDirectory?: string;
   validationOptions?: BatfishValidationOptions;
+  /** Batfish command running for this application, when created from a CLI command. */
+  command?: BatfishCommand | string;
 }
 
 /** Resolved settings sent to the client application context module. */
@@ -325,7 +327,7 @@ export interface BatfishSelectedConfig {
 
 /** Options for the `createApp` Cordis application entry point. */
 export interface BatfishAppOptions {
-  command?: import('./enums').BatfishCommand | string;
+  command?: BatfishCommand | string;
   rawConfig?: BatfishConfigInput;
   projectDirectory?: string;
   validationOptions?: BatfishValidationOptions;

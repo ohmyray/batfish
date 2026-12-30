@@ -1,14 +1,13 @@
-'use strict';
 import type {
   BatfishConfig,
   BatfishWatcherOptions
 } from '@israyyo/batfish-types';
 
 import chokidar from 'chokidar';
-import appendTaskTime from '../shared/append-task-time';
-import compileStylesheets from '../build/compile-stylesheets';
-import now from '../shared/now';
-import { isEmpty } from '../shared/helpers';
+import appendTaskTime from '../shared/time/append-task-time';
+import compileStylesheets from '../build/css/compile-stylesheets';
+import now from '../shared/time/now';
+import { isEmpty } from '../shared/utils/helpers';
 
 function flattenStylesheets(
   stylesheets: BatfishConfig['stylesheets']

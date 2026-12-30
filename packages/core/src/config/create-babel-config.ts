@@ -1,9 +1,11 @@
-'use strict';
+import { createRequire } from 'node:module';
 import type { BatfishConfig, BatfishOptions } from '@israyyo/batfish-types';
 
 import constants from '../shared/constants';
 import getEnvBrowserslist from './get-env-browserslist';
-import { cloneDeep } from '../shared/helpers';
+import { cloneDeep } from '../shared/utils/helpers';
+
+const require = createRequire(import.meta.url);
 
 function createBabelConfig(
   batfishConfig: BatfishConfig,

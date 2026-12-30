@@ -35,13 +35,13 @@ emitter.on('done', () => console.log('Built'));
 ## 源码结构
 
 - `src/commands` — `start`、`build`、`serve-static` 与 `write-babelrc` 入口。
-- `src/config` — 配置校验以及 Babel/PostCSS 配置辅助函数。
-- `src/webpack` — Rspack 配置构建器、loader 与静态 stub。
-- `src/build` — HTML 生成、样式表编译、CSS 内联、sitemap 与生成模块的写入。
+- `src/config` — 配置校验、Babel/browserslist 辅助，以及样式表与 HTML 管线使用的 `postcss/` 插件。
+- `src/cordis` — Cordis 组合入口，分为 `plugins/`、`services/` 与 `helpers/`。
+- `src/build` — 静态构建管线，分为 `cache/`（构建状态、HTML 与客户端产物缓存）、`css/`（样式表编译与 CSS 内联）、`html/`（页面渲染与模板缓存融合）、`pages/`（页面发现、路由清单与生成模块）和 `output/`（sitemap、非页面文件、输出/临时目录清理）。
+- `src/webpack` — `config/` 下的 Rspack 配置构建器、`cache/` 下的缓存指纹、`plugins/` 下的插件、loader、静态 stub，以及 `utils/` 下的编译与资源辅助。
 - `src/server` — 开发服务器、端口辅助与 HTTP 中间件。
-- `src/watch` — CSS、context 模块与 Rspack 的文件监听器。
-- `src/shared` — 常量、错误、日志、进度与横切辅助工具。
-- `src/cordis` — Cordis 插件与运行时服务实现。
+- `src/watch` — CSS、context 模块与 Rspack 的文件监听器，以及定向重载辅助。
+- `src/shared` — 横切辅助工具，分为 `errors/`、`fs/`、`logging/`、`time/`、`utils/`，以及共享的 `constants.ts` 入口。
 
 ## 开发
 

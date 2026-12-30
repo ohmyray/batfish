@@ -1,4 +1,3 @@
-'use strict';
 import type {
   BatfishConfig,
   BatfishErrorHandler,
@@ -7,10 +6,10 @@ import type {
 
 import chokidar from 'chokidar';
 import path from 'path';
-import { createPagesDataCache } from '../build/get-pages-data';
-import type { PageModuleContentCache } from '../build/write-page-module';
-import writeContextModule from '../build/write-context-module';
-import type { WriteContextModuleOptions } from '../build/write-context-module';
+import { createPagesDataCache } from '../build/pages/get-pages-data';
+import type { PageModuleContentCache } from '../build/pages/write-page-module';
+import writeContextModule from '../build/pages/write-context-module';
+import type { WriteContextModuleOptions } from '../build/pages/write-context-module';
 import constants from '../shared/constants';
 
 const AWAIT_WRITE_FINISH = {

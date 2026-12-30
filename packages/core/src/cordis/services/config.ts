@@ -1,10 +1,9 @@
-'use strict';
-
 import path from 'path';
 import { Context, Service } from 'cordis';
 import validateConfig from '../../config/validate-config';
-import { isEmpty } from '../../shared/helpers';
+import { isEmpty } from '../../shared/utils/helpers';
 import type {
+  BatfishCommand,
   BatfishConfig,
   BatfishConfigServiceOptions
 } from '@israyyo/batfish-types';
@@ -14,6 +13,7 @@ export type { BatfishConfigServiceOptions };
 export default class BatfishConfigService extends Service {
   readonly rawConfig: Record<string, any>;
   readonly projectDirectory: string;
+  readonly command?: BatfishCommand | string;
   readonly config: BatfishConfig;
 
   constructor(ctx: Context, options: BatfishConfigServiceOptions = {}) {
@@ -25,6 +25,7 @@ export default class BatfishConfigService extends Service {
     super(ctx, 'batfishConfig');
     this.rawConfig = rawConfig;
     this.projectDirectory = projectDirectory;
+    this.command = options.command;
     this.config = config;
   }
 

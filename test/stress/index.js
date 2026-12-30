@@ -1,3 +1,1 @@
-'use strict';
-
-require('../../bin/batfish');
+import '../../bin/batfish.js';

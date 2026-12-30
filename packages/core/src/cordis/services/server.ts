@@ -1,8 +1,6 @@
-'use strict';
-
 import http from 'http';
 import { Context, Service } from 'cordis';
-import { createLazyModule } from './lazy';
+import { createLazyModule } from '../helpers/lazy';
 import type {
   BatfishConfig,
   BatfishDevServer,
@@ -14,7 +12,7 @@ const loadDevServer = createLazyModule<any>(
   () => import('../../server/dev-server')
 );
 const loadPagesData = createLazyModule<any>(
-  () => import('../../build/get-pages-data')
+  () => import('../../build/pages/get-pages-data')
 );
 const loadConnect = createLazyModule<any>(() => import('connect'));
 const loadStaticMiddleware = createLazyModule<any>(

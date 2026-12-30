@@ -1,3 +1,13 @@
+import type { BatfishPluginDescriptor } from './services';
+
+/** Live plugin registry change notification for `batfish/plugins/change`. */
+export interface BatfishPluginsChangeEvent {
+  /** Whether the plugin was added, changed state/config, or removed. */
+  action: 'added' | 'updated' | 'removed';
+  /** Descriptor snapshot at the time of the change. */
+  plugin: BatfishPluginDescriptor;
+}
+
 /** Callback invoked for each human-readable log message. */
 export type BatfishNotificationHandler = (message: string) => void;
 
@@ -33,6 +43,7 @@ export interface BatfishCordisEventMap {
   'batfish/start/ready': number;
   'batfish/server/listening': number;
   'batfish/write-babelrc': string;
+  'batfish/plugins/change': BatfishPluginsChangeEvent;
   'batfish/reload': import('./config').BatfishReloadEvent;
   'batfish/watch/first-compile': undefined;
   'batfish/webpack/client-config': any;

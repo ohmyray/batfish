@@ -1,5 +1,3 @@
-'use strict';
-
 import type { Context } from 'cordis';
 import serverInitMessage from '../../server/server-init-message';
 

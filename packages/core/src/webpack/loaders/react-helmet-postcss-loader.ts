@@ -1,8 +1,6 @@
-'use strict';
-
 import postcss from 'postcss';
 import loaderUtils from 'loader-utils';
-import rethrowPostcssError from '../../shared/rethrow-postcss-error';
+import rethrowPostcssError from '../../shared/errors/rethrow-postcss-error';
 
 function generateModule(css: string) {
   const js = `

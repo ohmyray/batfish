@@ -1,27 +1,25 @@
-'use strict';
-
 import { rspack, HtmlRspackPlugin } from '@rspack/core';
 import chalk from 'chalk';
 import { merge } from 'webpack-merge';
-import appendTaskTime from '../shared/append-task-time';
-import errorTypes from '../shared/error-types';
-import wrapError from '../shared/wrap-error';
+import appendTaskTime from '../shared/time/append-task-time';
+import errorTypes from '../shared/errors/error-types';
+import wrapError from '../shared/errors/wrap-error';
 import constants from '../shared/constants';
 import { webpackRuntimePaths } from '@israyyo/batfish-webpack';
 import type {
   BatfishConfig,
   BatfishWatcherOptions
 } from '@israyyo/batfish-types';
-import createWebpackConfigClient from '../webpack/create-webpack-config-client';
-import createWebpackStatsError from '../webpack/create-webpack-stats-error';
+import createWebpackConfigClient from '../webpack/config/create-webpack-config-client';
+import createWebpackStatsError from '../webpack/utils/create-webpack-stats-error';
 import watchContext from './watch-context';
 import {
   createTargetedReloadEvent,
   readDevReloadState
 } from './targeted-reload';
 import type { DevReloadState } from './targeted-reload';
-import { isEmpty } from '../shared/helpers';
-import joinUrlParts from '../shared/join-url-parts';
+import { isEmpty } from '../shared/utils/helpers';
+import joinUrlParts from '../shared/utils/join-url-parts';
 
 function watchWebpack(
   batfishConfig: BatfishConfig,

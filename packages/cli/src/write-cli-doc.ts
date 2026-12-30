@@ -1,12 +1,14 @@
-'use strict';
-
 import fs from 'fs';
 import path from 'path';
 import stripAnsi from 'strip-ansi';
 import { execSync } from 'child_process';
+import { fileURLToPath } from 'node:url';
 
 // Read the output of batfish --help and write it to a doc.
-const repositoryRoot = path.resolve(__dirname, '../../..');
+const repositoryRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../../..'
+);
 const output = execSync(
   `"${process.execPath}" "${path.join(
     repositoryRoot,

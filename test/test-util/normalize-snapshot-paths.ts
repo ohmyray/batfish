@@ -1,5 +1,3 @@
-'use strict';
-
 function normalizeSnapshotPaths(value: any): any {
   if (typeof value === 'string') {
     return value.replace(/\\/g, '/');

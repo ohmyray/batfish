@@ -1,6 +1,7 @@
 {
   "name": "@israyyo/batfish-cli",
   "version": "2.4.12",
+  "type": "module",
   "description": "Command-line interface for Batfish",
   "license": "ISC",
   "main": "dist/index.js",

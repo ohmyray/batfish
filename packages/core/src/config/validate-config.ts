@@ -1,5 +1,3 @@
-'use strict';
-
 import path from 'path';
 import mkdirp from 'mkdirp';
 import chalk from 'chalk';
@@ -7,12 +5,12 @@ import a from 'indefinite';
 import isGlob from 'is-glob';
 import isAbsoluteUrl from 'is-absolute-url';
 import pathType from 'path-type';
-import createLazyAutoprefixerPlugin from './lazy-autoprefixer';
-import errorTypes from '../shared/error-types';
-import joinUrlParts from '../shared/join-url-parts';
+import createLazyAutoprefixerPlugin from './postcss/lazy-autoprefixer';
+import errorTypes from '../shared/errors/error-types';
+import joinUrlParts from '../shared/utils/join-url-parts';
 import getEnvBrowserslist from './get-env-browserslist';
-import { removeDottedEntriesSync } from '../shared/remove-path';
-import { isPlainObject } from '../shared/helpers';
+import { removeDottedEntriesSync } from '../shared/fs/remove-path';
+import { isPlainObject } from '../shared/utils/helpers';
 import { webpackRuntimePaths } from '@israyyo/batfish-webpack';
 import type {
   BatfishConfig,

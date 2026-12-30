@@ -1,7 +1,7 @@
 import React from 'react';
-import { findMatchingRoute } from '../app/find-matching-route';
+import { findMatchingRoute } from '../app/routing/find-matching-route';
 import { renderAppIntoDom } from '../render/render-app-into-dom';
-import { BatfishApp } from '../app/batfish-app';
+import { BatfishApp } from '../app/components/batfish-app';
 
 // The initialization of any Batfish app.
 // Get the current page and render it, wrapped in the user's ApplicationWrapper

@@ -20,7 +20,8 @@ export type {
   BatfishErrorHandler,
   BatfishProgress,
   BatfishLegacyEventMap,
-  BatfishCordisEventMap
+  BatfishCordisEventMap,
+  BatfishPluginsChangeEvent
 } from './events';
 export type {
   BatfishOptions,
@@ -76,6 +77,8 @@ export type {
   BatfishServerContract,
   BatfishWatcherContract,
   BatfishBabelrcContract,
+  BatfishPluginDescriptor,
+  BatfishPluginsContract,
   BatfishCordisContext,
   BatfishApp,
   BatfishCordisComponent

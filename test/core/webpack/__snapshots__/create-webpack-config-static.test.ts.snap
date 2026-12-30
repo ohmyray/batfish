@@ -1,0 +1,131 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`createWebpackConfigStatic > default Webpack config 1`] = `
+{
+  "createdWebpackConfigBase": true,
+  "entry": {
+    "static": "<PROJECT_ROOT>/packages/webpack/src/entries/static-render-pages.ts",
+  },
+  "experiments": {
+    "outputModule": true,
+  },
+  "externals": {
+    "@mapbox/link-hijacker": "<PROJECT_ROOT>/node_modules/@mapbox/link-hijacker/index.js",
+    "@mapbox/link-to-location": "<PROJECT_ROOT>/node_modules/@mapbox/link-to-location/index.js",
+    "@mapbox/scroll-restorer": "<PROJECT_ROOT>/node_modules/@mapbox/scroll-restorer/index.js",
+    "electron": "electron",
+    "mkdirp": "<PROJECT_ROOT>/node_modules/mkdirp/index.js",
+    "pify": "<PROJECT_ROOT>/node_modules/pify/index.js",
+    "react": "react",
+    "react-dom": "react-dom",
+    "react-dom/server": "react-dom/server",
+    "react-helmet": "react-helmet",
+    "source-map-support/register": "<PROJECT_ROOT>/node_modules/source-map-support/register.js",
+    "uglify-js": "<PROJECT_ROOT>/node_modules/uglify-js/tools/node.js",
+  },
+  "node": {
+    "__dirname": false,
+    "__filename": false,
+    "global": false,
+  },
+  "output": {
+    "chunkFormat": "module",
+    "filename": "./static-render-pages.mjs",
+    "library": {
+      "type": "module",
+    },
+    "module": true,
+  },
+  "plugins": [
+    LimitChunkCountPlugin {
+      "_args": [
+        {
+          "maxChunks": 1,
+        },
+      ],
+      "affectedHooks": undefined,
+      "name": "LimitChunkCountPlugin",
+    },
+  ],
+  "target": "node",
+}
+`;
+
+exports[`createWebpackConfigStatic > with all Batfish config options that make a difference 1`] = `
+{
+  "createdWebpackConfigBase": true,
+  "entry": {
+    "static": "<PROJECT_ROOT>/packages/webpack/src/entries/static-render-pages.ts",
+  },
+  "experiments": {
+    "outputModule": true,
+  },
+  "externals": {
+    "@mapbox/link-hijacker": "<PROJECT_ROOT>/node_modules/@mapbox/link-hijacker/index.js",
+    "@mapbox/link-to-location": "<PROJECT_ROOT>/node_modules/@mapbox/link-to-location/index.js",
+    "@mapbox/scroll-restorer": "<PROJECT_ROOT>/node_modules/@mapbox/scroll-restorer/index.js",
+    "electron": "electron",
+    "mkdirp": "<PROJECT_ROOT>/node_modules/mkdirp/index.js",
+    "pify": "<PROJECT_ROOT>/node_modules/pify/index.js",
+    "react": "react",
+    "react-dom": "react-dom",
+    "react-dom/server": "react-dom/server",
+    "react-helmet": "react-helmet",
+    "source-map-support/register": "<PROJECT_ROOT>/node_modules/source-map-support/register.js",
+    "uglify-js": "<PROJECT_ROOT>/node_modules/uglify-js/tools/node.js",
+  },
+  "module": {
+    "rules": [
+      {
+        "loader": "ignore-loader",
+        "test": /stuff\\\\/to\\\\/ignore/,
+      },
+    ],
+  },
+  "node": {
+    "__dirname": false,
+    "__filename": false,
+    "global": false,
+  },
+  "output": {
+    "chunkFormat": "module",
+    "filename": "./static-render-pages.mjs",
+    "library": {
+      "type": "module",
+    },
+    "module": true,
+  },
+  "plugins": [
+    LimitChunkCountPlugin {
+      "_args": [
+        {
+          "maxChunks": 1,
+        },
+      ],
+      "affectedHooks": undefined,
+      "name": "LimitChunkCountPlugin",
+    },
+    {
+      "mockPlugin": true,
+    },
+    NormalModuleReplacementPlugin {
+      "_args": [
+        /\\\\/path\\\\/to\\\\/component\\\\/a/,
+        "<PROJECT_ROOT>/packages/core/src/webpack/stubs/react-component.js",
+      ],
+      "affectedHooks": undefined,
+      "name": "NormalModuleReplacementPlugin",
+    },
+    NormalModuleReplacementPlugin {
+      "_args": [
+        /\\\\/path\\\\/to\\\\/component\\\\/b/,
+        "<PROJECT_ROOT>/packages/core/src/webpack/stubs/react-component.js",
+      ],
+      "affectedHooks": undefined,
+      "name": "NormalModuleReplacementPlugin",
+    },
+  ],
+  "target": "node",
+  "underwentStaticTransform": true,
+}
+`;

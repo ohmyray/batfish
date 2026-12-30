@@ -1,5 +1,3 @@
-'use strict';
-
 import type { Context } from 'cordis';
 import type { BatfishWriteBabelrcOptions } from '@israyyo/batfish-types';
 

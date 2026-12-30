@@ -1,0 +1,38 @@
+{
+  "name": "@israyyo/batfish-plugin-docs-api",
+  "version": "2.4.12",
+  "type": "module",
+  "description": "Cordis plugin that generates Batfish API reference pages from source JSDoc comments",
+  "license": "ISC",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json",
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/build.ts plugin-docs-api"
+  },
+  "dependencies": {
+    "@babel/parser": "^7.29.21",
+    "@israyyo/batfish-types": "2.4.12",
+    "cordis": "^4.0.0-rc.16",
+    "js-yaml": "^3.15.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ohmyray/batfish.git"
+  },
+  "homepage": "https://github.com/ohmyray/batfish#readme"
+}

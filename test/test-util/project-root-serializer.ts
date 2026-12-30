@@ -1,5 +1,3 @@
-'use strict';
-
 import path from 'path';
 
 // Snapshots use POSIX separators so they are identical on Windows and macOS.

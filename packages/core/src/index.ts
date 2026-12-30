@@ -1,11 +1,9 @@
-'use strict';
-
 import { rspack } from '@rspack/core';
 import batfishStart from './commands/start';
 import batfishBuild from './commands/build';
 import batfishServeStatic from './commands/serve-static';
 import batfishWriteBabelrc from './commands/write-babelrc';
-import { createBatfishApp, createCommandEmitter } from './cordis';
+import { createApp, createCommandEmitter } from './cordis/index';
 
 export type {
   BatfishApp,
@@ -24,7 +22,7 @@ export interface BatfishCoreApi {
   build: typeof batfishBuild;
   serveStatic: typeof batfishServeStatic;
   writeBabelrc: typeof batfishWriteBabelrc;
-  createApp: typeof createBatfishApp;
+  createApp: typeof createApp;
   createCommandEmitter: typeof createCommandEmitter;
   rspack: typeof rspack;
 }
@@ -34,7 +32,7 @@ const batfish: BatfishCoreApi = {
   build: batfishBuild,
   serveStatic: batfishServeStatic,
   writeBabelrc: batfishWriteBabelrc,
-  createApp: createBatfishApp,
+  createApp,
   createCommandEmitter,
   rspack
 };

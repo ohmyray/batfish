@@ -1,4 +1,3 @@
-'use strict';
 import type { BatfishConfig } from '@israyyo/batfish-types';
 
 import historyApiFallback from 'connect-history-api-fallback';

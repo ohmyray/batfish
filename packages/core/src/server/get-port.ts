@@ -1,5 +1,3 @@
-'use strict';
-
 import net from 'net';
 import { exec } from 'child_process';
 import pify from 'pify';

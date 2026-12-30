@@ -1,6 +1,8 @@
-'use strict';
+import { createRequire } from 'node:module';
 
 import loaderUtils from 'loader-utils';
+
+const require = createRequire(import.meta.url);
 
 const MD_MODULE = '@israyyo/batfish/modules/md';
 

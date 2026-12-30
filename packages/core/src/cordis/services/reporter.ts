@@ -1,5 +1,3 @@
-'use strict';
-
 import { Context, Service } from 'cordis';
 import { BatfishLifecycleEvent } from '@israyyo/batfish-types';
 import type { BatfishProgress } from '@israyyo/batfish-types';

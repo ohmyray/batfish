@@ -1,17 +1,15 @@
-'use strict';
-
 import { Context, Service } from 'cordis';
-import { createLazyModule } from './lazy';
+import { createLazyModule } from '../helpers/lazy';
 import type { BatfishConfig, BatfishOptions } from '@israyyo/batfish-types';
 
 const loadInlineCss = createLazyModule<any>(
-  () => import('../../build/inline-css')
+  () => import('../../build/css/inline-css')
 );
 const loadBuildHtml = createLazyModule<any>(
-  () => import('../../build/build-html')
+  () => import('../../build/html/build-html')
 );
 const loadGenerateSitemap = createLazyModule<any>(
-  () => import('../../build/generate-sitemap')
+  () => import('../../build/output/generate-sitemap')
 );
 
 export default class BatfishHtml extends Service {

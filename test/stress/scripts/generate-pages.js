@@ -1,11 +1,9 @@
-'use strict';
-
-const argv = require('argv');
-const fs = require('fs');
-const path = require('path');
-const { promisify } = require('util');
-const loremIpsum = require('lorem-ipsum');
-const rimraf = require('rimraf');
+import argv from 'argv';
+import fs from 'node:fs';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import loremIpsum from 'lorem-ipsum';
+import rimraf from 'rimraf';
 
 function utileWriteFile(path, data, overwrite) {
   const stat = promisify(fs.stat);

@@ -1,5 +1,3 @@
-'use strict';
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -15,7 +13,8 @@ describe('workspace package versions', () => {
     'packages/types/package.json',
     'packages/webpack/package.json',
     'packages/core/package.json',
-    'packages/cli/package.json'
+    'packages/cli/package.json',
+    'packages/plugin-docs-api/package.json'
   ];
 
   test('all workspace packages share the root version', () => {

@@ -1,8 +1,8 @@
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';
 import { Helmet } from 'react-helmet';
-import { BatfishApp } from '../app/batfish-app';
-import { BatfishSpaApp } from '../app/batfish-spa-app';
+import { BatfishApp } from '../app/components/batfish-app';
+import { BatfishSpaApp } from '../app/components/batfish-spa-app';
 import { StaticHtmlPage } from './static-html-page';
 import { INLINE_CSS_MARKER } from '@israyyo/batfish-types';
 import type { BatfishRenderHtmlPageOptions } from '@israyyo/batfish-types';

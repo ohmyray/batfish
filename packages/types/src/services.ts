@@ -1,5 +1,6 @@
-import type { Context, Component } from 'cordis';
+import type { Context, Component, FiberState } from 'cordis';
 import type { BatfishProgress } from './events';
+import type { BatfishCommand } from './enums';
 import type { BatfishPageData } from './pages';
 import type { BatfishCompilerStats } from './compiler';
 import type {
@@ -8,6 +9,7 @@ import type {
   BatfishOptions,
   BatfishWatcherOptions,
   BatfishWriteBabelrcOptions,
+  BatfishCordisPlugin,
   BatfishPluginEntry,
   BatfishDevServer,
   BatfishReloadEvent
@@ -36,6 +38,7 @@ export interface BatfishCommandEmitter extends BatfishEventEmitter {
 export interface BatfishConfigServiceContract {
   readonly rawConfig: Record<string, any>;
   readonly projectDirectory: string;
+  readonly command?: BatfishCommand | string;
   readonly config: BatfishConfig;
   readonly outputDirectory: string;
   readonly assetsDirectory: string;
@@ -141,8 +144,39 @@ export interface BatfishBabelrcContract {
   write(options?: BatfishWriteBabelrcOptions): string;
 }
 
+/** Live descriptor for a plugin mounted by the `batfishPlugins` service. */
+export interface BatfishPluginDescriptor {
+  /** Cordis fiber id; stable across restarts and disposal. */
+  id: number;
+  /** Component or ancestor fiber name. */
+  name: string;
+  /** Current Cordis fiber lifecycle state. */
+  state: FiberState;
+  /** Component registered with Cordis. */
+  component: Component;
+  /** Raw configuration passed to the component. */
+  config?: any;
+}
+
+/** Contract for mounting and managing user plugins (`batfishPlugins`). */
+export interface BatfishPluginsContract {
+  /** Mount a component or `{ plugin, config }` entry and await its activation. */
+  use(plugin: BatfishCordisPlugin): Promise<BatfishPluginDescriptor>;
+  /** Snapshot of every plugin mounted through this service. */
+  list(): BatfishPluginDescriptor[];
+  /** Look up a mounted plugin by its Cordis fiber id. */
+  get(id: number): BatfishPluginDescriptor | undefined;
+  /** Validate and apply new configuration to a mounted plugin. */
+  update(id: number, config: unknown): Promise<void>;
+  /** Restart a mounted plugin with its current configuration. */
+  restart(id: number): Promise<void>;
+  /** Dispose a mounted plugin and remove it from the registry. */
+  dispose(id: number): Promise<void>;
+}
+
 /** Full Cordis context augmentation contributed by the Batfish runtime. */
 export interface BatfishCordisContext extends Context {
+  batfishPlugins: BatfishPluginsContract;
   batfishConfig: BatfishConfigServiceContract;
   batfishReporter: BatfishReporterContract;
   batfishWorkspace: BatfishWorkspaceContract;
@@ -183,6 +217,7 @@ export type BatfishCordisComponent = Component;
 declare module 'cordis' {
   interface Context {
     batfishConfig: BatfishConfigServiceContract;
+    batfishPlugins: BatfishPluginsContract;
     batfishReporter: BatfishReporterContract;
     batfishWorkspace: BatfishWorkspaceContract;
     batfishWebpack: BatfishWebpackContract;
@@ -204,6 +239,9 @@ declare module 'cordis' {
     'batfish/start/ready'(port: number): void;
     'batfish/server/listening'(port: number): void;
     'batfish/write-babelrc'(filepath: string): void;
+    'batfish/plugins/change'(
+      event: import('./events').BatfishPluginsChangeEvent
+    ): void;
     'batfish/reload'(event: BatfishReloadEvent): void;
     'batfish/watch/first-compile'(): void;
     'batfish/webpack/client-config'(

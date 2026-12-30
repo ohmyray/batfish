@@ -20,7 +20,11 @@
       "@israyyo/batfish-webpack/*": ["./packages/webpack/src/*"],
       "@israyyo/batfish-cli": ["./packages/cli/src/index.ts"],
       "@israyyo/batfish-cli/*": ["./packages/cli/src/*"],
-      "@israyyo/batfish/modules/*": ["./packages/webpack/src/public/*"]
+      "@israyyo/batfish/modules/*": ["./packages/webpack/src/public/*"],
+      "@israyyo/batfish-plugin-docs-api": [
+        "./packages/plugin-docs-api/src/index.ts"
+      ],
+      "@israyyo/batfish-plugin-docs-api/*": ["./packages/plugin-docs-api/src/*"]
     },
     "allowImportingTsExtensions": true
   },

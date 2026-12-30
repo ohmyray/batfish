@@ -1,6 +1,7 @@
 {
   "name": "@israyyo/batfish",
   "version": "2.4.12",
+  "type": "module",
   "description": "The React-powered static-site generator you didn't know you wanted",
   "main": "dist/index.js",
   "bin": {
@@ -29,8 +30,8 @@
     "pretest": "npm run lint",
     "lint-docs": "node scripts/generate-docs.ts --check",
     "docs:prepare": "node scripts/prepare-docs-site.ts",
-    "docs:build": "npm run build && npm run docs:prepare && node bin/batfish.js build -c docs-site/batfish.config.mts",
-    "docs:dev": "npm run build && npm run docs:prepare && node bin/batfish.js start -c docs-site/batfish.config.mts",
+    "docs:build": "npm run build && node bin/batfish.js build -c docs-site/batfish.config.mts",
+    "docs:dev": "npm run build && node bin/batfish.js start -c docs-site/batfish.config.mts",
     "docs:serve": "node bin/batfish.js serve-static -c docs-site/batfish.config.mts",
     "e2e:browser": "node scripts/e2e-browser.ts",
     "perf:budget": "node scripts/check-perf-budget.ts"
@@ -74,6 +75,7 @@
     "react-helmet": "^6.0.0"
   },
   "devDependencies": {
+    "@israyyo/batfish-plugin-docs-api": "2.4.12",
     "@babel/cli": "^7.13.16",
     "@cfaester/enzyme-adapter-react-18": "^0.8.0",
     "@mapbox/prettier-config-docs": "^0.2.1",
@@ -83,7 +85,6 @@
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^4.7.0",
     "argv": "0.0.2",
-    "babel-plugin-add-module-exports": "^1.0.4",
     "cpy-cli": "^4.2.0",
     "del-cli": "^3.0.1",
     "enzyme": "^3.11.0",

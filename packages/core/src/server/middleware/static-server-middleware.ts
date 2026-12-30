@@ -1,4 +1,3 @@
-'use strict';
 import type { BatfishConfig, BatfishPageData } from '@israyyo/batfish-types';
 
 import url from 'url';

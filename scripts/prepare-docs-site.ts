@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { writeSearchIndex } from './docs-site-search.ts';
 
 interface DocPageEntry {
@@ -11,9 +11,10 @@ interface DocPageEntry {
   replaceHeading?: [RegExp, string];
 }
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const docsSiteRoot = path.join(root, 'docs-site');
-const pagesDirectory = path.join(docsSiteRoot, 'src', 'pages');
+const defaultRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '..'
+);
 
 const pages: DocPageEntry[] = [
   {
@@ -50,14 +51,14 @@ const pages: DocPageEntry[] = [
     target: 'batfish-modules.md',
     title: 'Batfish modules',
     description:
-      'Browser modules exposed by Batfish for routing, URL prefixing, route change listeners, and location props.'
+      'Generated reference for Batfish browser modules, runtime paths, and inline script helpers.'
   },
   {
     source: 'docs/node-api.md',
     target: 'node-api.md',
     title: 'Node API',
     description:
-      'Programmatic Batfish APIs for starting, building, serving, and configuring sites from Node.js.'
+      'Generated reference for Batfish programmatic Node APIs, Cordis applications, and CLI helpers.'
   },
   {
     source: 'docs/architecture.md',
@@ -257,7 +258,11 @@ function escapeInterpolationInCodeFences(content: string): string {
   );
 }
 
-function writePage(entry: DocPageEntry): void {
+function writePage(
+  entry: DocPageEntry,
+  root: string,
+  pagesDirectory: string
+): void {
   const sourcePath = path.join(root, entry.source);
   if (!fs.existsSync(sourcePath)) {
     throw new Error(`Missing docs source: ${entry.source}`);
@@ -293,7 +298,7 @@ function writePage(entry: DocPageEntry): void {
   writeFileIfChanged(targetPath, `${frontMatter}\n${content}\n`);
 }
 
-function copyAssets(): void {
+function copyAssets(root: string, pagesDirectory: string): void {
   const assets: Array<[string, string]> = [
     ['batfish-dark.png', 'batfish-dark.png'],
     ['batfish-ultra.png', 'batfish-ultra.png'],
@@ -311,24 +316,64 @@ function copyAssets(): void {
   }
 }
 
-fs.mkdirSync(pagesDirectory, { recursive: true });
-const desiredPageFiles = new Set(
-  [...pages, ...zhPages].map((entry) => path.join(pagesDirectory, entry.target))
-);
-for (const asset of [
-  'batfish-dark.png',
-  'batfish-ultra.png',
-  'batfish-logo.png'
-]) {
-  desiredPageFiles.add(path.join(pagesDirectory, asset));
+export interface PrepareDocsSiteOptions {
+  /** Repository root containing docs and docs-site directories. */
+  root?: string;
+  /** Set to false to suppress the summary log line. */
+  log?: boolean;
 }
-removeStaleGeneratedPages(pagesDirectory, desiredPageFiles);
-pages.forEach(writePage);
-zhPages.forEach(writePage);
-copyAssets();
-writeSearchIndex(pagesDirectory, pages);
-writeSearchIndex(pagesDirectory, zhPages, 'zh/search-index.json');
 
-console.log(
-  `Prepared ${pages.length} English and ${zhPages.length} Chinese documentation pages plus search indexes in docs-site/src/pages`
-);
+export interface PrepareDocsSiteResult {
+  pagesDirectory: string;
+  pageCount: number;
+  zhPageCount: number;
+}
+
+/**
+ * Copy repository Markdown docs and assets into docs-site pages and rebuild
+ * the English and Chinese search indexes.
+ */
+export function prepareDocsSite(
+  options: PrepareDocsSiteOptions = {}
+): PrepareDocsSiteResult {
+  const root = path.resolve(options.root || defaultRoot);
+  const pagesDirectory = path.join(root, 'docs-site', 'src', 'pages');
+  fs.mkdirSync(pagesDirectory, { recursive: true });
+  const desiredPageFiles = new Set(
+    [...pages, ...zhPages].map((entry) =>
+      path.join(pagesDirectory, entry.target)
+    )
+  );
+  for (const asset of [
+    'batfish-dark.png',
+    'batfish-ultra.png',
+    'batfish-logo.png'
+  ]) {
+    desiredPageFiles.add(path.join(pagesDirectory, asset));
+  }
+  removeStaleGeneratedPages(pagesDirectory, desiredPageFiles);
+  pages.forEach((entry) => writePage(entry, root, pagesDirectory));
+  zhPages.forEach((entry) => writePage(entry, root, pagesDirectory));
+  copyAssets(root, pagesDirectory);
+  writeSearchIndex(pagesDirectory, pages);
+  writeSearchIndex(pagesDirectory, zhPages, 'zh/search-index.json');
+
+  if (options.log !== false) {
+    console.log(
+      `Prepared ${pages.length} English and ${zhPages.length} Chinese documentation pages plus search indexes in docs-site/src/pages`
+    );
+  }
+  return {
+    pagesDirectory,
+    pageCount: pages.length,
+    zhPageCount: zhPages.length
+  };
+}
+
+const isMain =
+  process.argv[1] !== undefined &&
+  pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url;
+
+if (isMain) {
+  prepareDocsSite();
+}

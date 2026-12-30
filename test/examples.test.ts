@@ -1,5 +1,3 @@
-'use strict';
-
 import { get } from 'lodash-es';
 import pify from 'pify';
 import fs from 'fs';

@@ -1,9 +1,7 @@
-'use strict';
+import React from 'react';
 
-const React = require('react');
-
-module.exports = class EmptyComponent extends React.Component {
+export default class EmptyComponent extends React.Component {
   render() {
     return this.props.children;
   }
-};
+}

@@ -1,4 +1,3 @@
-'use strict';
 import type {
   BatfishCompilerStats,
   BatfishProgress
@@ -6,14 +5,14 @@ import type {
 
 import type { Context } from 'cordis';
 import fs from 'fs';
-import appendTaskTime from '../../shared/append-task-time';
-import { capitalize } from '../../shared/helpers';
-import now from '../../shared/now';
-import getChunkHashes from '../../shared/get-chunk-hashes';
-const loadHtmlCache = () => import('../../build/html-cache');
-const loadBuildState = () => import('../../build/build-state');
+import appendTaskTime from '../../shared/time/append-task-time';
+import { capitalize } from '../../shared/utils/helpers';
+import now from '../../shared/time/now';
+import getChunkHashes from '../../shared/utils/get-chunk-hashes';
+const loadHtmlCache = () => import('../../build/cache/html-cache');
+const loadBuildState = () => import('../../build/cache/build-state');
 const loadClientArtifactCache = () =>
-  import('../../build/client-artifact-cache');
+  import('../../build/cache/client-artifact-cache');
 
 function collectCompilerDependencies(
   stats: BatfishCompilerStats,

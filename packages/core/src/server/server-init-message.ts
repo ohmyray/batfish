@@ -1,10 +1,9 @@
-'use strict';
 import type { BatfishConfig } from '@israyyo/batfish-types';
 
 import chalk from 'chalk';
 import path from 'path';
 import address from 'address';
-import joinUrlParts from '../shared/join-url-parts';
+import joinUrlParts from '../shared/utils/join-url-parts';
 
 // Log some things when BrowserSync starts.
 // Using this to replace BrowserSync's regular logging to ensure the

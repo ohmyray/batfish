@@ -2,12 +2,16 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { Context } from 'cordis';
 import type { BatfishConfigInput } from '@israyyo/batfish-types';
+import { docsApiPlugin } from '@israyyo/batfish-plugin-docs-api';
+import { prepareDocsSite } from '../scripts/prepare-docs-site.ts';
 import rehypeDocsLinks from './src/rehype-docs-links.ts';
 import { absoluteLocalizedUrl } from './src/i18n.ts';
 import { SITE_BASE_PATH, SITE_ORIGIN } from './src/site-meta.ts';
 
 const siteRoot = path.dirname(fileURLToPath(import.meta.url));
+const repositoryRoot = path.resolve(siteRoot, '..');
 
 // Rspack cannot fingerprint function-valued loader options (including the
 // rehype plugin below), so include the Markdown pipeline sources in the
@@ -35,13 +39,27 @@ function computeMarkdownPipelineFingerprint(): string {
 
 const markdownPipelineFingerprint = computeMarkdownPipelineFingerprint();
 
+const prepareDocsSitePlugin = {
+  name: 'docs-site-prepare',
+  inject: ['batfishDocsApi'],
+  apply(ctx: Context) {
+    const sync = () => {
+      prepareDocsSite({ root: repositoryRoot, log: false });
+    };
+    sync();
+    ctx.on('batfish/docs-api/generated', sync);
+  }
+};
+
 function versionPersistentCache(config: any) {
   if (!config.cache || typeof config.cache !== 'object') return config;
   return {
     ...config,
     cache: {
       ...config.cache,
-      version: `${config.cache.version || 'docs'}-${markdownPipelineFingerprint}`
+      version: `${
+        config.cache.version || 'docs'
+      }-${markdownPipelineFingerprint}`
     }
   };
 }
@@ -82,6 +100,15 @@ export default function docsSiteConfig(): BatfishConfigInput {
       rehypePlugins: [rehypeDocsLinks]
     },
     webpackConfigClientTransform: versionPersistentCache,
-    webpackConfigStaticTransform: versionPersistentCache
+    webpackConfigStaticTransform: versionPersistentCache,
+    plugins: [
+      {
+        plugin: docsApiPlugin,
+        config: {
+          root: repositoryRoot
+        }
+      },
+      prepareDocsSitePlugin
+    ]
   };
 }

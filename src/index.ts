@@ -1,5 +1,3 @@
-'use strict';
-
 import { rspack } from '@rspack/core';
 import core, { type BatfishCoreApi } from '@israyyo/batfish-core';
 import * as types from '@israyyo/batfish-types';

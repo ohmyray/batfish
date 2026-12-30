@@ -40,6 +40,7 @@ consumed and evolved independently.
 | `@israyyo/batfish-webpack` | `packages/webpack`             | Rspack client and static-render entries, HTML rendering, public browser modules (`prefix-url`, `route-to`, `route-change-listeners`, `with-location`), and runtime path discovery. |
 | `@israyyo/batfish-core`    | `packages/core`                | Config validation, Cordis services and command plugins, Rspack config builders, stylesheet pipeline, dev server, static build pipeline, and the Node API.                          |
 | `@israyyo/batfish-cli`     | `packages/cli`                 | Argument parsing, lazy command loading, progress output, error rendering, and CLI documentation generation.                                                                        |
+| `@israyyo/batfish-plugin-docs-api` | `packages/plugin-docs-api` | Cordis plugin generating Markdown API reference pages from source JSDoc and `docs/documentation.yml`; also exports the generator helpers used by CLI checks.              |
 | `@israyyo/batfish`         | repository root (`src`, `bin`) | Public facade (`start`, `build`, `serveStatic`, `writeBabelrc`, `createApp`, constants, enums, `rspack`) and generated CLI shim.                                                   |
 
 ## Type system
@@ -65,34 +66,77 @@ Core service classes implement the contracts from `services.ts`. Cordis
 augmentation lives in `packages/types/src/services.ts` and binds those
 contracts to `Context` properties and typed lifecycle events.
 
-The generated API reference for every enum, constant, interface, and type alias
-is [`docs/api/types.md`](./api/types.md). It is produced from the TypeScript
-source by `scripts/generate-docs.ts`.
+API reference pages are generated from JSDoc comments in the source files by
+the `@israyyo/batfish-plugin-docs-api` (`packages/plugin-docs-api`)
+Cordis service plugin, configured by [`docs/documentation.yml`](./documentation.yml)
+with a mapboxgldocs-style table of contents. `docs-site/batfish.config.mts`
+loads the plugin so `docs:build` and `docs:dev` generate pages before the site
+reads them; the plugin injects `batfishConfig` and `batfishReporter`, validates
+its options through Cordis `Config` schema validation, and emits
+`batfish/docs-api/generated` after every pass. A companion
+`docs-site-prepare` plugin listens to that event and prepares the site pages;
+in development the docs service watches `documentation.yml` and listed source
+files. The plugin emits [`docs/api/types.md`](./api/types.md),
+[`docs/node-api.md`](./node-api.md), and
+[`docs/batfish-modules.md`](./batfish-modules.md), and `scripts/generate-docs.ts`
+provides the `npm run build-docs` / `lint-docs` CLI wrapper.
 
 ## Source layout
 
 All source files use kebab-case filenames, with one clear responsibility per
-module. Internal packages are grouped by layer so related code stays together
-instead of accumulating in a flat `src` directory.
+module. Each package is grouped by feature domain, and larger domains are split
+into narrow subdirectories so related code stays together.
 
 ```text
 packages/core/src/
-├── commands/          # start, build, serve-static, write-babelrc entry points
-├── config/            # config validation, Babel/PostCSS/Rspack config helpers
-├── webpack/           # Rspack config builders, loaders, static stubs
-├── build/             # HTML generation, CSS inlining, sitemap, generated modules
-├── server/            # dev server, port helpers, HTTP middleware
-├── watch/             # CSS, context, and Rspack watchers
-├── shared/            # constants, errors, logging, progress, shared helpers
-└── cordis/            # Cordis plugins and service implementations
+├── commands/                  # start, build, serve-static, write-babelrc entry points
+├── config/                    # config validation, Babel config, browserslist
+│   └── postcss/               # PostCSS plugins, HTML filtering, URL rewriting
+├── cordis/                    # Cordis composition root
+│   ├── plugins/               # command plugins
+│   ├── services/              # runtime service implementations
+│   └── helpers/               # lazy module and watcher event helpers
+├── build/
+│   ├── cache/                 # build state, HTML cache, client artifact cache
+│   ├── css/                   # stylesheet compilation and CSS inlining
+│   ├── html/                  # HTML page generation and template cache fusion
+│   ├── pages/                 # page discovery, route manifest, generated modules
+│   └── output/                # sitemap, non-page files, output/temp cleanup
+├── server/                    # dev server, port helpers, HTTP middleware
+├── watch/                     # CSS, context, Rspack watchers and targeted reload
+├── webpack/
+│   ├── config/                # Rspack base/client/static config builders
+│   ├── cache/                 # persistent cache fingerprint
+│   ├── plugins/               # AssetsManifestPlugin
+│   ├── loaders/               # md-tag and React Helmet PostCSS loaders
+│   ├── stubs/                 # static render stubs
+│   └── utils/                 # compilation, stats, asset path helpers
+└── shared/
+    ├── errors/                # error types, wrapping, formatting
+    ├── fs/                    # filesystem, globbing, atomic writes
+    ├── logging/               # logging and progress output
+    ├── time/                  # task timing helpers
+    ├── utils/                 # URL, concurrency, hashing, front matter helpers
+    └── constants.ts           # runtime constants
 
 packages/webpack/src/
-├── app/               # router, page transition, app components, wrapper
-├── entries/           # browser and static-render Rspack entry modules
-├── render/            # HTML/static rendering and inline script rendering
-├── public/            # stable public browser modules (`@israyyo/batfish/modules/*`)
-├── templates/         # EJS HTML template
-└── runtime-paths.ts   # absolute runtime entry paths exposed to core
+├── app/
+│   ├── components/            # app shells, default 404 page, application wrapper
+│   └── routing/               # router, page transitions, navigation helpers
+├── entries/                   # browser and static-render Rspack entry modules
+├── render/                    # HTML/static rendering and inline script rendering
+├── public/                    # stable public browser modules (`@israyyo/batfish/modules/*`)
+├── templates/                 # EJS HTML template
+├── utils/                     # browser entry helpers
+└── runtime-paths.ts           # absolute runtime entry paths exposed to core
+
+test/
+├── core/{build,commands,config,cordis,server,shared,watch,webpack}/
+├── webpack/{app,public,render}/
+├── cli/
+├── docs-site/
+├── fixtures/
+└── test-util/
 ```
 
 Package-root imports stay stable, and `@israyyo/batfish-core` keeps explicit
@@ -106,9 +150,11 @@ compiled files now live in grouped folders under `dist`.
 `npm run build` runs `scripts/build.ts` in dependency order:
 
 1. Babel compiles each package and the root facade from TypeScript/TSX to
-   CommonJS in `dist` (`babel.build.json`). Default-only modules are flattened
-   with `babel-plugin-add-module-exports` to preserve the existing Node
-   `require()` API.
+   native ESM in `dist` (`babel.build.json` with `modules: false`). Root and
+   workspace `package.json` files declare `"type": "module"`. Source relative
+   imports stay extensionless; the build rewrites relative specifiers in the
+   emitted JavaScript and `.d.ts` files to append `.js`, satisfying Node.js
+   ESM resolution without a bundler.
 2. TypeScript 7 emits `.d.ts` declarations for each package into its `dist`
    directory using per-package `tsconfig.build.json` files.
 3. `packages/cli/dist/bin-shim.js` is copied to `bin/batfish.js` with executable
@@ -118,6 +164,13 @@ compiled files now live in grouped folders under `dist`.
    compatibility with `@israyyo/batfish/modules/*` imports.
 5. The root facade is compiled to `dist/index.js` with `dist/index.d.ts`.
 
+Generated page modules and data modules are written as ESM, and the static
+renderer is emitted as `static-render-pages.mjs` with Rspack's module output
+and loaded with a cache-busting dynamic `import()`. A few synchronous optional
+dependencies that are still CommonJS-only are loaded lazily through
+`createRequire(import.meta.url)` instead of changing their lazy-loading
+behavior.
+
 `packages/types` is built first so downstream declaration builds resolve
 `@israyyo/batfish-types` from its emitted `dist/index.d.ts` through workspace
 links.
@@ -126,25 +179,33 @@ links.
 
 - `@israyyo/batfish-core` exposes Cordis command plugins for `build`, `start`,
   `serve-static`, and `write-babelrc`. `createApp()` composes services and
-  command plugins in dependency tiers derived from static `inject` metadata;
+  config/option plugins in dependency tiers derived from static `inject`
+  metadata, mounting user and command plugins through the `batfishPlugins`
+  service so Cordis fibers own their activation and cleanup;
   `createCommandEmitter()` bridges Cordis lifecycle events to the legacy
   `EventEmitter` API and links the emitter back to its app (`app`, `ctx`,
   `dispose`). Each app uses an isolated root `Context`, so multiple sites or
   tests can run concurrently without sharing services or disposal state.
-- Services cover configuration (`batfishConfig`), logging (`batfishReporter`),
-  temporary workspaces (`batfishWorkspace`), Rspack compilation
-  (`batfishWebpack`), stylesheets (`batfishStylesheets`), generated pages and
-  context modules (`batfishAssets`), HTML rendering (`batfishHtml`), HTTP
-  servers (`batfishServer`), file watching (`batfishWatcher`), and `.babelrc`
-  generation (`batfishBabelrc`). Services own watcher/server cleanup via
-  `ctx.effect()` and communicate through reporter/Cordis events
-  (`batfish/reload`, `batfish/watch/first-compile`, and phase hooks such as
+- Services cover configuration (`batfishConfig`), plugin lifecycle
+  (`batfishPlugins`), logging (`batfishReporter`), temporary workspaces
+  (`batfishWorkspace`), Rspack compilation (`batfishWebpack`), stylesheets
+  (`batfishStylesheets`), generated pages and context modules
+  (`batfishAssets`), HTML rendering (`batfishHtml`), HTTP servers
+  (`batfishServer`), file watching (`batfishWatcher`), and `.babelrc`
+  generation (`batfishBabelrc`). `batfishPlugins` exposes `use`, `list`, `get`,
+  `update`, `restart`, and `dispose`, and emits `batfish/plugins/change` with
+  live fiber state descriptors. Plugins and services can declare Cordis
+  `Config` Standard Schema validation; Cordis validates configuration before
+  activation. Services own watcher/server cleanup via `ctx.effect()` and
+  communicate through reporter/Cordis events (`batfish/reload`,
+  `batfish/watch/first-compile`, and phase hooks such as
   `batfish/webpack/client-config`, `batfish/css/before`, `batfish/html/before`).
 - `@israyyo/batfish-webpack` owns the runtime files referenced by generated
   Rspack configurations. Core obtains their absolute paths through
   `webpackRuntimePaths`, so core never hardcodes the webpack package build
   layout.
-- `@israyyo/batfish-cli` loads command modules lazily through
+- `@israyyo/batfish-cli` runs as native ESM, loads configuration files with
+  dynamic `import()`, and loads command modules lazily through
   `@israyyo/batfish-core` subpath exports to keep startup and `--help` fast.
 
 ## Development workflow

@@ -1,8 +1,7 @@
-'use strict';
 import type { BatfishConfig, BatfishReloadEvent } from '@israyyo/batfish-types';
-import { readRouteManifest } from '../build/route-manifest';
-import getChunkHashes from '../shared/get-chunk-hashes';
-import type { BatfishRouteManifestEntry } from '../build/route-manifest';
+import { readRouteManifest } from '../build/pages/route-manifest';
+import getChunkHashes from '../shared/utils/get-chunk-hashes';
+import type { BatfishRouteManifestEntry } from '../build/pages/route-manifest';
 
 export interface DevReloadState {
   chunkHashes: Record<string, string>;

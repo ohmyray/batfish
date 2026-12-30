@@ -1,5 +1,3 @@
-'use strict';
-
 import EventEmitter from 'events';
 import { Context, type Component } from 'cordis';
 import constants from '../shared/constants';
@@ -9,11 +7,11 @@ import type {
   BatfishAppOptions,
   BatfishCommandEmitter,
   BatfishEventEmitter,
-  BatfishPluginEntry,
   BatfishValidationOptions,
   BatfishConfigInput
 } from '@israyyo/batfish-types';
 import BatfishConfigService from './services/config';
+import BatfishPlugins from './services/plugins';
 import BatfishReporter from './services/reporter';
 import BatfishWorkspace from './services/workspace';
 import BatfishWebpack from './services/webpack';
@@ -32,6 +30,7 @@ export { BatfishCommand };
 
 const coreServices = [
   BatfishReporter,
+  BatfishPlugins,
   BatfishWorkspace,
   BatfishWebpack,
   BatfishStylesheets,
@@ -50,6 +49,9 @@ const commandPlugins: Record<BatfishCommand, Component> = {
 };
 
 async function loadCoreServices(ctx: Context): Promise<void> {
+  // Load services in dependency tiers derived from static `inject` metadata,
+  // then mount each tier through Cordis. Registration order therefore does not
+  // depend on the coreServices array order.
   let remaining = coreServices.slice();
   while (remaining.length > 0) {
     const ready = remaining.filter((ServiceClass) => {
@@ -65,22 +67,12 @@ async function loadCoreServices(ctx: Context): Promise<void> {
       throw new Error('Unable to resolve Batfish core service dependencies');
     }
     await Promise.all(
-      ready.map((ServiceClass) => ctx.plugin(ServiceClass as any))
+      ready.map((ServiceClass) => ctx.use(ServiceClass as any))
     );
     remaining = remaining.filter(
       (ServiceClass) => !ready.includes(ServiceClass)
     );
   }
-}
-
-function isPluginEntry(entry: any): entry is BatfishPluginEntry {
-  return Boolean(
-    entry &&
-      typeof entry === 'object' &&
-      !('apply' in entry) &&
-      !(entry instanceof Function) &&
-      'plugin' in entry
-  );
 }
 
 function prepareCommandConfig(
@@ -112,7 +104,46 @@ function prepareCommandConfig(
   };
 }
 
-export function createBatfishApp(options: BatfishAppOptions): BatfishApp {
+/**
+ * Create a Batfish Cordis application directly.
+ *
+ * The returned app exposes the root Cordis `ctx`, the legacy `emitter`, the
+ * validated `configService`, a `ready` promise that resolves after services,
+ * user plugins, and the command plugin are ready, and `dispose()`. Configured
+ * and programmatic plugins are mounted through the `batfishPlugins` service,
+ * which tracks their Cordis fibers and supports `update`, `restart`, and
+ * `dispose` at runtime.
+ *
+ * Use this API when you want to compose Cordis plugins, subscribe to typed
+ * lifecycle events, or manage the lifecycle of a development server
+ * programmatically. Command helpers such as `start()` and `build()` return an
+ * emitter whose `app`, `ctx`, and `dispose()` properties expose the same Cordis
+ * application.
+ *
+ * @param options - Command, configuration input, plugins, and command options for the application.
+ * @returns {BatfishApp} A Cordis application handle with Batfish services and lifecycle helpers.
+ * @example
+ * ```ts
+ * import batfish from '@israyyo/batfish';
+ *
+ * const app = batfish.createApp({
+ *   command: 'build',
+ *   rawConfig: { production: true },
+ *   plugins: [
+ *     {
+ *       name: 'log-config',
+ *       inject: ['batfishConfig'],
+ *       apply(ctx) {
+ *         console.log(ctx.batfishConfig.outputDirectory);
+ *       }
+ *     }
+ *   ]
+ * });
+ * await app.ready;
+ * await app.dispose();
+ * ```
+ */
+export function createApp(options: BatfishAppOptions): BatfishApp {
   const command = options.command as BatfishCommand | undefined;
   const prepared = prepareCommandConfig(
     command,
@@ -141,7 +172,8 @@ export function createBatfishApp(options: BatfishAppOptions): BatfishApp {
   const configService = new BatfishConfigService(ctx, {
     rawConfig: prepared.rawConfig,
     projectDirectory: options.projectDirectory,
-    validationOptions: prepared.validationOptions
+    validationOptions: prepared.validationOptions,
+    command
   });
 
   const start = async () => {
@@ -153,14 +185,13 @@ export function createBatfishApp(options: BatfishAppOptions): BatfishApp {
       ...(options.plugins || [])
     ];
     for (const entry of plugins) {
-      if (isPluginEntry(entry)) {
-        await ctx.plugin(entry.plugin as any, entry.config);
-      } else {
-        await ctx.plugin(entry as any);
-      }
+      await ctx.batfishPlugins.use(entry);
     }
     if (command) {
-      await ctx.plugin(commandPlugins[command] as any, options.commandOptions);
+      await ctx.batfishPlugins.use({
+        plugin: commandPlugins[command],
+        config: options.commandOptions
+      });
     }
   };
 
@@ -200,11 +231,31 @@ function linkEmitterToApp(
   return commandEmitter;
 }
 
+/**
+ * Create a command emitter linked to a backing Cordis application.
+ *
+ * Errors thrown while creating the application are emitted as an `error`
+ * event on the returned emitter instead of being thrown synchronously, giving
+ * callers a chance to attach listeners first.
+ *
+ * @param options - Command, configuration input, plugins, and command options for the application.
+ * @returns {BatfishCommandEmitter} A legacy EventEmitter augmented with `app`, `ctx`, and `dispose()`.
+ * @example
+ * ```ts
+ * import { createCommandEmitter } from '@israyyo/batfish';
+ *
+ * const emitter = createCommandEmitter({
+ *   command: 'build',
+ *   rawConfig: {}
+ * });
+ * emitter.on('done', () => console.log('Build complete'));
+ * ```
+ */
 export function createCommandEmitter(
   options: BatfishAppOptions
 ): BatfishCommandEmitter {
   try {
-    const app = createBatfishApp(options);
+    const app = createApp(options);
     return linkEmitterToApp(app.emitter, app);
   } catch (error) {
     const emitter = new EventEmitter() as BatfishCommandEmitter;
@@ -216,8 +267,12 @@ export function createCommandEmitter(
   }
 }
 
+/** @internal Backwards-compatible alias for `createApp`. */
+export { createApp as createBatfishApp };
+
 export {
   BatfishConfigService,
+  BatfishPlugins,
   BatfishReporter,
   BatfishWorkspace,
   BatfishWebpack,

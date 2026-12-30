@@ -43,14 +43,23 @@ See [`docs/node-api.md`](../../docs/node-api.md) and
 
 - `src/commands` — `start`, `build`, `serve-static`, and `write-babelrc` entry
   points.
-- `src/config` — configuration validation and Babel/PostCSS config helpers.
-- `src/webpack` — Rspack config builders, loaders, and static stubs.
-- `src/build` — HTML generation, stylesheet compilation, CSS inlining, sitemap,
-  and generated module writers.
+- `src/config` — configuration validation, Babel/browserslist helpers, and
+  `postcss/` plugins used by the stylesheet and HTML pipelines.
+- `src/cordis` — Cordis composition root, split into `plugins/`, `services/`,
+  and `helpers/`.
+- `src/build` — static build pipeline grouped into `cache/` (build state, HTML
+  and client artifact caches), `css/` (stylesheet compilation and CSS
+  inlining), `html/` (page rendering and template cache fusion), `pages/` (page
+  discovery, route manifest, generated modules), and `output/` (sitemap,
+  non-page files, output/temp cleanup).
+- `src/webpack` — Rspack configuration builders in `config/`, cache
+  fingerprinting in `cache/`, plugins in `plugins/`, loaders, static stubs, and
+  compilation/asset helpers in `utils/`.
 - `src/server` — dev server, port helpers, and HTTP middleware.
-- `src/watch` — filesystem watchers for CSS, context modules, and Rspack.
-- `src/shared` — constants, errors, logging, progress, and cross-cutting helpers.
-- `src/cordis` — Cordis plugins and runtime service implementations.
+- `src/watch` — filesystem watchers for CSS, context modules, and Rspack, plus
+  targeted reload helpers.
+- `src/shared` — cross-cutting helpers grouped into `errors/`, `fs/`,
+  `logging/`, `time/`, `utils/`, and the shared `constants.ts` entry.
 
 ## Development
 

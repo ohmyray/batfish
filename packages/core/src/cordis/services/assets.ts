@@ -1,15 +1,16 @@
-'use strict';
-
 import { Context, Service } from 'cordis';
-import { createLazyModule } from './lazy';
-import { createWatcherOptions, registerWatcherCleanup } from './watch-events';
+import { createLazyModule } from '../helpers/lazy';
+import {
+  createWatcherOptions,
+  registerWatcherCleanup
+} from '../helpers/watch-events';
 import type {
   BatfishConfig,
   BatfishWatcherOptions
 } from '@israyyo/batfish-types';
 
 const loadNonPageFiles = createLazyModule<any>(
-  () => import('../../build/non-page-files')
+  () => import('../../build/output/non-page-files')
 );
 
 export default class BatfishAssets extends Service {

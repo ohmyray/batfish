@@ -335,10 +335,14 @@ export default function config(): BatfishConfigInput {
 }
 ```
 
-内置服务通过 Cordis context 暴露为 `batfishConfig`、`batfishReporter`、`batfishWorkspace`、`batfishWebpack`、`batfishStylesheets`、`batfishAssets`、`batfishHtml`、`batfishServer`、`batfishWatcher` 与 `batfishBabelrc`。
+内置服务通过 Cordis context 暴露为 `batfishConfig`、`batfishPlugins`、`batfishReporter`、`batfishWorkspace`、`batfishWebpack`、`batfishStylesheets`、`batfishAssets`、`batfishHtml`、`batfishServer`、`batfishWatcher` 与 `batfishBabelrc`。
 服务通过静态 `inject` 声明依赖，并在自身托管资源清理 effect，因此插件只需注入所需服务，无需负责 watcher/server 的释放。
+组件或 `Service` 类还可以用 `static Config` 声明 Standard Schema V1 配置校验，Cordis 会在激活前校验并规范化选项。
+`ctx.batfishPlugins` 通过 Cordis fiber 跟踪每个已挂载插件，可通过 `use()`、`list()`、`get(id)`、`update(id, config)`、`restart(id)` 与 `dispose(id)` 以编程方式管理插件生命周期，并监听 `batfish/plugins/change` 获取带实时 fiber 状态的插件描述符。
 构建生命周期事件包括 `batfish/build/before` 与 `batfish/build/after`；开发启动还会触发 `batfish/start/ready`、`batfish/watch/first-compile` 与 `batfish/reload`。
 插件还可以订阅 `batfish/webpack/client-config`、`batfish/webpack/static-config`、`batfish/css/before`、`batfish/css/after`、`batfish/html/before`、`batfish/html/after`，用于观察或修改各阶段输入与输出。
+
+`@israyyo/batfish-plugin-docs-api`（本仓库文档站正在使用）是一个实际示例：它注册为 Cordis `Service` `batfishDocsApi`，注入 `batfishConfig` 与 `batfishReporter`，通过 `Config` Standard Schema 校验选项，在命令运行前根据源码 JSDoc 生成 API 参考页面，并在每次生成后触发 `batfish/docs-api/generated`。配套的 `docs-site-prepare` 插件订阅该事件，文档服务则在 `batfish start` 期间通过 `Service.init` 返回的清理函数托管文件监听。
 
 ### webpackStaticStubReactComponent
 

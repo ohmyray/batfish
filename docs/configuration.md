@@ -396,10 +396,14 @@ export default function config(): BatfishConfigInput {
 }
 ```
 
-Built-in services are exposed on the Cordis context as `batfishConfig`, `batfishReporter`, `batfishWorkspace`, `batfishWebpack`, `batfishStylesheets`, `batfishAssets`, `batfishHtml`, `batfishServer`, `batfishWatcher`, and `batfishBabelrc`.
+Built-in services are exposed on the Cordis context as `batfishConfig`, `batfishPlugins`, `batfishReporter`, `batfishWorkspace`, `batfishWebpack`, `batfishStylesheets`, `batfishAssets`, `batfishHtml`, `batfishServer`, `batfishWatcher`, and `batfishBabelrc`.
 Services declare static `inject` dependencies and register their own cleanup effects, so plugins only need to inject the services they use and do not manage watcher/server disposal.
+A component or `Service` class can also declare `static Config` with a Standard Schema V1 schema; Cordis validates and normalizes the options before activation.
+`ctx.batfishPlugins` tracks every mounted plugin through its Cordis fiber. Use `use()`, `list()`, `get(id)`, `update(id, config)`, `restart(id)`, and `dispose(id)` to manage plugin lifecycles programmatically, and listen to `batfish/plugins/change` for descriptors with live fiber state.
 Build lifecycle events include `batfish/build/before` and `batfish/build/after`; development startup emits `batfish/start/ready`, `batfish/watch/first-compile`, and `batfish/reload`.
 Plugins can also subscribe to `batfish/webpack/client-config`, `batfish/webpack/static-config`, `batfish/css/before`, `batfish/css/after`, `batfish/html/before`, and `batfish/html/after` to observe or mutate phase inputs and outputs.
+
+`@israyyo/batfish-plugin-docs-api` (used by this repository's docs site) is a practical example: it is a Cordis `Service` registered as `batfishDocsApi` that injects `batfishConfig` and `batfishReporter`, validates its options through `Config` Standard Schema support, generates API reference pages from source JSDoc before the command runs, and emits `batfish/docs-api/generated` after each pass. A companion `docs-site-prepare` plugin subscribes to that event, and the docs service manages its file watchers through its `Service.init` disposer during `batfish start`.
 
 ### webpackStaticStubReactComponent
 

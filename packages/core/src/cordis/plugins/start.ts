@@ -1,5 +1,3 @@
-'use strict';
-
 import chalk from 'chalk';
 import type { Context } from 'cordis';
 import type { BatfishDevServer } from '@israyyo/batfish-types';

@@ -1,5 +1,3 @@
-'use strict';
-
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -15,6 +13,10 @@ export const DEFAULT_CONFIG_FILENAMES = [
 /**
  * Resolve an explicit configuration path, or discover the first default
  * configuration file in `cwd`.
+ *
+ * @param explicitConfig - Path supplied via `--config`, if any.
+ * @param cwd - Directory searched for default configuration files. Defaults to `process.cwd()`.
+ * @returns {string} Absolute path to the resolved configuration file.
  */
 export function resolveConfigPath(
   explicitConfig: string | undefined,

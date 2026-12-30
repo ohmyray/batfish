@@ -1,4 +1,3 @@
-'use strict';
 import type {
   BatfishConfig,
   BatfishDevServer,
@@ -10,7 +9,7 @@ import http from 'http';
 import connect from 'connect';
 import serveStatic from 'serve-static';
 import startMiddleware from './middleware/start-middleware';
-import joinUrlParts from '../shared/join-url-parts';
+import joinUrlParts from '../shared/utils/join-url-parts';
 
 const LIVE_RELOAD_PATH = '_batfish/live-reload';
 const HEARTBEAT_INTERVAL = 15000;

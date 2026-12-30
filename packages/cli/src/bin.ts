@@ -1,21 +1,26 @@
 #!/usr/bin/env node
-'use strict';
 
-// Enable Node's on-disk compile cache when available so repeated CLI runs
-// don't re-compile the same dependency modules from source each time.
-try {
-  const nodeModule = require('module');
-  if (typeof nodeModule.enableCompileCache === 'function') {
-    nodeModule.enableCompileCache();
-  }
-} catch (error) {}
-
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import * as nodeModule from 'node:module';
 import type {
   BatfishConfigInput,
   BatfishEventEmitter,
   BatfishParsedCliArgs,
   BatfishProgress
 } from '@israyyo/batfish-types';
+import parseCli from './cli-parser';
+import { resolveConfigPath } from './config-path';
+
+// Enable Node's on-disk compile cache when available so repeated CLI runs
+// don't re-compile the same dependency modules from source each time.
+try {
+  const enableCompileCache = (nodeModule as any).enableCompileCache;
+  if (typeof enableCompileCache === 'function') {
+    enableCompileCache();
+  }
+} catch (error) {}
 
 const description = `Build websites with batfish.`;
 
@@ -83,8 +88,7 @@ ${chalk.bold('Examples')}
 `;
 }
 
-function formatHelp(): string {
-  const chalk = require('chalk');
+function formatHelp(chalk: any): string {
   const help = buildRawHelp(chalk)
     .replace(/^\n+|\n+$/g, '')
     .split('\n')
@@ -93,34 +97,35 @@ function formatHelp(): string {
   return `\n  ${description}\n\n${help}\n`;
 }
 
-function showHelp(code = 2): never {
-  console.log(formatHelp());
+function showHelp(code: number, chalk: any): never {
+  console.log(formatHelp(chalk));
   process.exit(code);
+}
+
+function unwrapDefault<T = any>(module: any): T {
+  return module && typeof module.default !== 'undefined'
+    ? module.default
+    : module;
 }
 
 const rawArgs = process.argv.slice(2);
 if (rawArgs.length === 1 && rawArgs[0] === '--help') {
-  showHelp(0);
+  const chalk = unwrapDefault(await import('chalk'));
+  showHelp(0, chalk);
 }
 if (rawArgs.length === 1 && rawArgs[0] === '--version') {
-  console.log(require('../package.json').version);
+  const packageJson = JSON.parse(
+    fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')
+  );
+  console.log(packageJson.version);
   process.exit(0);
 }
 
-const { BatfishCommand, BatfishEvent } = require('@israyyo/batfish-types');
-const parseCliModule = require('./cli-parser');
-const parseCli: (argv: string[]) => BatfishParsedCliArgs =
-  parseCliModule.default || parseCliModule;
-const resolveConfigPathModule = require('./config-path');
-const resolveConfigPath: (
-  explicitConfig: string | undefined,
-  cwd: string
-) => string =
-  resolveConfigPathModule.resolveConfigPath || resolveConfigPathModule;
-const chalk = require('chalk');
-const path = require('path');
-const fs = require('fs');
-const batfishLog = require('@israyyo/batfish-core/batfish-log');
+const chalk = unwrapDefault(await import('chalk'));
+const { BatfishCommand, BatfishEvent } = await import('@israyyo/batfish-types');
+const batfishLog = unwrapDefault(
+  await import('@israyyo/batfish-core/batfish-log')
+);
 const cli: BatfishParsedCliArgs = parseCli(rawArgs);
 
 const logCliError = (message: string) => {
@@ -140,7 +145,7 @@ if (
   !Object.prototype.hasOwnProperty.call(commandPaths, command)
 ) {
   logCliError('You must specify a valid command.');
-  showHelp();
+  showHelp(2, chalk);
 }
 
 const isDefaultConfigPath = cli.flags.config === undefined;
@@ -150,12 +155,17 @@ let config: BatfishConfigInput = {};
 if (configPath) {
   try {
     if (fs.existsSync(configPath)) {
-      const loadedConfig = require(configPath);
+      const loadedConfig: any = await import(
+        pathToFileURL(path.resolve(configPath)).href
+      );
+      const defaultExport = loadedConfig && loadedConfig.default;
       const configModule =
         typeof loadedConfig === 'function'
           ? loadedConfig
-          : loadedConfig && typeof loadedConfig.default === 'function'
-          ? loadedConfig.default
+          : typeof defaultExport === 'function'
+          ? defaultExport
+          : defaultExport && typeof defaultExport.default === 'function'
+          ? defaultExport.default
           : null;
       if (!configModule) {
         logCliError(
@@ -209,7 +219,7 @@ const projectDirectory = path.dirname(configPath);
 
 (async () => {
   if (command === BatfishCommand.WriteBabelrc) {
-    const writeBabelrc = require(commandPaths[command]);
+    const writeBabelrc = unwrapDefault(await import(commandPaths[command]));
     await writeBabelrc(config, {
       projectDirectory,
       outputDirectory: cli.flags.dir,
@@ -218,7 +228,7 @@ const projectDirectory = path.dirname(configPath);
     return;
   }
 
-  const executeCommand = require(commandPaths[command]);
+  const executeCommand = unwrapDefault(await import(commandPaths[command]));
   const emitter: BatfishEventEmitter = executeCommand(config, projectDirectory);
   // Setting process.title is relatively expensive on macOS. Only do it for
   // interactive runs, where the title in process listings is actually seen.
@@ -227,7 +237,9 @@ const projectDirectory = path.dirname(configPath);
       process.title = 'batfish';
     });
   }
-  const createProgressReporter = require('@israyyo/batfish-core/progress');
+  const createProgressReporter = unwrapDefault(
+    await import('@israyyo/batfish-core/progress')
+  );
   const progress = createProgressReporter({
     enabled:
       (command === BatfishCommand.Build || command === BatfishCommand.Start) &&
@@ -245,16 +257,21 @@ const projectDirectory = path.dirname(configPath);
   });
   emitter.on(BatfishEvent.Error, (error: unknown) => {
     progress.stop();
-    const getLoggableErrorMessage = require('@israyyo/batfish-core/get-loggable-error-message');
-    const renderPrettyErrorStack = require('@israyyo/batfish-core/render-pretty-error-stack');
-    const niceMessage = getLoggableErrorMessage(error);
-    if (niceMessage) {
-      batfishLog.error(niceMessage);
-    } else {
-      batfishLog.error(renderPrettyErrorStack(error));
-    }
-    if (command !== BatfishCommand.Start) {
-      process.exit(1);
-    }
+    void Promise.all([
+      import('@israyyo/batfish-core/get-loggable-error-message'),
+      import('@israyyo/batfish-core/render-pretty-error-stack')
+    ]).then(([getMessageModule, renderStackModule]) => {
+      const getLoggableErrorMessage = unwrapDefault(getMessageModule);
+      const renderPrettyErrorStack = unwrapDefault(renderStackModule);
+      const niceMessage = getLoggableErrorMessage(error);
+      if (niceMessage) {
+        batfishLog.error(niceMessage);
+      } else {
+        batfishLog.error(renderPrettyErrorStack(error));
+      }
+      if (command !== BatfishCommand.Start) {
+        process.exit(1);
+      }
+    });
   });
 })();

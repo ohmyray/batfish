@@ -1,6 +1,7 @@
 {
   "name": "@israyyo/batfish-core",
   "version": "2.4.12",
+  "type": "module",
   "description": "Core runtime, Cordis services, Rspack configuration, and Node API for Batfish",
   "license": "ISC",
   "main": "dist/index.js",
@@ -28,24 +29,24 @@
       "default": "./dist/commands/write-babelrc.js"
     },
     "./batfish-log": {
-      "types": "./dist/shared/batfish-log.d.ts",
-      "default": "./dist/shared/batfish-log.js"
+      "types": "./dist/shared/logging/batfish-log.d.ts",
+      "default": "./dist/shared/logging/batfish-log.js"
     },
     "./progress": {
-      "types": "./dist/shared/progress.d.ts",
-      "default": "./dist/shared/progress.js"
+      "types": "./dist/shared/logging/progress.d.ts",
+      "default": "./dist/shared/logging/progress.js"
     },
     "./constants": {
       "types": "./dist/shared/constants.d.ts",
       "default": "./dist/shared/constants.js"
     },
     "./get-loggable-error-message": {
-      "types": "./dist/shared/get-loggable-error-message.d.ts",
-      "default": "./dist/shared/get-loggable-error-message.js"
+      "types": "./dist/shared/errors/get-loggable-error-message.d.ts",
+      "default": "./dist/shared/errors/get-loggable-error-message.js"
     },
     "./render-pretty-error-stack": {
-      "types": "./dist/shared/render-pretty-error-stack.d.ts",
-      "default": "./dist/shared/render-pretty-error-stack.js"
+      "types": "./dist/shared/errors/render-pretty-error-stack.d.ts",
+      "default": "./dist/shared/errors/render-pretty-error-stack.js"
     },
     "./*": {
       "types": "./dist/*.d.ts",

@@ -23,11 +23,13 @@ console.log(webpackRuntimePaths.staticRenderPagesPath);
 
 ## 源码结构
 
-- `src/app` — 路由、页面切换辅助、应用组件、默认 404 页面与默认应用包装组件。
+- `src/app/components` — 应用壳、默认 404 页面与默认应用包装组件。
+- `src/app/routing` — 路由、页面切换与导航辅助。
 - `src/entries` — 浏览器入口与静态渲染入口。
 - `src/render` — HTML/静态渲染与内联脚本渲染辅助。
 - `src/public` — 复制到根包 `modules/` 目录的公共浏览器模块，这些文件名属于公共 API。
 - `src/templates` — EJS HTML 模板。
+- `src/utils` — 浏览器入口辅助。
 - `src/runtime-paths.ts` — 向 core 暴露的绝对运行时入口路径。
 
 ## 开发

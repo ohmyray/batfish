@@ -1,5 +1,3 @@
-'use strict';
-
 import { Context } from 'cordis';
 import BatfishConfigService from '../cordis/services/config';
 import BatfishBabelrcService from '../cordis/services/babelrc';
@@ -9,6 +7,31 @@ import type {
   BatfishWriteBabelrcOptions
 } from '@israyyo/batfish-types';
 
+/**
+ * Write a `.babelrc` file from Batfish's Babel defaults and your Batfish
+ * configuration.
+ *
+ * This is useful when another process, such as Vitest, also needs to compile
+ * the source files you write for Batfish. `writeBabelrc` initializes its
+ * Cordis services asynchronously, so await the returned promise.
+ *
+ * @param rawConfig - Batfish configuration input. Defaults to `{}`.
+ * @param options - Output and target options merged with `projectDirectory`.
+ * @param options.outputDirectory - Directory that receives `.babelrc`. Defaults to the configuration directory.
+ * @param options.projectDirectory - Absolute path to the project root used for config defaults.
+ * @param options.target - Compilation target. Defaults to `'node'`.
+ * @returns {Promise<string>} Resolves with the path of the written `.babelrc` file.
+ * @example
+ * ```ts
+ * import batfish from '@israyyo/batfish';
+ *
+ * const babelrcPath = await batfish.writeBabelrc(
+ *   { production: false },
+ *   { outputDirectory: process.cwd(), target: 'node' }
+ * );
+ * console.log(babelrcPath);
+ * ```
+ */
 async function writeBabelrc(
   rawConfig: BatfishConfigInput = {},
   options: BatfishWriteBabelrcOptions &
@@ -16,12 +39,12 @@ async function writeBabelrc(
 ): Promise<string> {
   const ctx = new Context();
   try {
-    await ctx.plugin(BatfishConfigService, {
+    await ctx.use(BatfishConfigService, {
       rawConfig: Object.assign({ production: false }, rawConfig),
       projectDirectory: options.projectDirectory,
       validationOptions: { prepareTemporaryDirectory: false }
     });
-    await ctx.plugin(BatfishBabelrcService);
+    await ctx.use(BatfishBabelrcService);
     return ctx.batfishBabelrc.write(options);
   } finally {
     await ctx.fiber.dispose();

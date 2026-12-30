@@ -1,0 +1,126 @@
+# API reference table of contents for @israyyo/batfish-plugin-docs-api.
+#
+# Each toc entry produces one Markdown page from the JSDoc comments in its
+# source files. The shape mirrors the `documentation.yml` workflow used by
+# mapbox-gl-js-docs: declarations are grouped into pages and sections, with
+# source files supplying the item descriptions and examples.
+toc:
+  - name: Batfish Types API
+    page: types
+    output: docs/api/types.md
+    description: |
+      Reference for `@israyyo/batfish-types`. The default export is the frozen
+      `constants` object. All enums and constants are available from the package
+      root, and every interface or type alias is exported as a type-only export.
+    sections:
+      - title: Enumerations
+        description: Runtime enums shared by the CLI, Node API, Cordis runtime, and type package.
+        source: packages/types/src/enums.ts
+      - title: Constants
+        description: Runtime constants and legacy constant names exported by Batfish.
+        source: packages/types/src/constants.ts
+      - title: Events and Progress
+        description: Event payload maps, handlers, and progress snapshots.
+        source: packages/types/src/events.ts
+      - title: Configuration
+        description: Input and resolved configuration shapes, plugin hooks, and app options.
+        source: packages/types/src/config.ts
+      - title: Pages and Rendering
+        description: Page metadata, routes, context data, and HTML rendering options.
+        source: packages/types/src/pages.ts
+      - title: Compiler and Assets
+        description: Rspack compiler statistics and asset manifest shapes.
+        source: packages/types/src/compiler.ts
+      - title: Cordis Services and App
+        description: Service contracts exposed on the Cordis context and the application handle.
+        source: packages/types/src/services.ts
+      - title: CLI
+        description: Parsed CLI argument and flag types.
+        source: packages/types/src/cli.ts
+
+  - name: Node API
+    page: node-api
+    output: docs/node-api.md
+    description: |
+      Programmatic Batfish APIs for starting, building, serving, and configuring
+      sites from Node.js. Command helpers accept an optional
+      `BatfishConfigInput` configuration object (see
+      [Configuration](./configuration.md)) and an optional absolute
+      `projectDirectory` used to resolve project defaults such as
+      [`pagesDirectory`](./configuration.md#pagesdirectory). `writeBabelrc`
+      accepts its own output options instead of `projectDirectory` as the
+      second argument.
+    sections:
+      - title: Command helpers
+        description: Command entry points exported by `@israyyo/batfish-core` and the `@israyyo/batfish` facade.
+        source:
+          - packages/core/src/commands/start.ts
+          - packages/core/src/commands/build.ts
+          - packages/core/src/commands/serve-static.ts
+          - packages/core/src/commands/write-babelrc.ts
+      - title: Cordis application
+        description: Compose Batfish services and lifecycle plugins programmatically.
+        source:
+          - file: packages/core/src/cordis/index.ts
+            include:
+              - createApp
+              - createCommandEmitter
+      - title: CLI helpers
+        description: Argument parsing and configuration path resolution from `@israyyo/batfish-cli`.
+        source:
+          - packages/cli/src/cli-parser.ts
+          - packages/cli/src/config-path.ts
+
+  - name: '@israyyo/batfish/modules'
+    page: batfish-modules
+    output: docs/batfish-modules.md
+    description: |
+      Public browser modules and runtime helpers exposed by Batfish for
+      routing, URL prefixing, route-change listeners, and location props.
+    sections:
+      - title: route-to
+        description: |
+          Import from `'@israyyo/batfish/modules/route-to'`.
+        source:
+          - file: packages/webpack/src/public/route-to.ts
+            include:
+              - routeTo
+              - routeToPrefixed
+      - title: prefix-url
+        description: |
+          Use this module to prefix URLs according to the [`siteBasePath`](./configuration.md#sitebasepath)
+          and [`siteOrigin`](./configuration.md#siteorigin) configuration options, ensuring
+          that they point to the right place during development and in production.
+          Import from `'@israyyo/batfish/modules/prefix-url'`.
+        source:
+          - file: packages/webpack/src/public/prefix-url.ts
+            include:
+              - prefixUrl
+              - prefixUrlAbsolute
+              - isUrlPrefixed
+      - title: route-change-listeners
+        description: |
+          Functions that register callbacks around client-side route changes.
+          Import from `'@israyyo/batfish/modules/route-change-listeners'`.
+        source:
+          - file: packages/webpack/src/public/route-change-listeners.ts
+            include:
+              - RouteChangeListener
+              - addRouteChangeStartListener
+              - removeRouteChangeStartListener
+              - addRouteChangeEndListener
+              - removeRouteChangeEndListener
+      - title: with-location
+        description: |
+          Higher-order component that injects an abbreviated browser `Location`
+          object into your component's props. Import from
+          `'@israyyo/batfish/modules/with-location'`.
+        source:
+          - file: packages/webpack/src/public/with-location.tsx
+            include:
+              - withLocation
+      - title: Runtime helpers
+        description: Node-side helpers exported by `@israyyo/batfish-webpack`.
+        source:
+          - packages/webpack/src/runtime-paths.ts
+          - packages/webpack/src/render/render-inline-js-scripts.ts

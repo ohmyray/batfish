@@ -50,9 +50,7 @@ function compileWithBabel(src: string, out: string): Promise<void> {
     '--copy-files',
     '--ignore',
     '**/*.d.ts',
-    '--quiet',
-    '--plugins',
-    'babel-plugin-add-module-exports'
+    '--quiet'
   ]);
 }
 
@@ -114,9 +112,63 @@ function copyTypesAmbientDeclarations() {
   );
 }
 
+const relativeSpecifierPattern =
+  /(\b(?:from|import)\s*\(\s*|\bfrom\s+|\bimport\s+)(['"])(\.\.?\/[^'"]+)\2/g;
+
+// Source files use extensionless relative imports for bundler-style
+// resolution; Node.js ESM requires explicit file extensions in the emitted
+// JavaScript and declaration files.
+function rewriteRelativeSpecifiers(directory: string) {
+  if (!fs.existsSync(directory)) return;
+  const stack = [directory];
+  while (stack.length > 0) {
+    const current = stack.pop()!;
+    for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+      const target = path.join(current, entry.name);
+      if (entry.isDirectory()) {
+        stack.push(target);
+        continue;
+      }
+      if (!entry.isFile() || !/\.(?:js|d\.ts)$/.test(entry.name)) continue;
+      const source = fs.readFileSync(target, 'utf8');
+      const rewritten = source.replace(
+        relativeSpecifierPattern,
+        (match, prefix, quote, specifier) => {
+          const convertedTypeScript = /\.(?:ts|tsx)$/.test(specifier);
+          const emittedSpecifier = convertedTypeScript
+            ? specifier.replace(/\.(?:ts|tsx)$/, '.js')
+            : specifier;
+          if (!convertedTypeScript && path.extname(emittedSpecifier)) {
+            return match;
+          }
+          const resolved = path.resolve(path.dirname(target), emittedSpecifier);
+          if (convertedTypeScript) {
+            return fs.existsSync(resolved)
+              ? `${prefix}${quote}${emittedSpecifier}${quote}`
+              : match;
+          }
+          const hasTarget =
+            fs.existsSync(`${resolved}.js`) ||
+            fs.existsSync(`${resolved}.d.ts`) ||
+            fs.existsSync(`${resolved}.json`) ||
+            (fs.existsSync(resolved) && fs.statSync(resolved).isFile());
+          if (!hasTarget) return match;
+          return `${prefix}${quote}${specifier}.js${quote}`;
+        }
+      );
+      if (rewritten !== source) {
+        fs.writeFileSync(target, rewritten);
+      }
+    }
+  }
+}
+
 function finalizePackage(name: string) {
   if (name === 'types') {
     copyTypesAmbientDeclarations();
+  }
+  rewriteRelativeSpecifiers(path.join(root, `packages/${name}/dist`));
+  if (name === 'types') {
     const typesIndex = path.join(root, 'packages/types/dist/index.d.ts');
     const reference = '/// <reference path="./public-globals.d.ts" />\n';
     const indexContent = fs.readFileSync(typesIndex, 'utf8');
@@ -138,7 +190,7 @@ function emitTypesRoot(): Promise<void> {
 }
 
 const requested = process.argv[2];
-const allPackages = ['types', 'webpack', 'core', 'cli'];
+const allPackages = ['types', 'webpack', 'core', 'cli', 'plugin-docs-api'];
 const packages = requested
   ? allPackages.filter((name) => name === requested)
   : allPackages;
@@ -154,10 +206,6 @@ async function main() {
       `packages/${requested}/src`,
       `packages/${requested}/dist`
     );
-    if (requested === 'types' || requested === 'webpack') {
-      if (requested === 'types') copyTypesAmbientDeclarations();
-      if (requested === 'webpack') copyPublicModules();
-    }
     await emitTypes(requested);
     finalizePackage(requested);
     return;
@@ -188,6 +236,10 @@ async function main() {
   finalizePackage('core');
   await Promise.all([emitTypes('cli'), emitTypesRoot()]);
   finalizePackage('cli');
+  await emitTypes('plugin-docs-api');
+  finalizePackage('plugin-docs-api');
+  rewriteRelativeSpecifiers(path.join(root, 'dist'));
+  rewriteRelativeSpecifiers(path.join(root, 'modules'));
 }
 
 main().catch((error) => {
