@@ -398,7 +398,9 @@ type BatfishCordisPlugin = Component | BatfishPluginEntry;
 Input accepted for `plugins`: array entries or a name-keyed record.
 
 ```ts
-type SiteConfigPluginsInput = BatfishCordisPlugin[] | Record<string, any>;
+type SiteConfigPluginsInput =
+  | BatfishCordisPlugin[]
+  | Record<string, any>;
 ```
 
 ### `SiteConfigPlugins`
@@ -947,6 +949,14 @@ Contract for the only service allowed to touch Rspack APIs (`batfishRspack`).
 | `tapCompilerHook` | `tapCompilerHook( compiler: any, hookName: string, options: BatfishRspackTapOptions ): BatfishRspackTapHandle` |  |
 | `getCompilerHookTapCount` | `getCompilerHookTapCount(compiler: any, hookName: string): number` |  |
 
+### `BatfishBuildOrchestratorContract`
+
+Contract for the built-in build coordination plugin (`batfishBuildOrchestrator`).
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `run` | `run(): Promise<void>` | Run the build pipeline and resolve when the build has finished. |
+
 ### `BatfishCordisContext`
 
 Full Cordis context augmentation contributed by the Batfish runtime.
@@ -957,6 +967,7 @@ Extends `Context`.
 | --- | --- | --- |
 | `batfishPlugins` | `BatfishPluginsContract` |  |
 | `batfishConfig` | `BatfishConfigServiceContract` |  |
+| `batfishBuildOrchestrator` | `BatfishBuildOrchestratorContract` |  |
 | `batfishReporter` | `BatfishReporterContract` |  |
 | `batfishWorkspace` | `BatfishWorkspaceContract` |  |
 | `batfishWebpack` | `BatfishWebpackContract` |  |

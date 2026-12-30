@@ -245,3 +245,17 @@ the dependency packages before the root facade.
 
 - [Glossary](./glossary.md)
 - [ADR 0001: RspackBridge compiler hook tap lifecycle](./adr/0001-rspack-bridge-tap-untap.md)
+
+## Kernel and BuildOrchestrator (P2)
+
+The composition root is split into two layers:
+
+- `packages/core/src/cordis/kernel.ts` — minimal kernel that creates the Cordis
+  context, validates `SiteConfig`, mounts core services and built-in plugins,
+  and exposes `runtime.start()`. It has no command-specific branches.
+- `packages/core/src/cordis/command-registry.ts` — entry-layer command mapping
+  and defaults (for example `build` production mode).
+
+`BatfishBuildOrchestrator` (`batfishBuildOrchestrator`) is mounted as a
+built-in plugin. The `batfish-build` command plugin only injects it and calls
+`run()`. See [ADR 0002](./adr/0002-build-orchestrator-builtin-plugin.md).

@@ -2,6 +2,7 @@ import {
   createBatfishApp,
   createCommandEmitter,
   BatfishConfigService,
+  BatfishBuildOrchestrator,
   BatfishPlugins,
   BatfishReporter,
   BatfishWorkspace,
@@ -109,6 +110,9 @@ describe('Cordis runtime', () => {
     await app.ready;
 
     expect(app.ctx.batfishConfig).toBeInstanceOf(BatfishConfigService);
+    expect(app.ctx.batfishBuildOrchestrator).toBeInstanceOf(
+      BatfishBuildOrchestrator
+    );
     expect(app.ctx.batfishPlugins).toBeInstanceOf(BatfishPlugins);
     expect(app.ctx.batfishReporter).toBeInstanceOf(BatfishReporter);
     expect(app.ctx.batfishWorkspace).toBeInstanceOf(BatfishWorkspace);

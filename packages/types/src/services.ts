@@ -224,10 +224,17 @@ export interface BatfishRspackContract {
   getCompilerHookTapCount(compiler: any, hookName: string): number;
 }
 
+/** Contract for the built-in build coordination plugin (`batfishBuildOrchestrator`). */
+export interface BatfishBuildOrchestratorContract {
+  /** Run the build pipeline and resolve when the build has finished. */
+  run(): Promise<void>;
+}
+
 /** Full Cordis context augmentation contributed by the Batfish runtime. */
 export interface BatfishCordisContext extends Context {
   batfishPlugins: BatfishPluginsContract;
   batfishConfig: BatfishConfigServiceContract;
+  batfishBuildOrchestrator: BatfishBuildOrchestratorContract;
   batfishReporter: BatfishReporterContract;
   batfishWorkspace: BatfishWorkspaceContract;
   batfishWebpack: BatfishWebpackContract;
@@ -268,6 +275,7 @@ export type BatfishCordisComponent = Component;
 declare module 'cordis' {
   interface Context {
     batfishConfig: BatfishConfigServiceContract;
+    batfishBuildOrchestrator: BatfishBuildOrchestratorContract;
     batfishPlugins: BatfishPluginsContract;
     batfishReporter: BatfishReporterContract;
     batfishWorkspace: BatfishWorkspaceContract;

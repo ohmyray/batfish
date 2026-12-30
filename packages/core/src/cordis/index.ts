@@ -1,20 +1,13 @@
 import EventEmitter from 'events';
-import { Context, type Component } from 'cordis';
 import constants from '../shared/constants';
-import {
-  getSitePluginComponent,
-  getSitePluginName,
-  isPluginEntry,
-  normalizeSitePlugins
-} from '../config/site-plugins';
+import { resolveCommand } from './command-registry';
+import { createRuntime } from './kernel';
 import { BatfishCommand } from '@israyyo/batfish-types';
 import type {
   BatfishApp,
   BatfishAppOptions,
   BatfishCommandEmitter,
-  BatfishEventEmitter,
-  BatfishValidationOptions,
-  BatfishConfigInput
+  BatfishEventEmitter
 } from '@israyyo/batfish-types';
 import BatfishConfigService from './services/config';
 import BatfishPlugins from './services/plugins';
@@ -28,89 +21,13 @@ import BatfishHtml from './services/html';
 import BatfishServer from './services/server';
 import BatfishWatcher from './services/watcher';
 import BatfishBabelrc from './services/babelrc';
+import BatfishBuildOrchestrator from './plugins/build-orchestrator';
 import buildPlugin from './plugins/build';
 import startPlugin from './plugins/start';
 import serveStaticPlugin from './plugins/serve-static';
 import writeBabelrcPlugin from './plugins/write-babelrc';
 
-export { BatfishCommand };
-
-const coreServices = [
-  BatfishReporter,
-  BatfishPlugins,
-  BatfishWorkspace,
-  BatfishRspackBridge,
-  BatfishWebpack,
-  BatfishStylesheets,
-  BatfishAssets,
-  BatfishHtml,
-  BatfishServer,
-  BatfishWatcher,
-  BatfishBabelrc
-];
-
-const commandPlugins: Record<BatfishCommand, Component> = {
-  [BatfishCommand.Build]: buildPlugin,
-  [BatfishCommand.Start]: startPlugin,
-  [BatfishCommand.ServeStatic]: serveStaticPlugin,
-  [BatfishCommand.WriteBabelrc]: writeBabelrcPlugin
-};
-
-async function loadCoreServices(ctx: Context): Promise<void> {
-  // Load services in dependency tiers derived from static `inject` metadata,
-  // then mount each tier through Cordis. Registration order therefore does not
-  // depend on the coreServices array order.
-  let remaining = coreServices.slice();
-  while (remaining.length > 0) {
-    const ready = remaining.filter((ServiceClass) => {
-      const inject = (ServiceClass as any).inject;
-      const dependencies = Array.isArray(inject)
-        ? inject
-        : inject
-        ? Object.keys(inject)
-        : [];
-      return dependencies.every((name: string) => ctx.get(name) !== undefined);
-    });
-    if (ready.length === 0) {
-      throw new Error('Unable to resolve Batfish core service dependencies');
-    }
-    await Promise.all(
-      ready.map((ServiceClass) => ctx.use(ServiceClass as any))
-    );
-    remaining = remaining.filter(
-      (ServiceClass) => !ready.includes(ServiceClass)
-    );
-  }
-}
-
-function prepareCommandConfig(
-  command: BatfishCommand | undefined,
-  rawConfig: BatfishConfigInput | undefined,
-  validationOptions: BatfishValidationOptions | undefined
-): {
-  rawConfig: BatfishConfigInput;
-  validationOptions?: BatfishValidationOptions;
-} {
-  if (command === BatfishCommand.Build) {
-    return {
-      rawConfig: Object.assign({ production: true }, rawConfig),
-      validationOptions
-    };
-  }
-  if (command === BatfishCommand.WriteBabelrc) {
-    return {
-      rawConfig: Object.assign({ production: false }, rawConfig),
-      validationOptions: Object.assign(
-        { prepareTemporaryDirectory: false },
-        validationOptions
-      )
-    };
-  }
-  return {
-    rawConfig: rawConfig || {},
-    validationOptions
-  };
-}
+export { BatfishCommand, createRuntime };
 
 /**
  * Create a Batfish Cordis application directly.
@@ -153,12 +70,25 @@ function prepareCommandConfig(
  */
 export function createApp(options: BatfishAppOptions): BatfishApp {
   const command = options.command as BatfishCommand | undefined;
-  const prepared = prepareCommandConfig(
+  const resolved = resolveCommand(
     command,
     options.rawConfig,
     options.validationOptions
   );
-  const ctx = new Context();
+  const runtime = createRuntime({
+    rawConfig: resolved.rawConfig,
+    projectDirectory: options.projectDirectory,
+    validationOptions: resolved.validationOptions,
+    command,
+    plugins: options.plugins,
+    commandPlugin: resolved.commandPlugin
+      ? {
+          plugin: resolved.commandPlugin,
+          config: options.commandOptions
+        }
+      : undefined
+  });
+  const { ctx, configService } = runtime;
   const emitter = new EventEmitter();
   const emitError = (error: unknown) => {
     emitter.emit(constants.EVENT_ERROR, error);
@@ -177,43 +107,7 @@ export function createApp(options: BatfishAppOptions): BatfishApp {
     emitter.emit(constants.EVENT_DONE);
   });
 
-  const configService = new BatfishConfigService(ctx, {
-    rawConfig: prepared.rawConfig,
-    projectDirectory: options.projectDirectory,
-    validationOptions: prepared.validationOptions,
-    command
-  });
-
-  const start = async () => {
-    // Load services in dependency tiers derived from static `inject` metadata,
-    // so registration order does not depend on the coreServices array order.
-    await loadCoreServices(ctx);
-    const plugins = [
-      ...(configService.config.plugins || []),
-      ...(options.plugins ? normalizeSitePlugins(options.plugins) : [])
-    ];
-    for (const entry of plugins) {
-      const component = getSitePluginComponent(entry);
-      const name = getSitePluginName(entry);
-      const named = name
-        ? (configService.config.plugins as any)?.[name]
-        : undefined;
-      const config = isPluginEntry(entry) ? entry.config : named?.config;
-      let mounted: any = entry;
-      if (name || config !== undefined) {
-        mounted = { name: name || undefined, plugin: component, config };
-      }
-      await ctx.batfishPlugins.use(mounted);
-    }
-    if (command) {
-      await ctx.batfishPlugins.use({
-        plugin: commandPlugins[command],
-        config: options.commandOptions
-      });
-    }
-  };
-
-  const ready = start().catch((error) => {
+  const ready = runtime.start().catch((error) => {
     emitError(error);
     throw error;
   });
@@ -301,6 +195,7 @@ export {
   BatfishServer,
   BatfishWatcher,
   BatfishBabelrc,
+  BatfishBuildOrchestrator,
   buildPlugin,
   startPlugin,
   serveStaticPlugin,

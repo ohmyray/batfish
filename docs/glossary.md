@@ -6,3 +6,6 @@
 - **Build**: the pipeline from page discovery through Rspack compilation and output.
 - **Render**: conversion of page modules into layout-wrapped HTML.
 - **Legacy aliases**: `BatfishConfig` and `BatfishConfigInput` remain supported aliases for `SiteConfig` and `SiteConfigInput`.
+
+- **Kernel**: minimal Cordis runtime bootstrap exposing `runtime.start()`; owns no command-specific or business logic.
+- **BuildOrchestrator**: built-in plugin service (`batfishBuildOrchestrator`) that coordinates the build pipeline and exposes `run()`.
