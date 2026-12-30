@@ -15,7 +15,7 @@
 - [`docs/zh/architecture.md`](/zh/architecture/)
 - [`docs/zh/api/types.md`](/zh/api/types/)
 
-`docs-site/` 中的文档站由 Batfish 自身构建。运行 `npm run docs:build` 生成 `docs-site/dist`，或运行 `npm run docs:dev` 在本地预览。
+`docs-site/` 中的文档站由 Batfish 自身构建。运行 `pnpm run docs:build` 生成 `docs-site/dist`，或运行 `pnpm run docs:dev` 在本地预览。
 
 ## 目标
 

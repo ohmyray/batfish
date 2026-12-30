@@ -29,8 +29,8 @@
     "build": "node ../../scripts/build.ts cli"
   },
   "dependencies": {
-    "@israyyo/batfish-core": "2.4.13",
-    "@israyyo/batfish-types": "2.4.13",
+    "@israyyo/batfish-core": "workspace:2.4.13",
+    "@israyyo/batfish-types": "workspace:2.4.13",
     "chalk": "^4.1.1",
     "strip-ansi": "^6.0.0"
   },

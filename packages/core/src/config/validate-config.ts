@@ -12,6 +12,8 @@ import getEnvBrowserslist from './get-env-browserslist';
 import { removeDottedEntriesSync } from '../shared/fs/remove-path';
 import { isPlainObject } from '../shared/utils/helpers';
 import { webpackRuntimePaths } from '@israyyo/batfish-webpack';
+import { normalizeSitePlugins } from './site-plugins';
+import { siteConfigSchema } from './site-config-schema';
 import type {
   BatfishConfig,
   BatfishConfigInput,
@@ -250,6 +252,17 @@ function validateConfig(
     );
   }
 
+  if (rawConfig.plugins !== undefined) {
+    try {
+      rawConfig = Object.assign({}, rawConfig, {
+        plugins: normalizeSitePlugins(rawConfig.plugins)
+      });
+    } catch (error: any) {
+      configErrors.push(error.message);
+      rawConfig = Object.assign({}, rawConfig, { plugins: [] });
+    }
+  }
+
   // !!!
   // Any changes to these defaults require corresponding
   // changes to the documentation.
@@ -381,6 +394,16 @@ function validateConfig(
   if (configErrors.length) {
     const error = new errorTypes.ConfigValidationError();
     error.messages = configErrors;
+    throw error;
+  }
+
+  const schemaResult = siteConfigSchema.safeParse(rawConfig);
+  if (!schemaResult.success) {
+    const error = new errorTypes.ConfigValidationError();
+    error.messages = schemaResult.error.issues.map((issue) => {
+      const key = issue.path.join('.') || issue.code;
+      return `${key}: ${issue.message}`;
+    });
     throw error;
   }
 

@@ -1,6 +1,6 @@
 import path from 'path';
 import { Context, Service } from 'cordis';
-import validateConfig from '../../config/validate-config';
+import { loadSiteConfig } from '../../config/load-site-config';
 import { isEmpty } from '../../shared/utils/helpers';
 import type {
   BatfishCommand,
@@ -19,14 +19,38 @@ export default class BatfishConfigService extends Service {
   constructor(ctx: Context, options: BatfishConfigServiceOptions = {}) {
     const rawConfig = options.rawConfig || {};
     const projectDirectory = options.projectDirectory || process.cwd();
-    const config = options.validationOptions
-      ? validateConfig(rawConfig, projectDirectory, options.validationOptions)
-      : validateConfig(rawConfig, projectDirectory);
+    const config = loadSiteConfig(rawConfig, {
+      projectDirectory,
+      validationOptions: options.validationOptions
+    });
     super(ctx, 'batfishConfig');
     this.rawConfig = rawConfig;
     this.projectDirectory = projectDirectory;
     this.command = options.command;
     this.config = config;
+  }
+
+  get siteConfig(): BatfishConfig {
+    return this.config;
+  }
+
+  load(rawConfig: any, options?: any): BatfishConfig {
+    return loadSiteConfig(rawConfig, {
+      projectDirectory: options?.projectDirectory || this.projectDirectory,
+      validationOptions: options?.validationOptions
+    });
+  }
+
+  get<T = any>(keyPath: string): T {
+    const parts = keyPath
+      .replace(/\[(['"]?)([^\]]+)\1\]/g, '.$2')
+      .split('.')
+      .filter(Boolean);
+    let current: any = this.config;
+    for (const part of parts) {
+      current = current == null ? undefined : current[part];
+    }
+    return current as T;
   }
 
   get outputDirectory(): string {

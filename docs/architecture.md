@@ -79,7 +79,7 @@ in development the docs service watches `documentation.yml` and listed source
 files. The plugin emits [`docs/api/types.md`](./api/types.md),
 [`docs/node-api.md`](./node-api.md), and
 [`docs/batfish-modules.md`](./batfish-modules.md), and `scripts/generate-docs.ts`
-provides the `npm run build-docs` / `lint-docs` CLI wrapper.
+provides the `pnpm run build-docs` / `lint-docs` CLI wrapper.
 
 ## Source layout
 
@@ -147,7 +147,7 @@ compiled files now live in grouped folders under `dist`.
 
 ## Build and declarations
 
-`npm run build` runs `scripts/build.ts` in dependency order:
+`pnpm run build` runs `scripts/build.ts` in dependency order:
 
 1. Babel compiles each package and the root facade from TypeScript/TSX to
    native ESM in `dist` (`babel.build.json` with `modules: false`). Root and
@@ -211,18 +211,18 @@ links.
 ## Development workflow
 
 ```bash
-npm install
-npm run lint
-npm test
-npm run build
-npm run build-docs
+pnpm install
+pnpm run lint
+pnpm test
+pnpm run build
+pnpm run build-docs
 ```
 
 When changing public types or enums:
 
 1. Update the source under `packages/types/src` with JSDoc comments.
-2. Run `npm run build-docs` to regenerate `docs/api/types.md`.
-3. Run `npm run lint`, `npm test`, and `npm run build`.
+2. Run `pnpm run build-docs` to regenerate `docs/api/types.md`.
+3. Run `pnpm run lint`, `pnpm test`, and `pnpm run build`.
 4. Keep all five workspace package versions and the root facade version in sync.
 
 ## Publishing order
@@ -230,13 +230,18 @@ When changing public types or enums:
 The workspace packages are versioned together. Publish in dependency order:
 
 ```bash
-npm publish -w @israyyo/batfish-types
-npm publish -w @israyyo/batfish-webpack
-npm publish -w @israyyo/batfish-plugin-docs-api
-npm publish -w @israyyo/batfish-core
-npm publish -w @israyyo/batfish-cli
-npm publish
+pnpm --filter @israyyo/batfish-types publish
+pnpm --filter @israyyo/batfish-webpack publish
+pnpm --filter @israyyo/batfish-plugin-docs-api publish
+pnpm --filter @israyyo/batfish-core publish
+pnpm --filter @israyyo/batfish-cli publish
+pnpm publish
 ```
 
 The root package depends on exact versions of the workspace packages, so publish
 the dependency packages before the root facade.
+
+## Glossary and architecture decisions
+
+- [Glossary](./glossary.md)
+- [ADR 0001: RspackBridge compiler hook tap lifecycle](./adr/0001-rspack-bridge-tap-untap.md)

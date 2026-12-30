@@ -381,6 +381,7 @@ A Cordis plugin component or an entry pairing a component with config.
 
 | Member | Type / Signature | Description |
 | --- | --- | --- |
+| `name?` | `string` | Optional plugin name used to look up named configuration. |
 | `plugin` | `Component` | Cordis component (function, class, or object with `apply`). |
 | `config?` | `any` | Optional configuration passed to the plugin's `apply(ctx, config)`. |
 
@@ -390,6 +391,38 @@ Plugin value accepted by the `plugins` configuration option.
 
 ```ts
 type BatfishCordisPlugin = Component | BatfishPluginEntry;
+```
+
+### `SiteConfigPluginsInput`
+
+Input accepted for `plugins`: array entries or a name-keyed record.
+
+```ts
+type SiteConfigPluginsInput = BatfishCordisPlugin[] | Record<string, any>;
+```
+
+### `SiteConfigPlugins`
+
+Normalized plugin list with named config slices available by plugin name.
+
+```ts
+type SiteConfigPlugins = BatfishCordisPlugin[] & Record<string, any>;
+```
+
+### `SiteConfigInput`
+
+Canonical configuration type; `BatfishConfigInput` is a deprecated alias.
+
+```ts
+type SiteConfigInput = BatfishConfigInput;
+```
+
+### `SiteConfig`
+
+Canonical validated configuration type; `BatfishConfig` is a deprecated alias.
+
+```ts
+type SiteConfig = BatfishConfig;
 ```
 
 ### `BatfishConfigInput`
@@ -418,7 +451,7 @@ Every property is optional; `validateConfig` applies defaults and validates it.
 | `manageScrollRestoration?` | `boolean` | Whether to manage browser scroll restoration on navigation. |
 | `webpackLoaders?` | `Record<string, any>[]` | Additional Rspack module rules. |
 | `webpackPlugins?` | `any[]` | Additional Rspack plugins applied to client and static builds. |
-| `plugins?` | `BatfishCordisPlugin[]` | Extra Cordis plugins loaded before a Batfish command runs. |
+| `plugins?` | `SiteConfigPluginsInput` | Extra Cordis plugins loaded before a Batfish command runs. |
 | `webpackStaticIgnore?` | `any` | Rspack condition for modules ignored in the static build. |
 | `webpackStaticStubReactComponent?` | `string[]` | Absolute paths of React components stubbed in the static build. |
 | `babelPlugins?` | `BatfishBabelSetting[]` | Extra Babel plugins (absolute paths or functions). |
@@ -475,7 +508,7 @@ Properties that have no default remain optional.
 | `manageScrollRestoration` | `boolean` |  |
 | `webpackLoaders?` | `Record<string, any>[]` |  |
 | `webpackPlugins?` | `any[]` |  |
-| `plugins?` | `BatfishCordisPlugin[]` |  |
+| `plugins?` | `SiteConfigPlugins` |  |
 | `webpackStaticIgnore?` | `any` |  |
 | `webpackStaticStubReactComponent` | `string[]` |  |
 | `babelPlugins` | `BatfishBabelSetting[]` |  |
@@ -549,7 +582,7 @@ Options for the `createApp` Cordis application entry point.
 | `projectDirectory?` | `string` |  |
 | `validationOptions?` | `BatfishValidationOptions` |  |
 | `commandOptions?` | `Record<string, any>` |  |
-| `plugins?` | `BatfishCordisPlugin[]` |  |
+| `plugins?` | `SiteConfigPluginsInput` |  |
 
 ### `BatfishWriteBabelrcOptions`
 
@@ -729,6 +762,9 @@ Contract for the validated configuration service (`batfishConfig`).
 | `projectDirectory` | `string` |  |
 | `command?` | `BatfishCommand \| string` |  |
 | `config` | `BatfishConfig` |  |
+| `siteConfig` | `BatfishConfig` |  |
+| `load` | `load(rawConfig: any, options?: any): BatfishConfig` |  |
+| `get` | `get<T = any>(path: string): T` |  |
 | `outputDirectory` | `string` |  |
 | `assetsDirectory` | `string` |  |
 | `assetsConfig` | `BatfishConfig` |  |
@@ -855,6 +891,62 @@ Contract for mounting and managing user plugins (`batfishPlugins`).
 | `restart` | `restart(id: number): Promise<void>` | Restart a mounted plugin with its current configuration. |
 | `dispose` | `dispose(id: number): Promise<void>` | Dispose a mounted plugin and remove it from the registry. |
 
+### `BatfishRspackHookType`
+
+Hook registration flavor supported by Rspack compiler hooks.
+
+```ts
+type BatfishRspackHookType = 'tap' | 'tapAsync' | 'tapPromise';
+```
+
+### `BatfishRspackTapOptions`
+
+Options accepted when tapping a Rspack compiler hook through the bridge.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `name` | `string` |  |
+| `fn` | `(...args: any[]) => any` |  |
+| `type?` | `BatfishRspackHookType` |  |
+| `stage?` | `number` |  |
+| `before?` | `string \| string[]` |  |
+| `effectContext?` | `Context` |  |
+
+### `BatfishRspackTapHandle`
+
+Handle returned for a hook tap registered through the bridge.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `active` | `boolean` |  |
+| `dispose` | `dispose(): boolean` |  |
+| `hookTapCount` | `number` |  |
+
+### `BatfishRspackWatchHandle`
+
+Watching handle returned by the Rspack bridge.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `compiler` | `any` |  |
+| `close` | `close(): void` |  |
+
+### `BatfishRspackContract`
+
+Contract for the only service allowed to touch Rspack APIs (`batfishRspack`).
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `createCompiler` | `createCompiler(config: any): any` |  |
+| `compile` | `compile(config: any): Promise<BatfishCompilerStats>` |  |
+| `watch` | `watch( config: any, watchOptions: any, handler: (error: any, stats: any) => void ): BatfishRspackWatchHandle` |  |
+| `definePlugin` | `definePlugin(options: any): any` |  |
+| `limitChunkCountPlugin` | `limitChunkCountPlugin(options: any): any` |  |
+| `normalModuleReplacementPlugin` | `normalModuleReplacementPlugin(match: any, replacement: any): any` |  |
+| `htmlPlugin` | `htmlPlugin(options: any): any` |  |
+| `tapCompilerHook` | `tapCompilerHook( compiler: any, hookName: string, options: BatfishRspackTapOptions ): BatfishRspackTapHandle` |  |
+| `getCompilerHookTapCount` | `getCompilerHookTapCount(compiler: any, hookName: string): number` |  |
+
 ### `BatfishCordisContext`
 
 Full Cordis context augmentation contributed by the Batfish runtime.
@@ -868,6 +960,7 @@ Extends `Context`.
 | `batfishReporter` | `BatfishReporterContract` |  |
 | `batfishWorkspace` | `BatfishWorkspaceContract` |  |
 | `batfishWebpack` | `BatfishWebpackContract` |  |
+| `batfishRspack` | `BatfishRspackContract` |  |
 | `batfishStylesheets` | `BatfishStylesheetsContract` |  |
 | `batfishAssets` | `BatfishAssetsContract` |  |
 | `batfishHtml` | `BatfishHtmlContract` |  |

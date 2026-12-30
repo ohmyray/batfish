@@ -5,6 +5,7 @@ import {
   BatfishPlugins,
   BatfishReporter,
   BatfishWorkspace,
+  BatfishRspackBridge,
   BatfishWebpack,
   BatfishStylesheets,
   BatfishAssets,
@@ -111,6 +112,7 @@ describe('Cordis runtime', () => {
     expect(app.ctx.batfishPlugins).toBeInstanceOf(BatfishPlugins);
     expect(app.ctx.batfishReporter).toBeInstanceOf(BatfishReporter);
     expect(app.ctx.batfishWorkspace).toBeInstanceOf(BatfishWorkspace);
+    expect(app.ctx.batfishRspack).toBeInstanceOf(BatfishRspackBridge);
     expect(app.ctx.batfishWebpack).toBeInstanceOf(BatfishWebpack);
     expect(app.ctx.batfishStylesheets).toBeInstanceOf(BatfishStylesheets);
     expect(app.ctx.batfishAssets).toBeInstanceOf(BatfishAssets);

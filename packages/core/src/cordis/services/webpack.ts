@@ -19,6 +19,7 @@ const loadWriteStats = createLazyModule<any>(
 );
 
 export default class BatfishWebpack extends Service {
+  static inject = ['batfishRspack'];
   private readonly serviceContext: Context;
 
   constructor(ctx: Context) {

@@ -41,7 +41,7 @@ A static-site generator powered by React and Rspack.
 - [`docs/api/types.md`](docs/api/types.md)
 
 The documentation site in `docs-site/` is built by Batfish itself. Run
-`npm run docs:build` to generate `docs-site/dist`, or `npm run docs:dev` to
+`pnpm run docs:build` to generate `docs-site/dist`, or `pnpm run docs:dev` to
 preview it locally.
 
 ## Goals

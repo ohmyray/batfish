@@ -1,7 +1,7 @@
 import path from 'path';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { rspack } from '@rspack/core';
+import BatfishRspackBridge from '../../cordis/services/rspack';
 import { merge } from 'webpack-merge';
 import createWebpackConfigBase from './create-webpack-config-base';
 import constants from '../../shared/constants';
@@ -65,7 +65,7 @@ function createWebpackConfigStatic(batfishConfig: BatfishConfig) {
         // even if they would otherwise be split into separate chunks.
         // Separate chunks serve no purpose in the static build: we need all
         // the information at once.
-        new rspack.optimize.LimitChunkCountPlugin({ maxChunks: 1 })
+        BatfishRspackBridge.limitChunkCountPlugin({ maxChunks: 1 })
       ].concat(batfishConfig.webpackPlugins || []) as any[],
       // Don't hijack Node's globals: this code will execute in Node.
       node: {
@@ -89,7 +89,7 @@ function createWebpackConfigStatic(batfishConfig: BatfishConfig) {
     batfishConfig.webpackStaticStubReactComponent.forEach((original: any) => {
       if (!staticConfig.plugins) staticConfig.plugins = [];
       staticConfig.plugins.push(
-        new rspack.NormalModuleReplacementPlugin(
+        BatfishRspackBridge.normalModuleReplacementPlugin(
           new RegExp(escapeRegExp(original)),
           reactComponentStubPath
         )

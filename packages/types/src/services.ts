@@ -40,6 +40,9 @@ export interface BatfishConfigServiceContract {
   readonly projectDirectory: string;
   readonly command?: BatfishCommand | string;
   readonly config: BatfishConfig;
+  readonly siteConfig: BatfishConfig;
+  load(rawConfig: any, options?: any): BatfishConfig;
+  get<T = any>(path: string): T;
   readonly outputDirectory: string;
   readonly assetsDirectory: string;
   readonly assetsConfig: BatfishConfig;
@@ -174,6 +177,53 @@ export interface BatfishPluginsContract {
   dispose(id: number): Promise<void>;
 }
 
+/** Hook registration flavor supported by Rspack compiler hooks. */
+export type BatfishRspackHookType = 'tap' | 'tapAsync' | 'tapPromise';
+
+/** Options accepted when tapping a Rspack compiler hook through the bridge. */
+export interface BatfishRspackTapOptions {
+  name: string;
+  fn: (...args: any[]) => any;
+  type?: BatfishRspackHookType;
+  stage?: number;
+  before?: string | string[];
+  effectContext?: Context;
+}
+
+/** Handle returned for a hook tap registered through the bridge. */
+export interface BatfishRspackTapHandle {
+  readonly active: boolean;
+  dispose(): boolean;
+  readonly hookTapCount: number;
+}
+
+/** Watching handle returned by the Rspack bridge. */
+export interface BatfishRspackWatchHandle {
+  readonly compiler: any;
+  close(): void;
+}
+
+/** Contract for the only service allowed to touch Rspack APIs (`batfishRspack`). */
+export interface BatfishRspackContract {
+  createCompiler(config: any): any;
+  compile(config: any): Promise<BatfishCompilerStats>;
+  watch(
+    config: any,
+    watchOptions: any,
+    handler: (error: any, stats: any) => void
+  ): BatfishRspackWatchHandle;
+  definePlugin(options: any): any;
+  limitChunkCountPlugin(options: any): any;
+  normalModuleReplacementPlugin(match: any, replacement: any): any;
+  htmlPlugin(options: any): any;
+  tapCompilerHook(
+    compiler: any,
+    hookName: string,
+    options: BatfishRspackTapOptions
+  ): BatfishRspackTapHandle;
+  getCompilerHookTapCount(compiler: any, hookName: string): number;
+}
+
 /** Full Cordis context augmentation contributed by the Batfish runtime. */
 export interface BatfishCordisContext extends Context {
   batfishPlugins: BatfishPluginsContract;
@@ -181,6 +231,7 @@ export interface BatfishCordisContext extends Context {
   batfishReporter: BatfishReporterContract;
   batfishWorkspace: BatfishWorkspaceContract;
   batfishWebpack: BatfishWebpackContract;
+  batfishRspack: BatfishRspackContract;
   batfishStylesheets: BatfishStylesheetsContract;
   batfishAssets: BatfishAssetsContract;
   batfishHtml: BatfishHtmlContract;
@@ -221,6 +272,7 @@ declare module 'cordis' {
     batfishReporter: BatfishReporterContract;
     batfishWorkspace: BatfishWorkspaceContract;
     batfishWebpack: BatfishWebpackContract;
+    batfishRspack: BatfishRspackContract;
     batfishStylesheets: BatfishStylesheetsContract;
     batfishAssets: BatfishAssetsContract;
     batfishHtml: BatfishHtmlContract;

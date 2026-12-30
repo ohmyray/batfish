@@ -1,4 +1,4 @@
-import { rspack, HtmlRspackPlugin } from '@rspack/core';
+import BatfishRspackBridge from '../cordis/services/rspack';
 import chalk from 'chalk';
 import { merge } from 'webpack-merge';
 import appendTaskTime from '../shared/time/append-task-time';
@@ -74,18 +74,8 @@ function watchWebpack(
       if (disposed) return;
       // Create an HTML file to load the assets in the browser.
       const config = merge(clientConfig, {
-        plugins: [new HtmlRspackPlugin(htmlWebpackPluginOptions)]
+        plugins: [BatfishRspackBridge.htmlPlugin(htmlWebpackPluginOptions)]
       });
-
-      let compiler;
-      try {
-        compiler = rspack(config);
-      } catch (compilerInitializationError) {
-        onError(
-          wrapError(compilerInitializationError, errorTypes.WebpackFatalError)
-        );
-        return;
-      }
 
       const onCompilation = (compilationError: any, stats: any) => {
         if (compilationError || !stats) {
@@ -133,11 +123,18 @@ function watchWebpack(
         firstCompileNotified = true;
       };
 
-      watching = compiler.watch({ ignored: [/node_modules/] }, onCompilation);
+      try {
+        watching = BatfishRspackBridge.watch(
+          config,
+          { ignored: [/node_modules/] },
+          onCompilation
+        );
+      } catch (error) {
+        onError(wrapError(error, errorTypes.WebpackFatalError));
+        return;
+      }
       if (disposed) {
-        if (watching && typeof watching.close === 'function') {
-          watching.close();
-        }
+        watching.close();
         return;
       }
 

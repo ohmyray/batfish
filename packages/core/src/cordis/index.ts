@@ -1,6 +1,12 @@
 import EventEmitter from 'events';
 import { Context, type Component } from 'cordis';
 import constants from '../shared/constants';
+import {
+  getSitePluginComponent,
+  getSitePluginName,
+  isPluginEntry,
+  normalizeSitePlugins
+} from '../config/site-plugins';
 import { BatfishCommand } from '@israyyo/batfish-types';
 import type {
   BatfishApp,
@@ -14,6 +20,7 @@ import BatfishConfigService from './services/config';
 import BatfishPlugins from './services/plugins';
 import BatfishReporter from './services/reporter';
 import BatfishWorkspace from './services/workspace';
+import BatfishRspackBridge from './services/rspack';
 import BatfishWebpack from './services/webpack';
 import BatfishStylesheets from './services/stylesheets';
 import BatfishAssets from './services/assets';
@@ -32,6 +39,7 @@ const coreServices = [
   BatfishReporter,
   BatfishPlugins,
   BatfishWorkspace,
+  BatfishRspackBridge,
   BatfishWebpack,
   BatfishStylesheets,
   BatfishAssets,
@@ -182,10 +190,20 @@ export function createApp(options: BatfishAppOptions): BatfishApp {
     await loadCoreServices(ctx);
     const plugins = [
       ...(configService.config.plugins || []),
-      ...(options.plugins || [])
+      ...(options.plugins ? normalizeSitePlugins(options.plugins) : [])
     ];
     for (const entry of plugins) {
-      await ctx.batfishPlugins.use(entry);
+      const component = getSitePluginComponent(entry);
+      const name = getSitePluginName(entry);
+      const named = name
+        ? (configService.config.plugins as any)?.[name]
+        : undefined;
+      const config = isPluginEntry(entry) ? entry.config : named?.config;
+      let mounted: any = entry;
+      if (name || config !== undefined) {
+        mounted = { name: name || undefined, plugin: component, config };
+      }
+      await ctx.batfishPlugins.use(mounted);
     }
     if (command) {
       await ctx.batfishPlugins.use({
@@ -275,6 +293,7 @@ export {
   BatfishPlugins,
   BatfishReporter,
   BatfishWorkspace,
+  BatfishRspackBridge,
   BatfishWebpack,
   BatfishStylesheets,
   BatfishAssets,

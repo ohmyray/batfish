@@ -22,16 +22,16 @@
     "lint": "run-p --aggregate-output lint-js lint-types lint-md lint-docs",
     "test": "vitest run",
     "build": "node scripts/build.ts",
-    "prepublishOnly": "npm run build && npm run build-docs",
+    "prepublishOnly": "pnpm run build && pnpm run build-docs",
     "prepare": "husky",
     "build-docs": "node scripts/generate-docs.ts",
     "write-cli-doc": "node packages/cli/dist/write-cli-doc.js",
     "precommit-cli-doc": "node scripts/precommit-cli-doc.ts",
-    "pretest": "npm run lint",
+    "pretest": "pnpm run lint",
     "lint-docs": "node scripts/generate-docs.ts --check",
     "docs:prepare": "node scripts/prepare-docs-site.ts",
-    "docs:build": "npm run build && node bin/batfish.js build -c docs-site/batfish.config.mts",
-    "docs:dev": "npm run build && node bin/batfish.js start -c docs-site/batfish.config.mts",
+    "docs:build": "pnpm run build && node bin/batfish.js build -c docs-site/batfish.config.mts",
+    "docs:dev": "pnpm run build && node bin/batfish.js start -c docs-site/batfish.config.mts",
     "docs:serve": "node bin/batfish.js serve-static -c docs-site/batfish.config.mts",
     "e2e:browser": "node scripts/e2e-browser.ts",
     "perf:budget": "node scripts/check-perf-budget.ts"
@@ -55,7 +55,7 @@
       "remark"
     ],
     "{packages/cli/src/bin.ts,packages/cli/src/cli-parser.ts}": [
-      "npm run precommit-cli-doc"
+      "pnpm run precommit-cli-doc"
     ]
   },
   "prettier": "@mapbox/prettier-config-docs",
@@ -63,10 +63,10 @@
     "glob-parent": "6.0.2"
   },
   "dependencies": {
-    "@israyyo/batfish-cli": "2.4.13",
-    "@israyyo/batfish-core": "2.4.13",
-    "@israyyo/batfish-types": "2.4.13",
-    "@israyyo/batfish-webpack": "2.4.13",
+    "@israyyo/batfish-cli": "workspace:2.4.13",
+    "@israyyo/batfish-core": "workspace:2.4.13",
+    "@israyyo/batfish-types": "workspace:2.4.13",
+    "@israyyo/batfish-webpack": "workspace:2.4.13",
     "@rspack/core": "^2.3.7"
   },
   "peerDependencies": {
@@ -80,7 +80,7 @@
     "@babel/preset-react": "^7.29.17",
     "@babel/preset-typescript": "^7.29.17",
     "@cfaester/enzyme-adapter-react-18": "^0.8.0",
-    "@israyyo/batfish-plugin-docs-api": "2.4.13",
+    "@israyyo/batfish-plugin-docs-api": "workspace:2.4.13",
     "@mapbox/prettier-config-docs": "^0.2.1",
     "@types/lodash-es": "^4.17.12",
     "@types/node": "^22.20.8",
@@ -134,10 +134,11 @@
   },
   "engines": {
     "node": "^20.19.0 || >=22.12.0",
-    "npm": ">=9"
+    "pnpm": ">=10"
   },
   "types": "dist/index.d.ts",
   "workspaces": [
     "packages/*"
-  ]
+  ],
+  "packageManager": "pnpm@12.4.2"
 }

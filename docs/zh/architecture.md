@@ -52,7 +52,7 @@ Batfish 是一个 TypeScript monorepo，按职责拆分为多个 workspace 包�
 
 Core 服务类实现 `services.ts` 中的契约。Cordis 类型扩展位于 `packages/types/src/services.ts`，将这些契约绑定到 `Context` 属性与带类型的生命周期事件。
 
-API 参考页面由 `@israyyo/batfish-plugin-docs-api`（`packages/plugin-docs-api`） Cordis 服务插件根据源码中的 JSDoc 注释生成，并通过类似 mapboxgldocs 的目录配置 [`docs/documentation.yml`](../documentation.yml) 组织。`docs-site/batfish.config.mts` 通过 `plugins` 加载该插件，因此 `docs:build` 与 `docs:dev` 会在站点读取页面前生成文档；插件注入 `batfishConfig` 与 `batfishReporter`，通过 Cordis `Config` Schema 校验选项，并在每次生成后触发 `batfish/docs-api/generated` 事件。配套的 `docs-site-prepare` 插件订阅该事件并准备站点页面；开发态下文档服务会监听 `documentation.yml` 与列出的源码文件并自动重新生成。插件输出 `docs/api/types.md`、`docs/node-api.md` 与 `docs/batfish-modules.md`，`scripts/generate-docs.ts` 提供 `npm run build-docs` / `lint-docs` 的 CLI 包装，用于校验仓库中的生成结果是否为最新。
+API 参考页面由 `@israyyo/batfish-plugin-docs-api`（`packages/plugin-docs-api`） Cordis 服务插件根据源码中的 JSDoc 注释生成，并通过类似 mapboxgldocs 的目录配置 [`docs/documentation.yml`](../documentation.yml) 组织。`docs-site/batfish.config.mts` 通过 `plugins` 加载该插件，因此 `docs:build` 与 `docs:dev` 会在站点读取页面前生成文档；插件注入 `batfishConfig` 与 `batfishReporter`，通过 Cordis `Config` Schema 校验选项，并在每次生成后触发 `batfish/docs-api/generated` 事件。配套的 `docs-site-prepare` 插件订阅该事件并准备站点页面；开发态下文档服务会监听 `documentation.yml` 与列出的源码文件并自动重新生成。插件输出 `docs/api/types.md`、`docs/node-api.md` 与 `docs/batfish-modules.md`，`scripts/generate-docs.ts` 提供 `pnpm run build-docs` / `lint-docs` 的 CLI 包装，用于校验仓库中的生成结果是否为最新。
 
 ## 源码结构
 
@@ -114,7 +114,7 @@ test/
 
 ## 构建与声明文件
 
-`npm run build` 按依赖顺序运行 `scripts/build.ts`：
+`pnpm run build` 按依赖顺序运行 `scripts/build.ts`：
 
 1. Babel 将各包与根门面从 TypeScript/TSX 编译为 `dist` 中的原生 ESM（`babel.build.json` 设置 `modules: false`）。根包与各 workspace 的 `package.json` 声明 `"type": "module"`。源码中的相对导入保持无扩展名，构建阶段会为输出的 JavaScript 与 `.d.ts` 中的相对说明符统一补上 `.js`，以满足 Node.js ESM 解析要求，无需打包器。
 2. TypeScript 7 使用各包的 `tsconfig.build.json`，将 `.d.ts` 声明输出到每个包的 `dist` 目录。
@@ -136,18 +136,18 @@ test/
 ## 开发流程
 
 ```bash
-npm install
-npm run lint
-npm test
-npm run build
-npm run build-docs
+pnpm install
+pnpm run lint
+pnpm test
+pnpm run build
+pnpm run build-docs
 ```
 
 修改公共类型或枚举时：
 
 1. 在 `packages/types/src` 中更新源码并补充 JSDoc 注释。
-2. 运行 `npm run build-docs` 重新生成 `docs/api/types.md`。
-3. 运行 `npm run lint`、`npm test` 与 `npm run build`。
+2. 运行 `pnpm run build-docs` 重新生成 `docs/api/types.md`。
+3. 运行 `pnpm run lint`、`pnpm test` 与 `pnpm run build`。
 4. 保持五个 workspace 包与根门面的版本一致。
 
 ## 发布顺序
@@ -155,12 +155,12 @@ npm run build-docs
 Workspace 包统一版本发布，并按依赖顺序执行：
 
 ```bash
-npm publish -w @israyyo/batfish-types
-npm publish -w @israyyo/batfish-webpack
-npm publish -w @israyyo/batfish-plugin-docs-api
-npm publish -w @israyyo/batfish-core
-npm publish -w @israyyo/batfish-cli
-npm publish
+pnpm --filter @israyyo/batfish-types publish
+pnpm --filter @israyyo/batfish-webpack publish
+pnpm --filter @israyyo/batfish-plugin-docs-api publish
+pnpm --filter @israyyo/batfish-core publish
+pnpm --filter @israyyo/batfish-cli publish
+pnpm publish
 ```
 
 根包依赖 workspace 包的确切版本，因此必须先发布依赖包，再发布根门面。

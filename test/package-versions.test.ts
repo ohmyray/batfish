@@ -36,7 +36,14 @@ describe('workspace package versions', () => {
       ]) {
         const dependencies = manifest[dependenciesField] || {};
         for (const [name, version] of Object.entries(dependencies)) {
-          if (packageNames.has(name) && version !== rootPackage.version) {
+          const normalizedVersion =
+            typeof version === 'string' && version.startsWith('workspace:')
+              ? version.slice('workspace:'.length)
+              : version;
+          if (
+            packageNames.has(name) &&
+            normalizedVersion !== rootPackage.version
+          ) {
             throw new Error(
               `${manifest.name} pins ${name}@${version}, expected ${rootPackage.version}`
             );

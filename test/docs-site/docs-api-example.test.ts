@@ -14,9 +14,12 @@ const exampleRoot = path.resolve(
 describe('docs-api example', () => {
   test('generated API page matches docs/documentation.yml', () => {
     const files = buildDocFiles(exampleRoot);
-    expect(files).toHaveLength(1);
-    expect(files[0].relativePath).toBe('src/pages/api/notifications.md');
-    expect(files[0].changed).toBe(false);
+    expect(files).toHaveLength(2);
+    expect(files.map((file) => file.relativePath).sort()).toEqual([
+      'src/pages/api/http-client.md',
+      'src/pages/api/notifications.md'
+    ]);
+    expect(files.every((file) => file.changed === false)).toBe(true);
   });
 
   test('source comments produce documented, deprecated, and internal entries', () => {

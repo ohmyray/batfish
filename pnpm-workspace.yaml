@@ -2,6 +2,9 @@ packages:
   - 'packages/*'
 
 linkWorkspacePackages: true
+preferWorkspacePackages: true
+hoistWorkspacePackages: false
+nodeLinker: hoisted
 
 overrides:
   enzyme>cheerio: 1.0.0-rc.12

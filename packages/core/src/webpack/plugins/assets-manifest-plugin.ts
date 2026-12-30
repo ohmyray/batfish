@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import BatfishRspackBridge from '../../cordis/services/rspack';
 
 interface AssetsManifestPluginOptions {
   path: string;
@@ -91,9 +92,10 @@ export default class AssetsManifestPlugin {
   }
 
   apply(compiler: any) {
-    compiler.hooks.afterEmit.tapAsync(
-      'BatfishAssetsManifestPlugin',
-      (compilation: any, callback: (error?: Error | null) => void) => {
+    BatfishRspackBridge.tapCompilerHook(compiler, 'afterEmit', {
+      name: 'BatfishAssetsManifestPlugin',
+      type: 'tapAsync',
+      fn: (compilation: any, callback: (error?: Error | null) => void) => {
         let manifest: Record<string, any>;
         let serialized: string;
         try {
@@ -126,6 +128,6 @@ export default class AssetsManifestPlugin {
           .then(() => callback())
           .catch((error) => callback(error));
       }
-    );
+    });
   }
 }

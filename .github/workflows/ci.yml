@@ -15,15 +15,18 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.4.2
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node-version }}
-          cache: npm
-      - run: npm ci
-      - run: npm test
-      - run: npm run build
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: pnpm run build
       - name: Build documentation site
-        run: npm run docs:build
+        run: pnpm run docs:build
       - name: Verify documentation site output
         shell: bash
         run: |
@@ -32,9 +35,9 @@ jobs:
           grep -q 'src="/batfish/assets/' docs-site/dist/index.html
           grep -q 'rel="canonical" href="https://ohmyray.github.io/batfish/"' docs-site/dist/index.html
       - name: Browser live-reload E2E
-        run: npm run e2e:browser
+        run: pnpm run e2e:browser
       - name: Performance budgets
-        run: npm run perf:budget
+        run: pnpm run perf:budget
       - name: Smoke build self-contained example
         shell: bash
         run: |

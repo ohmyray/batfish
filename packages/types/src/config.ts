@@ -121,6 +121,8 @@ export type BatfishWebpackConfigStaticTransform = (config: any) => any;
 
 /** A Cordis plugin component or an entry pairing a component with config. */
 export interface BatfishPluginEntry {
+  /** Optional plugin name used to look up named configuration. */
+  name?: string;
   /** Cordis component (function, class, or object with `apply`). */
   plugin: Component;
   /** Optional configuration passed to the plugin's `apply(ctx, config)`. */
@@ -129,6 +131,20 @@ export interface BatfishPluginEntry {
 
 /** Plugin value accepted by the `plugins` configuration option. */
 export type BatfishCordisPlugin = Component | BatfishPluginEntry;
+
+/** Input accepted for `plugins`: array entries or a name-keyed record. */
+export type SiteConfigPluginsInput =
+  | BatfishCordisPlugin[]
+  | Record<string, any>;
+
+/** Normalized plugin list with named config slices available by plugin name. */
+export type SiteConfigPlugins = BatfishCordisPlugin[] & Record<string, any>;
+
+/** Canonical configuration type; `BatfishConfigInput` is a deprecated alias. */
+export type SiteConfigInput = BatfishConfigInput;
+
+/** Canonical validated configuration type; `BatfishConfig` is a deprecated alias. */
+export type SiteConfig = BatfishConfig;
 
 /**
  * Raw configuration object accepted from `batfish.config.js` or Node API callers.
@@ -179,7 +195,7 @@ export interface BatfishConfigInput {
   /** Additional Rspack plugins applied to client and static builds. */
   webpackPlugins?: any[];
   /** Extra Cordis plugins loaded before a Batfish command runs. */
-  plugins?: BatfishCordisPlugin[];
+  plugins?: SiteConfigPluginsInput;
   /** Rspack condition for modules ignored in the static build. */
   webpackStaticIgnore?: any;
   /** Absolute paths of React components stubbed in the static build. */
@@ -268,7 +284,7 @@ export interface BatfishConfig {
   manageScrollRestoration: boolean;
   webpackLoaders?: Record<string, any>[];
   webpackPlugins?: any[];
-  plugins?: BatfishCordisPlugin[];
+  plugins?: SiteConfigPlugins;
   webpackStaticIgnore?: any;
   webpackStaticStubReactComponent: string[];
   babelPlugins: BatfishBabelSetting[];
@@ -332,7 +348,7 @@ export interface BatfishAppOptions {
   projectDirectory?: string;
   validationOptions?: BatfishValidationOptions;
   commandOptions?: Record<string, any>;
-  plugins?: BatfishCordisPlugin[];
+  plugins?: SiteConfigPluginsInput;
 }
 
 /** Options accepted by `writeBabelrc` and the `batfishBabelrc` service. */

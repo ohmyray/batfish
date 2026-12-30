@@ -1,4 +1,7 @@
-import { rspack } from '@rspack/core';
+import BatfishRspackBridge, {
+  rspackApi,
+  type RspackApi
+} from './cordis/services/rspack';
 import batfishStart from './commands/start';
 import batfishBuild from './commands/build';
 import batfishServeStatic from './commands/serve-static';
@@ -24,7 +27,7 @@ export interface BatfishCoreApi {
   writeBabelrc: typeof batfishWriteBabelrc;
   createApp: typeof createApp;
   createCommandEmitter: typeof createCommandEmitter;
-  rspack: typeof rspack;
+  rspack: RspackApi;
 }
 
 const batfish: BatfishCoreApi = {
@@ -34,7 +37,9 @@ const batfish: BatfishCoreApi = {
   writeBabelrc: batfishWriteBabelrc,
   createApp,
   createCommandEmitter,
-  rspack
+  rspack: rspackApi
 };
 
 export default batfish;
+
+export { BatfishRspackBridge };

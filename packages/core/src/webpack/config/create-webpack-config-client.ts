@@ -1,6 +1,6 @@
 import path from 'path';
 import { createRequire } from 'node:module';
-import { rspack } from '@rspack/core';
+import BatfishRspackBridge from '../../cordis/services/rspack';
 import { merge } from 'webpack-merge';
 import AssetsManifestPlugin from '../plugins/assets-manifest-plugin';
 import resolveFrom from 'resolve-from';
@@ -68,7 +68,7 @@ function createWebpackConfigClient(
         filename: 'assets.json',
         processOutput: (x: any) => JSON.stringify(x, null, 2)
       }),
-      new rspack.DefinePlugin({
+      BatfishRspackBridge.definePlugin({
         'process.env.DEV_SERVER': (options && options.devServer) || false,
         'process.env.BATFISH_SPA': String(Boolean(batfishConfig.spa)),
         'process.env.BATFISH_STATIC_STUB': String(

@@ -1,0 +1,8 @@
+# Glossary
+
+- **SiteConfig**: validated build configuration (`SiteConfigInput` is accepted from config files and Node APIs).
+- **Page**: a source page discovered under `pagesDirectory` and rendered to HTML.
+- **Plugin**: a Cordis component mounted by Batfish; plugins consume services through `inject`.
+- **Build**: the pipeline from page discovery through Rspack compilation and output.
+- **Render**: conversion of page modules into layout-wrapped HTML.
+- **Legacy aliases**: `BatfishConfig` and `BatfishConfigInput` remain supported aliases for `SiteConfig` and `SiteConfigInput`.
