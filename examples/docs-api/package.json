@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "batfish": "../../bin/example-batfish"
+  },
+  "dependencies": {}
+}

@@ -1,0 +1,38 @@
+# API reference table of contents for the docs-api example.
+#
+# Each toc entry becomes one Markdown page generated from the JSDoc comments
+# in the listed source files. Sections can include every public export from a
+# source file, or select a subset with `include`.
+
+toc:
+  - name: Notification API
+    page: notifications
+    output: src/pages/api/notifications.md
+    description: |
+      API reference generated from the JSDoc comments in
+      `src/lib/notifications.ts`. Edit the source comments rather than the
+      generated page; `docsApiPlugin` regenerates this file before builds and
+      while `batfish start` is running.
+    sections:
+      - title: Functions
+        description: Delivery helpers with parameters, return values, thrown errors, and examples.
+        source:
+          - file: src/lib/notifications.ts
+            include:
+              - notify
+              - formatNotificationBatch
+      - title: Enumerations
+        description: Delivery channels used by notifications.
+        source:
+          - file: src/lib/notifications.ts
+            include:
+              - NotificationChannel
+      - title: Types and defaults
+        description: Option shapes and default values shared by the notification helpers.
+        source:
+          - file: src/lib/notifications.ts
+            include:
+              - NotificationPriority
+              - NotificationOptions
+              - NotificationBatch
+              - defaultNotificationOptions
