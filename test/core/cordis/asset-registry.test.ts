@@ -84,4 +84,31 @@ describe('BatfishAssetRegistry (batfishAssetRegistry)', () => {
     ).toThrow(TypeError);
     await app.dispose();
   });
+
+  test('replaces duplicate paths and ignores stale disposers', async () => {
+    const app = createApp();
+    await app.ready;
+    const registry = app.ctx.batfishAssetRegistry;
+    const disposeOld = registry.register({
+      path: 'assets\\app.js',
+      kind: 'client',
+      source: 'first'
+    });
+    const disposeNew = registry.register({
+      path: 'assets/app.js',
+      kind: 'client',
+      source: 'second'
+    });
+    expect(registry.list()).toEqual([
+      { path: 'assets/app.js', kind: 'client', source: 'second' }
+    ]);
+
+    disposeOld();
+    expect(registry.list()).toEqual([
+      { path: 'assets/app.js', kind: 'client', source: 'second' }
+    ]);
+    disposeNew();
+    expect(registry.list()).toEqual([]);
+    await app.dispose();
+  });
 });

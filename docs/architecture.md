@@ -379,3 +379,10 @@ See [ADR 0005](./adr/0005-page-and-asset-registries.md).
   parameter types for known events while still accepting extension event names
   with `any[]` arguments. See
   [ADR 0011](./adr/0011-typed-event-signatures.md).
+
+## Asset registry path uniqueness (P12)
+
+- `batfishAssetRegistry` stores assets keyed by normalized output-relative path.
+  Registering the same path replaces the previous entry, and a disposer only
+  removes its own registration if it is still current. See
+  [ADR 0012](./adr/0012-asset-registry-path-uniqueness.md).

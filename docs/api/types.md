@@ -231,13 +231,13 @@ Signatures for typed Cordis lifecycle events emitted by the Batfish runtime. Thi
 | `'batfish/plugins/change'` | `'batfish/plugins/change'(event: BatfishPluginsChangeEvent): void` |  |
 | `'batfish/reload'` | `'batfish/reload'(event: BatfishReloadEvent): void` |  |
 | `'batfish/watch/first-compile'` | `'batfish/watch/first-compile'(): void` |  |
-| `'batfish/webpack/client-config'` | `'batfish/webpack/client-config'(config: any, batfishConfig: BatfishConfig): void` |  |
-| `'batfish/webpack/static-config'` | `'batfish/webpack/static-config'(config: any, batfishConfig: BatfishConfig): void` |  |
+| `'batfish/webpack/client-config'` | `'batfish/webpack/client-config'( config: any, batfishConfig: BatfishConfig ): void` |  |
+| `'batfish/webpack/static-config'` | `'batfish/webpack/static-config'( config: any, batfishConfig: BatfishConfig ): void` |  |
 | `'batfish/css/before'` | `'batfish/css/before'(batfishConfig: BatfishConfig): void` |  |
 | `'batfish/css/after'` | `'batfish/css/after'( filename: string \| undefined, batfishConfig: BatfishConfig ): void` |  |
 | `'batfish/html/before'` | `'batfish/html/before'(batfishConfig: BatfishConfig): void` |  |
 | `'batfish/html/after'` | `'batfish/html/after'(batfishConfig: BatfishConfig): void` |  |
-| `'batfish/render/before'` | `'batfish/render/before'(batfishConfig: BatfishConfig, cssFilename?: string): void` |  |
+| `'batfish/render/before'` | `'batfish/render/before'( batfishConfig: BatfishConfig, cssFilename?: string ): void` |  |
 | `'batfish/render/after'` | `'batfish/render/after'( batfishConfig: BatfishConfig, result?: BatfishHtmlBuildResult ): void` |  |
 | `'batfish/eco/before'` | `'batfish/eco/before'(batfishConfig: BatfishConfig): void` |  |
 | `'batfish/eco/after'` | `'batfish/eco/after'(batfishConfig: BatfishConfig): void` |  |
@@ -257,10 +257,9 @@ type BatfishEventName = keyof BatfishCordisEventSignatures;
 Resolved argument tuple for a known lifecycle event, or `any[]` for extensions.
 
 ```ts
-type BatfishEventArgs<E extends string> =
-  E extends BatfishEventName
-    ? Parameters<BatfishCordisEventSignatures[E]>
-    : any[];
+type BatfishEventArgs<E extends string> = E extends BatfishEventName
+  ? Parameters<BatfishCordisEventSignatures[E]>
+  : any[];
 ```
 
 ### `BatfishEventHandler`
@@ -1277,7 +1276,7 @@ Contract for the build output asset registry (`batfishAssetRegistry`).
 
 | Member | Type / Signature | Description |
 | --- | --- | --- |
-| `register` | `register(asset: BatfishOutputAsset): () => void` | Register an output asset; returns an idempotent disposer. |
+| `register` | `register(asset: BatfishOutputAsset): () => void` | Register an output asset, replacing any entry with the same path; returns an idempotent disposer that removes the entry only if still current. |
 | `list` | `list(kind?: BatfishOutputAssetKind): BatfishOutputAsset[]` | List registered assets, optionally filtered by kind. |
 | `clear` | `clear(): void` | Remove all registered assets. |
 

@@ -6,19 +6,26 @@ import type {
   BatfishAssetRegistryContract
 } from '@israyyo/batfish-types';
 
+interface AssetEntry {
+  token: symbol;
+  asset: BatfishOutputAsset;
+}
+
 /**
  * Registry for assets produced by a build.
  *
- * Paths are stored relative to the output directory with forward slashes.
- * Registrations are owned by the caller's effect and can be removed with the
- * returned disposer; a new build clears the registry through
- * `batfish/build/before`, and service disposal clears it again.
+ * Paths are stored relative to the output directory with forward slashes and
+ * unique within the registry: registering the same path again replaces the
+ * previous entry. Registrations are owned by the caller's effect and can be
+ * removed with the returned disposer only while that registration is still
+ * current; a new build clears the registry through `batfish/build/before`, and
+ * service disposal clears it again.
  */
 export default class BatfishAssetRegistry
   extends Service
   implements BatfishAssetRegistryContract
 {
-  private readonly assets = new Map<symbol, BatfishOutputAsset>();
+  private readonly assets = new Map<string, AssetEntry>();
 
   constructor(ctx: Context) {
     super(ctx, 'batfishAssetRegistry');
@@ -40,22 +47,29 @@ export default class BatfishAssetRegistry
     if (!asset.kind) {
       throw new TypeError('Asset kind must be a non-empty string');
     }
-    const key = Symbol('batfish-output-asset');
-    this.assets.set(key, {
-      ...asset,
-      path: asset.path.replace(/\\/g, '/')
+    const path = asset.path.replace(/\\/g, '/');
+    const token = Symbol('batfish-output-asset');
+    this.assets.set(path, {
+      token,
+      asset: {
+        ...asset,
+        path
+      }
     });
     let disposed = false;
     return () => {
       if (disposed) return;
       disposed = true;
-      this.assets.delete(key);
+      const current = this.assets.get(path);
+      if (current && current.token === token) {
+        this.assets.delete(path);
+      }
     };
   }
 
   list(kind?: BatfishOutputAssetKind): BatfishOutputAsset[] {
     const result: BatfishOutputAsset[] = [];
-    for (const asset of this.assets.values()) {
+    for (const { asset } of this.assets.values()) {
       if (!kind || asset.kind === kind) {
         result.push({ ...asset });
       }

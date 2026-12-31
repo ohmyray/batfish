@@ -457,7 +457,10 @@ export interface BatfishOutputAsset {
 
 /** Contract for the build output asset registry (`batfishAssetRegistry`). */
 export interface BatfishAssetRegistryContract {
-  /** Register an output asset; returns an idempotent disposer. */
+  /**
+   * Register an output asset, replacing any entry with the same path; returns
+   * an idempotent disposer that removes the entry only if still current.
+   */
   register(asset: BatfishOutputAsset): () => void;
   /** List registered assets, optionally filtered by kind. */
   list(kind?: BatfishOutputAssetKind): BatfishOutputAsset[];
