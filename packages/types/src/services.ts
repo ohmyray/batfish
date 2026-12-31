@@ -275,6 +275,65 @@ export interface BatfishEventBusContract {
   emit(event: string, ...args: any[]): Promise<void>;
 }
 
+/** A saved incremental build state summary exposed to plugins. */
+export interface BatfishBuildStateCheckResult {
+  upToDate: boolean;
+  canDeferStatic: boolean;
+  canReuseClient: boolean;
+  clientCacheKey?: string;
+  /** Dependency paths recorded by the previous build. */
+  dependencies: string[];
+}
+
+/** Input for inspecting incremental build state (`batfishBuildCache`). */
+export interface BatfishBuildStateCheckInput {
+  config: BatfishConfig;
+  projectDirectory: string;
+  rawConfig: unknown;
+}
+
+/** Input for saving incremental build state. */
+export interface BatfishBuildStateSaveInput {
+  config: BatfishConfig;
+  projectDirectory: string;
+  rawConfig: unknown;
+  dependencyPaths: Iterable<string>;
+  clientCacheKey?: string;
+}
+
+/** Input for saving cached client bundle artifacts. */
+export interface BatfishClientArtifactsSaveInput {
+  config: BatfishConfig;
+  assetsDirectory: string;
+  stats: BatfishCompilerStats;
+  chunkHashes: Record<string, string>;
+}
+
+/** Input for restoring cached client bundle artifacts. */
+export interface BatfishClientArtifactsRestoreInput {
+  config: BatfishConfig;
+  key: string;
+  assetsDirectory: string;
+}
+
+/** Contract for incremental build state and client bundle caches (`batfishBuildCache`). */
+export interface BatfishBuildCacheContract {
+  /** Check saved build state; returns undefined when no usable state exists. */
+  checkBuildState(
+    input: BatfishBuildStateCheckInput
+  ): Promise<BatfishBuildStateCheckResult | undefined>;
+  /** Persist incremental build state after a completed build. */
+  saveBuildState(input: BatfishBuildStateSaveInput): Promise<void>;
+  /** Save browser artifacts for reuse when only stylesheets changed. */
+  saveClientArtifacts(
+    input: BatfishClientArtifactsSaveInput
+  ): Promise<string | undefined>;
+  /** Restore cached browser artifacts for a known cache key. */
+  restoreClientArtifacts(
+    input: BatfishClientArtifactsRestoreInput
+  ): Promise<{ chunkHashes: Record<string, string> } | undefined>;
+}
+
 /** Contract for the built-in render plugin (`batfishRender`). */
 export interface BatfishRenderContract {
   /** Render static HTML and register the resulting page assets. */
@@ -427,6 +486,7 @@ export interface BatfishCordisContext extends Context {
   batfishEvents: BatfishEventBusContract;
   batfishRender: BatfishRenderContract;
   batfishEco: BatfishEcoContract;
+  batfishBuildCache: BatfishBuildCacheContract;
   batfishOptimize: BatfishOptimizeContract;
   batfishPages: BatfishPageRegistryContract;
   batfishAssetRegistry: BatfishAssetRegistryContract;
@@ -478,6 +538,7 @@ declare module 'cordis' {
     batfishEvents: BatfishEventBusContract;
     batfishRender: BatfishRenderContract;
     batfishEco: BatfishEcoContract;
+    batfishBuildCache: BatfishBuildCacheContract;
     batfishOptimize: BatfishOptimizeContract;
     batfishPages: BatfishPageRegistryContract;
     batfishAssetRegistry: BatfishAssetRegistryContract;

@@ -193,7 +193,8 @@ links.
   (`batfishAssets`), HTML rendering (`batfishHtml`), page discovery and output
   asset registries (`batfishPages`, `batfishAssetRegistry`), async lifecycle
   broadcasts (`batfishEvents`), render, optimize, and eco stages
-  (`batfishRender`, `batfishOptimize`, `batfishEco`), HTTP servers (`batfishServer`), file watching
+  (`batfishRender`, `batfishOptimize`, `batfishEco`), incremental build
+  caches (`batfishBuildCache`), HTTP servers (`batfishServer`), file watching
   (`batfishWatcher`), and `.babelrc` generation (`batfishBabelrc`). `batfishPlugins` exposes `use`, `list`, `get`,
   `update`, `restart`, and `dispose`, and emits `batfish/plugins/change` with
   live fiber state descriptors. Plugins and services can declare Cordis
@@ -336,3 +337,14 @@ See [ADR 0005](./adr/0005-page-and-asset-registries.md).
   `html-cache.finalizeRenderedHtml` directly. It passes render metadata to
   `batfishOptimize.optimize` and keeps progress reporting and incremental build
   state in the orchestrator.
+
+## Hybrid orchestration and build cache service (P8)
+
+- The architecture uses a hybrid model: stage services handle ordered work
+  that needs return values and error propagation, while `batfishEvents` only
+  broadcasts lifecycle notifications for observation. See
+  [ADR 0008](./adr/0008-hybrid-orchestration-and-build-cache.md).
+- `batfishBuildCache` (`BatfishBuildCache`) owns partial build state checks and
+  persistence plus cached client artifact save/restore. `BuildOrchestrator` no
+  longer dynamically imports `build-state` or `client-artifact-cache`; it
+  supplies build metadata and receives a normalized state-check summary.

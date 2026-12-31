@@ -1002,6 +1002,72 @@ Contract for the event bus used for extensible async lifecycle broadcasts (`batf
 | `on` | `on(event: string, handler: (...args: any[]) => any): () => void` | Subscribe to a lifecycle event; returns an idempotent disposer. |
 | `emit` | `emit(event: string, ...args: any[]): Promise<void>` | Broadcast an event and await all listeners. |
 
+### `BatfishBuildStateCheckResult`
+
+A saved incremental build state summary exposed to plugins.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `upToDate` | `boolean` |  |
+| `canDeferStatic` | `boolean` |  |
+| `canReuseClient` | `boolean` |  |
+| `clientCacheKey?` | `string` |  |
+| `dependencies` | `string[]` | Dependency paths recorded by the previous build. |
+
+### `BatfishBuildStateCheckInput`
+
+Input for inspecting incremental build state (`batfishBuildCache`).
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `config` | `BatfishConfig` |  |
+| `projectDirectory` | `string` |  |
+| `rawConfig` | `unknown` |  |
+
+### `BatfishBuildStateSaveInput`
+
+Input for saving incremental build state.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `config` | `BatfishConfig` |  |
+| `projectDirectory` | `string` |  |
+| `rawConfig` | `unknown` |  |
+| `dependencyPaths` | `Iterable<string>` |  |
+| `clientCacheKey?` | `string` |  |
+
+### `BatfishClientArtifactsSaveInput`
+
+Input for saving cached client bundle artifacts.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `config` | `BatfishConfig` |  |
+| `assetsDirectory` | `string` |  |
+| `stats` | `BatfishCompilerStats` |  |
+| `chunkHashes` | `Record<string, string>` |  |
+
+### `BatfishClientArtifactsRestoreInput`
+
+Input for restoring cached client bundle artifacts.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `config` | `BatfishConfig` |  |
+| `key` | `string` |  |
+| `assetsDirectory` | `string` |  |
+
+### `BatfishBuildCacheContract`
+
+Contract for incremental build state and client bundle caches (`batfishBuildCache`).
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `checkBuildState` | `checkBuildState( input: BatfishBuildStateCheckInput ): Promise<BatfishBuildStateCheckResult \| undefined>` | Check saved build state; returns undefined when no usable state exists. |
+| `saveBuildState` | `saveBuildState(input: BatfishBuildStateSaveInput): Promise<void>` | Persist incremental build state after a completed build. |
+| `saveClientArtifacts` | `saveClientArtifacts( input: BatfishClientArtifactsSaveInput ): Promise<string \| undefined>` | Save browser artifacts for reuse when only stylesheets changed. |
+| `restoreClientArtifacts` | `restoreClientArtifacts( input: BatfishClientArtifactsRestoreInput ): Promise<{ chunkHashes: Record<string, string> } \| undefined>` | Restore cached browser artifacts for a known cache key. |
+
 ### `BatfishRenderContract`
 
 Contract for the built-in render plugin (`batfishRender`).
@@ -1175,6 +1241,7 @@ Extends `Context`.
 | `batfishEvents` | `BatfishEventBusContract` |  |
 | `batfishRender` | `BatfishRenderContract` |  |
 | `batfishEco` | `BatfishEcoContract` |  |
+| `batfishBuildCache` | `BatfishBuildCacheContract` |  |
 | `batfishOptimize` | `BatfishOptimizeContract` |  |
 | `batfishPages` | `BatfishPageRegistryContract` |  |
 | `batfishAssetRegistry` | `BatfishAssetRegistryContract` |  |

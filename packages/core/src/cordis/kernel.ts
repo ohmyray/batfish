@@ -25,6 +25,7 @@ import BatfishBabelrc from './services/babelrc';
 import BatfishPageRegistry from './services/page-registry';
 import BatfishAssetRegistry from './services/asset-registry';
 import BatfishEventBus from './services/event-bus';
+import BatfishBuildCache from './services/build-cache';
 import BatfishBuildOrchestrator from './plugins/build-orchestrator';
 import BatfishOutput from './plugins/output';
 import RenderPlugin from './plugins/render';
@@ -46,7 +47,8 @@ const coreServices = [
   BatfishBabelrc,
   BatfishPageRegistry,
   BatfishAssetRegistry,
-  BatfishEventBus
+  BatfishEventBus,
+  BatfishBuildCache
 ];
 
 const commonPlugins = [ContentPlugin];

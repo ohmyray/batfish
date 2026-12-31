@@ -14,9 +14,6 @@ import now from '../../shared/time/now';
 import getChunkHashes from '../../shared/utils/get-chunk-hashes';
 import toOutputRelativePath from '../helpers/output-path';
 const loadHtmlCache = () => import('../../build/cache/html-cache');
-const loadBuildState = () => import('../../build/cache/build-state');
-const loadClientArtifactCache = () =>
-  import('../../build/cache/client-artifact-cache');
 
 function collectCompilerDependencies(
   stats: BatfishCompilerStats,
@@ -65,7 +62,8 @@ export default class BatfishBuildOrchestrator
     'batfishOptimize',
     'batfishEco',
     'batfishOutput',
-    'batfishAssetRegistry'
+    'batfishAssetRegistry',
+    'batfishBuildCache'
   ];
 
   private readonly serviceContext: Context;
@@ -225,9 +223,8 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
             await ctx.batfishWebpack.writeStats(outputDirectory, stats);
           }
           if (batfishConfig.incremental) {
-            const clientArtifactCache = await loadClientArtifactCache();
-            const savedKey = await clientArtifactCache.saveClientArtifacts({
-              batfishConfig,
+            const savedKey = await ctx.batfishBuildCache.saveClientArtifacts({
+              config: batfishConfig,
               assetsDirectory,
               stats,
               chunkHashes: clientChunkHashes
@@ -241,9 +238,8 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
       if (reusableClientCacheKey) {
         const startTime = now();
         try {
-          const clientArtifactCache = await loadClientArtifactCache();
-          const restored = await clientArtifactCache.restoreClientArtifacts({
-            batfishConfig,
+          const restored = await ctx.batfishBuildCache.restoreClientArtifacts({
+            config: batfishConfig,
             key: reusableClientCacheKey,
             assetsDirectory
           });
@@ -309,19 +305,17 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
 
     let deferStaticCompilation = false;
     if (batfishConfig.incremental) {
-      const buildState = await loadBuildState();
-      const savedState = await buildState.loadBuildState(batfishConfig);
-      if (savedState) {
+      const stateCheck = await ctx.batfishBuildCache.checkBuildState({
+        config: batfishConfig,
+        projectDirectory: configService.projectDirectory,
+        rawConfig: configService.rawConfig
+      });
+      if (stateCheck) {
         // Keep compiler dependencies from the previous full build when the
         // static bundle is skipped below, so the no-change fast path still
         // notices changes to static-only inputs.
-        savedState.dependencies.forEach((dependency) => {
-          dependencyPaths.add(dependency.path);
-        });
-        const stateCheck = await buildState.checkBuildState(savedState, {
-          batfishConfig,
-          projectDirectory: configService.projectDirectory,
-          rawConfig: configService.rawConfig
+        stateCheck.dependencies.forEach((dependency) => {
+          dependencyPaths.add(dependency);
         });
         if (stateCheck.upToDate) {
           completedProgressWeight = totalProgressWeight;
@@ -588,9 +582,8 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
     });
 
     if (batfishConfig.incremental) {
-      const buildState = await loadBuildState();
-      await buildState.saveBuildState({
-        batfishConfig,
+      await ctx.batfishBuildCache.saveBuildState({
+        config: batfishConfig,
         projectDirectory: configService.projectDirectory,
         rawConfig: configService.rawConfig,
         dependencyPaths,
