@@ -123,9 +123,13 @@ describe('watchWebpack', () => {
       watchWebpack(batfishConfig, { onError, onNotification, onFirstCompile });
       process.nextTick(() => {
         expect(mockrspack.compiler.watch).toHaveBeenCalledTimes(1);
-        expect(mockrspack.compiler.watch.mock.calls[0][0]).toEqual({
-          ignored: [/node_modules/]
-        });
+        const ignored = mockrspack.compiler.watch.mock.calls[0][0].ignored;
+        expect(ignored[0]).toEqual(/node_modules/);
+        expect(ignored[1]).toBeInstanceOf(RegExp);
+        expect(ignored[1].test('/mock/pages/directory/guide.md')).toBe(true);
+        expect(ignored[1].test('/mock/pages/directory-extra/guide.md')).toBe(
+          false
+        );
         expect(mockrspack.compiler.watch.mock.calls[0][1]).toBeInstanceOf(
           Function
         );

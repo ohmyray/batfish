@@ -33,6 +33,12 @@ export interface WatchWebpackDependencies {
   ) => Promise<void> | void;
 }
 
+function createPagesWatchIgnore(pagesDirectory: string): RegExp {
+  const normalized = pagesDirectory.replace(/\\/g, '/').replace(/\/+$/, '');
+  const escaped = normalized.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`^${escaped}[\\\\/]`);
+}
+
 function watchWebpack(
   batfishConfig: BatfishConfig,
   options: BatfishWatcherOptions,
@@ -162,7 +168,12 @@ function watchWebpack(
       try {
         watching = watchCompiler(
           config,
-          { ignored: [/node_modules/] },
+          {
+            ignored: [
+              /node_modules/,
+              createPagesWatchIgnore(batfishConfig.pagesDirectory)
+            ]
+          },
           onCompilation
         );
       } catch (error) {

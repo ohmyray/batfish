@@ -58,8 +58,13 @@ verified against SSE live reload: editing `src/pages/index.tsx` emitted
 `src/pages/api/notifications.md` emitted
 `{"type":"reload","routes":["/docs-api/api/notifications/"]}` after the
 `ContentPlugin` context watcher rewrote the context module. Editing
-`src/styles.css` emitted `{"type":"css"}` and recompiled CSS in 18ms. Stopping
-the app closes the dev server, watchers, and HMR listeners. `DevServerPlugin`
+`src/styles.css` emitted `{"type":"css"}` and recompiled CSS in 18ms. Page
+source files are watched by `watchContext` instead of Rspack so a deleted page
+cannot race Rspack's watcher into importing a missing module; each
+add/change/unlink rewrites the context or page module, and changed page
+modules carry a `?batfish-watch=<version>` import query so Rspack re-reads the
+page without watching the pages directory directly. Stopping the app closes
+the dev server, watchers, and HMR listeners. `DevServerPlugin`
 also owns the returned watcher/HMR cleanup handles: unmounting that plugin
 alone stops the dev server, closes all watchers, and detaches `HMRBridge`
 without waiting for full-app disposal. Watcher stop handles are once-guarded

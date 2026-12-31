@@ -57,6 +57,46 @@ describe('writeContextModule', () => {
     }
   });
 
+  test('versions only changed page modules for watch rebuilds', async () => {
+    const pagesData = {
+      '/one/': {
+        filePath: '/fake/pages/directory/one.js',
+        path: '/one/',
+        frontMatter: {}
+      },
+      '/two/': {
+        filePath: '/fake/pages/directory/two.js',
+        path: '/two/',
+        frontMatter: {}
+      }
+    };
+    mockgetPagesData.mockReturnValue(Promise.resolve(pagesData));
+    mockwritePageModule.mockClear();
+    tmp = tempy.directory();
+    const config: any = {
+      temporaryDirectory: tmp,
+      pagesDirectory: '/fake/pages/directory',
+      siteBasePath: '/',
+      siteOrigin: 'https://example.com'
+    };
+    const cache = new Map<string, string>();
+    await writeContextModule(config, {
+      pageModuleCache: cache,
+      changedPageFiles: ['/fake/pages/directory/one.js']
+    });
+    expect(mockwritePageModule).toHaveBeenCalledWith(
+      config,
+      pagesData['/one/'],
+      cache,
+      expect.any(String)
+    );
+    expect(mockwritePageModule).toHaveBeenCalledWith(
+      config,
+      pagesData['/two/'],
+      cache
+    );
+  });
+
   test('without 404', () => {
     const pagesData = {
       '/one/': {

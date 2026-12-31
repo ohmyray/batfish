@@ -15,7 +15,8 @@ export type PageModuleContentCache = Map<string, string>;
 function writePageModule(
   batfishConfig: BatfishConfig,
   pageData: BatfishPageData,
-  contentCache?: PageModuleContentCache
+  contentCache?: PageModuleContentCache,
+  version?: string
 ) {
   return pTry(() => {
     const pageFileName =
@@ -29,10 +30,12 @@ function writePageModule(
       frontMatter: pageFrontMatter
     };
 
+    const modulePath = pageData.filePath.replace(/\\/g, '/');
+    const importPath = version
+      ? `${modulePath}?batfish-watch=${encodeURIComponent(version)}`
+      : modulePath;
     const content = `
-      import PageModule from ${JSON.stringify(
-        pageData.filePath.replace(/\\/g, '/')
-      )};
+      import PageModule from ${JSON.stringify(importPath)};
       const Page = PageModule.default || PageModule;
       export const component = Page;
       export const props = ${JSON.stringify(props, null, 2)};

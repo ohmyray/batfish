@@ -74,6 +74,30 @@ describe('writePageModule', () => {
     expect(fs.existsSync(filePath)).toBe(true);
   });
 
+  test('adds a watch version query when requested', async () => {
+    tmp = tempy.directory();
+    const config = { temporaryDirectory: tmp } as BatfishConfig;
+    const pageData = {
+      path: '/watch/',
+      filePath: pageComponentPath,
+      frontMatter: {}
+    } as BatfishPageData;
+    const filePath = await writePageModule(
+      config,
+      pageData,
+      undefined,
+      'version-1'
+    );
+    const content = fs.readFileSync(filePath, 'utf8');
+    expect(content).toContain(
+      `${pageComponentPath.replace(/\\/g, '/')}?batfish-watch=version-1`
+    );
+    const url = pathToFileURL(filePath);
+    url.searchParams.set('t', `${Date.now()}-${Math.random()}`);
+    const result = await import(url.href);
+    expect(result.component).toEqual({ pageComponent: true });
+  });
+
   test('non-home with front matter', () => {
     return createAndReadPageModule(
       {

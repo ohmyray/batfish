@@ -40,6 +40,17 @@ function writeContextModule(
         changedPageFiles: options.changedPageFiles
       })
     : getPagesData(batfishConfig);
+  const changedPageFiles = options.changedPageFiles
+    ? new Set(
+        Array.from(options.changedPageFiles, (filePath) =>
+          path.resolve(filePath)
+        )
+      )
+    : undefined;
+  const watchVersion =
+    changedPageFiles && changedPageFiles.size > 0
+      ? String(Date.now())
+      : undefined;
   return pagesDataPromise.then((pagesData: Record<string, BatfishPageData>) => {
     // Construct a data object for the entire site.
     // Pages can load this data with siteData front-matter
@@ -71,9 +82,25 @@ function writeContextModule(
         return Promise.resolve();
       }
 
-      const writePage = options.pageModuleCache
-        ? writePageModule(batfishConfig, pageData, options.pageModuleCache)
-        : writePageModule(batfishConfig, pageData);
+      const pageVersion =
+        watchVersion && changedPageFiles?.has(path.resolve(pageData.filePath))
+          ? watchVersion
+          : undefined;
+      let writePage: Promise<string>;
+      if (options.pageModuleCache) {
+        writePage = pageVersion
+          ? writePageModule(
+              batfishConfig,
+              pageData,
+              options.pageModuleCache,
+              pageVersion
+            )
+          : writePageModule(batfishConfig, pageData, options.pageModuleCache);
+      } else {
+        writePage = pageVersion
+          ? writePageModule(batfishConfig, pageData, undefined, pageVersion)
+          : writePageModule(batfishConfig, pageData);
+      }
       return writePage.then((pageModuleFilePath: any) => {
         const chunkName = pageData.is404
           ? 'not-found'
