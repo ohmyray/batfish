@@ -515,3 +515,11 @@ OptimizePlugin, EcoPlugin, BatfishBuildOrchestrator]`; the development
   key calculation, restore/save, and pruning; `compile-stylesheets.ts` keeps
   the compile/concatenate/write pipeline and delegates cache handling. See
   [ADR 0028](./adr/0028-css-build-cache-module.md).
+
+## HTML cache keys module (P29)
+
+- `build/cache/html-cache-keys.ts` owns cache key computation, cache root and
+  page/template directory paths, placeholders, and CSS URL placeholder policy;
+  `html-cache.ts` keeps page/template storage, restoration, finalization, and
+  pruning while re-exporting the key API. See
+  [ADR 0029](./adr/0029-html-cache-keys-module.md).
