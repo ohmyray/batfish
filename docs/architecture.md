@@ -312,10 +312,10 @@ See [ADR 0005](./adr/0005-page-and-asset-registries.md).
   idempotent disposer, and `emit(event, ...args)` dispatches through Cordis
   `parallel` so every listener is awaited. Calls that need typed return values
   continue to use services; the bus is only for broadcast notifications.
-- `RenderPlugin` provides `batfishRender`. It wraps `batfishHtml.build`,
-  normalizes optional render metadata, registers rendered HTML pages in
-  `batfishAssetRegistry`, and emits `batfish/render/before|after` through the
-  event bus. The underlying `batfishHtml` service and its
+- `RenderPlugin` provides `batfishRender`. It plans incremental page caches
+  (`planPageCache`), wraps `batfishHtml.build`, normalizes optional render
+  metadata, registers rendered HTML pages in `batfishAssetRegistry`, and emits
+  `batfish/render/before|after` through the event bus. The underlying `batfishHtml` service and its
   `batfish/html/before|after` events remain for compatibility.
 - `EcoPlugin` provides `batfishEco`. It generates the sitemap through
   `batfishOutput.generateSitemap`, registers the `sitemap.xml` asset, and emits
@@ -348,3 +348,14 @@ See [ADR 0005](./adr/0005-page-and-asset-registries.md).
   persistence plus cached client artifact save/restore. `BuildOrchestrator` no
   longer dynamically imports `build-state` or `client-artifact-cache`; it
   supplies build metadata and receives a normalized state-check summary.
+
+## Page cache planning in RenderPlugin (P9)
+
+- `RenderPlugin.planPageCache(input)` now owns reading `assets.json`, route
+  manifest lookup, page-cache key computation, template-cache planning,
+  completeness checks, and stale-cache pruning. It returns a typed
+  `BatfishPageCachePlan` to the orchestrator. See
+  [ADR 0009](./adr/0009-page-cache-planning-in-render-plugin.md).
+- `BuildOrchestrator` no longer imports `html-cache` or reads `assets.json`
+  directly; it passes build metadata to `batfishRender.planPageCache` and uses
+  the returned plan for static compilation deferral and render options.

@@ -13,7 +13,6 @@ import { capitalize } from '../../shared/utils/helpers';
 import now from '../../shared/time/now';
 import getChunkHashes from '../../shared/utils/get-chunk-hashes';
 import toOutputRelativePath from '../helpers/output-path';
-const loadHtmlCache = () => import('../../build/cache/html-cache');
 
 function collectCompilerDependencies(
   stats: BatfishCompilerStats,
@@ -379,70 +378,18 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
     let pageCacheComplete = false;
     let templateCacheComplete = false;
     if (batfishConfig.incremental) {
-      let assets: any;
-      try {
-        assets = JSON.parse(
-          await fs.promises.readFile(assetsDirectory + '/assets.json', 'utf8')
-        );
-      } catch (error) {
-        assets = undefined;
-      }
-      const htmlCache = await loadHtmlCache();
-      const routes = await htmlCache.readRouteManifest(batfishConfig);
-      routeManifestEntries = routes;
-      const cssUrlPlaceholder = htmlCache.shouldUsePageCacheCssUrlPlaceholder(
-        batfishConfig,
-        cssFilename
-      );
-      const routeKeys = htmlCache.computePageCacheKeys(batfishConfig, {
-        clientChunkHashes,
-        assets,
+      const plan = await ctx.batfishRender.planPageCache({
+        config: batfishConfig,
         cssFilename,
-        cssUrlPlaceholder,
-        routes
+        clientChunkHashes,
+        assetsDirectory,
+        shouldInlineCss,
+        deferStaticCompilation
       });
-      if (Object.keys(routeKeys).length > 0) {
-        const cacheDirectory = htmlCache.getPageCacheDirectory(batfishConfig);
-        pageCacheOptions = { cacheDirectory, routeKeys };
-        if (shouldInlineCss) {
-          const templateCacheDirectory =
-            htmlCache.getPageTemplateCacheDirectory(batfishConfig);
-          const templateRouteKeys = htmlCache.computePageCacheKeys(
-            batfishConfig,
-            {
-              clientChunkHashes,
-              assets,
-              cssFilename,
-              cssUrlPlaceholder: true,
-              routes
-            }
-          );
-          if (Object.keys(templateRouteKeys).length > 0) {
-            pageCacheOptions.templateCacheDirectory = templateCacheDirectory;
-            pageCacheOptions.templateRouteKeys = templateRouteKeys;
-            pageCacheOptions.inlineCssTemplate = true;
-            if (deferStaticCompilation) {
-              templateCacheComplete = await htmlCache.isPageCacheComplete(
-                templateCacheDirectory,
-                templateRouteKeys,
-                routes
-              );
-            }
-            await htmlCache.prunePageCache(
-              templateCacheDirectory,
-              templateRouteKeys
-            );
-          }
-        }
-        if (deferStaticCompilation) {
-          pageCacheComplete = await htmlCache.isPageCacheComplete(
-            cacheDirectory,
-            routeKeys,
-            routes
-          );
-        }
-        await htmlCache.prunePageCache(cacheDirectory, routeKeys);
-      }
+      pageCacheOptions = plan.pageCache;
+      routeManifestEntries = plan.routes;
+      pageCacheComplete = plan.pageCacheComplete;
+      templateCacheComplete = plan.templateCacheComplete;
     }
     let skippedStaticCompilation = false;
     let restoreTemplateCache = false;

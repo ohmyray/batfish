@@ -115,19 +115,40 @@ export interface BatfishHtmlBuildResult {
   inlineCssApplied?: boolean;
 }
 
+/** Page cache locations and keys prepared for an incremental render. */
+export interface BatfishPageCacheOptions {
+  cacheDirectory: string;
+  routeKeys: Record<string, string>;
+  templateCacheDirectory?: string;
+  templateRouteKeys?: Record<string, string>;
+  inlineCssTemplate?: boolean;
+}
+
 /** Options controlling incremental rendering and page-cache restoration. */
 export interface BatfishRenderOptions {
-  pageCache?: {
-    cacheDirectory: string;
-    routeKeys?: Record<string, string>;
-    templateCacheDirectory?: string;
-    templateRouteKeys?: Record<string, string>;
-    inlineCssTemplate?: boolean;
-  };
+  pageCache?: BatfishPageCacheOptions;
   restoreCachedPagesOnly?: boolean;
   restoreTemplatePagesOnly?: boolean;
   inlineTemplatePages?: boolean;
   routes?: any[];
+}
+
+/** Input for planning incremental HTML page caches (`batfishRender.planPageCache`). */
+export interface BatfishPageCachePlanInput {
+  config: BatfishConfig;
+  cssFilename?: string;
+  clientChunkHashes: Record<string, string>;
+  assetsDirectory: string;
+  shouldInlineCss: boolean;
+  deferStaticCompilation: boolean;
+}
+
+/** Incremental page cache plan returned to the build orchestrator. */
+export interface BatfishPageCachePlan {
+  pageCache?: BatfishPageCacheOptions;
+  routes: any[];
+  pageCacheComplete: boolean;
+  templateCacheComplete: boolean;
 }
 
 /** Contract for HTML rendering and post-build generation (`batfishHtml`). */
@@ -336,6 +357,10 @@ export interface BatfishBuildCacheContract {
 
 /** Contract for the built-in render plugin (`batfishRender`). */
 export interface BatfishRenderContract {
+  /** Plan incremental page-cache keys and restoration readiness before rendering. */
+  planPageCache(
+    input: BatfishPageCachePlanInput
+  ): Promise<BatfishPageCachePlan>;
   /** Render static HTML and register the resulting page assets. */
   render(
     config: BatfishConfig,

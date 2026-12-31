@@ -1,17 +1,21 @@
 import { Service } from 'cordis';
 import type { Context } from 'cordis';
+import fs from 'fs';
 import type {
   BatfishConfig,
   BatfishHtmlBuildResult,
+  BatfishPageCachePlan,
+  BatfishPageCachePlanInput,
   BatfishRenderContract,
   BatfishRenderOptions
 } from '@israyyo/batfish-types';
 import toOutputRelativePath from '../helpers/output-path';
 
+const loadHtmlCache = () => import('../../build/cache/html-cache');
+
 /**
- * Built-in render plugin. Owns static HTML rendering and registers rendered
- * pages as output assets; lifecycle broadcasts are emitted through the event
- * bus around the render call.
+ * Built-in render plugin. Owns static HTML rendering, incremental page-cache
+ * planning, rendered page asset registration, and lifecycle broadcasts.
  */
 export default class RenderPlugin
   extends Service
@@ -24,6 +28,90 @@ export default class RenderPlugin
   constructor(ctx: Context) {
     super(ctx, 'batfishRender');
     this.serviceContext = ctx;
+  }
+
+  async planPageCache(
+    input: BatfishPageCachePlanInput
+  ): Promise<BatfishPageCachePlan> {
+    const {
+      config,
+      cssFilename,
+      clientChunkHashes,
+      assetsDirectory,
+      shouldInlineCss,
+      deferStaticCompilation
+    } = input;
+    let assets: any;
+    try {
+      assets = JSON.parse(
+        await fs.promises.readFile(assetsDirectory + '/assets.json', 'utf8')
+      );
+    } catch (error) {
+      assets = undefined;
+    }
+    const htmlCache = await loadHtmlCache();
+    const routes = await htmlCache.readRouteManifest(config);
+    const cssUrlPlaceholder = htmlCache.shouldUsePageCacheCssUrlPlaceholder(
+      config,
+      cssFilename
+    );
+    const routeKeys = htmlCache.computePageCacheKeys(config, {
+      clientChunkHashes,
+      assets,
+      cssFilename,
+      cssUrlPlaceholder,
+      routes
+    });
+    const plan: BatfishPageCachePlan = {
+      routes,
+      pageCacheComplete: false,
+      templateCacheComplete: false
+    };
+    if (Object.keys(routeKeys).length === 0) {
+      return plan;
+    }
+    const cacheDirectory = htmlCache.getPageCacheDirectory(config);
+    const pageCache: NonNullable<BatfishPageCachePlan['pageCache']> = {
+      cacheDirectory,
+      routeKeys
+    };
+    plan.pageCache = pageCache;
+    if (shouldInlineCss) {
+      const templateCacheDirectory =
+        htmlCache.getPageTemplateCacheDirectory(config);
+      const templateRouteKeys = htmlCache.computePageCacheKeys(config, {
+        clientChunkHashes,
+        assets,
+        cssFilename,
+        cssUrlPlaceholder: true,
+        routes
+      });
+      if (Object.keys(templateRouteKeys).length > 0) {
+        pageCache.templateCacheDirectory = templateCacheDirectory;
+        pageCache.templateRouteKeys = templateRouteKeys;
+        pageCache.inlineCssTemplate = true;
+        if (deferStaticCompilation) {
+          plan.templateCacheComplete = await htmlCache.isPageCacheComplete(
+            templateCacheDirectory,
+            templateRouteKeys,
+            routes
+          );
+        }
+        await htmlCache.prunePageCache(
+          templateCacheDirectory,
+          templateRouteKeys
+        );
+      }
+    }
+    if (deferStaticCompilation) {
+      plan.pageCacheComplete = await htmlCache.isPageCacheComplete(
+        cacheDirectory,
+        routeKeys,
+        routes
+      );
+    }
+    await htmlCache.prunePageCache(cacheDirectory, routeKeys);
+    return plan;
   }
 
   async render(

@@ -849,17 +849,53 @@ Result returned by the static HTML renderer when metadata is available.
 | `cssUrlPlaceholder?` | `boolean` |  |
 | `inlineCssApplied?` | `boolean` |  |
 
+### `BatfishPageCacheOptions`
+
+Page cache locations and keys prepared for an incremental render.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `cacheDirectory` | `string` |  |
+| `routeKeys` | `Record<string, string>` |  |
+| `templateCacheDirectory?` | `string` |  |
+| `templateRouteKeys?` | `Record<string, string>` |  |
+| `inlineCssTemplate?` | `boolean` |  |
+
 ### `BatfishRenderOptions`
 
 Options controlling incremental rendering and page-cache restoration.
 
 | Member | Type / Signature | Description |
 | --- | --- | --- |
-| `pageCache?` | `{ cacheDirectory: string; routeKeys?: Record<string, string>; templateCacheDirectory?: string; templateRouteKeys?: Record<string, string>; inlineCssTemplate?: boolean; }` |  |
+| `pageCache?` | `BatfishPageCacheOptions` |  |
 | `restoreCachedPagesOnly?` | `boolean` |  |
 | `restoreTemplatePagesOnly?` | `boolean` |  |
 | `inlineTemplatePages?` | `boolean` |  |
 | `routes?` | `any[]` |  |
+
+### `BatfishPageCachePlanInput`
+
+Input for planning incremental HTML page caches (`batfishRender.planPageCache`).
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `config` | `BatfishConfig` |  |
+| `cssFilename?` | `string` |  |
+| `clientChunkHashes` | `Record<string, string>` |  |
+| `assetsDirectory` | `string` |  |
+| `shouldInlineCss` | `boolean` |  |
+| `deferStaticCompilation` | `boolean` |  |
+
+### `BatfishPageCachePlan`
+
+Incremental page cache plan returned to the build orchestrator.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `pageCache?` | `BatfishPageCacheOptions` |  |
+| `routes` | `any[]` |  |
+| `pageCacheComplete` | `boolean` |  |
+| `templateCacheComplete` | `boolean` |  |
 
 ### `BatfishHtmlContract`
 
@@ -1074,6 +1110,7 @@ Contract for the built-in render plugin (`batfishRender`).
 
 | Member | Type / Signature | Description |
 | --- | --- | --- |
+| `planPageCache` | `planPageCache(input: BatfishPageCachePlanInput): Promise<BatfishPageCachePlan>` | Plan incremental page-cache keys and restoration readiness before rendering. |
 | `render` | `render( config: BatfishConfig, cssFilename?: string, options?: BatfishRenderOptions ): Promise<BatfishHtmlBuildResult \| undefined>` | Render static HTML and register the resulting page assets. |
 
 ### `BatfishEcoContract`
