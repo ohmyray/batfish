@@ -1,5 +1,7 @@
 import type {
+  BatfishHtmlBuildResult,
   BatfishPageCacheOptions,
+  BatfishRenderedPage,
   BatfishRenderOptions
 } from '@israyyo/batfish-types';
 
@@ -64,5 +66,88 @@ export function createRenderPreparation(
     skippedStaticCompilation,
     restoreTemplateCache,
     buildOptions
+  };
+}
+
+export interface BatfishRenderOutcomeInput {
+  result?: BatfishHtmlBuildResult;
+  hasPageCache: boolean;
+  shouldInlineCss: boolean;
+}
+
+export interface BatfishRenderOutcome {
+  totalPageCount: number;
+  renderedFiles?: string[];
+  renderedPages?: BatfishRenderedPage[];
+  manifestJs?: string;
+  cssUrl?: string;
+  cssUrlPlaceholder: boolean;
+  templateInlineCssApplied: boolean;
+  reusedPageCount: number;
+  reusedPagesMessage?: string;
+  hasRenderedPages: boolean;
+  willInlineCss: boolean;
+}
+
+/**
+ * Normalize the optional result returned by `batfishRender.render` into the
+ * fields consumed by post-render optimization, progress reporting, and user
+ * notifications. Page-cache metadata is only accepted when a page cache was
+ * planned for this build.
+ */
+export function createRenderOutcome(
+  input: BatfishRenderOutcomeInput
+): BatfishRenderOutcome {
+  const { result, hasPageCache, shouldInlineCss } = input;
+  let totalPageCount = 0;
+  let renderedFiles: string[] | undefined;
+  let renderedPages: BatfishRenderedPage[] | undefined;
+  let manifestJs: string | undefined;
+  let cssUrl: string | undefined;
+  let cssUrlPlaceholder = false;
+  let templateInlineCssApplied = false;
+  if (result && typeof result === 'object') {
+    totalPageCount =
+      typeof result.totalPages === 'number' ? result.totalPages : 0;
+    if (Array.isArray(result.renderedFiles)) {
+      renderedFiles = result.renderedFiles;
+    }
+    if (Array.isArray(result.renderedPages)) {
+      renderedPages = result.renderedPages;
+    }
+    if (hasPageCache) {
+      manifestJs = result.manifestJs;
+      cssUrl = typeof result.cssUrl === 'string' ? result.cssUrl : undefined;
+      cssUrlPlaceholder = Boolean(result.cssUrlPlaceholder);
+      templateInlineCssApplied = Boolean(result.inlineCssApplied);
+    }
+  }
+  let reusedPageCount = 0;
+  if (totalPageCount > 0 && renderedFiles) {
+    reusedPageCount = Math.max(0, totalPageCount - renderedFiles.length);
+  }
+  let reusedPagesMessage: string | undefined;
+  if (totalPageCount > 0 && renderedFiles && renderedFiles.length === 0) {
+    reusedPagesMessage = 'Reused cached static HTML.';
+  } else if (reusedPageCount > 0) {
+    reusedPagesMessage = `Reused ${reusedPageCount} cached HTML page${
+      reusedPageCount === 1 ? '' : 's'
+    }.`;
+  }
+  const hasRenderedPages = !renderedFiles || renderedFiles.length > 0;
+  const willInlineCss =
+    shouldInlineCss && hasRenderedPages && !templateInlineCssApplied;
+  return {
+    totalPageCount,
+    ...(renderedFiles ? { renderedFiles } : {}),
+    ...(renderedPages ? { renderedPages } : {}),
+    ...(manifestJs !== undefined ? { manifestJs } : {}),
+    ...(cssUrl !== undefined ? { cssUrl } : {}),
+    cssUrlPlaceholder,
+    templateInlineCssApplied,
+    reusedPageCount,
+    ...(reusedPagesMessage ? { reusedPagesMessage } : {}),
+    hasRenderedPages,
+    willInlineCss
   };
 }

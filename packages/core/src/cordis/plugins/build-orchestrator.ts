@@ -20,7 +20,10 @@ import {
   createIncrementalBuildPlan
 } from '../helpers/build-incremental';
 import { createBuildProgressTracker } from '../helpers/build-progress';
-import { createRenderPreparation } from '../helpers/build-render';
+import {
+  createRenderOutcome,
+  createRenderPreparation
+} from '../helpers/build-render';
 
 export default class BatfishBuildOrchestrator
   extends Service
@@ -325,66 +328,40 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
       }
     }
 
-    let renderedFiles: string[] | undefined;
-    let renderedPages:
-      | Array<{ routePath: string; cacheKey?: string; filePath: string }>
-      | undefined;
-    let renderedManifestJs: string | undefined;
-    let renderedCssUrl: string | undefined;
-    let renderedCssUrlPlaceholder = false;
-    let templateInlineCssApplied = false;
-    let reusedPageCount = 0;
-    let totalPageCount = 0;
-
     reportProgress('Writing static HTML ...');
-    await logTask('writing static HTML', () => {
-      return performance.measureStage('render-html', async () => {
-        const result = renderPreparation.buildOptions
-          ? await ctx.batfishRender.render(
+    const renderResult = await logTask('writing static HTML', () => {
+      return performance.measureStage('render-html', () =>
+        renderPreparation.buildOptions
+          ? ctx.batfishRender.render(
               batfishConfig,
               cssFilename,
               renderPreparation.buildOptions
             )
-          : await ctx.batfishRender.render(batfishConfig, cssFilename);
-        if (result && typeof result === 'object') {
-          totalPageCount =
-            typeof result.totalPages === 'number' ? result.totalPages : 0;
-          if (Array.isArray(result.renderedFiles)) {
-            renderedFiles = result.renderedFiles;
-          }
-          if (Array.isArray(result.renderedPages)) {
-            renderedPages = result.renderedPages;
-          }
-          if (pageCacheOptions) {
-            renderedManifestJs = result.manifestJs;
-            renderedCssUrl =
-              typeof result.cssUrl === 'string' ? result.cssUrl : undefined;
-            renderedCssUrlPlaceholder = Boolean(result.cssUrlPlaceholder);
-            templateInlineCssApplied = Boolean(result.inlineCssApplied);
-          }
-        }
-      });
-    }).then(() => {
-      completeProgress(progressWeights.html, 'Writing static HTML ...');
-    });
-
-    if (totalPageCount > 0 && renderedFiles) {
-      reusedPageCount = Math.max(0, totalPageCount - renderedFiles.length);
-    }
-
-    if (totalPageCount > 0 && renderedFiles && renderedFiles.length === 0) {
-      emitNotification('Reused cached static HTML.');
-    } else if (reusedPageCount > 0) {
-      emitNotification(
-        `Reused ${reusedPageCount} cached HTML page${
-          reusedPageCount === 1 ? '' : 's'
-        }.`
+          : ctx.batfishRender.render(batfishConfig, cssFilename)
       );
+    });
+    completeProgress(progressWeights.html, 'Writing static HTML ...');
+
+    const renderOutcome = createRenderOutcome({
+      result: renderResult,
+      hasPageCache: Boolean(pageCacheOptions),
+      shouldInlineCss
+    });
+    const {
+      renderedFiles,
+      renderedPages,
+      manifestJs: renderedManifestJs,
+      cssUrl: renderedCssUrl,
+      cssUrlPlaceholder: renderedCssUrlPlaceholder,
+      templateInlineCssApplied,
+      reusedPagesMessage,
+      hasRenderedPages,
+      willInlineCss
+    } = renderOutcome;
+    if (reusedPagesMessage) {
+      emitNotification(reusedPagesMessage);
     }
 
-    const hasRenderedPages = !renderedFiles || renderedFiles.length > 0;
-    const willInlineCss =
-      shouldInlineCss && hasRenderedPages && !templateInlineCssApplied;
     if (willInlineCss) {
       reportProgress('Inlining CSS in static HTML ...');
     }

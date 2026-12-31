@@ -449,3 +449,11 @@ See [ADR 0005](./adr/0005-page-and-asset-registries.md).
   `BuildOrchestrator` now keeps only notifications, dependency collection, and
   progress coordination around those tasks. See
   [ADR 0020](./adr/0020-build-compilation-helpers.md).
+
+## Render outcome helper (P21)
+
+- `cordis/helpers/build-render.ts` now also exports `createRenderOutcome`,
+  which normalizes optional render results, reused-page notifications, and
+  CSS-inline eligibility. `BuildOrchestrator` consumes this outcome after the
+  measured `render-html` task. See
+  [ADR 0021](./adr/0021-render-outcome-helper.md).
