@@ -12,6 +12,7 @@
 - [目标](#目标)
 - [安装](#安装)
 - [快速开始](#快速开始)
+  - [创建文档站](#创建文档站)
 - [API](#api)
   - [配置](#配置)
   - [CLI](#cli)
@@ -108,6 +109,20 @@ npm install --save @israyyo/batfish
 然后按需运行 `npm run start`、`npm run build` 和 `npm run serve-static`。
 
 ## 快速开始
+
+### 创建文档站
+
+使用 Batfish 文档模板快速创建一个文档站：
+
+```bash
+npm create @israyyo/batfish@latest my-docs
+cd my-docs
+npm install
+npm run dev
+```
+
+该模板包含响应式文档布局、侧边栏导航、目录、Markdown 示例页面以及精简的 `batfish.config.mjs`。
+`--title` 和 `--install` 等选项请查看 [`packages/create-batfish`](packages/create-batfish)。
 
 **开始使用 Batfish 的最低配置。**
 

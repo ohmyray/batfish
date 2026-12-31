@@ -12,6 +12,7 @@ A static-site generator powered by React and Rspack.
 - [Goals](#goals)
 - [Installation](#installation)
 - [Getting Started](#getting-started)
+  - [Create a docs site](#create-a-docs-site)
 - [API](#api)
   - [Configuration](#configuration)
   - [CLI](#cli)
@@ -108,6 +109,20 @@ The easiest way to do this is to set up npm scripts in `package.json`, like so:
 Then run `npm run start`, `npm run build`, and `npm run serve-static`, as needed.
 
 ## Getting Started
+
+### Create a docs site
+
+The fastest way to start is with the Batfish docs starter:
+
+```bash
+npm create @israyyo/batfish@latest my-docs
+cd my-docs
+npm install
+npm run dev
+```
+
+The starter includes a responsive documentation layout with sidebar navigation, a table of contents, Markdown pages, and a minimal `batfish.config.mjs`.
+See [`packages/create-batfish`](packages/create-batfish) for the `--title` and `--install` options.
 
 **The bare minimum to get started with Batfish.**
 

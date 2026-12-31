@@ -14,7 +14,8 @@ describe('workspace package versions', () => {
     'packages/webpack/package.json',
     'packages/core/package.json',
     'packages/cli/package.json',
-    'packages/plugin-docs-api/package.json'
+    'packages/plugin-docs-api/package.json',
+    'packages/create-batfish/package.json'
   ];
 
   test('all workspace packages share the root version', () => {

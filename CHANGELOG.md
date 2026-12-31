@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.1.0
+
+- Add `@israyyo/create-batfish` and the `npm create @israyyo/batfish@latest` docs starter with a responsive documentation layout, sidebar navigation, table of contents, styles, and example Markdown pages
+- Pin `cordis` to `4.0.0-rc.16` in published packages so fresh installs from npm stay compatible with the Cordis service API
+
 ## 3.0.0
 
 - **Breaking:** rename configuration options to shorter, framework-style names (for example `base`, `origin`, `srcDir`, `outDir`, `assetsDir`, `styles`, `appWrapper`, `browsers`, `markdown`, `data`, `assetsInclude`, `pageCss`, `inlineCss`, `promisePolyfill`, and `emptyOutDir`)

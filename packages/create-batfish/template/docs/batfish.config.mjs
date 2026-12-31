@@ -1,0 +1,13 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const rootDir = path.dirname(fileURLToPath(import.meta.url));
+
+export default function config() {
+  return {
+    styles: [path.join(rootDir, 'src/styles.css')],
+    markdown: {
+      wrapper: path.join(rootDir, 'src/components/docs-layout.jsx')
+    }
+  };
+}

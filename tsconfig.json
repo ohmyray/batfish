@@ -47,7 +47,9 @@
       "@israyyo/batfish-plugin-docs-api": [
         "./packages/plugin-docs-api/src/index.ts"
       ],
-      "@israyyo/batfish-plugin-docs-api/*": ["./packages/plugin-docs-api/src/*"]
+      "@israyyo/batfish-plugin-docs-api/*": ["./packages/plugin-docs-api/src/*"],
+      "@israyyo/create-batfish": ["./packages/create-batfish/src/index.ts"],
+      "@israyyo/create-batfish/*": ["./packages/create-batfish/src/*"]
     },
     "allowImportingTsExtensions": true
   },

@@ -1,6 +1,6 @@
 {
   "name": "@israyyo/batfish",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "publishConfig": {
     "access": "public"
   },
@@ -66,10 +66,10 @@
     "glob-parent": "6.0.2"
   },
   "dependencies": {
-    "@israyyo/batfish-cli": "workspace:3.0.0",
-    "@israyyo/batfish-core": "workspace:3.0.0",
-    "@israyyo/batfish-types": "workspace:3.0.0",
-    "@israyyo/batfish-webpack": "workspace:3.0.0",
+    "@israyyo/batfish-cli": "workspace:3.1.0",
+    "@israyyo/batfish-core": "workspace:3.1.0",
+    "@israyyo/batfish-types": "workspace:3.1.0",
+    "@israyyo/batfish-webpack": "workspace:3.1.0",
     "@rspack/core": "^2.3.7"
   },
   "peerDependencies": {
@@ -83,7 +83,7 @@
     "@babel/preset-react": "^7.29.17",
     "@babel/preset-typescript": "^7.29.17",
     "@cfaester/enzyme-adapter-react-18": "^0.8.0",
-    "@israyyo/batfish-plugin-docs-api": "workspace:3.0.0",
+    "@israyyo/batfish-plugin-docs-api": "workspace:3.1.0",
     "@mapbox/prettier-config-docs": "^0.2.1",
     "@types/lodash-es": "^4.17.12",
     "@types/node": "^22.20.8",

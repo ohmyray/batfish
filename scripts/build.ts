@@ -190,7 +190,14 @@ function emitTypesRoot(): Promise<void> {
 }
 
 const requested = process.argv[2];
-const allPackages = ['types', 'webpack', 'core', 'cli', 'plugin-docs-api'];
+const allPackages = [
+  'types',
+  'webpack',
+  'core',
+  'cli',
+  'plugin-docs-api',
+  'create-batfish'
+];
 const packages = requested
   ? allPackages.filter((name) => name === requested)
   : allPackages;
@@ -238,6 +245,8 @@ async function main() {
   finalizePackage('cli');
   await emitTypes('plugin-docs-api');
   finalizePackage('plugin-docs-api');
+  await emitTypes('create-batfish');
+  finalizePackage('create-batfish');
   rewriteRelativeSpecifiers(path.join(root, 'dist'));
   rewriteRelativeSpecifiers(path.join(root, 'modules'));
 }
