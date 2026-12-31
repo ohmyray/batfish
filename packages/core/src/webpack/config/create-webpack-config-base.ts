@@ -95,9 +95,7 @@ function createWebpackConfigBase(
 
   const configPromise = getContextModule(batfishConfig, content)
     .then((batfishContextPath: any) => {
-      const jsxtremeMarkdownOptions = cloneDeep(
-        batfishConfig.jsxtremeMarkdownOptions
-      );
+      const jsxtremeMarkdownOptions = cloneDeep(batfishConfig.markdownOptions);
       // Rspack treats Windows drive prefixes in generated import strings as URI schemes.
       if (typeof jsxtremeMarkdownOptions.wrapper === 'string') {
         jsxtremeMarkdownOptions.wrapper =
@@ -148,9 +146,9 @@ function createWebpackConfigBase(
         }
       };
       const hasCustomBabelConfig =
-        batfishConfig.babelPlugins.length > 0 ||
-        batfishConfig.babelPresets.length > 0 ||
-        Object.keys(batfishConfig.babelPresetEnvOptions || {}).length > 0;
+        batfishConfig.babel.plugins.length > 0 ||
+        batfishConfig.babel.presets.length > 0 ||
+        Object.keys(batfishConfig.babel.presetEnv || {}).length > 0;
       const envBrowserslist = getEnvBrowserslist(
         batfishConfig.browserslist,
         batfishConfig.devBrowserslist,
@@ -226,8 +224,8 @@ function createWebpackConfigBase(
       const babelOrConditions = [
         { include: /@israyyo\/batfish\/(?!\/node_modules).*/ }
       ];
-      if (batfishConfig.babelInclude) {
-        batfishConfig.babelInclude.forEach((condition: any) => {
+      if (batfishConfig.babel.include) {
+        batfishConfig.babel.include.forEach((condition: any) => {
           if (typeof condition === 'string' && !path.isAbsolute(condition)) {
             babelOrConditions.push({
               include: new RegExp(`${condition}(?!/node_modules).*`)
@@ -241,7 +239,7 @@ function createWebpackConfigBase(
       }
       const babelResource = {
         or: [
-          { test: /\.[jt]sx?$/, exclude: batfishConfig.babelExclude },
+          { test: /\.[jt]sx?$/, exclude: batfishConfig.babel.exclude },
           { and: [{ test: /\.[jt]sx?$/ }, { or: babelOrConditions }] }
         ]
       };
@@ -304,8 +302,8 @@ function createWebpackConfigBase(
           ]
         });
       }
-      if (batfishConfig.webpackLoaders) {
-        moduleRules = moduleRules.concat(batfishConfig.webpackLoaders);
+      if (batfishConfig.webpack.loaders) {
+        moduleRules = moduleRules.concat(batfishConfig.webpack.loaders);
       }
 
       const config = {

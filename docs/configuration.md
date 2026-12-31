@@ -15,6 +15,10 @@ export default function config(): BatfishConfigInput {
 
 (This format mirrors Rspack's configuration setup, which allows for unlimited flexibility and extensibility.)
 
+Tool-specific options are grouped under the `webpack`, `babel`, and `postcss` namespaces (for example `webpack.loaders` and `babel.plugins`), so names do not repeat their tool prefix.
+The previous flat names (such as `webpackLoaders` and `babelPlugins`) are still accepted as deprecated compatibility aliases.
+Do not set both the grouped and legacy form for the same option; Batfish reports a configuration error when they conflict.
+
 TypeScript configuration files require Node.js 22.18+, which loads `.ts` and `.mts` modules with native type stripping enabled by default.
 JavaScript modules that export a function (CommonJS `module.exports` or ESM `export default`) are also supported on Node.js 20.19+.
 
@@ -47,20 +51,20 @@ You can specify an alternate location with `--config` / `-c`.
   - [routeProgress](#routeprogress)
   - [manageScrollRestoration](#managescrollrestoration)
   - [spa](#spa)
-  - [webpackLoaders](#webpackloaders)
-  - [webpackPlugins](#webpackplugins)
+  - [webpack.loaders](#webpackloaders)
+  - [webpack.plugins](#webpackplugins)
   - [plugins](#plugins)
-  - [webpackStaticStubReactComponent](#webpackstaticstubreactcomponent)
-  - [webpackStaticIgnore](#webpackstaticignore)
+  - [webpack.static.stubComponents](#webpackstaticstubcomponents)
+  - [webpack.static.ignore](#webpackstaticignore)
   - [staticHtmlInlineDeferCss](#statichtmlinlinedefercss)
-  - [babelPlugins](#babelplugins)
-  - [babelPresets](#babelpresets)
-  - [babelPresetEnvOptions](#babelpresetenvoptions)
-  - [babelExclude](#babelexclude)
-  - [babelInclude](#babelinclude)
-  - [postcssPlugins](#postcssplugins)
+  - [babel.plugins](#babelplugins)
+  - [babel.presets](#babelpresets)
+  - [babel.presetEnv](#babelpresetenv)
+  - [babel.exclude](#babelexclude)
+  - [babel.include](#babelinclude)
+  - [postcss.plugins](#postcssplugins)
   - [fileLoaderExtensions](#fileloaderextensions)
-  - [jsxtremeMarkdownOptions](#jsxtrememarkdownoptions)
+  - [markdownOptions](#markdownoptions)
   - [includePromisePolyfill](#includepromisepolyfill)
   - [inlineJs](#inlinejs)
   - [incremental](#incremental)
@@ -72,8 +76,8 @@ You can specify an alternate location with `--config` / `-c`.
   - [unprocessedPageFiles](#unprocessedpagefiles)
   - [includePages](#includepages)
   - [ignoreWithinPagesDirectory](#ignorewithinpagesdirectory)
-  - [webpackConfigClientTransform](#webpackconfigclienttransform)
-  - [webpackConfigStaticTransform](#webpackconfigstatictransform)
+  - [webpack.clientTransform](#webpackclienttransform)
+  - [webpack.staticTransform](#webpackstatictransform)
   - [pageSpecificCss](#pagespecificcss)
   - [port](#port)
   - [verbose](#verbose)
@@ -287,7 +291,7 @@ The following things happen:
 - Internal routing is automatically allowed on your landing page (the same as if you set the front matter `internalRouting: true`).
   cf. ["Routing within a page"](./advanced-usage.md#routing-within-a-page).
 
-In SPA mode, you may be able to reduce your build time by using the [`webpackStaticIgnore`] option to reduce the quantity of modules that need to be parsed by Rspack during the build of static HTML files.
+In SPA mode, you may be able to reduce your build time by using the [`webpack.static.ignore`] option to reduce the quantity of modules that need to be parsed by Rspack during the build of static HTML files.
 For example, if there is loading spinner blocking much of the page until some data is fetched via HTTP, you could put all the content that will replace the spinner (after the data loads) in its own component, then ignore that component during the static build.
 That way, Rspack won't parse the component and all of its dependencies — which may even include _all_ of your code, if that component includes your client-side router's route definitions and imports components for every route.
 
@@ -314,7 +318,7 @@ export default function HtmlPage() {
 }
 ```
 
-And in your `batfish.config.ts` file you'd use [`webpackStaticIgnore`] so the module at `'../app'` doesn't actually get parsed during the static HTML build:
+And in your `batfish.config.ts` file you'd use [`webpack.static.ignore`] so the module at `'../app'` doesn't actually get parsed during the static HTML build:
 
 ```ts
 import path from 'node:path';
@@ -322,12 +326,16 @@ import type { BatfishConfigInput } from '@israyyo/batfish';
 
 export default function config(): BatfishConfigInput {
   return {
-    webpackStaticIgnore: [path.join(import.meta.dirname, 'src/app')]
+    webpack: {
+      static: {
+        ignore: [path.join(import.meta.dirname, 'src/app')]
+      }
+    }
   };
 }
 ```
 
-### webpackLoaders
+### webpack.loaders
 
 Type: `Array<Object>`.
 
@@ -336,7 +344,7 @@ Each object should be a [Rspack Rule](https://webpack.js.org/configuration/modul
 
 **Warning:** You may need remove the extensions for files your new loader(s) handles from [`fileLoaderExtensions`](#fileloaderextensions).
 
-### webpackPlugins
+### webpack.plugins
 
 Type: `Array<Object>`.
 
@@ -354,11 +362,13 @@ import type { BatfishConfigInput } from '@israyyo/batfish';
 
 export default function config(): BatfishConfigInput {
   return {
-    webpackPlugins: [
-      new batfish.rspack.DefinePlugin({
-        __APP_VERSION__: JSON.stringify('1.0.0')
-      })
-    ]
+    webpack: {
+      plugins: [
+        new batfish.rspack.DefinePlugin({
+          __APP_VERSION__: JSON.stringify('1.0.0')
+        })
+      ]
+    }
   };
 }
 ```
@@ -405,7 +415,7 @@ Plugins can also subscribe to `batfish/webpack/client-config`, `batfish/webpack/
 
 `@israyyo/batfish-plugin-docs-api` (used by this repository's docs site) is a practical example: it is a Cordis `Service` registered as `batfishDocsApi` that injects `batfishConfig` and `batfishReporter`, validates its options through `Config` Standard Schema support, generates API reference pages from source JSDoc before the command runs, and emits `batfish/docs-api/generated` after each pass. A companion `docs-site-prepare` plugin subscribes to that event, and the docs service manages its file watchers through its `Service.init` disposer during `batfish start`.
 
-### webpackStaticStubReactComponent
+### webpack.static.stubComponents
 
 Type: `Array<string>`.
 
@@ -424,7 +434,7 @@ Depending on how you use this option, you may need to set [`staticHtmlInlineDefe
 
 For more information about the options for this use case, see ["Minimal builds for single-page apps"].
 
-### webpackStaticIgnore
+### webpack.static.ignore
 
 Type: [Rspack `Condition`].
 
@@ -441,14 +451,14 @@ Default: `true`.
 By default, Batfish reads your rendered HTML pages, inlines the CSS that they need, and defers loading the rest of your CSS until after the `DOMContentLoaded` event, so it does not block page rendering.
 
 Usually, this is exactly what you want, giving your users the fastest possible initial render.
-However, if you've used [`webpackStaticStubReactComponent`], [`webpackStaticIgnore`], or other means to reduce the amount of HTML that gets generated — so your static HTML does not in fact include all that you need for the page's initial rendering (see ["Minimal builds for single-page apps"])— then the CSS inlined on that HTML page will _not_ cover all of its needs.
+However, if you've used [`webpack.static.stubComponents`], [`webpack.static.ignore`], or other means to reduce the amount of HTML that gets generated — so your static HTML does not in fact include all that you need for the page's initial rendering (see ["Minimal builds for single-page apps"])— then the CSS inlined on that HTML page will _not_ cover all of its needs.
 When the JS downloads and executes and your actual app gets rendered, you might have a flash of unstyled content lasting until the complete CSS (whose loading was deferred) finishes downloading.
 
 To get around this, you can turn off Batfish's optimization by setting `staticHtmlInlineDeferCss: false`.
 Batfish will not inline CSS into your HTML pages (which also speeds up your build), and will not defer the loading of your full stylesheet.
 Instead, the full stylesheet will be added as a `<link>` to the HTML's `<head>`.
 
-### babelPlugins
+### babel.plugins
 
 Type: `Array<string>`. Default: `[]`.
 
@@ -456,7 +466,7 @@ Additional plugins to pass to Babel during both Rspack builds (client bundling a
 **You should `require.resolve()` your plugins.**
 Otherwise, Babel might end up looking in the wrong place for the npm package.
 
-By default, Batfish transpiles pages with Rspack's built-in SWC loader; Babel is used automatically when any of `babelPlugins`, `babelPresets`, or `babelPresetEnvOptions` is customized. The `md` tagged template in JS/TS pages is still compiled automatically.
+By default, Batfish transpiles pages with Rspack's built-in SWC loader; Babel is used automatically when any of `babel.plugins`, `babel.presets`, or `babel.presetEnv` is customized. The `md` tagged template in JS/TS pages is still compiled automatically.
 
 _(The prior recommendation to `require` plugins is deprecated. Instead of `require`ing plugins you should `require.resolve` them.)_
 
@@ -470,7 +480,9 @@ const require = createRequire(import.meta.url);
 
 export default function config(): BatfishConfigInput {
   return {
-    babelPlugins: [require.resolve('babel-plugin-transform-fancy-syntax')]
+    babel: {
+      plugins: [require.resolve('babel-plugin-transform-fancy-syntax')]
+    }
   };
 }
 ```
@@ -481,14 +493,14 @@ Plugins you provide are concatenated to the following default plugins:
   - [@babel/plugin-syntax-dynamic-import](https://babeljs.io/docs/plugins/syntax-dynamic-import/)
   - [@babel/plugin-proposal-class-properties](https://babeljs.io/docs/plugins/transform-class-properties/)
   - [@babel/plugin-proposal-object-rest-spread](https://babeljs.io/docs/plugins/transform-object-rest-spread/)
-  - [@mapbox/babel-plugin-transform-jsxtreme-markdown](https://github.com/ohmyray/jsxtreme-markdown/tree/master/packages/babel-plugin-transform-jsxtreme-markdown): See [`jsxtremeMarkdownOptions`].
+  - [@mapbox/babel-plugin-transform-jsxtreme-markdown](https://github.com/ohmyray/jsxtreme-markdown/tree/master/packages/babel-plugin-transform-jsxtreme-markdown): See [`markdownOptions`].
 - Development only
   - [@babel/plugin-transform-react-jsx-source](https://github.com/babel/babel/tree/master/packages/@babel/plugin-transform-react-jsx-source)
   - [@babel/plugin-transform-react-jsx-self](https://github.com/babel/babel/tree/master/packages/@babel/plugin-transform-react-jsx-self)
 - Production only
   - [babel-plugin-transform-react-remove-prop-types](https://github.com/oliviertassinari/babel-plugin-transform-react-remove-prop-types)
 
-### babelPresets
+### babel.presets
 
 Type: `Array<string>`. Default: `[]`.
 
@@ -508,15 +520,17 @@ const require = createRequire(import.meta.url);
 
 export default function config(): BatfishConfigInput {
   return {
-    babelPresets: [require.resolve('babel-preset-magic')]
+    babel: {
+      presets: [require.resolve('babel-preset-magic')]
+    }
   };
 }
 ```
 
 The two presets [@babel/preset-react] and [@babel/preset-env] are automatically applied.
-You can pass options to [@babel/preset-env] with the option [`babelPresetEnvOptions`].
+You can pass options to [@babel/preset-env] with the option [`babel.presetEnv`].
 
-### babelPresetEnvOptions
+### babel.presetEnv
 
 Type: `Object`. [Options for @babel/preset-env].
 
@@ -531,22 +545,22 @@ Use this option to further customize your build by passing any of the other many
 It your object will be merged with the defaults — so they will only be overridden if you deliberately do so.
 Providing options here also switches JS/TS page transpilation from SWC to Babel so the custom preset-env behavior is preserved.
 
-### babelExclude
+### babel.exclude
 
 Type: [Rspack `Condition`].
 Default: `/[/\\\\]node_modules[/\\\\]/`. (A nasty regular expression that excludes all nested `node_modules`.)
 
-By default, all packages installed by npm are excluded from Babel compilation (see [`babelExclude`]).
+By default, all packages installed by npm are excluded from Babel compilation (see [`babel.exclude`]).
 If you'd like to change that (e.g. to exclude more files), provide a valid [Rspack `Condition`].
 
 Make sure your condition somehow excludes the majority of `node_modules` from compilation, or your builds could slow down dramatically.
 
-### babelInclude
+### babel.include
 
 Type: `Array<string | Condition>`.
 Default: `[]`.
 
-By default, all packages installed by npm are excluded from Babel compilation (see [`babelExclude`]).
+By default, all packages installed by npm are excluded from Babel compilation (see [`babel.exclude`]).
 If, however, you use a library that includes ES2015+ but does not get compiled for publication (e.g. any of the [promise-fun](https://github.com/sindresorhus/promise-fun) modules), then you'll need to pass that module through Babel.
 That's what this option is for.
 
@@ -583,7 +597,7 @@ const styleSpecRoot = path.resolve(
 ];
 ```
 
-### postcssPlugins
+### postcss.plugins
 
 Type: `Array<Function> | Function`.
 Default: [Autoprefixer].
@@ -604,14 +618,14 @@ An array of extensions for files that you would like to Rspack's [file-loader](h
 If a function is provided, it will receive the default array as an argument and should return a new array.
 A transform function is probably preferable if you only need to add or remove an item or two from the default array.
 
-### jsxtremeMarkdownOptions
+### markdownOptions
 
 Type: `Object`.
 
 Markdown pages are passed through [jsxtreme-markdown-loader](https://github.com/ohmyray/jsxtreme-markdown-loader), which runs the Markdown through [`jsxtremeMarkdown.toComponentModule`].
 This option is passed directly to [`jsxtremeMarkdown.toComponentModule`].
 
-Batfish disables `precompile` by default because it transpiles the generated component afterward with Rspack's built-in SWC loader. If you pass custom `babelPlugins`, `babelPresets`, or `babelPresetEnvOptions`, use a custom `template`, set `precompile: true`, or import `@israyyo/batfish/modules/md` in `prependJs`, Batfish falls back to Babel for Markdown pages so those options keep working.
+Batfish disables `precompile` by default because it transpiles the generated component afterward with Rspack's built-in SWC loader. If you pass custom `babel.plugins`, `babel.presets`, or `babel.presetEnv`, use a custom `template`, set `precompile: true`, or import `@israyyo/batfish/modules/md` in `prependJs`, Batfish falls back to Babel for Markdown pages so those options keep working.
 
 Please read the documentation for [`jsxtremeMarkdown.toComponentModule`'s `options`](https://github.com/ohmyray/jsxtreme-markdown#options-1) for complete details.
 But here are some of the options you are more likely to want to use with Batfish:
@@ -650,7 +664,7 @@ Each item is an object with the following properties:
 Type: `boolean`.
 Default: `false`.
 
-When enabled, `batfish build` caches rendered static HTML per page in the temporary directory and reuses cached pages when only other pages change. A no-change build also verifies the previous build inputs and output snapshot and skips compilation and HTML rendering entirely. Any source, dependency, configuration, or output change falls back to the regular compilation pipeline, and affected pages are re-rendered and re-inlined selectively. When CSS stays external (`staticHtmlInlineDeferCss: false`), CSS-only edits reuse all cached pages and only update the stylesheet URL in the output HTML; when every route hits the page cache, the static renderer bundle compilation is skipped as well. With inline CSS (`staticHtmlInlineDeferCss: true`), builds cache pre-render page templates and reuse them for CSS-only edits, skipping static bundle compilation and React page rendering before inlining the new stylesheet. Page and template cache keys include a fingerprint of the Batfish runtime, so local compiler changes invalidate cached HTML automatically. When client sources and compiler dependencies are unchanged, it also caches the browser bundle outputs, chunk hashes, and route manifest in the temporary directory, so CSS-only edits skip client Rspack compilation as well (set `webpackStats: true` to disable client-bundle reuse). On sites using in-process inline CSS, template-cache hits fuse template restore, CSS inlining, page-cache writes, and final HTML output into one pass. It also caches compiled CSS for literal local stylesheets that do not reference assets or `@import` rules.
+When enabled, `batfish build` caches rendered static HTML per page in the temporary directory and reuses cached pages when only other pages change. A no-change build also verifies the previous build inputs and output snapshot and skips compilation and HTML rendering entirely. Any source, dependency, configuration, or output change falls back to the regular compilation pipeline, and affected pages are re-rendered and re-inlined selectively. When CSS stays external (`staticHtmlInlineDeferCss: false`), CSS-only edits reuse all cached pages and only update the stylesheet URL in the output HTML; when every route hits the page cache, the static renderer bundle compilation is skipped as well. With inline CSS (`staticHtmlInlineDeferCss: true`), builds cache pre-render page templates and reuse them for CSS-only edits, skipping static bundle compilation and React page rendering before inlining the new stylesheet. Page and template cache keys include a fingerprint of the Batfish runtime, so local compiler changes invalidate cached HTML automatically. When client sources and compiler dependencies are unchanged, it also caches the browser bundle outputs, chunk hashes, and route manifest in the temporary directory, so CSS-only edits skip client Rspack compilation as well (set `webpack.stats: true` to disable client-bundle reuse). On sites using in-process inline CSS, template-cache hits fuse template restore, CSS inlining, page-cache writes, and final HTML output into one pass. It also caches compiled CSS for literal local stylesheets that do not reference assets or `@import` rules.
 
 ### sitemap
 
@@ -772,7 +786,7 @@ This option allows you to provide globs specifying files in the [`pagesDirectory
 
 For example, if you have HTML files in your [`pagesDirectory`] that your JS pages will import with [Rspack's raw-loader], you could prevent them from being copied to the [`outputDirectory`] with `ignoreWithinPagesDirectory: ['**/*.html']`.
 
-### webpackConfigClientTransform
+### webpack.clientTransform
 
 Type: `Function`.
 
@@ -780,7 +794,7 @@ The Rspack config for client-side bundles will be passed through this function b
 **Only use this option if you know what you're doing!**
 You need to be careful not to change configuration that Batfish relies on.
 
-### webpackConfigStaticTransform
+### webpack.staticTransform
 
 Type: `Function`.
 
@@ -819,11 +833,11 @@ If `true`, more information will be logged to the console.
 [`outputdirectory`]: #outputdirectory
 [`pagesdirectory`]: #pagesdirectory
 [`stylesheets`]: #stylesheets
-[`babelexclude`]: #babelexclude
+[`babel.exclude`]: #babelexclude
 [`spa`]: #spa
 [`hijacklinks`]: #hijacklinks
 [`managescrollrestoration`]: #managescrollrestoration
-[`jsxtrememarkdownoptions`]: #jsxtrememarkdownoptions
+[`markdownoptions`]: #markdownoptions
 ["injecting data"]: ./advanced-usage.md#injecting-data
 ["page-specific css"]: ./advanced-usage.md#page-specific-css
 [`jsxtrememarkdown.tocomponentmodule`]: https://github.com/ohmyray/jsxtreme-markdown#tocomponentmodule
@@ -831,13 +845,13 @@ If `true`, more information will be logged to the console.
 [webpack `condition`]: https://webpack.js.org/configuration/module/#condition
 [@babel/preset-react]: https://babeljs.io/docs/plugins/preset-react/
 [@babel/preset-env]: https://babeljs.io/docs/plugins/preset-env/
-[`babelpresetenvoptions`]: #babelpresetenvoptions
+[`babel.presetenv`]: #babelpresetenv
 [options for @babel/preset-env]: https://babeljs.io/docs/plugins/preset-env/#options
 ["non-page files within the pages directory"]: ../README.md#non-page-files-within-the-pages-directory
 [webpack's raw-loader]: https://github.com/webpack-contrib/raw-loader
 [scroll-restorer]: https://github.com/ohmyray/scroll-restorer
-[`webpackstaticignore`]: #webpackstaticignore
-[`webpackstaticstubreactcomponent`]: #webpackstaticstubreactcomponent
+[`webpack.static.ignore`]: #webpackstaticignore
+[`webpack.static.stubcomponents`]: #webpackstaticstubcomponents
 [`statichtmlinlinedefercss`]: #statichtmlinlinedefercss
 [`devbrowserslist`]: #devbrowserslist
 [`browserslist`]: #browserslist

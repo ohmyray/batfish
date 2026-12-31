@@ -107,7 +107,7 @@ export async function runBuildLifecycle(
       );
       if (stateCheck) {
         const incrementalPlan = createIncrementalBuildPlan(stateCheck, {
-          webpackStats: batfishConfig.webpackStats
+          webpackStats: batfishConfig.webpack.stats
         });
         // Keep compiler dependencies from the previous full build when the
         // static bundle is skipped below, so the no-change fast path still

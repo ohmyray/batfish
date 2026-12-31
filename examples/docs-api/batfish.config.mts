@@ -19,7 +19,7 @@ export default function docsApiExample(): BatfishConfigInput {
     siteBasePath: SITE_BASE_PATH,
     pagesDirectory: path.join(siteRoot, 'src/pages'),
     stylesheets: [path.join(siteRoot, 'src/styles.css')],
-    jsxtremeMarkdownOptions: {
+    markdownOptions: {
       wrapper: path.join(siteRoot, 'src/components/page-shell.tsx')
     },
     dataSelectors: {

@@ -8,9 +8,11 @@ const abs = (x: string) => path.join(testRoot, x);
 
 const defaultBatfishConfig = () =>
   ({
-    babelPlugins: [],
-    babelPresets: [],
-    jsxtremeMarkdownOptions: {},
+    babel: {
+      plugins: [],
+      presets: []
+    },
+    markdownOptions: {},
     browserslist: 'mock-browserslist',
     production: true
   } as unknown as BatfishConfig);
@@ -44,9 +46,11 @@ describe('createBabelConfig', () => {
   test('with Batfish config that affects Babel', () => {
     const actual = createBabelConfig(
       Object.assign(defaultBatfishConfig(), {
-        babelPlugins: [abs('foo/bar'), abs('baz')],
-        babelPresets: [abs('a/b'), abs('c')],
-        jsxtremeMarkdownOptions: {
+        babel: {
+          plugins: [abs('foo/bar'), abs('baz')],
+          presets: [abs('a/b'), abs('c')]
+        },
+        markdownOptions: {
           remarkPlugins: ['remark-plugin-a'],
           rehypePlugins: ['rehype-plugin-a', 'rehype-plugin-b']
         }

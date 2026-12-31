@@ -53,7 +53,7 @@ export async function buildClientBundle(
   });
   const chunkHashes = getChunkHashes(stats);
   onCompiled?.(stats, chunkHashes);
-  if (compileConfig.webpackStats) {
+  if (compileConfig.webpack.stats) {
     await webpack.writeStats(outputDirectory, stats);
   }
   let cacheKey: string | undefined;

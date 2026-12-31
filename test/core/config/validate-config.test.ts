@@ -57,13 +57,91 @@ describe('validateConfig', () => {
     expect(normalizeSnapshotPaths(config)).toMatchSnapshot();
   });
 
-  test('accepts PostCSS 8 plugin objects in postcssPlugins', () => {
+  test('accepts PostCSS 8 plugin objects in postcss.plugins', () => {
     const plugin = { postcssPlugin: 'test-plugin' };
     const config = validateConfig(
-      { postcssPlugins: [plugin] },
+      { postcss: { plugins: [plugin] } },
       projectDirectory
     );
-    expect(config.postcssPlugins).toEqual([plugin]);
+    expect(config.postcss.plugins).toEqual([plugin]);
+  });
+
+  test('resolves grouped tool options while keeping group defaults', () => {
+    const plugin = () => {};
+    const config = validateConfig(
+      {
+        webpack: {
+          loaders: [{ test: /\.txt$/ }],
+          static: { ignore: /ignored/ }
+        },
+        babel: {
+          plugins: [plugin]
+        },
+        postcss: {
+          plugins: []
+        }
+      },
+      projectDirectory
+    );
+
+    expect(config.webpack).toEqual({
+      loaders: [{ test: /\.txt$/ }],
+      static: {
+        ignore: /ignored/,
+        stubComponents: []
+      },
+      stats: false
+    });
+    expect(config.babel.plugins).toEqual([plugin]);
+    expect(config.babel.presets).toEqual([]);
+    expect(config.babel.include).toEqual([]);
+    expect(config.babel.exclude).toEqual(/[/\\\\]node_modules[/\\\\]/);
+    expect(config.postcss.plugins).toEqual([]);
+    expect(config.markdownOptions).toEqual({});
+  });
+
+  test('accepts legacy flat tool options as compatibility aliases', () => {
+    const plugin = () => {};
+    const config = validateConfig(
+      {
+        webpackLoaders: [{ test: /\.txt$/ }],
+        webpackStaticStubReactComponent: ['/component.js'],
+        webpackConfigClientTransform: (input: any) => input,
+        webpackStats: true,
+        babelPlugins: [plugin],
+        babelPresetEnvOptions: { modules: false },
+        postcssPlugins: [],
+        jsxtremeMarkdownOptions: { precompile: true }
+      },
+      projectDirectory
+    );
+
+    expect(config.webpack.loaders).toEqual([{ test: /\.txt$/ }]);
+    expect(config.webpack.static.stubComponents).toEqual(['/component.js']);
+    expect(config.webpack.stats).toBe(true);
+    expect(typeof config.webpack.clientTransform).toBe('function');
+    expect(config.babel.plugins).toEqual([plugin]);
+    expect(config.babel.presetEnv).toEqual({ modules: false });
+    expect(config.postcss.plugins).toEqual([]);
+    expect(config.markdownOptions).toEqual({ precompile: true });
+  });
+
+  test('rejects conflicting canonical and legacy tool options', () => {
+    expect.hasAssertions();
+    try {
+      validateConfig(
+        {
+          webpack: { stats: true },
+          webpackStats: false
+        },
+        projectDirectory
+      );
+    } catch (error: any) {
+      expect(error instanceof errorTypes.ConfigValidationError).toBe(true);
+      expect(error.messages.map(stripAnsi)).toEqual([
+        'Configuration sets both "webpack.stats" and the legacy key "webpackStats". Keep only "webpack.stats".'
+      ]);
+    }
   });
 
   test('accepts Cordis plugin components in plugins', () => {
@@ -210,7 +288,7 @@ describe('validateConfig', () => {
       { devBrowserslist: false, production: false },
       projectDirectory
     );
-    expect(config.postcssPlugins[0]).toMatchObject({
+    expect(config.postcss.plugins[0]).toMatchObject({
       postcssPlugin: 'autoprefixer',
       browsers: config.browserslist
     });
@@ -221,7 +299,7 @@ describe('validateConfig', () => {
       { devBrowserslist: 'Chrome >= 60', production: true },
       projectDirectory
     );
-    expect(config.postcssPlugins[0]).toMatchObject({
+    expect(config.postcss.plugins[0]).toMatchObject({
       postcssPlugin: 'autoprefixer',
       browsers: config.browserslist
     });
@@ -232,7 +310,7 @@ describe('validateConfig', () => {
       { devBrowserslist: 'Chrome >= 60', production: false },
       projectDirectory
     );
-    expect(config.postcssPlugins[0]).toMatchObject({
+    expect(config.postcss.plugins[0]).toMatchObject({
       postcssPlugin: 'autoprefixer',
       browsers: 'Chrome >= 60'
     });

@@ -194,13 +194,13 @@ describe('createWebpackConfigBase', () => {
 
   test('uses Babel to transpile pages when Babel is customized', async () => {
     const configs = [
-      { babelPlugins: [function babelPlugin() {}] },
-      { babelPresets: [function babelPreset() {}] },
-      { babelPresetEnvOptions: { modules: false } },
-      { jsxtremeMarkdownOptions: { precompile: true } },
-      { jsxtremeMarkdownOptions: { template: () => '' } },
+      { babel: { plugins: [function babelPlugin() {}] } },
+      { babel: { presets: [function babelPreset() {}] } },
+      { babel: { presetEnv: { modules: false } } },
+      { markdownOptions: { precompile: true } },
+      { markdownOptions: { template: () => '' } },
       {
-        jsxtremeMarkdownOptions: {
+        markdownOptions: {
           prependJs: ["import md from '@israyyo/batfish/modules/md';"]
         }
       }
@@ -232,7 +232,7 @@ describe('createWebpackConfigBase', () => {
 
   test('with all Batfish config options that make a difference', () => {
     const batfishConfig = createBatfishConfig({
-      jsxtremeMarkdownOptions: {
+      markdownOptions: {
         prependJs: [
           `const add = (x, y) => x + y;`,
           `import egg from 'chicken';`
@@ -242,29 +242,27 @@ describe('createWebpackConfigBase', () => {
           function remarkPluginTwo() {}
         ]
       },
-      babelPresets: [
-        function babelPresetOne() {},
-        function babelPresetTwo() {}
-      ],
-      babelPlugins: [
-        function babelPluginOne() {},
-        function babelPluginTwo() {}
-      ],
+      babel: {
+        presets: [function babelPresetOne() {}, function babelPresetTwo() {}],
+        plugins: [function babelPluginOne() {}, function babelPluginTwo() {}],
+        exclude: /node_modules\/nothing/,
+        include: ['p-queue', { include: '/foo', exclude: '/foo/bar' }]
+      },
       fileLoaderExtensions: ['txt', 'config'],
       siteBasePath: '/site/base/path/',
       verbose: true,
-      babelExclude: /node_modules\/nothing/,
-      babelInclude: ['p-queue', { include: '/foo', exclude: '/foo/bar' }],
-      webpackLoaders: [
-        {
-          test: /\.jpg$/,
-          use: 'jpg-loader'
-        },
-        {
-          test: /\.png$/,
-          use: 'png-loader'
-        }
-      ],
+      webpack: {
+        loaders: [
+          {
+            test: /\.jpg$/,
+            use: 'jpg-loader'
+          },
+          {
+            test: /\.png$/,
+            use: 'png-loader'
+          }
+        ]
+      },
       applicationWrapperPath: path.join(
         __dirname,
         '../../fixtures/empty-component.js'

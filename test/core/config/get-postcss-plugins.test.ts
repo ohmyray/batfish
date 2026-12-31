@@ -4,7 +4,8 @@ describe('getPostcssPlugins', () => {
   const config: any = {
     production: true,
     siteBasePath: '/',
-    publicAssetsPath: 'assets'
+    publicAssetsPath: 'assets',
+    postcss: { plugins: [] }
   };
 
   test('includes the CSSO minifier by default for page-specific CSS', () => {

@@ -3,10 +3,12 @@
 exports[`validateConfig > defaults 1`] = `
 {
   "applicationWrapperPath": "<PROJECT_ROOT>/packages/webpack/src/app/components/empty-application-wrapper.ts",
-  "babelExclude": <NODE_MODULES>,
-  "babelInclude": [],
-  "babelPlugins": [],
-  "babelPresets": [],
+  "babel": {
+    "exclude": <NODE_MODULES>,
+    "include": [],
+    "plugins": [],
+    "presets": [],
+  },
   "browserslist": [
     "> 5%",
     "last 2 versions",
@@ -34,35 +36,37 @@ exports[`validateConfig > defaults 1`] = `
   "hijackLinks": true,
   "includePromisePolyfill": true,
   "incremental": false,
-  "jsxtremeMarkdownOptions": {},
   "manageScrollRestoration": true,
+  "markdownOptions": {},
   "outputDirectory": "/my-project/_batfish_site",
   "pageSpecificCss": true,
   "pagesDirectory": "/my-project/src/pages",
   "port": 8080,
-  "postcssPlugins": [
-    {
-      "browsers": [
-        "Edge >= 88",
-        "Firefox >= 85",
-        "Chrome >= 88",
-        "Safari >= 14",
-        "iOS >= 14.4",
-      ],
-      "info": [Function],
-      "options": {
-        "overrideBrowserslist": [
+  "postcss": {
+    "plugins": [
+      {
+        "browsers": [
           "Edge >= 88",
           "Firefox >= 85",
           "Chrome >= 88",
           "Safari >= 14",
           "iOS >= 14.4",
         ],
+        "info": [Function],
+        "options": {
+          "overrideBrowserslist": [
+            "Edge >= 88",
+            "Firefox >= 85",
+            "Chrome >= 88",
+            "Safari >= 14",
+            "iOS >= 14.4",
+          ],
+        },
+        "postcssPlugin": "autoprefixer",
+        "prepare": [Function],
       },
-      "postcssPlugin": "autoprefixer",
-      "prepare": [Function],
-    },
-  ],
+    ],
+  },
   "prefetchLinks": true,
   "production": false,
   "productionDevtool": false,
@@ -75,7 +79,11 @@ exports[`validateConfig > defaults 1`] = `
   "stylesheets": [],
   "temporaryDirectory": "/my-project/_batfish_tmp",
   "verbose": false,
-  "webpackStaticStubReactComponent": [],
-  "webpackStats": false,
+  "webpack": {
+    "static": {
+      "stubComponents": [],
+    },
+    "stats": false,
+  },
 }
 `;

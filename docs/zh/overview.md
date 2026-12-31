@@ -367,7 +367,7 @@ Batfish 会基于 Rspack 的页面拆分构建一个极简客户端路由。
 
 通过 [`stylesheets`] 配置项为站点添加样式表。
 按期望顺序列出所有样式表 URL 或文件路径，Batfish 会将它们拼接并加入构建。
-也可以通过 [`postcssPlugins`] 配置项让它们经过任意 [PostCSS] 插件处理。
+也可以通过 [`postcss.plugins`] 配置项让它们经过任意 [PostCSS] 插件处理。
 
 **静态构建期间，每个页面相关的 CSS 会被内联注入，完整样式表则会在页面其余部分渲染后延迟加载。**
 这项优化避免外部样式表阻塞渲染，让页面内容尽快可见。
@@ -379,7 +379,7 @@ Batfish 会基于 Rspack 的页面拆分构建一个极简客户端路由。
 详见[“页面级 CSS”](/zh/advanced-usage/#页面级-css)。
 
 **如果你想绕过这套 CSS 系统使用自己的方案，完全可以。**
-可以使用 [`webpackLoaders`] 与 [`webpackPlugins`] 配置项实现所需功能。
+可以使用 [`webpack.loaders`] 与 [`webpack.plugins`] 配置项实现所需功能。
 
 （有疑问或担心？请查看 [CSS 相关问答](/zh/q-and-a/)。）
 
@@ -447,9 +447,9 @@ Batfish 还包含一些我们认为重要但类似项目常忽略的能力，例
 
 [`includepromisepolyfill`]: /zh/configuration/#includepromisepolyfill
 
-[`webpackloaders`]: /zh/configuration/#webpackloaders
+[`webpack.loaders`]: /zh/configuration/#webpackloaders
 
-[`webpackplugins`]: /zh/configuration/#webpackplugins
+[`webpack.plugins`]: /zh/configuration/#webpackplugins
 
 [jsxtreme-markdown]: https://github.com/ohmyray/jsxtreme-markdown
 
@@ -465,7 +465,7 @@ Batfish 还包含一些我们认为重要但类似项目常忽略的能力，例
 
 ["injecting data"]: /zh/advanced-usage/#注入数据
 
-[`postcssplugins`]: /zh/configuration/#postcssplugins
+[`postcss.plugins`]: /zh/configuration/#postcssplugins
 
 [gray-matter]: https://github.com/jonschlinkert/gray-matter
 

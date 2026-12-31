@@ -18,6 +18,30 @@ describe('SiteConfig Zod schema and named plugins', () => {
     expect(badType.success).toBe(false);
   });
 
+  test('accepts grouped tool options and rejects unknown nested keys', () => {
+    expect(
+      siteConfigSchema.safeParse({
+        webpack: {
+          loaders: [{ test: /\\.txt$/ }],
+          static: { stubComponents: ['/component.js'] },
+          stats: true
+        },
+        babel: { plugins: ['/plugin.js'], presetEnv: { modules: false } },
+        postcss: { plugins: [] },
+        markdownOptions: { precompile: true }
+      }).success
+    ).toBe(true);
+    expect(
+      siteConfigSchema.safeParse({ webpack: { notAKey: true } }).success
+    ).toBe(false);
+    expect(siteConfigSchema.safeParse({ babel: { preset: [] } }).success).toBe(
+      false
+    );
+    expect(
+      siteConfigSchema.safeParse({ postcss: { plugin: [] } }).success
+    ).toBe(false);
+  });
+
   test('normalizes array and name-keyed plugins', () => {
     const component = function demo() {};
     const arrayEntries = normalizeSitePlugins([

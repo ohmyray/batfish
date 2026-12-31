@@ -30,9 +30,9 @@ function getLoggableErrorMessage(error: any) {
 
   if (error instanceof errorTypes.WebpackFatalError) {
     const webpackOptions = [
-      'webpackLoaders',
-      'webpackPlugins',
-      'webpackStaticIgnore'
+      'webpack.loaders',
+      'webpack.plugins',
+      'webpack.static.ignore'
     ]
       .map((x: any) => chalk.yellow(x))
       .join(', ');

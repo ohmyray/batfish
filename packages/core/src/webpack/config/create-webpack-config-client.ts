@@ -78,10 +78,10 @@ function createWebpackConfigClient(
         'process.env.DEV_SERVER': (options && options.devServer) || false,
         'process.env.BATFISH_SPA': String(Boolean(batfishConfig.spa)),
         'process.env.BATFISH_STATIC_STUB': String(
-          batfishConfig.webpackStaticStubReactComponent.length > 0
+          batfishConfig.webpack.static.stubComponents.length > 0
         )
       })
-    ].concat(batfishConfig.webpackPlugins || []);
+    ].concat(batfishConfig.webpack.plugins || []);
 
     // Modern browsers in Batfish's default browserslist include Promise and
     // Array iterator. Legacy Promise support remains controlled explicitly by
@@ -155,8 +155,8 @@ function createWebpackConfigClient(
     };
 
     let config = merge(baseConfig, clientConfig);
-    if (batfishConfig.webpackConfigClientTransform) {
-      config = batfishConfig.webpackConfigClientTransform(config);
+    if (batfishConfig.webpack.clientTransform) {
+      config = batfishConfig.webpack.clientTransform(config);
     }
     return config;
   });

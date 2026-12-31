@@ -396,7 +396,7 @@ To change pages programmatically, with JavaScript, use the [`route-to`] module.
 
 Add stylesheets to your site with the [`stylesheets`] configuration option.
 List all your stylesheets, URLs or filepaths, in the order you'd like, and Batfish will concatenate them together and add them to the build.
-You can also pass them through whatever [PostCSS] plugins you'd like, with the [`postcssPlugins`] configuration option.
+You can also pass them through whatever [PostCSS] plugins you'd like, with the [`postcss.plugins`] configuration option.
 
 **During the static build, each page has its relevant CSS injected inline, and the complete stylesheet is loaded lazily, after the rest of the page is rendered.**
 This optimization ensures that the loading of an external stylesheet does not block rendering, and your page content is visible as quickly as possible.
@@ -408,7 +408,7 @@ You can also add page-specific CSS (processed through the same PostCSS pipeline)
 Read more about ["Page-specific CSS"].
 
 **If you want to bypass this CSS system and use your own, just do it.**
-You can use the [`webpackLoaders`] and [`webpackPlugins`] configuration options to do whatever you need.
+You can use the [`webpack.loaders`] and [`webpack.plugins`] configuration options to do whatever you need.
 
 (Curious or concerned? Check out the [Q&A entries about CSS](docs/q-and-a.md).)
 
@@ -476,9 +476,9 @@ Please let us know what you think!
 
 [`includepromisepolyfill`]: docs/configuration.md#includepromisepolyfill
 
-[`webpackloaders`]: docs/configuration.md#webpackloaders
+[`webpack.loaders`]: docs/configuration.md#webpackloaders
 
-[`webpackplugins`]: docs/configuration.md#webpackplugins
+[`webpack.plugins`]: docs/configuration.md#webpackplugins
 
 [jsxtreme-markdown]: https://github.com/ohmyray/jsxtreme-markdown
 
@@ -496,7 +496,7 @@ Please let us know what you think!
 
 ["injecting data"]: docs/advanced-usage.md#injecting-data
 
-[`postcssplugins`]: docs/configuration.md#postcssplugins
+[`postcss.plugins`]: docs/configuration.md#postcssplugins
 
 [gray-matter]: https://github.com/jonschlinkert/gray-matter
 

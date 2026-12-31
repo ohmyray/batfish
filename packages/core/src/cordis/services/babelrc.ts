@@ -25,11 +25,11 @@ export default class BatfishBabelrc extends Service {
     const rawBabelConfig = createBabelConfig(batfishConfig, { target });
 
     if (
-      !batfishConfig.babelPlugins.every((x: any) => typeof x === 'string') ||
-      !batfishConfig.babelPresets.every((x: any) => typeof x === 'string')
+      !batfishConfig.babel.plugins.every((x: any) => typeof x === 'string') ||
+      !batfishConfig.babel.presets.every((x: any) => typeof x === 'string')
     ) {
       throw new errorTypes.ConfigFatalError(
-        'To write a .babelrc file you must use absolute paths for the babelPlugins and babelPresets in your Batfish config'
+        'To write a .babelrc file you must use absolute paths for the babel.plugins and babel.presets in your Batfish config'
       );
     }
 

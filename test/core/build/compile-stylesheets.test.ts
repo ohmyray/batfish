@@ -53,7 +53,8 @@ describe('compileStylesheets', () => {
         ],
         path.join(__dirname, '../../fixtures/stylesheets/inner/innermost/e.css')
       ],
-      siteBasePath: '/mock/base/path'
+      siteBasePath: '/mock/base/path',
+      postcss: { plugins: [] }
     };
   });
 
@@ -150,9 +151,11 @@ describe('compileStylesheets', () => {
       stylesheets: [stylesheetPath],
       production: true,
       incremental: true,
-      postcssPlugins: [
-        autoprefixer({ overrideBrowserslist: ['> 5%', 'last 2 versions'] })
-      ]
+      postcss: {
+        plugins: [
+          autoprefixer({ overrideBrowserslist: ['> 5%', 'last 2 versions'] })
+        ]
+      }
     };
 
     const firstPath = await compileStylesheets(config);

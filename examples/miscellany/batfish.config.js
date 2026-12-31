@@ -12,7 +12,7 @@ module.exports = () => {
     stylesheets: [
       'https://api.mapbox.com/mapbox-assembly/v0.17.0/assembly.min.css'
     ],
-    jsxtremeMarkdownOptions: {
+    markdownOptions: {
       getWrapper: (resource) => {
         if (/\/stories\//.test(resource)) {
           return path.join(__dirname, './src/components/story-wrapper.js');

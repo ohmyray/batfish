@@ -107,9 +107,11 @@ describe('createWebpackConfigClient', () => {
         { filename: path.join(testRoot, 'sea-creatures.js') },
         { filename: path.join(testRoot, 'land-creatures.js') }
       ],
-      webpackConfigClientTransform: (x: any) => {
-        x.underwentClientTransform = true;
-        return x;
+      webpack: {
+        clientTransform: (x: any) => {
+          x.underwentClientTransform = true;
+          return x;
+        }
       }
     });
     return mockcreateWebpackConfigClient(batfishConfig).then(

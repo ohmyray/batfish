@@ -95,12 +95,14 @@ export default function docsSiteConfig(): BatfishConfigInput {
     },
     hijackLinks: true,
     manageScrollRestoration: true,
-    jsxtremeMarkdownOptions: {
+    markdownOptions: {
       wrapper: path.join(siteRoot, 'src/components/markdown-wrapper.tsx'),
       rehypePlugins: [rehypeDocsLinks]
     },
-    webpackConfigClientTransform: versionPersistentCache,
-    webpackConfigStaticTransform: versionPersistentCache,
+    webpack: {
+      clientTransform: versionPersistentCache,
+      staticTransform: versionPersistentCache
+    },
     plugins: [
       {
         plugin: docsApiPlugin,

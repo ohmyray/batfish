@@ -52,16 +52,17 @@ describe('createWebpackConfigStatic', () => {
 
   test('with all Batfish config options that make a difference', () => {
     const batfishConfig = createBatfishConfig({
-      webpackStaticIgnore: /stuff\/to\/ignore/,
-      webpackStaticStubReactComponent: [
-        '/path/to/component/a',
-        '/path/to/component/b'
-      ],
-      webpackConfigStaticTransform: (x: any) => {
-        x.underwentStaticTransform = true;
-        return x;
-      },
-      webpackPlugins: [{ mockPlugin: true }]
+      webpack: {
+        static: {
+          ignore: /stuff\/to\/ignore/,
+          stubComponents: ['/path/to/component/a', '/path/to/component/b']
+        },
+        staticTransform: (x: any) => {
+          x.underwentStaticTransform = true;
+          return x;
+        },
+        plugins: [{ mockPlugin: true }]
+      }
     });
     return createWebpackConfigStatic(batfishConfig).then((webpackConfig) => {
       expect(webpackConfig).toMatchSnapshot();

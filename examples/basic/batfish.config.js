@@ -7,7 +7,7 @@ module.exports = () => {
       'https://api.mapbox.com/mapbox-assembly/v0.17.0/assembly.css',
       path.join(__dirname, './src/style.css')
     ],
-    jsxtremeMarkdownOptions: {
+    markdownOptions: {
       wrapper: path.join(__dirname, './src/components/markdown-wrapper.js')
     }
   };

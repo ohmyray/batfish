@@ -45,7 +45,7 @@ export function canUseCssBuildCache(
   ) {
     return false;
   }
-  const plugins = batfishConfig.postcssPlugins;
+  const plugins = batfishConfig.postcss.plugins;
   if (!Array.isArray(plugins) || plugins.length !== 1) return false;
   const plugin = plugins[0];
   if (!plugin || typeof plugin !== 'object') return false;

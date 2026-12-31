@@ -114,7 +114,7 @@ describe('build', () => {
       verbose: false,
       staticHtmlInlineDeferCss: true,
       sitemap: true,
-      webpackStats: true
+      webpack: { stats: true }
     };
   });
 

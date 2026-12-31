@@ -15,6 +15,10 @@ export default function config(): BatfishConfigInput {
 
 （这种格式与 Rspack 的配置方式一致，可以提供充分的灵活性与扩展性。）
 
+工具相关选项按 `webpack`、`babel` 与 `postcss` 命名空间分组（例如 `webpack.loaders` 与 `babel.plugins`），避免选项名重复工具前缀。
+旧的扁平名称（如 `webpackLoaders` 与 `babelPlugins`）仍作为已废弃的兼容别名接受。
+不要同时设置同一选项的分组形式和旧形式；两者冲突时 Batfish 会报配置错误。
+
 TypeScript 配置文件需要 Node.js 22.18+，它默认启用原生类型剥离来加载 `.ts` 与 `.mts` 模块。
 Node.js 20.19+ 也支持导出一个函数的 JavaScript 模块（CommonJS `module.exports` 或 ESM `export default`）。
 
@@ -228,7 +232,7 @@ vendor bundle 用于集中打包变化相对较少的依赖，因此可以比其
 - 落地页 chunk 会合并进主应用 chunk，而不是分离异步加载。
 - 落地页自动允许内部路由（等同于 front matter 设置 `internalRouting: true`）。
   参见[“页面内路由”]。
-- 在 SPA 模式下，可以使用 [`webpackStaticIgnore`] 减少静态 HTML 构建时需要解析的模块数量，从而缩短构建时间。例如，如果加载动画会遮挡大部分页面直到 HTTP 数据返回，可以把所有会替换加载动画的内容放到单独组件中，并在静态构建时忽略该组件。这样 Rspack 就不会解析该组件及其全部依赖——如果该组件包含客户端路由定义并导入每个路由的组件，这些依赖甚至可能包含你的全部代码。
+- 在 SPA 模式下，可以使用 [`webpack.static.ignore`] 减少静态 HTML 构建时需要解析的模块数量，从而缩短构建时间。例如，如果加载动画会遮挡大部分页面直到 HTTP 数据返回，可以把所有会替换加载动画的内容放到单独组件中，并在静态构建时忽略该组件。这样 Rspack 就不会解析该组件及其全部依赖——如果该组件包含客户端路由定义并导入每个路由的组件，这些依赖甚至可能包含你的全部代码。
 
 实现方式大致如下：
 
@@ -253,7 +257,7 @@ export default function HtmlPage() {
 }
 ```
 
-并在 `batfish.config.ts` 中使用 [`webpackStaticIgnore`]，让 `'../app'` 模块在静态 HTML 构建期间不被解析：
+并在 `batfish.config.ts` 中使用 [`webpack.static.ignore`]，让 `'../app'` 模块在静态 HTML 构建期间不被解析：
 
 ```ts
 import path from 'node:path';
@@ -261,12 +265,16 @@ import type { BatfishConfigInput } from '@israyyo/batfish';
 
 export default function config(): BatfishConfigInput {
   return {
-    webpackStaticIgnore: [path.join(import.meta.dirname, 'src/app')]
+    webpack: {
+      static: {
+        ignore: [path.join(import.meta.dirname, 'src/app')]
+      }
+    }
   };
 }
 ```
 
-### webpackLoaders
+### webpack.loaders
 
 类型：`Array<Object>`。
 
@@ -275,7 +283,7 @@ export default function config(): BatfishConfigInput {
 
 **警告：** 可能需要从 [`fileLoaderExtensions`](#fileloaderextensions) 中移除新 loader 所处理文件的扩展名。
 
-### webpackPlugins
+### webpack.plugins
 
 类型：`Array<Object>`。
 
@@ -293,11 +301,13 @@ import type { BatfishConfigInput } from '@israyyo/batfish';
 
 export default function config(): BatfishConfigInput {
   return {
-    webpackPlugins: [
-      new batfish.rspack.DefinePlugin({
-        __APP_VERSION__: JSON.stringify('1.0.0')
-      })
-    ]
+    webpack: {
+      plugins: [
+        new batfish.rspack.DefinePlugin({
+          __APP_VERSION__: JSON.stringify('1.0.0')
+        })
+      ]
+    }
   };
 }
 ```
@@ -344,7 +354,7 @@ export default function config(): BatfishConfigInput {
 
 `@israyyo/batfish-plugin-docs-api`（本仓库文档站正在使用）是一个实际示例：它注册为 Cordis `Service` `batfishDocsApi`，注入 `batfishConfig` 与 `batfishReporter`，通过 `Config` Standard Schema 校验选项，在命令运行前根据源码 JSDoc 生成 API 参考页面，并在每次生成后触发 `batfish/docs-api/generated`。配套的 `docs-site-prepare` 插件订阅该事件，文档服务则在 `batfish start` 期间通过 `Service.init` 返回的清理函数托管文件监听。
 
-### webpackStaticStubReactComponent
+### webpack.static.stubComponents
 
 类型：`Array<string>`。
 
@@ -363,7 +373,7 @@ export default function StubbedComponent() {
 
 更多信息参见[“单页应用的极简构建”]。
 
-### webpackStaticIgnore
+### webpack.static.ignore
 
 类型：[Rspack `Condition`]。
 
@@ -380,13 +390,13 @@ export default function StubbedComponent() {
 默认情况下，Batfish 会读取渲染后的 HTML，内联页面需要的 CSS，并将其余 CSS 延迟到 `DOMContentLoaded` 事件之后加载，以免阻塞页面渲染。
 
 通常这正是所需行为，让用户获得尽可能快的首屏渲染。
-但是，如果使用了 [`webpackStaticStubReactComponent`]、[`webpackStaticIgnore`] 或其他方式减少生成的 HTML 内容——导致静态 HTML 不包含首屏渲染所需的全部内容（参见[“单页应用的极简构建”]）——那么内联 CSS 无法覆盖全部需求。
+但是，如果使用了 [`webpack.static.stubComponents`]、[`webpack.static.ignore`] 或其他方式减少生成的 HTML 内容——导致静态 HTML 不包含首屏渲染所需的全部内容（参见[“单页应用的极简构建”]）——那么内联 CSS 无法覆盖全部需求。
 当 JS 下载执行并渲染真实应用时，可能会出现未样式化内容闪烁，直到被延迟的完整 CSS 下载完成。
 
 此时可设置 `staticHtmlInlineDeferCss: false` 关闭优化。
 Batfish 不再把 CSS 内联进 HTML（也会加快构建），也不会延迟完整样式表加载，而是把完整样式表作为 `<link>` 添加到 HTML 的 `<head>` 中。
 
-### babelPlugins
+### babel.plugins
 
 类型：`Array<string>`。默认值：`[]`。
 
@@ -394,7 +404,7 @@ Batfish 不再把 CSS 内联进 HTML（也会加快构建），也不会延迟�
 **应对插件使用 `require.resolve()`。**
 否则 Babel 可能会在错误位置查找 npm 包。
 
-默认情况下 Batfish 使用 Rspack 内置 SWC loader 转换页面；当自定义 `babelPlugins`、`babelPresets` 或 `babelPresetEnvOptions` 中的任意一项时，会自动改用 Babel。JS/TS 页面中的 `md` 标签模板仍会自动编译。
+默认情况下 Batfish 使用 Rspack 内置 SWC loader 转换页面；当自定义 `babel.plugins`、`babel.presets` 或 `babel.presetEnv` 中的任意一项时，会自动改用 Babel。JS/TS 页面中的 `md` 标签模板仍会自动编译。
 
 _（之前推荐 `require` 插件的做法已废弃，应使用 `require.resolve`。）_
 
@@ -408,7 +418,9 @@ const require = createRequire(import.meta.url);
 
 export default function config(): BatfishConfigInput {
   return {
-    babelPlugins: [require.resolve('babel-plugin-transform-fancy-syntax')]
+    babel: {
+      plugins: [require.resolve('babel-plugin-transform-fancy-syntax')]
+    }
   };
 }
 ```
@@ -419,14 +431,14 @@ export default function config(): BatfishConfigInput {
   - [@babel/plugin-syntax-dynamic-import](https://babeljs.io/docs/plugins/syntax-dynamic-import/)
   - [@babel/plugin-proposal-class-properties](https://babeljs.io/docs/plugins/transform-class-properties/)
   - [@babel/plugin-proposal-object-rest-spread](https://babeljs.io/docs/plugins/transform-object-rest-spread/)
-  - [@mapbox/babel-plugin-transform-jsxtreme-markdown](https://github.com/ohmyray/jsxtreme-markdown/tree/master/packages/babel-plugin-transform-jsxtreme-markdown)：参见 [`jsxtremeMarkdownOptions`]。
+  - [@mapbox/babel-plugin-transform-jsxtreme-markdown](https://github.com/ohmyray/jsxtreme-markdown/tree/master/packages/babel-plugin-transform-jsxtreme-markdown)：参见 [`markdownOptions`]。
 - 仅开发环境
   - [@babel/plugin-transform-react-jsx-source](https://github.com/babel/babel/tree/master/packages/@babel/plugin-transform-react-jsx-source)
   - [@babel/plugin-transform-react-jsx-self](https://github.com/babel/babel/tree/master/packages/@babel/plugin-transform-react-jsx-self)
 - 仅生产环境
   - [babel-plugin-transform-react-remove-prop-types](https://github.com/oliviertassinari/babel-plugin-transform-react-remove-prop-types)
 
-### babelPresets
+### babel.presets
 
 类型：`Array<string>`。默认值：`[]`。
 
@@ -446,15 +458,17 @@ const require = createRequire(import.meta.url);
 
 export default function config(): BatfishConfigInput {
   return {
-    babelPresets: [require.resolve('babel-preset-magic')]
+    babel: {
+      presets: [require.resolve('babel-preset-magic')]
+    }
   };
 }
 ```
 
 [@babel/preset-react] 与 [@babel/preset-env] 两个 preset 会自动应用。
-可以通过 [`babelPresetEnvOptions`] 向 [@babel/preset-env] 传递选项。
+可以通过 [`babel.presetEnv`] 向 [@babel/preset-env] 传递选项。
 
-### babelPresetEnvOptions
+### babel.presetEnv
 
 类型：`Object`。[@babel/preset-env] 的选项。
 
@@ -469,22 +483,22 @@ export default function config(): BatfishConfigInput {
 传入的对象会与默认值合并——只有明确覆盖时默认值才会改变。
 在这里提供选项也会把 JS/TS 页面转换从 SWC 切换为 Babel，以保留自定义 preset-env 行为。
 
-### babelExclude
+### babel.exclude
 
 类型：[Rspack `Condition`]。
 默认值：`/[/\\\\]node_modules[/\\\\]/`（用于排除所有嵌套 `node_modules` 的正则表达式）。
 
-默认情况下，npm 安装的所有包都会被排除在 Babel 编译之外（参见 [`babelExclude`]）。
+默认情况下，npm 安装的所有包都会被排除在 Babel 编译之外（参见 [`babel.exclude`]）。
 如需修改（例如排除更多文件），请提供有效的 [Rspack `Condition`]。
 
 请确保条件仍能排除大部分 `node_modules`，否则构建速度可能显著下降。
 
-### babelInclude
+### babel.include
 
 类型：`Array<string | Condition>`。
 默认值：`[]`。
 
-默认情况下，npm 安装的所有包都会被排除在 Babel 编译之外（参见 [`babelExclude`]）。
+默认情况下，npm 安装的所有包都会被排除在 Babel 编译之外（参见 [`babel.exclude`]）。
 但如果使用的库包含 ES2015+ 语法却没有在发布前编译（例如部分 [promise-fun](https://github.com/sindresorhus/promise-fun) 模块），就需要让该模块经过 Babel。
 这就是本选项的用途。
 
@@ -521,7 +535,7 @@ const styleSpecRoot = path.resolve(
 ];
 ```
 
-### postcssPlugins
+### postcss.plugins
 
 类型：`Array<Function> | Function`。
 默认值：[Autoprefixer]。
@@ -542,14 +556,14 @@ const styleSpecRoot = path.resolve(
 如果传入函数，它会接收默认数组作为参数，并应返回新数组。
 如果只需要增删一两项，使用转换函数会更方便。
 
-### jsxtremeMarkdownOptions
+### markdownOptions
 
 类型：`Object`。
 
 Markdown 页面会经过 [jsxtreme-markdown-loader](https://github.com/ohmyray/jsxtreme-markdown-loader)，它调用 [`jsxtremeMarkdown.toComponentModule`] 处理 Markdown。
 该选项会直接传给 [`jsxtremeMarkdown.toComponentModule`]。
 
-Batfish 默认禁用 `precompile`，因为生成组件之后会由 Rspack 内置 SWC loader 转换。如果传入自定义 `babelPlugins`、`babelPresets` 或 `babelPresetEnvOptions`，使用自定义 `template`，设置 `precompile: true`，或在 `prependJs` 中导入 `@israyyo/batfish/modules/md`，Batfish 会对 Markdown 页面回退到 Babel，确保这些选项继续生效。
+Batfish 默认禁用 `precompile`，因为生成组件之后会由 Rspack 内置 SWC loader 转换。如果传入自定义 `babel.plugins`、`babel.presets` 或 `babel.presetEnv`，使用自定义 `template`，设置 `precompile: true`，或在 `prependJs` 中导入 `@israyyo/batfish/modules/md`，Batfish 会对 Markdown 页面回退到 Babel，确保这些选项继续生效。
 
 完整细节请阅读 [`jsxtremeMarkdown.toComponentModule` 的 `options`](https://github.com/ohmyray/jsxtreme-markdown#options-1)。
 以下是 Batfish 中较常使用的选项：
@@ -586,7 +600,7 @@ Rspack 与 Batfish 都依赖 Promise，因此如需支持 IE11，需要 Promise 
 类型：`boolean`。
 默认值：`false`。
 
-开启后，`batfish build` 会按页面把渲染好的静态 HTML 缓存到临时目录，只有部分页面变化时复用未变化的页面缓存；完全无变化的构建还会校验上次构建的输入和输出快照，直接跳过编译与 HTML 渲染。任意源码、依赖、配置或输出发生变化时会回退到常规编译流程，并只重新渲染、内联受影响的页面。当 CSS 保持外链（`staticHtmlInlineDeferCss: false`）时，仅修改 CSS 会复用全部页面缓存，只更新输出 HTML 中的样式表 URL；如果所有路由都命中页面缓存，还会跳过静态渲染器 bundle 的编译。开启内联 CSS（`staticHtmlInlineDeferCss: true`）时，构建会缓存预渲染页面模板，仅修改 CSS 时复用这些模板，跳过静态 bundle 编译与 React 页面渲染，直接重新内联新样式表。页面与模板缓存 key 会包含 Batfish 运行时指纹，本地修改编译器源码后缓存会自动失效。当客户端源码与编译器依赖未变化时，还会在临时目录中缓存浏览器 bundle 产物、chunk hash 与路由清单，因此仅修改 CSS 时也会跳过客户端 Rspack 编译（设置 `webpackStats: true` 可禁用客户端 bundle 复用）。对于使用进程内内联 CSS 的站点，模板缓存命中时会将模板恢复、CSS 内联、页面缓存写入与最终 HTML 输出合并为单趟处理。对于不包含资源引用或 `@import` 的本地固定样式表，也会缓存编译后的 CSS。
+开启后，`batfish build` 会按页面把渲染好的静态 HTML 缓存到临时目录，只有部分页面变化时复用未变化的页面缓存；完全无变化的构建还会校验上次构建的输入和输出快照，直接跳过编译与 HTML 渲染。任意源码、依赖、配置或输出发生变化时会回退到常规编译流程，并只重新渲染、内联受影响的页面。当 CSS 保持外链（`staticHtmlInlineDeferCss: false`）时，仅修改 CSS 会复用全部页面缓存，只更新输出 HTML 中的样式表 URL；如果所有路由都命中页面缓存，还会跳过静态渲染器 bundle 的编译。开启内联 CSS（`staticHtmlInlineDeferCss: true`）时，构建会缓存预渲染页面模板，仅修改 CSS 时复用这些模板，跳过静态 bundle 编译与 React 页面渲染，直接重新内联新样式表。页面与模板缓存 key 会包含 Batfish 运行时指纹，本地修改编译器源码后缓存会自动失效。当客户端源码与编译器依赖未变化时，还会在临时目录中缓存浏览器 bundle 产物、chunk hash 与路由清单，因此仅修改 CSS 时也会跳过客户端 Rspack 编译（设置 `webpack.stats: true` 可禁用客户端 bundle 复用）。对于使用进程内内联 CSS 的站点，模板缓存命中时会将模板恢复、CSS 内联、页面缓存写入与最终 HTML 输出合并为单趟处理。对于不包含资源引用或 `@import` 的本地固定样式表，也会缓存编译后的 CSS。
 
 ### sitemap
 
@@ -708,7 +722,7 @@ module.exports = [
 
 例如，如果 [`pagesDirectory`] 中的 HTML 文件会由 JS 页面通过 [Rspack 的 raw-loader] 导入，可以通过 `ignoreWithinPagesDirectory: ['**/*.html']` 防止它们被复制到 [`outputDirectory`]。
 
-### webpackConfigClientTransform
+### webpack.clientTransform
 
 类型：`Function`。
 
@@ -716,7 +730,7 @@ module.exports = [
 **只应在明确了解后果时使用！**
 注意不要修改 Batfish 依赖的配置。
 
-### webpackConfigStaticTransform
+### webpack.staticTransform
 
 类型：`Function`。
 
@@ -755,11 +769,11 @@ module.exports = [
 [`outputdirectory`]: #outputdirectory
 [`pagesdirectory`]: #pagesdirectory
 [`stylesheets`]: #stylesheets
-[`babelexclude`]: #babelexclude
+[`babel.exclude`]: #babelexclude
 [`spa`]: #spa
 [`hijacklinks`]: #hijacklinks
 [`managescrollrestoration`]: #managescrollrestoration
-[`jsxtrememarkdownoptions`]: #jsxtrememarkdownoptions
+[`markdownoptions`]: #markdownoptions
 ["注入数据"]: /zh/advanced-usage/#注入数据
 ["页面级 css"]: /zh/advanced-usage/#页面级-css
 [`jsxtrememarkdown.tocomponentmodule`]: https://github.com/ohmyray/jsxtreme-markdown#tocomponentmodule
@@ -767,13 +781,13 @@ module.exports = [
 [webpack `condition`]: https://webpack.js.org/configuration/module/#condition
 [@babel/preset-react]: https://babeljs.io/docs/plugins/preset-react/
 [@babel/preset-env]: https://babeljs.io/docs/plugins/preset-env/
-[`babelpresetenvoptions`]: #babelpresetenvoptions
+[`babel.presetenv`]: #babelpresetenv
 [options for @babel/preset-env]: https://babeljs.io/docs/plugins/preset-env/#options
 ["pages 目录中的非页面文件"]: /zh/overview/#pages-目录中的非页面文件
 [rspack 的 raw-loader]: https://github.com/webpack-contrib/raw-loader
 [scroll-restorer]: https://github.com/ohmyray/scroll-restorer
-[`webpackstaticignore`]: #webpackstaticignore
-[`webpackstaticstubreactcomponent`]: #webpackstaticstubreactcomponent
+[`webpack.static.ignore`]: #webpackstaticignore
+[`webpack.static.stubcomponents`]: #webpackstaticstubcomponents
 [`statichtmlinlinedefercss`]: #statichtmlinlinedefercss
 [`devbrowserslist`]: #devbrowserslist
 [`browserslist`]: #browserslist

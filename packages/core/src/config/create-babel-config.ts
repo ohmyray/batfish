@@ -28,7 +28,7 @@ function createBabelConfig(
       batfishConfig.devBrowserslist,
       batfishConfig.production
     );
-    presetEnvOptions = cloneDeep(batfishConfig.babelPresetEnvOptions || {});
+    presetEnvOptions = cloneDeep(batfishConfig.babel.presetEnv || {});
     if (presetEnvOptions.useBuiltIns === undefined) {
       presetEnvOptions.useBuiltIns = 'entry';
       presetEnvOptions.corejs = 3;
@@ -53,18 +53,18 @@ function createBabelConfig(
     [require.resolve('@babel/preset-env'), presetEnvOptions],
     require.resolve('@babel/preset-react'),
     require.resolve('@babel/preset-typescript')
-  ].concat(batfishConfig.babelPresets);
+  ].concat(batfishConfig.babel.presets);
 
   const plugins: any[] = [
     [
       require.resolve('@mapbox/babel-plugin-transform-jsxtreme-markdown'),
       {
         packageName: '@israyyo/batfish/modules/md',
-        remarkPlugins: batfishConfig.jsxtremeMarkdownOptions.remarkPlugins,
-        rehypePlugins: batfishConfig.jsxtremeMarkdownOptions.rehypePlugins
+        remarkPlugins: batfishConfig.markdownOptions.remarkPlugins,
+        rehypePlugins: batfishConfig.markdownOptions.rehypePlugins
       }
     ]
-  ].concat(batfishConfig.babelPlugins as any[]);
+  ].concat(batfishConfig.babel.plugins as any[]);
 
   if (batfishConfig.production) {
     plugins.push('babel-plugin-transform-react-remove-prop-types');

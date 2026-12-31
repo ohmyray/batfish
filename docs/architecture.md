@@ -53,9 +53,10 @@ consumed and evolved independently.
   object compatibility export.
 - `events.ts` defines legacy `EventEmitter` and Cordis event maps plus progress
   snapshots.
-- `config.ts` defines `BatfishConfigInput` (user-facing options),
-  `BatfishConfig` (validated options with defaults), plugin hooks, and
-  `BatfishAppOptions`.
+- `config.ts` defines `SiteConfigInput` (user-facing options),
+  `SiteConfig` (validated options with defaults), deprecated
+  `BatfishConfigInput`/`BatfishConfig` compatibility aliases, tool namespace
+  group types, plugin hooks, and `BatfishAppOptions`.
 - `pages.ts` defines route, page data, page module, context, and HTML rendering
   shapes.
 - `compiler.ts` defines Rspack compiler stats and asset manifests.
@@ -540,3 +541,18 @@ OptimizePlugin, EcoPlugin, BatfishBuildOrchestrator]`; the development
   PostCSS plugin integration, direct serialization, discard semantics, and
   source-map annotation handling. See
   [ADR 0031](./adr/0031-postcss-html-selector-module.md).
+
+## Grouped tool configuration options (P32)
+
+- Tool options are grouped under `webpack`, `babel`, and `postcss`
+  (`webpack.loaders`, `webpack.plugins`, `webpack.static.ignore`,
+  `webpack.static.stubComponents`, `webpack.clientTransform`,
+  `webpack.staticTransform`, `webpack.stats`, `babel.plugins`,
+  `babel.presets`, `babel.presetEnv`, `babel.exclude`, `babel.include`, and
+  `postcss.plugins`), while `jsxtremeMarkdownOptions` becomes
+  `markdownOptions`.
+- `config/normalize-config-input.ts` maps deprecated flat keys to grouped
+  paths and reports canonical-vs-legacy conflicts; `site-config-schema.ts`
+  validates the nested groups strictly; `validate-config.ts` merges partial
+  groups with grouped defaults. See
+  [ADR 0032](./adr/0032-grouped-tool-config-options.md).

@@ -33,7 +33,7 @@ export default function config(): BatfishConfigInput {
   return {
     pagesDirectory: path.join(import.meta.dirname, 'src/pages'),
     stylesheets: [path.join(import.meta.dirname, 'src/styles.css')],
-    jsxtremeMarkdownOptions: {
+    markdownOptions: {
       wrapper: path.join(import.meta.dirname, 'src/markdown-wrapper.tsx')
     }
   };

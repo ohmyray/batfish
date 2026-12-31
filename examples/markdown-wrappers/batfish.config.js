@@ -2,7 +2,7 @@ const path = require('path');
 
 module.exports = () => {
   return {
-    jsxtremeMarkdownOptions: {
+    markdownOptions: {
       getWrapper: (resource) => {
         if (/-a\.md$/.test(resource)) {
           return path.join(__dirname, './src/components/markdown-wrapper-a.js');

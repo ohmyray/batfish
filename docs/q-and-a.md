@@ -12,7 +12,7 @@
 ## Why not use a Rspack loader and allow `import` or `require` for CSS?
 
 We've found that getting CSS to load in the way we want it to (for both the development server and the static build) has been messy, buggy, and slow via existing Rspack patterns; so we decided to step outside of Rspack for this part of the build.
-However, you can add more Rspack loaders and plugins to accomplish this in your preferred way, if you'd like, using the [`webpackLoaders`] and [`webpackPlugins`] configuration options.
+However, you can add more Rspack loaders and plugins to accomplish this in your preferred way, if you'd like, using the [`webpack.loaders`] and [`webpack.plugins`] configuration options.
 
 ## Why not use a CSS-in-JS system?
 
@@ -37,7 +37,7 @@ Favorite color: {{ constants.FAVORITE_COLOR }}.
 
 ## How can I expose the Babel configuration that Batfish generates?
 
-Batfish generates a Babel configuration that combines its defaults with your [`babelPlugins`] and [`babelPresets`] options.
+Batfish generates a Babel configuration that combines its defaults with your [`babel.plugins`] and [`babel.presets`] options.
 If you want to test client-side JavaScript that relies on the transforms specified in this configuration, you can generate a `.babelrc` file that your test runner can read.
 
 ```
@@ -51,12 +51,18 @@ For more information about options for `write-babelrc`, run `batfish --help`.
 
 ## How can I pass my dependencies through Babel, if they need to be compiled?
 
-Use the [`babelInclude`] option to point to the npm packages that need to be compiled.
+Use the [`babel.include`] option to point to the npm packages that need to be compiled.
 
 For example, if you want to use the library [p-queue](https://github.com/sindresorhus/p-queue) (which includes ES2015 syntax like `class` and arrow functions, and is *not* compiled to ES5 for publication), add the following to your configuration:
 
 ```ts
-babelInclude: ['p-queue']
+export default function config(): BatfishConfigInput {
+  return {
+    babel: {
+      include: ['p-queue']
+    }
+  };
+}
 ```
 
 ## What if I want to use React Router instead of Batfish's router?
@@ -67,17 +73,17 @@ Read about how to accomplish this in ["Routing within a page"].
 
 If you don't want to use Batfish's router *at all* (either because you have no routes or React Router handles them all), you should set `spa: true` in your configuration. Read more about the [`spa`] option.
 
-[`webpackloaders`]: ./configuration.md#webpackloaders
+[`webpack.loaders`]: ./configuration.md#webpackloaders
 
-[`webpackplugins`]: ./configuration.md#webpackplugins
+[`webpack.plugins`]: ./configuration.md#webpackplugins
 
-[`jsxtrememarkdownoptions`]: ./configuration.md#jsxtrememarkdownoptions
+[`markdownoptions`]: ./configuration.md#markdownoptions
 
-[`babelplugins`]: ./configuration.md#babelplugins
+[`babel.plugins`]: ./configuration.md#babelplugins
 
-[`babelpresets`]: ./configuration.md#babelpresets
+[`babel.presets`]: ./configuration.md#babelpresets
 
-[`babelinclude`]: ./configuration.md#babelinclude
+[`babel.include`]: ./configuration.md#babelinclude
 
 [`spa`]: ./configuration.md#spa
 

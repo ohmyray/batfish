@@ -13,7 +13,7 @@ function createInput(overrides: Record<string, any> = {}) {
   const batfishConfig: any = {
     incremental: false,
     production: true,
-    webpackStats: false
+    webpack: { stats: false }
   };
   const configService: any = {
     config: batfishConfig,
@@ -21,7 +21,7 @@ function createInput(overrides: Record<string, any> = {}) {
     shouldInlineCss: true,
     outputDirectory: '/out',
     assetsDirectory: '/out/assets',
-    assetsConfig: { assetsDir: '/out/assets', webpackStats: false },
+    assetsConfig: { assetsDir: '/out/assets', webpack: { stats: false } },
     projectDirectory: '/project',
     rawConfig: {}
   };
@@ -229,9 +229,9 @@ describe('runBuildCompilationStages', () => {
       config: {
         incremental: true,
         production: true,
-        webpackStats: false
+        webpack: { stats: false }
       },
-      assetsConfig: { assetsDir: '/out/assets', webpackStats: true }
+      assetsConfig: { assetsDir: '/out/assets', webpack: { stats: true } }
     };
 
     const result = await runBuildCompilationStages(context.input);
@@ -285,7 +285,11 @@ describe('runBuildCompilationStages', () => {
       configService: {
         ...createInput().configService,
         stylesheetsIsEmpty: true,
-        config: { incremental: true, production: true, webpackStats: false }
+        config: {
+          incremental: true,
+          production: true,
+          webpack: { stats: false }
+        }
       },
       deferStaticCompilation: true
     });
@@ -329,7 +333,11 @@ describe('runBuildCompilationStages', () => {
     const context = createInput({
       configService: {
         ...createInput().configService,
-        config: { incremental: true, production: true, webpackStats: false }
+        config: {
+          incremental: true,
+          production: true,
+          webpack: { stats: false }
+        }
       },
       deferStaticCompilation: true,
       reusableClientCacheKey: 'cached-key'

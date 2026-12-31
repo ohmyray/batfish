@@ -100,7 +100,7 @@ export default function HomePage() {
 - 在单页中包含应用外壳与加载状态。
 - 在页面的 `componentDidMount` 钩子中动态执行 `import(/* webpackMode: "eager" */ '../path/to/app')` 加载主应用组件。
   （`/* webpackMode: "eager" */` 告诉 Webpack 不要为该文件创建独立异步 chunk，而是合并进主客户端 bundle。）
-- 使用 [`webpackStaticIgnore`] 阻止 '../path/to/app' 进入静态构建。
+- 使用 [`webpack.static.ignore`] 阻止 '../path/to/app' 进入静态构建。
 - 将 [`staticHtmlInlineDeferCss`] 设为 `false`，避免出现未样式化内容闪烁。
 
 例如：
@@ -142,7 +142,11 @@ import type { BatfishConfigInput } from '@israyyo/batfish';
 
 export default function config(): BatfishConfigInput {
   return {
-    webpackStaticIgnore: path.join(import.meta.dirname, 'src/app.tsx')
+    webpack: {
+      static: {
+        ignore: path.join(import.meta.dirname, 'src/app.tsx')
+      }
+    }
   };
 }
 ```
@@ -152,7 +156,7 @@ export default function config(): BatfishConfigInput {
 
 实现方式：
 
-- 使用 [`webpackStaticStubReactComponent`] stub 主应用组件。
+- 使用 [`webpack.static.stubComponents`] stub 主应用组件。
 - 将 [`staticHtmlInlineDeferCss`] 设为 `false`，避免未样式化内容闪烁。
 
 例如：
@@ -185,9 +189,11 @@ import type { BatfishConfigInput } from '@israyyo/batfish';
 
 export default function config(): BatfishConfigInput {
   return {
-    webpackStaticStubReactComponent: [
-      path.join(import.meta.dirname, 'src/app.tsx')
-    ]
+    webpack: {
+      static: {
+        stubComponents: [path.join(import.meta.dirname, 'src/app.tsx')]
+      }
+    }
   };
 }
 ```
@@ -244,7 +250,7 @@ Webpack 生态中还有其他类似工具。
 Batfish 内置了这种方式。
 
 如果在 [`pagesDirectory`] 中 `import` 一个 `.css` 文件，会得到一个 React 组件（无 props），可以直接在页面中渲染。
-组件挂载时，样式表内容（经 PostCSS 与 [`postcssPlugins`] 处理）会插入到文档 `<head>` 的 `<style>` 标签中。
+组件挂载时，样式表内容（经 PostCSS 与 [`postcss.plugins`] 处理）会插入到文档 `<head>` 的 `<style>` 标签中。
 组件卸载时，该 `<style>` 标签会被移除。
 
 与其他 React 组件一样，它只会进入使用它的页面的 JS bundle（除非在多个页面中使用）；静态渲染时也会被渲染进页面 HTML。
@@ -294,7 +300,7 @@ Markdown 页面的 front matter 会自动补充 `headings` 属性，包含 Markd
 
 [`pagesdirectory`]: /zh/configuration/#pagesdirectory
 
-[`postcssplugins`]: /zh/configuration/#postcssplugins
+[`postcss.plugins`]: /zh/configuration/#postcssplugins
 
 [`production`]: /zh/configuration/#production
 
@@ -306,9 +312,9 @@ Markdown 页面的 front matter 会自动补充 `headings` 属性，包含 Markd
 
 [nanorouter]: https://github.com/yoshuawuyts/nanorouter
 
-[`webpackstaticignore`]: /zh/configuration/#webpackstaticignore
+[`webpack.static.ignore`]: /zh/configuration/#webpackstaticignore
 
-[`webpackstaticstubreactcomponent`]: /zh/configuration/#webpackstaticstubreactcomponent
+[`webpack.static.stubcomponents`]: /zh/configuration/#webpackstaticstubcomponents
 
 [`statichtmlinlinedefercss`]: /zh/configuration/#statichtmlinlinedefercss
 

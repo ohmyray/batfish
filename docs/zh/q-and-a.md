@@ -3,7 +3,7 @@
 ## 为什么不用 Rspack loader 直接对 CSS `import` 或 `require`？
 
 我们发现，通过现有 Rspack 模式让 CSS 按期望方式工作（同时支持开发服务器与静态构建）既混乱又容易出错，而且速度较慢，因此这一部分构建选择了绕开 Rspack。
-不过你仍然可以通过 [`webpackLoaders`] 与 [`webpackPlugins`] 配置项，按自己的喜好添加 Rspack loader 与插件来实现。
+不过你仍然可以通过 [`webpack.loaders`] 与 [`webpack.plugins`] 配置项，按自己的喜好添加 Rspack loader 与插件来实现。
 
 ## 为什么不用 CSS-in-JS 方案？
 
@@ -28,7 +28,7 @@ Favorite color: {{ constants.FAVORITE_COLOR }}.
 
 ## 如何导出 Batfish 生成的 Babel 配置？
 
-Batfish 会生成一份 Babel 配置，将其默认值与你的 [`babelPlugins`] 和 [`babelPresets`] 选项合并。
+Batfish 会生成一份 Babel 配置，将其默认值与你的 [`babel.plugins`] 和 [`babel.presets`] 选项合并。
 如果需要测试依赖这份配置中转换规则的客户端 JavaScript，可以生成供测试运行器读取的 `.babelrc` 文件。
 
 ```
@@ -42,12 +42,18 @@ batfish write-babelrc
 
 ## 依赖需要编译时，如何让它们经过 Babel？
 
-使用 [`babelInclude`] 选项指向需要编译的 npm 包。
+使用 [`babel.include`] 选项指向需要编译的 npm 包。
 
 例如，如果想使用 [p-queue](https://github.com/sindresorhus/p-queue)（其中包含 `class`、箭头函数等 ES2015 语法，发布时并没有编译为 ES5），请在配置中添加：
 
 ```ts
-babelInclude: ['p-queue']
+export default function config(): BatfishConfigInput {
+  return {
+    babel: {
+      include: ['p-queue']
+    }
+  };
+}
 ```
 
 ## 如果想用 React Router 替代 Batfish 路由怎么办？
@@ -58,16 +64,16 @@ babelInclude: ['p-queue']
 
 如果完全不想使用 Batfish 路由（例如没有路由，或全部交给 React Router 处理），请在配置中设置 `spa: true`。更多信息参见 [`spa`] 选项。
 
-[`webpackloaders`]: /zh/configuration/#webpackloaders
+[`webpack.loaders`]: /zh/configuration/#webpackloaders
 
-[`webpackplugins`]: /zh/configuration/#webpackplugins
+[`webpack.plugins`]: /zh/configuration/#webpackplugins
 
-[`jsxtrememarkdownoptions`]: /zh/configuration/#jsxtrememarkdownoptions
+[`markdownoptions`]: /zh/configuration/#markdownoptions
 
-[`babelplugins`]: /zh/configuration/#babelplugins
+[`babel.plugins`]: /zh/configuration/#babelplugins
 
-[`babelpresets`]: /zh/configuration/#babelpresets
+[`babel.presets`]: /zh/configuration/#babelpresets
 
-[`babelinclude`]: /zh/configuration/#babelinclude
+[`babel.include`]: /zh/configuration/#babelinclude
 
 [`spa`]: /zh/configuration/#spa

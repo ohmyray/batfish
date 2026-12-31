@@ -77,7 +77,7 @@ Batfish 导出的运行时常量与兼容旧版的常量名。
 
 - `INLINE_CSS_MARKER`：HTML 中注入内联 CSS 的占位符，值为 `'<!-- INLINE CSS HERE, BATFISH -->'`。
 - `BATFISH_CSS_BASENAME`：Batfish 生成的打包样式表文件名，值为 `'batfish-styles.css'`。
-- `STATS_BASENAME`：启用 `webpackStats` 时的 stats 文件名，值为 `'stats.json'`。
+- `STATS_BASENAME`：启用 `webpack.stats` 时的 stats 文件名，值为 `'stats.json'`。
 - `DATA_DIRECTORY`：临时目录中用于存放生成数据模块的子目录，值为 `'data'`。
 - `PAGE_EXT_GLOB`：匹配所有页面源码扩展名的 glob 片段，值为 `'{js,jsx,ts,tsx,md}'`。
 - `constants`：为兼容旧版而保留的冻结常量集合。新代码可直接导入单个常量或枚举。
@@ -166,11 +166,11 @@ PostCSS 插件函数或 PostCSS 8 插件对象，包含 `postcssPlugin: string` 
 
 ### `BatfishPostcssPlugin`
 
-`postcssPlugins` 接受的 PostCSS 插件：`BatfishPostcssPluginObject` 或函数。
+`postcss.plugins` 接受的 PostCSS 插件：`BatfishPostcssPluginObject` 或函数。
 
 ### `BatfishPostcssPluginsInput`
 
-`postcssPlugins` 接受的函数或数组：单个插件、插件数组，或接收默认插件数组并返回插件数组的函数。
+`postcss.plugins` 接受的函数或数组：单个插件、插件数组，或接收默认插件数组并返回插件数组的函数。
 
 ### `BatfishInlineJsEntry`
 
@@ -211,7 +211,7 @@ Cordis 插件组件，或组件与配置配对的条目：`plugin` 为 Cordis �
 type BatfishCordisPlugin = Component | BatfishPluginEntry;
 ```
 
-### `BatfishConfigInput`
+### `SiteConfigInput`
 
 `batfish.config.js` 或 Node API 调用方传入的原始配置对象。所有属性都是可选的，`validateConfig` 会应用默认值并校验。
 
@@ -233,19 +233,12 @@ type BatfishCordisPlugin = Component | BatfishPluginEntry;
 | `prefetchLinks?` | `boolean` | 内部链接在悬停、聚焦或触摸时是否预取页面 chunk；仅在启用了链接劫持时生效。 |
 | `routeProgress?` | `boolean` | 较慢的客户端路由切换期间是否显示顶部细进度条；可通过 `--batfish-route-progress-color` 定制颜色。 |
 | `manageScrollRestoration?` | `boolean` | 导航时是否管理浏览器滚动恢复。 |
-| `webpackLoaders?` | `Record<string, any>[]` | 额外 Rspack 模块规则。 |
-| `webpackPlugins?` | `any[]` | 同时应用于客户端与静态构建的 Rspack 插件。 |
-| `plugins?` | `BatfishCordisPlugin[]` | 命令运行前加载的额外 Cordis 插件。 |
-| `webpackStaticIgnore?` | `any` | 静态构建中忽略模块的 Rspack 条件。 |
-| `webpackStaticStubReactComponent?` | `string[]` | 静态构建中 stub 的 React 组件绝对路径。 |
-| `babelPlugins?` | `BatfishBabelSetting[]` | 额外 Babel 插件。 |
-| `babelPresets?` | `BatfishBabelSetting[]` | 额外 Babel presets。 |
-| `babelPresetEnvOptions?` | `Record<string, any>` | 传给 `@babel/preset-env` 的选项。 |
-| `babelExclude?` | `any` | 排除 Babel/SWC 加载文件的 Rspack 条件。 |
-| `babelInclude?` | `any[]` | 包含 Babel/SWC 加载文件的 Rspack 条件。 |
-| `postcssPlugins?` | `BatfishPostcssPluginsInput` | PostCSS 插件或接收默认插件的函数。 |
+| `webpack?` | `BatfishWebpackConfigInput` | 按用途分组的 Rspack 构建扩展。 |
+| `plugins?` | `SiteConfigPluginsInput` | 命令运行前加载的额外 Cordis 插件。 |
+| `babel?` | `BatfishBabelConfigInput` | 按用途分组的 Babel loader 扩展。 |
+| `postcss?` | `BatfishPostcssConfigInput` | 按用途分组的 PostCSS 扩展。 |
 | `fileLoaderExtensions?` | `string[] \| ((defaults: string[]) => string[])` | file-loader 处理的扩展名或其转换函数。 |
-| `jsxtremeMarkdownOptions?` | `Record<string, any>` | `@mapbox/jsxtreme-markdown-loader` 的选项。 |
+| `markdownOptions?` | `Record<string, any>` | `@mapbox/jsxtreme-markdown-loader` 的选项。 |
 | `pageSpecificCss?` | `boolean` | 是否按页面处理从页面导入的 CSS。 |
 | `staticHtmlInlineDeferCss?` | `boolean` | 静态 HTML 是否内联所需 CSS 并延迟其余 CSS。 |
 | `includePromisePolyfill?` | `boolean` | 是否在客户端入口包含 Promise polyfill。 |
@@ -254,20 +247,130 @@ type BatfishCordisPlugin = Component | BatfishPluginEntry;
 | `developmentDevtool?` | `string \| false` | 开发构建的 devtool；`false` 关闭 source map。 |
 | `productionDevtool?` | `string \| false` | 生产构建的 devtool；`false` 关闭 source map。 |
 | `clearOutputDirectory?` | `boolean` | 构建前是否清空 `outputDirectory`。 |
+| `incremental?` | `boolean` | 是否按页面缓存静态 HTML，并在编译、资源、CSS 与配置输入未变化时跳过完全未变化的构建。 |
 | `unprocessedPageFiles?` | `string[]` | 不参与页面编译的页面目录 glob。 |
 | `ignoreWithinPagesDirectory?` | `string[]` | 页面发现时忽略的页面目录内 glob。 |
-| `webpackConfigClientTransform?` | `BatfishWebpackConfigClientTransform` | 在返回前转换客户端 Rspack 配置。 |
-| `webpackConfigStaticTransform?` | `BatfishWebpackConfigStaticTransform` | 在返回前转换静态 Rspack 配置。 |
 | `port?` | `number` | 开发服务器首选端口。 |
 | `verbose?` | `boolean` | 是否输出额外构建诊断信息。 |
 | `spa?` | `boolean` | 是否以单页应用模式构建。 |
 | `sitemap?` | `boolean \| BatfishSitemapOptions` | sitemap 开关或选项。 |
-| `webpackStats?` | `boolean` | 是否输出 Rspack stats。 |
 | `includePages?` | `string[]` | 构建时包含的页面 glob。 |
+
+### `BatfishConfigInput`
+
+> **已废弃：** 请使用 `SiteConfigInput`。旧扁平键仍会被接受。
+
+```ts
+type BatfishConfigInput = SiteConfigInput & LegacySiteConfigInput;
+```
+
+### `BatfishWebpackStaticConfigInput`
+
+`webpack.static` 下接受的 Rspack 静态构建扩展。
+
+| 成员 | 类型 | 说明 |
+| --- | --- | --- |
+| `ignore?` | `any` | 静态构建中忽略模块的 Rspack 条件。 |
+| `stubComponents?` | `string[]` | 静态构建中 stub 的 React 组件绝对路径。 |
+
+### `BatfishWebpackConfigInput`
+
+`webpack` 下接受的 Rspack 构建扩展。
+
+| 成员 | 类型 | 说明 |
+| --- | --- | --- |
+| `loaders?` | `Record<string, any>[]` | 额外 Rspack 模块规则。 |
+| `plugins?` | `any[]` | 同时应用于客户端与静态构建的 Rspack 插件。 |
+| `static?` | `BatfishWebpackStaticConfigInput` | 静态构建特有的 Rspack 扩展。 |
+| `clientTransform?` | `BatfishWebpackConfigClientTransform` | 在返回前转换客户端 Rspack 配置。 |
+| `staticTransform?` | `BatfishWebpackConfigStaticTransform` | 在返回前转换静态 Rspack 配置。 |
+| `stats?` | `boolean` | 是否输出 Rspack stats。 |
+
+### `BatfishWebpackConfig`
+
+解析后的 Rspack 构建扩展。
+
+| 成员 | 类型 | 说明 |
+| --- | --- | --- |
+| `loaders?` | `Record<string, any>[]` | 额外 Rspack 模块规则。 |
+| `plugins?` | `any[]` | 同时应用于客户端与静态构建的 Rspack 插件。 |
+| `static` | `{ ignore?: any; stubComponents: string[]; }` | 静态构建特有的 Rspack 扩展。 |
+| `clientTransform?` | `BatfishWebpackConfigClientTransform` | 客户端配置转换函数。 |
+| `staticTransform?` | `BatfishWebpackConfigStaticTransform` | 静态配置转换函数。 |
+| `stats` | `boolean` | 是否输出 Rspack stats。 |
+
+### `BatfishBabelConfigInput`
+
+`babel` 下接受的 Babel loader 扩展。
+
+| 成员 | 类型 | 说明 |
+| --- | --- | --- |
+| `plugins?` | `BatfishBabelSetting[]` | 额外 Babel 插件。 |
+| `presets?` | `BatfishBabelSetting[]` | 额外 Babel presets。 |
+| `presetEnv?` | `Record<string, any>` | 传给 `@babel/preset-env` 的选项。 |
+| `exclude?` | `any` | 排除 Babel/SWC 加载文件的 Rspack 条件。 |
+| `include?` | `any[]` | 包含 Babel/SWC 加载文件的 Rspack 条件。 |
+
+### `BatfishBabelConfig`
+
+解析后的 Babel loader 扩展。
+
+| 成员 | 类型 | 说明 |
+| --- | --- | --- |
+| `plugins` | `BatfishBabelSetting[]` | 额外 Babel 插件。 |
+| `presets` | `BatfishBabelSetting[]` | 额外 Babel presets。 |
+| `presetEnv?` | `Record<string, any>` | 传给 `@babel/preset-env` 的选项。 |
+| `exclude` | `any` | 排除 Babel/SWC 加载文件的 Rspack 条件。 |
+| `include` | `any[]` | 包含 Babel/SWC 加载文件的 Rspack 条件。 |
+
+### `BatfishPostcssConfigInput`
+
+`postcss` 下接受的 PostCSS 扩展。
+
+| 成员 | 类型 | 说明 |
+| --- | --- | --- |
+| `plugins?` | `BatfishPostcssPluginsInput` | PostCSS 插件或接收默认插件的函数。 |
+
+### `BatfishPostcssConfig`
+
+解析后的 PostCSS 扩展。
+
+| 成员 | 类型 | 说明 |
+| --- | --- | --- |
+| `plugins` | `BatfishPostcssPlugin[]` | 解析后的 PostCSS 插件数组。 |
+
+### `LegacySiteConfigInput`
+
+为向后兼容而接受的旧扁平配置键。优先使用分组的 `webpack`、`babel` 与 `postcss` 选项。
+
+| 成员 | 类型 | 说明 |
+| --- | --- | --- |
+| `webpackLoaders?` | `Record<string, any>[]` | 已废弃；请使用 `webpack.loaders`。 |
+| `webpackPlugins?` | `any[]` | 已废弃；请使用 `webpack.plugins`。 |
+| `webpackStaticIgnore?` | `any` | 已废弃；请使用 `webpack.static.ignore`。 |
+| `webpackStaticStubReactComponent?` | `string[]` | 已废弃；请使用 `webpack.static.stubComponents`。 |
+| `webpackConfigClientTransform?` | `BatfishWebpackConfigClientTransform` | 已废弃；请使用 `webpack.clientTransform`。 |
+| `webpackConfigStaticTransform?` | `BatfishWebpackConfigStaticTransform` | 已废弃；请使用 `webpack.staticTransform`。 |
+| `webpackStats?` | `boolean` | 已废弃；请使用 `webpack.stats`。 |
+| `babelPlugins?` | `BatfishBabelSetting[]` | 已废弃；请使用 `babel.plugins`。 |
+| `babelPresets?` | `BatfishBabelSetting[]` | 已废弃；请使用 `babel.presets`。 |
+| `babelPresetEnvOptions?` | `Record<string, any>` | 已废弃；请使用 `babel.presetEnv`。 |
+| `babelExclude?` | `any` | 已废弃；请使用 `babel.exclude`。 |
+| `babelInclude?` | `any[]` | 已废弃；请使用 `babel.include`。 |
+| `postcssPlugins?` | `BatfishPostcssPluginsInput` | 已废弃；请使用 `postcss.plugins`。 |
+| `jsxtremeMarkdownOptions?` | `Record<string, any>` | 已废弃；请使用 `markdownOptions`。 |
+
+### `SiteConfig`
+
+应用默认值并完整校验后的 Batfish 配置，没有默认值的属性仍为可选。其字段与 `SiteConfigInput` 对应，必填属性包含 `siteBasePath`、`publicAssetsPath`、`applicationWrapperPath`、`stylesheets`、`browserslist`、`devBrowserslist`、`pagesDirectory`、`outputDirectory`、`temporaryDirectory`、`hijackLinks`、`prefetchLinks`、`routeProgress`、`manageScrollRestoration`、`webpack`、`babel`、`postcss`、`fileLoaderExtensions`、`markdownOptions`、`pageSpecificCss`、`staticHtmlInlineDeferCss`、`includePromisePolyfill`、`production`、`developmentDevtool`、`productionDevtool`、`clearOutputDirectory`、`port`、`verbose`、`spa` 与 `sitemap` 等。
 
 ### `BatfishConfig`
 
-应用默认值并完整校验后的 Batfish 配置，没有默认值的属性仍为可选。其字段与 `BatfishConfigInput` 对应，必填属性包含 `siteBasePath`、`publicAssetsPath`、`applicationWrapperPath`、`stylesheets`、`browserslist`、`devBrowserslist`、`pagesDirectory`、`outputDirectory`、`temporaryDirectory`、`hijackLinks`、`prefetchLinks`、`routeProgress`、`manageScrollRestoration`、`babelPlugins`、`babelPresets`、`babelExclude`、`babelInclude`、`postcssPlugins`、`fileLoaderExtensions`、`jsxtremeMarkdownOptions`、`pageSpecificCss`、`staticHtmlInlineDeferCss`、`includePromisePolyfill`、`production`、`developmentDevtool`、`productionDevtool`、`clearOutputDirectory`、`port`、`verbose`、`spa`、`sitemap` 与 `webpackStats` 等。
+> **已废弃：** 请使用 `SiteConfig`。
+
+```ts
+type BatfishConfig = SiteConfig;
+```
 
 ### `BatfishSiteData`
 

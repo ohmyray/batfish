@@ -31,7 +31,7 @@ describe('css-build-cache', () => {
       browserslist: undefined,
       devBrowserslist: undefined,
       stylesheets: [stylesheetPath],
-      postcssPlugins: [{ postcssPlugin: 'autoprefixer' }]
+      postcss: { plugins: [{ postcssPlugin: 'autoprefixer' }] }
     };
   });
 
@@ -54,7 +54,7 @@ describe('css-build-cache', () => {
     expect(
       resolveCssBuildCacheDirectory({
         ...config,
-        postcssPlugins: []
+        postcss: { plugins: [] }
       })
     ).toBeUndefined();
   });

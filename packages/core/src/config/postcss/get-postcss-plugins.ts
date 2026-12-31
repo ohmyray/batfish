@@ -56,8 +56,8 @@ function getPostcssPlugins(
     })
   ];
 
-  if (batfishConfig.postcssPlugins) {
-    list = batfishConfig.postcssPlugins.concat(list);
+  if (batfishConfig.postcss.plugins) {
+    list = batfishConfig.postcss.plugins.concat(list);
   }
 
   if (batfishConfig.production && options.minify !== false) {

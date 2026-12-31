@@ -74,7 +74,7 @@ function createWebpackConfigStatic(
         // Separate chunks serve no purpose in the static build: we need all
         // the information at once.
         BatfishRspackBridge.limitChunkCountPlugin({ maxChunks: 1 })
-      ].concat(batfishConfig.webpackPlugins || []) as any[],
+      ].concat(batfishConfig.webpack.plugins || []) as any[],
       // Don't hijack Node's globals: this code will execute in Node.
       node: {
         global: false,
@@ -83,18 +83,18 @@ function createWebpackConfigStatic(
       }
     };
 
-    if (batfishConfig.webpackStaticIgnore) {
+    if (batfishConfig.webpack.static.ignore) {
       (staticConfig as any).module = {
         rules: [
           {
-            test: batfishConfig.webpackStaticIgnore,
+            test: batfishConfig.webpack.static.ignore,
             loader: 'ignore-loader'
           }
         ]
       };
     }
 
-    batfishConfig.webpackStaticStubReactComponent.forEach((original: any) => {
+    batfishConfig.webpack.static.stubComponents.forEach((original: any) => {
       if (!staticConfig.plugins) staticConfig.plugins = [];
       staticConfig.plugins.push(
         BatfishRspackBridge.normalModuleReplacementPlugin(
@@ -105,8 +105,8 @@ function createWebpackConfigStatic(
     });
 
     let config = merge(baseConfig, staticConfig);
-    if (batfishConfig.webpackConfigStaticTransform) {
-      config = batfishConfig.webpackConfigStaticTransform(config);
+    if (batfishConfig.webpack.staticTransform) {
+      config = batfishConfig.webpack.staticTransform(config);
     }
     return config;
   });

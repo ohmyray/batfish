@@ -11,7 +11,7 @@ It demonstrates:
   `@israyyo/batfish/data/*`.
 - Downstream-style example pages: a Markdown file with `prependJs` imports a
   companion HTML file twice, once with `?code` and once with `?iframe`.
-- Two small custom Rspack loaders registered through `webpackLoaders`:
+- Two small custom Rspack loaders registered through `webpack.loaders`:
   - `loaders/example-code-loader.cjs` exports the HTML fragment as a string.
   - `loaders/example-iframe-loader.cjs` wraps the fragment in a standalone HTML
     document, emits it into the assets directory, and exports its public URL.

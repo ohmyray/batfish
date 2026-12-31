@@ -14,10 +14,11 @@ import { isPlainObject } from '../shared/utils/helpers';
 import { webpackRuntimePaths } from '@israyyo/batfish-webpack';
 import { normalizeSitePlugins } from './site-plugins';
 import { siteConfigSchema } from './site-config-schema';
+import { normalizeSiteConfigInput } from './normalize-config-input';
 import type {
-  BatfishConfig,
   BatfishConfigInput,
-  BatfishValidationOptions
+  BatfishValidationOptions,
+  SiteConfig
 } from '@israyyo/batfish-types';
 
 const isArray = Array.isArray;
@@ -31,7 +32,78 @@ const isString = (x: any) => typeof x === 'string';
 // !!!
 // Whenever you add a new configuration property,
 // you'll need to add it to this schema.
-const configSchema = {
+const webpackConfigSchema = {
+  loaders: {
+    validator: isArrayOf(isPlainObject),
+    description: 'array of Rspack Rule objects'
+  },
+  plugins: {
+    validator: isArrayOf(isObject),
+    description: 'array of Rspack plugins'
+  },
+  static: {
+    nested: {
+      // No good way to validate this, which is a Webpack Condition
+      // so might be almost any type:
+      // https://webpack.js.org/configuration/module/#condition
+      ignore: {
+        validator: () => true
+      },
+      stubComponents: {
+        validator: isArrayOf(isAbsolutePath),
+        description: 'array of absolute paths'
+      }
+    },
+    description: 'object'
+  },
+  clientTransform: {
+    validator: isFunction,
+    description: 'function'
+  },
+  staticTransform: {
+    validator: isFunction,
+    description: 'function'
+  },
+  stats: {
+    validator: isBoolean,
+    description: 'boolean'
+  }
+};
+
+const babelConfigSchema = {
+  plugins: {
+    validator: isArrayOf(isBabelSetting),
+    description: 'array of absolute paths (require.resolve your plugins)'
+  },
+  presets: {
+    validator: isArrayOf(isBabelSetting),
+    description: 'array of absolute paths (require.resolve your presets)'
+  },
+  presetEnv: {
+    validator: isPlainObject,
+    description: 'object'
+  },
+  // No good way to validate exclude, which is a Webpack Condition
+  // (see above).
+  exclude: {
+    validator: () => true
+  },
+  include: {
+    validator: isArray
+  }
+};
+
+const postcssConfigSchema = {
+  plugins: {
+    validator: (x: any) => isPostcssPlugin(x) || isArrayOf(isPostcssPlugin)(x),
+    description: 'function, PostCSS plugin object, or array of these'
+  }
+};
+
+// !!!
+// Whenever you add a new configuration property,
+// you'll need to add it to this schema.
+const configSchema: Record<string, any> = {
   siteBasePath: {
     validator: isString,
     description: 'string'
@@ -98,57 +170,27 @@ const configSchema = {
     validator: isBoolean,
     description: 'boolean'
   },
-  webpackLoaders: {
-    validator: isArrayOf(isPlainObject),
-    description: 'array of Webpack Rule objects'
-  },
-  webpackPlugins: {
-    validator: isArrayOf(isObject),
-    description: 'array of Webpack plugins'
+  webpack: {
+    nested: webpackConfigSchema,
+    description: 'object'
   },
   plugins: {
     validator: isArrayOf(isObject),
     description: 'array of Cordis plugins'
   },
-  // No good way to validate this, which is a Webpack Condition
-  // so might be almost any type:
-  // https://webpack.js.org/configuration/module/#condition
-  webpackStaticIgnore: {
-    validator: () => true
-  },
-  webpackStaticStubReactComponent: {
-    validator: isArrayOf(isAbsolutePath),
-    description: 'array of absolute paths'
-  },
-  babelPlugins: {
-    validator: isArrayOf(isBabelSetting),
-    description: 'array of absolute paths (require.resolve your plugins)'
-  },
-  babelPresets: {
-    validator: isArrayOf(isBabelSetting),
-    description: 'array of absolute paths (require.resolve your presets)'
-  },
-  babelPresetEnvOptions: {
-    validator: isPlainObject,
+  babel: {
+    nested: babelConfigSchema,
     description: 'object'
   },
-  // No good way to validate babelExclude, which is a Webpack Condition
-  // (see above).
-  babelExclude: {
-    validator: () => true
-  },
-  babelInclude: {
-    validator: isArray
-  },
-  postcssPlugins: {
-    validator: (x: any) => isPostcssPlugin(x) || isArrayOf(isPostcssPlugin)(x),
-    description: 'function, PostCSS plugin object, or array of these'
+  postcss: {
+    nested: postcssConfigSchema,
+    description: 'object'
   },
   fileLoaderExtensions: {
     validator: (x: any) => isArrayOf(isString)(x) || isFunction(x),
     description: 'array of strings or a function'
   },
-  jsxtremeMarkdownOptions: {
+  markdownOptions: {
     validator: isPlainObject,
     description: 'object'
   },
@@ -202,14 +244,6 @@ const configSchema = {
     validator: isArrayOf((x: any) => !isAbsolutePath(x)),
     description: 'globs relative to the pagesDirectory, not absolute paths'
   },
-  webpackConfigClientTransform: {
-    validator: isFunction,
-    description: 'function'
-  },
-  webpackConfigStaticTransform: {
-    validator: isFunction,
-    description: 'function'
-  },
   port: {
     validator: isNumber,
     description: 'number'
@@ -226,10 +260,6 @@ const configSchema = {
     validator: (x: any) => isBoolean(x) || isPlainObject(x),
     description: 'boolean or object'
   },
-  webpackStats: {
-    validator: isBoolean,
-    description: 'boolean'
-  },
   includePages: {
     validator: isArrayOf(isString),
     description: 'globs relative to the pagesDirectory, not absolute paths'
@@ -242,7 +272,7 @@ function validateConfig(
   rawConfig: BatfishConfigInput | null | undefined = {},
   projectDirectory?: string,
   options: BatfishValidationOptions = {}
-): BatfishConfig {
+): SiteConfig {
   rawConfig = rawConfig || {};
   projectDirectory = projectDirectory || process.cwd();
   const configErrors: any[] = [];
@@ -251,6 +281,10 @@ function validateConfig(
       'Your Batfish configuration module must export a function the returns a configuration object.'
     );
   }
+
+  const normalizedInput = normalizeSiteConfigInput(rawConfig);
+  configErrors.push(...normalizedInput.errors);
+  rawConfig = normalizedInput.config as BatfishConfigInput;
 
   if (rawConfig.plugins !== undefined) {
     try {
@@ -276,15 +310,23 @@ function validateConfig(
     temporaryDirectory: path.join(projectDirectory, '_batfish_tmp'),
     applicationWrapperPath: webpackRuntimePaths.emptyApplicationWrapperPath,
     stylesheets: [],
-    babelPlugins: [],
-    babelPresets: [],
     hijackLinks: true,
     prefetchLinks: true,
     routeProgress: true,
     manageScrollRestoration: true,
-    // cf. https://github.com/facebook/create-react-app/pull/3741/files#r162787793
-    babelExclude: /[/\\\\]node_modules[/\\\\]/,
-    babelInclude: [],
+    babel: {
+      plugins: [],
+      presets: [],
+      // cf. https://github.com/facebook/create-react-app/pull/3741/files#r162787793
+      exclude: /[/\\\\]node_modules[/\\\\]/,
+      include: []
+    },
+    webpack: {
+      static: {
+        stubComponents: []
+      },
+      stats: false
+    },
     siteBasePath: '',
     browserslist: ['> 5%', 'last 2 versions'],
     devBrowserslist: [
@@ -306,7 +348,7 @@ function validateConfig(
       'woff',
       'woff2'
     ],
-    jsxtremeMarkdownOptions: {},
+    markdownOptions: {},
     includePromisePolyfill: true,
     pageSpecificCss: true,
     staticHtmlInlineDeferCss: true,
@@ -315,12 +357,32 @@ function validateConfig(
     clearOutputDirectory: true,
     incremental: false,
     spa: false,
-    webpackStaticStubReactComponent: [],
-    sitemap: true,
-    webpackStats: false
+    sitemap: true
   };
 
   const config: any = Object.assign({}, defaults, rawConfig);
+
+  if (rawConfig.webpack !== undefined && !isPlainObject(rawConfig.webpack)) {
+    config.webpack = rawConfig.webpack;
+  } else {
+    const rawWebpack = rawConfig.webpack || {};
+    config.webpack = {
+      ...defaults.webpack,
+      ...rawWebpack,
+      static:
+        rawWebpack.static !== undefined && !isPlainObject(rawWebpack.static)
+          ? rawWebpack.static
+          : {
+              ...defaults.webpack.static,
+              ...(rawWebpack.static || {})
+            }
+    };
+  }
+  if (rawConfig.babel !== undefined && !isPlainObject(rawConfig.babel)) {
+    config.babel = rawConfig.babel;
+  } else {
+    config.babel = { ...defaults.babel, ...(rawConfig.babel || {}) };
+  }
 
   const envBrowserslist = getEnvBrowserslist(
     config.browserslist,
@@ -336,43 +398,57 @@ function validateConfig(
     );
   }
 
-  // Apply postcssPlugins default. This depends on browserslist.
-  if (typeof config.postcssPlugins === 'function') {
-    config.postcssPlugins = config.postcssPlugins(defaultPostcssPlugins);
-  } else if (!config.postcssPlugins) {
-    config.postcssPlugins = defaultPostcssPlugins;
+  // Apply postcss.plugins default. This depends on browserslist.
+  if (rawConfig.postcss !== undefined && !isPlainObject(rawConfig.postcss)) {
+    config.postcss = rawConfig.postcss;
+  } else {
+    const rawPostcss = rawConfig.postcss || {};
+    let postcssPlugins = rawPostcss.plugins;
+    if (typeof postcssPlugins === 'function') {
+      postcssPlugins = postcssPlugins(defaultPostcssPlugins);
+    } else if (!postcssPlugins) {
+      postcssPlugins = defaultPostcssPlugins;
+    }
+    config.postcss = { ...rawPostcss, plugins: postcssPlugins };
   }
 
-  const validatePropertyType = (
-    propertyName: any,
-    predicate: any,
-    typeDescription: any
+  const validateProperties = (
+    target: Record<string, any>,
+    schema: Record<string, any>,
+    prefix = ''
   ) => {
-    const value = config[propertyName];
-    if (value === undefined) {
-      return;
-    }
-    if (!predicate(value)) {
-      configErrors.push(
-        `${chalk.yellow(propertyName)} must be ${a(typeDescription)}.`
-      );
-    }
+    Object.keys(target).forEach((propertyName: string) => {
+      const propertyPath = `${prefix}${propertyName}`;
+      const optionSchema = schema[propertyName];
+      if (!optionSchema) {
+        configErrors.push(
+          `${chalk.yellow(propertyPath)} is not a valid configuration property.`
+        );
+        return;
+      }
+      const value = target[propertyName];
+      if (value === undefined) {
+        return;
+      }
+      if (optionSchema.nested) {
+        if (!isPlainObject(value)) {
+          configErrors.push(
+            `${chalk.yellow(propertyPath)} must be ${a('object')}.`
+          );
+          return;
+        }
+        validateProperties(value, optionSchema.nested, `${propertyPath}.`);
+      } else if (!optionSchema.validator(value)) {
+        configErrors.push(
+          `${chalk.yellow(propertyPath)} must be ${a(
+            optionSchema.description
+          )}.`
+        );
+      }
+    });
   };
 
-  Object.keys(config).forEach((propertyName: any) => {
-    const optionSchema = (configSchema as any)[propertyName];
-    if (!optionSchema) {
-      configErrors.push(
-        `${chalk.yellow(propertyName)} is not a valid configuration property.`
-      );
-      return;
-    }
-    validatePropertyType(
-      propertyName,
-      optionSchema.validator,
-      optionSchema.description
-    );
-  });
+  validateProperties(config, configSchema);
 
   // Validate every stylesheet entry. URLs will be checked when they actually
   // are called. And it's ok if globs don't point to existing files yet.

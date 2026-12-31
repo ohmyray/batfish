@@ -98,7 +98,7 @@ describe('Cordis runtime', () => {
       staticHtmlInlineDeferCss: false,
       stylesheets: [],
       sitemap: false,
-      webpackStats: false
+      webpack: { stats: false }
     };
   });
 

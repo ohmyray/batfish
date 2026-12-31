@@ -28,7 +28,7 @@ function createInput(overrides: Record<string, any> = {}) {
   const config: any = {
     incremental: false,
     production: true,
-    webpackStats: false
+    webpack: { stats: false }
   };
   const configService: any = {
     config,

@@ -352,7 +352,7 @@ A PostCSS plugin function or PostCSS 8 plugin object.
 
 ### `BatfishPostcssPlugin`
 
-A PostCSS plugin accepted by `postcssPlugins`.
+A PostCSS plugin accepted by `postcss.plugins`.
 
 ```ts
 type BatfishPostcssPlugin =
@@ -362,7 +362,7 @@ type BatfishPostcssPlugin =
 
 ### `BatfishPostcssPluginsInput`
 
-Function or array accepted by `postcssPlugins`.
+Function or array accepted by `postcss.plugins`.
 
 ```ts
 type BatfishPostcssPluginsInput =
@@ -460,23 +460,105 @@ Normalized plugin list with named config slices available by plugin name.
 type SiteConfigPlugins = BatfishCordisPlugin[] & Record<string, any>;
 ```
 
+### `BatfishWebpackStaticConfigInput`
+
+Rspack static-build extensions accepted under `webpack.static`.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `ignore?` | `any` | Rspack condition for modules ignored in the static build. |
+| `stubComponents?` | `string[]` | Absolute paths of React components stubbed in the static build. |
+
+### `BatfishWebpackConfigInput`
+
+Rspack build extensions accepted under `webpack`.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `loaders?` | `Record<string, any>[]` | Additional Rspack module rules. |
+| `plugins?` | `any[]` | Additional Rspack plugins applied to client and static builds. |
+| `static?` | `BatfishWebpackStaticConfigInput` | Static-build-specific Rspack extensions. |
+| `clientTransform?` | `BatfishWebpackConfigClientTransform` | Transform the client Rspack configuration before returning it. |
+| `staticTransform?` | `BatfishWebpackConfigStaticTransform` | Transform the static Rspack configuration before returning it. |
+| `stats?` | `boolean` | Whether to emit Rspack stats output. |
+
+### `BatfishWebpackConfig`
+
+Resolved Rspack build extensions.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `loaders?` | `Record<string, any>[]` |  |
+| `plugins?` | `any[]` |  |
+| `static` | `{ ignore?: any; stubComponents: string[]; }` |  |
+| `clientTransform?` | `BatfishWebpackConfigClientTransform` |  |
+| `staticTransform?` | `BatfishWebpackConfigStaticTransform` |  |
+| `stats` | `boolean` |  |
+
+### `BatfishBabelConfigInput`
+
+Babel loader extensions accepted under `babel`.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `plugins?` | `BatfishBabelSetting[]` | Extra Babel plugins (absolute paths or functions). |
+| `presets?` | `BatfishBabelSetting[]` | Extra Babel presets (absolute paths or functions). |
+| `presetEnv?` | `Record<string, any>` | Options forwarded to `@babel/preset-env`. |
+| `exclude?` | `any` | Rspack condition for files excluded from Babel/SWC loading. |
+| `include?` | `any[]` | Rspack conditions for files included in Babel/SWC loading. |
+
+### `BatfishBabelConfig`
+
+Resolved Babel loader extensions.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `plugins` | `BatfishBabelSetting[]` |  |
+| `presets` | `BatfishBabelSetting[]` |  |
+| `presetEnv?` | `Record<string, any>` |  |
+| `exclude` | `any` |  |
+| `include` | `any[]` |  |
+
+### `BatfishPostcssConfigInput`
+
+PostCSS extensions accepted under `postcss`.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `plugins?` | `BatfishPostcssPluginsInput` | PostCSS plugins, or a function receiving default plugins. |
+
+### `BatfishPostcssConfig`
+
+Resolved PostCSS extensions.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `plugins` | `BatfishPostcssPlugin[]` |  |
+
+### `LegacySiteConfigInput`
+
+Legacy flat configuration keys accepted for backwards compatibility.
+
+Prefer the grouped `webpack`, `babel`, and `postcss` options.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `webpackLoaders?` | `Record<string, any>[]` |  |
+| `webpackPlugins?` | `any[]` |  |
+| `webpackStaticIgnore?` | `any` |  |
+| `webpackStaticStubReactComponent?` | `string[]` |  |
+| `webpackConfigClientTransform?` | `BatfishWebpackConfigClientTransform` |  |
+| `webpackConfigStaticTransform?` | `BatfishWebpackConfigStaticTransform` |  |
+| `webpackStats?` | `boolean` |  |
+| `babelPlugins?` | `BatfishBabelSetting[]` |  |
+| `babelPresets?` | `BatfishBabelSetting[]` |  |
+| `babelPresetEnvOptions?` | `Record<string, any>` |  |
+| `babelExclude?` | `any` |  |
+| `babelInclude?` | `any[]` |  |
+| `postcssPlugins?` | `BatfishPostcssPluginsInput` |  |
+| `jsxtremeMarkdownOptions?` | `Record<string, any>` |  |
+
 ### `SiteConfigInput`
-
-Canonical configuration type; `BatfishConfigInput` is a deprecated alias.
-
-```ts
-type SiteConfigInput = BatfishConfigInput;
-```
-
-### `SiteConfig`
-
-Canonical validated configuration type; `BatfishConfig` is a deprecated alias.
-
-```ts
-type SiteConfig = BatfishConfig;
-```
-
-### `BatfishConfigInput`
 
 Raw configuration object accepted from `batfish.config.js` or Node API callers.
 
@@ -500,19 +582,12 @@ Every property is optional; `validateConfig` applies defaults and validates it.
 | `prefetchLinks?` | `boolean` | Whether internal links prefetch their page chunk on hover, focus, or touch intent. Only active when link hijacking is enabled. |
 | `routeProgress?` | `boolean` | Whether to show a slim top progress bar during slow client-side route transitions. Style it with the `--batfish-route-progress-color` CSS variable. |
 | `manageScrollRestoration?` | `boolean` | Whether to manage browser scroll restoration on navigation. |
-| `webpackLoaders?` | `Record<string, any>[]` | Additional Rspack module rules. |
-| `webpackPlugins?` | `any[]` | Additional Rspack plugins applied to client and static builds. |
+| `webpack?` | `BatfishWebpackConfigInput` | Rspack build extensions grouped by purpose. |
 | `plugins?` | `SiteConfigPluginsInput` | Extra Cordis plugins loaded before a Batfish command runs. |
-| `webpackStaticIgnore?` | `any` | Rspack condition for modules ignored in the static build. |
-| `webpackStaticStubReactComponent?` | `string[]` | Absolute paths of React components stubbed in the static build. |
-| `babelPlugins?` | `BatfishBabelSetting[]` | Extra Babel plugins (absolute paths or functions). |
-| `babelPresets?` | `BatfishBabelSetting[]` | Extra Babel presets (absolute paths or functions). |
-| `babelPresetEnvOptions?` | `Record<string, any>` | Options forwarded to `@babel/preset-env`. |
-| `babelExclude?` | `any` | Rspack condition for files excluded from Babel/SWC loading. |
-| `babelInclude?` | `any[]` | Rspack conditions for files included in Babel/SWC loading. |
-| `postcssPlugins?` | `BatfishPostcssPluginsInput` | PostCSS plugins, or a function receiving default plugins. |
+| `babel?` | `BatfishBabelConfigInput` | Babel loader extensions grouped by purpose. |
+| `postcss?` | `BatfishPostcssConfigInput` | PostCSS extensions grouped by purpose. |
 | `fileLoaderExtensions?` | `string[] \| ((defaults: string[]) => string[])` | File extensions handled by file-loader, or a function transforming defaults. |
-| `jsxtremeMarkdownOptions?` | `Record<string, any>` | Options for `@mapbox/jsxtreme-markdown-loader`. |
+| `markdownOptions?` | `Record<string, any>` | Options for `@mapbox/jsxtreme-markdown-loader`. |
 | `pageSpecificCss?` | `boolean` | Whether CSS imported from pages is handled per-page. |
 | `staticHtmlInlineDeferCss?` | `boolean` | Whether static HTML inlines required CSS and defers the rest. |
 | `includePromisePolyfill?` | `boolean` | Whether to include the Promise polyfill in client entries. |
@@ -524,16 +599,21 @@ Every property is optional; `validateConfig` applies defaults and validates it.
 | `incremental?` | `boolean` | Whether to cache rendered static HTML per page and skip completely unchanged builds when compilation, asset, CSS, and configuration inputs are unchanged. |
 | `unprocessedPageFiles?` | `string[]` | Page globs excluded from page compilation. |
 | `ignoreWithinPagesDirectory?` | `string[]` | Globs within pages directory ignored by page discovery. |
-| `webpackConfigClientTransform?` | `BatfishWebpackConfigClientTransform` | Transform the client Rspack configuration before returning it. |
-| `webpackConfigStaticTransform?` | `BatfishWebpackConfigStaticTransform` | Transform the static Rspack configuration before returning it. |
 | `port?` | `number` | Preferred development server port. |
 | `verbose?` | `boolean` | Whether to log extra build diagnostics. |
 | `spa?` | `boolean` | Whether to build in single-page-application mode. |
 | `sitemap?` | `boolean \| BatfishSitemapOptions` | Sitemap switch or options. |
-| `webpackStats?` | `boolean` | Whether to emit Rspack stats output. |
 | `includePages?` | `string[]` | Page globs to include in the build. |
 
-### `BatfishConfig`
+### `BatfishConfigInput`
+
+> **Deprecated:** Use `SiteConfigInput`. Legacy flat keys remain accepted.
+
+```ts
+type BatfishConfigInput = SiteConfigInput & LegacySiteConfigInput;
+```
+
+### `SiteConfig`
 
 Fully validated Batfish configuration with defaults applied.
 
@@ -557,19 +637,12 @@ Properties that have no default remain optional.
 | `prefetchLinks` | `boolean` |  |
 | `routeProgress` | `boolean` |  |
 | `manageScrollRestoration` | `boolean` |  |
-| `webpackLoaders?` | `Record<string, any>[]` |  |
-| `webpackPlugins?` | `any[]` |  |
+| `webpack` | `BatfishWebpackConfig` |  |
 | `plugins?` | `SiteConfigPlugins` |  |
-| `webpackStaticIgnore?` | `any` |  |
-| `webpackStaticStubReactComponent` | `string[]` |  |
-| `babelPlugins` | `BatfishBabelSetting[]` |  |
-| `babelPresets` | `BatfishBabelSetting[]` |  |
-| `babelPresetEnvOptions?` | `Record<string, any>` |  |
-| `babelExclude` | `any` |  |
-| `babelInclude` | `any[]` |  |
-| `postcssPlugins` | `BatfishPostcssPlugin[]` |  |
+| `babel` | `BatfishBabelConfig` |  |
+| `postcss` | `BatfishPostcssConfig` |  |
 | `fileLoaderExtensions` | `string[]` |  |
-| `jsxtremeMarkdownOptions` | `Record<string, any>` |  |
+| `markdownOptions` | `Record<string, any>` |  |
 | `pageSpecificCss` | `boolean` |  |
 | `staticHtmlInlineDeferCss` | `boolean` |  |
 | `includePromisePolyfill` | `boolean` |  |
@@ -581,14 +654,19 @@ Properties that have no default remain optional.
 | `incremental` | `boolean` |  |
 | `unprocessedPageFiles?` | `string[]` |  |
 | `ignoreWithinPagesDirectory?` | `string[]` |  |
-| `webpackConfigClientTransform?` | `BatfishWebpackConfigClientTransform` |  |
-| `webpackConfigStaticTransform?` | `BatfishWebpackConfigStaticTransform` |  |
 | `port` | `number` |  |
 | `verbose` | `boolean` |  |
 | `spa` | `boolean` |  |
 | `sitemap` | `boolean \| BatfishSitemapOptions` |  |
-| `webpackStats` | `boolean` |  |
 | `includePages?` | `string[]` |  |
+
+### `BatfishConfig`
+
+> **Deprecated:** Use `SiteConfig`.
+
+```ts
+type BatfishConfig = SiteConfig;
+```
 
 ### `BatfishSiteData`
 

@@ -96,7 +96,7 @@ describe('Cordis service integration', () => {
       staticHtmlInlineDeferCss: false,
       stylesheets: [],
       sitemap: false,
-      webpackStats: false
+      webpack: { stats: false }
     };
     Object.values(stops).forEach((stop) => stop.mockClear());
     mockWatchWebpack.mockClear();

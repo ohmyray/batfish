@@ -202,7 +202,8 @@ if (cli.flags.verbose) {
   config.verbose = cli.flags.verbose;
 }
 if (cli.flags.stats) {
-  config.webpackStats = true;
+  config.webpack = Object.assign({}, config.webpack, { stats: true });
+  delete config.webpackStats;
 }
 if (command === BatfishCommand.Start && cli.flags.include) {
   config.includePages = ([] as string[]).concat(cli.flags.include);

@@ -115,7 +115,7 @@ For production apps, you probably want to think about what gets rendered *before
 - Include an app shell and loading state in your single page.
 - Dynamically `import(/* webpackMode: "eager" */ '../path/to/app')` your main app component in the page's `componentDidMount` hook.
   (`/* webpackMode: "eager" */` tells Webpack not to create a separate async chunk with this file, but to include it in the main client-side bundle.)
-- Use [`webpackStaticIgnore`] to block '../path/to/app' from being included in the static build.
+- Use [`webpack.static.ignore`] to block '../path/to/app' from being included in the static build.
 - Set [`staticHtmlInlineDeferCss`] to `false` to avoid a flash of unstyled content.
 
 For example:
@@ -157,7 +157,11 @@ import type { BatfishConfigInput } from '@israyyo/batfish';
 
 export default function config(): BatfishConfigInput {
   return {
-    webpackStaticIgnore: path.join(import.meta.dirname, 'src/app.tsx')
+    webpack: {
+      static: {
+        ignore: path.join(import.meta.dirname, 'src/app.tsx')
+      }
+    }
   };
 }
 ```
@@ -167,7 +171,7 @@ This is the kind of app you build with create-react-app, which you might use for
 
 To accomplish this:
 
-- Use [`webpackStaticStubReactComponent`] to stub your main app component.
+- Use [`webpack.static.stubComponents`] to stub your main app component.
 - Set [`staticHtmlInlineDeferCss`] to `false` to avoid a flash of unstyled content.
 
 For example:
@@ -200,9 +204,11 @@ import type { BatfishConfigInput } from '@israyyo/batfish';
 
 export default function config(): BatfishConfigInput {
   return {
-    webpackStaticStubReactComponent: [
-      path.join(import.meta.dirname, 'src/app.tsx')
-    ]
+    webpack: {
+      static: {
+        stubComponents: [path.join(import.meta.dirname, 'src/app.tsx')]
+      }
+    }
   };
 }
 ```
@@ -259,7 +265,7 @@ However, if you are adding a *lot* of CSS that is *not widely used*, you might c
 Batfish includes a way to to this.
 
 If you `import` a `.css` file within your [`pagesDirectory`], you will get a React component (with no props) that you can render within the page.
-When the component mounts, the stylesheet's content (processed through PostCSS, using your [`postcssPlugins`]) will be inserted into a `<style>` tag in the `<head>` of the document.
+When the component mounts, the stylesheet's content (processed through PostCSS, using your [`postcss.plugins`]) will be inserted into a `<style>` tag in the `<head>` of the document.
 When the component unmounts, that `<style>` tag will be removed.
 
 Like other React components, this one will only be added to the JS bundle of the page that uses it (unless you use it in a number of pages); and it will be rendered into the page's HTML during static rendering.
@@ -309,7 +315,7 @@ For example, [`examples/table-of-contents/`](../examples/table-of-contents) incl
 
 [`pagesdirectory`]: ./configuration.md#pagesdirectory
 
-[`postcssplugins`]: ./configuration.md#postcssplugins
+[`postcss.plugins`]: ./configuration.md#postcssplugins
 
 [`production`]: ./configuration.md#production
 
@@ -321,9 +327,9 @@ For example, [`examples/table-of-contents/`](../examples/table-of-contents) incl
 
 [nanorouter]: https://github.com/yoshuawuyts/nanorouter
 
-[`webpackstaticignore`]: ./configuration.md#webpackstaticignore
+[`webpack.static.ignore`]: ./configuration.md#webpackstaticignore
 
-[`webpackstaticstubreactcomponent`]: ./configuration.md#webpackstaticstubreactcomponent
+[`webpack.static.stubcomponents`]: ./configuration.md#webpackstaticstubcomponents
 
 [`statichtmlinlinedefercss`]: ./configuration.md#statichtmlinlinedefercss
 

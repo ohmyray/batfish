@@ -69,12 +69,12 @@ export interface BatfishPostcssPluginObject {
   [key: string]: any;
 }
 
-/** A PostCSS plugin accepted by `postcssPlugins`. */
+/** A PostCSS plugin accepted by `postcss.plugins`. */
 export type BatfishPostcssPlugin =
   | BatfishPostcssPluginObject
   | ((...args: any[]) => any);
 
-/** Function or array accepted by `postcssPlugins`. */
+/** Function or array accepted by `postcss.plugins`. */
 export type BatfishPostcssPluginsInput =
   | BatfishPostcssPlugin
   | BatfishPostcssPlugin[]
@@ -140,18 +140,119 @@ export type SiteConfigPluginsInput =
 /** Normalized plugin list with named config slices available by plugin name. */
 export type SiteConfigPlugins = BatfishCordisPlugin[] & Record<string, any>;
 
-/** Canonical configuration type; `BatfishConfigInput` is a deprecated alias. */
-export type SiteConfigInput = BatfishConfigInput;
+/** Rspack static-build extensions accepted under `webpack.static`. */
+export interface BatfishWebpackStaticConfigInput {
+  /** Rspack condition for modules ignored in the static build. */
+  ignore?: any;
+  /** Absolute paths of React components stubbed in the static build. */
+  stubComponents?: string[];
+}
 
-/** Canonical validated configuration type; `BatfishConfig` is a deprecated alias. */
-export type SiteConfig = BatfishConfig;
+/** Rspack build extensions accepted under `webpack`. */
+export interface BatfishWebpackConfigInput {
+  /** Additional Rspack module rules. */
+  loaders?: Record<string, any>[];
+  /** Additional Rspack plugins applied to client and static builds. */
+  plugins?: any[];
+  /** Static-build-specific Rspack extensions. */
+  static?: BatfishWebpackStaticConfigInput;
+  /** Transform the client Rspack configuration before returning it. */
+  clientTransform?: BatfishWebpackConfigClientTransform;
+  /** Transform the static Rspack configuration before returning it. */
+  staticTransform?: BatfishWebpackConfigStaticTransform;
+  /** Whether to emit Rspack stats output. */
+  stats?: boolean;
+}
+
+/** Resolved Rspack build extensions. */
+export interface BatfishWebpackConfig {
+  loaders?: Record<string, any>[];
+  plugins?: any[];
+  static: {
+    ignore?: any;
+    stubComponents: string[];
+  };
+  clientTransform?: BatfishWebpackConfigClientTransform;
+  staticTransform?: BatfishWebpackConfigStaticTransform;
+  stats: boolean;
+}
+
+/** Babel loader extensions accepted under `babel`. */
+export interface BatfishBabelConfigInput {
+  /** Extra Babel plugins (absolute paths or functions). */
+  plugins?: BatfishBabelSetting[];
+  /** Extra Babel presets (absolute paths or functions). */
+  presets?: BatfishBabelSetting[];
+  /** Options forwarded to `@babel/preset-env`. */
+  presetEnv?: Record<string, any>;
+  /** Rspack condition for files excluded from Babel/SWC loading. */
+  exclude?: any;
+  /** Rspack conditions for files included in Babel/SWC loading. */
+  include?: any[];
+}
+
+/** Resolved Babel loader extensions. */
+export interface BatfishBabelConfig {
+  plugins: BatfishBabelSetting[];
+  presets: BatfishBabelSetting[];
+  presetEnv?: Record<string, any>;
+  exclude: any;
+  include: any[];
+}
+
+/** PostCSS extensions accepted under `postcss`. */
+export interface BatfishPostcssConfigInput {
+  /** PostCSS plugins, or a function receiving default plugins. */
+  plugins?: BatfishPostcssPluginsInput;
+}
+
+/** Resolved PostCSS extensions. */
+export interface BatfishPostcssConfig {
+  plugins: BatfishPostcssPlugin[];
+}
+
+/**
+ * Legacy flat configuration keys accepted for backwards compatibility.
+ *
+ * Prefer the grouped `webpack`, `babel`, and `postcss` options.
+ */
+export interface LegacySiteConfigInput {
+  /** @deprecated Use `webpack.loaders`. */
+  webpackLoaders?: Record<string, any>[];
+  /** @deprecated Use `webpack.plugins`. */
+  webpackPlugins?: any[];
+  /** @deprecated Use `webpack.static.ignore`. */
+  webpackStaticIgnore?: any;
+  /** @deprecated Use `webpack.static.stubComponents`. */
+  webpackStaticStubReactComponent?: string[];
+  /** @deprecated Use `webpack.clientTransform`. */
+  webpackConfigClientTransform?: BatfishWebpackConfigClientTransform;
+  /** @deprecated Use `webpack.staticTransform`. */
+  webpackConfigStaticTransform?: BatfishWebpackConfigStaticTransform;
+  /** @deprecated Use `webpack.stats`. */
+  webpackStats?: boolean;
+  /** @deprecated Use `babel.plugins`. */
+  babelPlugins?: BatfishBabelSetting[];
+  /** @deprecated Use `babel.presets`. */
+  babelPresets?: BatfishBabelSetting[];
+  /** @deprecated Use `babel.presetEnv`. */
+  babelPresetEnvOptions?: Record<string, any>;
+  /** @deprecated Use `babel.exclude`. */
+  babelExclude?: any;
+  /** @deprecated Use `babel.include`. */
+  babelInclude?: any[];
+  /** @deprecated Use `postcss.plugins`. */
+  postcssPlugins?: BatfishPostcssPluginsInput;
+  /** @deprecated Use `markdownOptions`. */
+  jsxtremeMarkdownOptions?: Record<string, any>;
+}
 
 /**
  * Raw configuration object accepted from `batfish.config.js` or Node API callers.
  *
  * Every property is optional; `validateConfig` applies defaults and validates it.
  */
-export interface BatfishConfigInput {
+export interface SiteConfigInput {
   /** Root-relative base path where the site will be deployed. */
   siteBasePath?: string;
   /** Origin where the site will be deployed. */
@@ -190,32 +291,18 @@ export interface BatfishConfigInput {
   routeProgress?: boolean;
   /** Whether to manage browser scroll restoration on navigation. */
   manageScrollRestoration?: boolean;
-  /** Additional Rspack module rules. */
-  webpackLoaders?: Record<string, any>[];
-  /** Additional Rspack plugins applied to client and static builds. */
-  webpackPlugins?: any[];
+  /** Rspack build extensions grouped by purpose. */
+  webpack?: BatfishWebpackConfigInput;
   /** Extra Cordis plugins loaded before a Batfish command runs. */
   plugins?: SiteConfigPluginsInput;
-  /** Rspack condition for modules ignored in the static build. */
-  webpackStaticIgnore?: any;
-  /** Absolute paths of React components stubbed in the static build. */
-  webpackStaticStubReactComponent?: string[];
-  /** Extra Babel plugins (absolute paths or functions). */
-  babelPlugins?: BatfishBabelSetting[];
-  /** Extra Babel presets (absolute paths or functions). */
-  babelPresets?: BatfishBabelSetting[];
-  /** Options forwarded to `@babel/preset-env`. */
-  babelPresetEnvOptions?: Record<string, any>;
-  /** Rspack condition for files excluded from Babel/SWC loading. */
-  babelExclude?: any;
-  /** Rspack conditions for files included in Babel/SWC loading. */
-  babelInclude?: any[];
-  /** PostCSS plugins, or a function receiving default plugins. */
-  postcssPlugins?: BatfishPostcssPluginsInput;
+  /** Babel loader extensions grouped by purpose. */
+  babel?: BatfishBabelConfigInput;
+  /** PostCSS extensions grouped by purpose. */
+  postcss?: BatfishPostcssConfigInput;
   /** File extensions handled by file-loader, or a function transforming defaults. */
   fileLoaderExtensions?: string[] | ((defaults: string[]) => string[]);
   /** Options for `@mapbox/jsxtreme-markdown-loader`. */
-  jsxtremeMarkdownOptions?: Record<string, any>;
+  markdownOptions?: Record<string, any>;
   /** Whether CSS imported from pages is handled per-page. */
   pageSpecificCss?: boolean;
   /** Whether static HTML inlines required CSS and defers the rest. */
@@ -242,10 +329,6 @@ export interface BatfishConfigInput {
   unprocessedPageFiles?: string[];
   /** Globs within pages directory ignored by page discovery. */
   ignoreWithinPagesDirectory?: string[];
-  /** Transform the client Rspack configuration before returning it. */
-  webpackConfigClientTransform?: BatfishWebpackConfigClientTransform;
-  /** Transform the static Rspack configuration before returning it. */
-  webpackConfigStaticTransform?: BatfishWebpackConfigStaticTransform;
   /** Preferred development server port. */
   port?: number;
   /** Whether to log extra build diagnostics. */
@@ -254,18 +337,19 @@ export interface BatfishConfigInput {
   spa?: boolean;
   /** Sitemap switch or options. */
   sitemap?: boolean | BatfishSitemapOptions;
-  /** Whether to emit Rspack stats output. */
-  webpackStats?: boolean;
   /** Page globs to include in the build. */
   includePages?: string[];
 }
+
+/** @deprecated Use `SiteConfigInput`. Legacy flat keys remain accepted. */
+export type BatfishConfigInput = SiteConfigInput & LegacySiteConfigInput;
 
 /**
  * Fully validated Batfish configuration with defaults applied.
  *
  * Properties that have no default remain optional.
  */
-export interface BatfishConfig {
+export interface SiteConfig {
   siteBasePath: string;
   siteOrigin?: string;
   publicAssetsPath: string;
@@ -282,19 +366,12 @@ export interface BatfishConfig {
   prefetchLinks: boolean;
   routeProgress: boolean;
   manageScrollRestoration: boolean;
-  webpackLoaders?: Record<string, any>[];
-  webpackPlugins?: any[];
+  webpack: BatfishWebpackConfig;
   plugins?: SiteConfigPlugins;
-  webpackStaticIgnore?: any;
-  webpackStaticStubReactComponent: string[];
-  babelPlugins: BatfishBabelSetting[];
-  babelPresets: BatfishBabelSetting[];
-  babelPresetEnvOptions?: Record<string, any>;
-  babelExclude: any;
-  babelInclude: any[];
-  postcssPlugins: BatfishPostcssPlugin[];
+  babel: BatfishBabelConfig;
+  postcss: BatfishPostcssConfig;
   fileLoaderExtensions: string[];
-  jsxtremeMarkdownOptions: Record<string, any>;
+  markdownOptions: Record<string, any>;
   pageSpecificCss: boolean;
   staticHtmlInlineDeferCss: boolean;
   includePromisePolyfill: boolean;
@@ -306,15 +383,15 @@ export interface BatfishConfig {
   incremental: boolean;
   unprocessedPageFiles?: string[];
   ignoreWithinPagesDirectory?: string[];
-  webpackConfigClientTransform?: BatfishWebpackConfigClientTransform;
-  webpackConfigStaticTransform?: BatfishWebpackConfigStaticTransform;
   port: number;
   verbose: boolean;
   spa: boolean;
   sitemap: boolean | BatfishSitemapOptions;
-  webpackStats: boolean;
   includePages?: string[];
 }
+
+/** @deprecated Use `SiteConfig`. */
+export type BatfishConfig = SiteConfig;
 
 /** Site data passed to data selector functions. */
 export interface BatfishSiteData {

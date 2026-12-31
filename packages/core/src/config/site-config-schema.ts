@@ -1,5 +1,39 @@
 import { z } from 'zod';
 
+const webpackStaticConfigSchema = z
+  .object({
+    ignore: z.unknown().optional(),
+    stubComponents: z.array(z.string()).optional()
+  })
+  .strict();
+
+const webpackConfigSchema = z
+  .object({
+    loaders: z.array(z.record(z.string(), z.unknown())).optional(),
+    plugins: z.array(z.unknown()).optional(),
+    static: webpackStaticConfigSchema.optional(),
+    clientTransform: z.unknown().optional(),
+    staticTransform: z.unknown().optional(),
+    stats: z.boolean().optional()
+  })
+  .strict();
+
+const babelConfigSchema = z
+  .object({
+    plugins: z.array(z.unknown()).optional(),
+    presets: z.array(z.unknown()).optional(),
+    presetEnv: z.record(z.string(), z.unknown()).optional(),
+    exclude: z.unknown().optional(),
+    include: z.array(z.unknown()).optional()
+  })
+  .strict();
+
+const postcssConfigSchema = z
+  .object({
+    plugins: z.unknown().optional()
+  })
+  .strict();
+
 /**
  * Zod schema for the top-level SiteConfig input surface.
  *
@@ -27,23 +61,16 @@ export const siteConfigSchema = z
     prefetchLinks: z.boolean().optional(),
     routeProgress: z.boolean().optional(),
     manageScrollRestoration: z.boolean().optional(),
-    webpackLoaders: z.array(z.record(z.string(), z.unknown())).optional(),
-    webpackPlugins: z.array(z.unknown()).optional(),
+    webpack: webpackConfigSchema.optional(),
     plugins: z
       .union([z.array(z.unknown()), z.record(z.string(), z.unknown())])
       .optional(),
-    webpackStaticIgnore: z.unknown().optional(),
-    webpackStaticStubReactComponent: z.array(z.string()).optional(),
-    babelPlugins: z.array(z.unknown()).optional(),
-    babelPresets: z.array(z.unknown()).optional(),
-    babelPresetEnvOptions: z.record(z.string(), z.unknown()).optional(),
-    babelExclude: z.unknown().optional(),
-    babelInclude: z.array(z.unknown()).optional(),
-    postcssPlugins: z.unknown().optional(),
+    babel: babelConfigSchema.optional(),
+    postcss: postcssConfigSchema.optional(),
     fileLoaderExtensions: z
       .union([z.array(z.string()), z.unknown()])
       .optional(),
-    jsxtremeMarkdownOptions: z.record(z.string(), z.unknown()).optional(),
+    markdownOptions: z.record(z.string(), z.unknown()).optional(),
     pageSpecificCss: z.boolean().optional(),
     staticHtmlInlineDeferCss: z.boolean().optional(),
     includePromisePolyfill: z.boolean().optional(),
@@ -62,15 +89,12 @@ export const siteConfigSchema = z
     incremental: z.boolean().optional(),
     unprocessedPageFiles: z.array(z.string()).optional(),
     ignoreWithinPagesDirectory: z.array(z.string()).optional(),
-    webpackConfigClientTransform: z.unknown().optional(),
-    webpackConfigStaticTransform: z.unknown().optional(),
     port: z.number().optional(),
     verbose: z.boolean().optional(),
     spa: z.boolean().optional(),
     sitemap: z
       .union([z.boolean(), z.record(z.string(), z.unknown())])
       .optional(),
-    webpackStats: z.boolean().optional(),
     includePages: z.array(z.string()).optional()
   })
   .strict();

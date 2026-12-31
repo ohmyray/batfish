@@ -71,9 +71,8 @@ const createMockBabelConfig = (outputDirectory: string) => {
 describe('writeBabelrc', () => {
   beforeEach(() => {
     mockvalidateConfig.mockValidatedConfig = {
-      babelPresets: [],
-      babelPlugins: [],
-      jsxtremeMarkdownOptions: {}
+      babel: { presets: [], plugins: [] },
+      markdownOptions: {}
     };
   });
 
