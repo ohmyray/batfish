@@ -484,3 +484,11 @@ OptimizePlugin, EcoPlugin, BatfishBuildOrchestrator]`; the development
   `getPostcssPlugins(config, { minify: false })` omits CSSO when Lightning CSS
   owns minification. See
   [ADR 0024](./adr/0024-lightningcss-stylesheet-minification.md).
+
+## Build lifecycle helper (P25)
+
+- `cordis/helpers/build-lifecycle.ts` owns the remaining orchestration
+  lifecycle: performance/progress setup, incremental state and up-to-date fast
+  path, stage-helper invocation, and final event/notification/error handling.
+  `BuildOrchestrator` is now a thin Cordis service adapter. See
+  [ADR 0025](./adr/0025-build-lifecycle-helper.md).
