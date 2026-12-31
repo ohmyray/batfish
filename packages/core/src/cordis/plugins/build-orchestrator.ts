@@ -1,26 +1,12 @@
-import type {
-  BatfishBuildOrchestratorContract,
-  BatfishPageCacheOptions
-} from '@israyyo/batfish-types';
+import type { BatfishBuildOrchestratorContract } from '@israyyo/batfish-types';
 
 import { Service } from 'cordis';
 import type { Context } from 'cordis';
 import appendTaskTime from '../../shared/time/append-task-time';
 import now from '../../shared/time/now';
-import {
-  buildClientBundle,
-  restoreClientBundle
-} from '../helpers/build-client';
-import {
-  compileStaticBundle,
-  compileStylesheets
-} from '../helpers/build-compilation';
-import {
-  collectCompilerDependencies,
-  createIncrementalBuildPlan
-} from '../helpers/build-incremental';
+import { runBuildCompilationStages } from '../helpers/build-compilation-stages';
+import { createIncrementalBuildPlan } from '../helpers/build-incremental';
 import { createBuildProgressTracker } from '../helpers/build-progress';
-import { createRenderPreparation } from '../helpers/build-render';
 import { runBuildOutputStages } from '../helpers/build-output-stages';
 
 export default class BatfishBuildOrchestrator
@@ -81,127 +67,16 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
       emitProgress: (update) => reporter.progress(update),
       emitNotification
     });
-    const progressWeights = progress.weights;
     const reportProgress = progress.report;
-    const completeProgress = progress.complete;
-    const logTask = progress.logTask;
-
-    const outputDirectory = configService.outputDirectory;
-    const assetsDirectory = configService.assetsDirectory;
-    const tailoredBatfishConfig = configService.assetsConfig;
-
-    let preloadScheduled = false;
-    const scheduleStageModulePreload = () => {
-      if (preloadScheduled) return;
-      preloadScheduled = true;
-      // Rspack compiles on native threads, so loading modules needed after
-      // bundling in a setImmediate callback overlaps with that work instead
-      // of delaying the first compiler run. Incremental builds may reuse the
-      // cached HTML without touching either module, so don't load them
-      // unless they are guaranteed to be needed.
-      if (!batfishConfig.incremental) {
-        ctx.batfishHtml.preloadBuild();
-        if (shouldInlineCss) {
-          ctx.batfishHtml.preloadInlineCss();
-        }
-      }
-    };
-
-    let clientChunkHashes: Record<string, string> = {};
-    const dependencyPaths = new Set<string>();
-
-    // When only stylesheets changed, the incremental build state lets us
-    // restore the previous client bundle instead of invoking Rspack again.
-    let reusableClientCacheKey: string | undefined;
-    let clientCacheKey: string | undefined;
-
-    const buildClient = async () => {
-      emitNotification('Bundling files for the browser ...');
-      const result = await buildClientBundle({
-        config: batfishConfig,
-        compileConfig: tailoredBatfishConfig,
-        outputDirectory,
-        assetsDirectory,
-        webpack: ctx.batfishWebpack,
-        buildCache: ctx.batfishBuildCache,
-        performance,
-        scheduleStageModulePreload,
-        onCompiled(stats, chunkHashes) {
-          clientChunkHashes = chunkHashes;
-          collectCompilerDependencies(stats, dependencyPaths);
-          emitNotification(
-            appendTaskTime(
-              'Finished bundling files for the browser',
-              stats.startTime,
-              stats.endTime
-            )
-          );
-        }
-      });
-      if (result.cacheKey) clientCacheKey = result.cacheKey;
-    };
-
-    const buildOrReuseClient = async () => {
-      if (reusableClientCacheKey) {
-        const startTime = now();
-        const restored = await restoreClientBundle({
-          config: batfishConfig,
-          cacheKey: reusableClientCacheKey,
-          assetsDirectory,
-          buildCache: ctx.batfishBuildCache,
-          performance
-        });
-        if (restored.restored) {
-          clientChunkHashes = restored.chunkHashes;
-          clientCacheKey = restored.cacheKey;
-          emitNotification(
-            appendTaskTime('Reused cached browser bundle', startTime)
-          );
-          return;
-        }
-      }
-      return buildClient();
-    };
-
-    const buildStatic = async () => {
-      emitNotification('Processing files for static HTML ...');
-      const stats = await compileStaticBundle({
-        compileConfig: tailoredBatfishConfig,
-        webpack: ctx.batfishWebpack,
-        performance
-      });
-      collectCompilerDependencies(stats, dependencyPaths);
-      emitNotification(
-        appendTaskTime(
-          'Finished processing files for static HTML',
-          stats.startTime,
-          stats.endTime
-        )
-      );
-    };
-
-    let cssFilename: string | undefined;
-
-    const buildCss = async () => {
-      cssFilename = await compileStylesheets({
-        config: batfishConfig,
-        assetsDirectory,
-        stylesheets: ctx.batfishStylesheets,
-        performance
-      });
-    };
-
     const buildStartTime = now();
     setImmediate(() => {
       emitNotification('Starting build ...');
       reportProgress('Starting build ...');
     });
 
-    const setupLabel = stylesheetsIsEmpty
-      ? 'Bundling assets and copying files ...'
-      : 'Bundling assets and compiling CSS ...';
-
+    const dependencyPaths = new Set<string>();
     let deferStaticCompilation = false;
+    let reusableClientCacheKey: string | undefined;
     if (batfishConfig.incremental) {
       const stateCheck = await performance.measureStage(
         'incremental-state-check',
@@ -241,90 +116,24 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
         reusableClientCacheKey = incrementalPlan.reusableClientCacheKey;
       }
     }
-    await performance.measureStage('clear-output', () =>
-      ctx.batfishWorkspace.clearOutput(batfishConfig)
-    );
-    progress.complete(progressWeights.prepare, setupLabel);
-    const trackSetup = (weight: number, task: () => Promise<any>) => {
-      return task().then((result: any) => {
-        completeProgress(weight, setupLabel);
-        return result;
-      });
-    };
-    const tasks: Promise<any>[] = [
-      trackSetup(progressWeights.client, buildOrReuseClient),
-      ...(deferStaticCompilation
-        ? []
-        : [trackSetup(progressWeights.static, buildStatic)]),
-      trackSetup(progressWeights.copy, () => {
-        return logTask('copying non-page files', () => {
-          return performance.measureStage('copy-assets', () => {
-            return ctx.batfishAssets.copy(batfishConfig);
-          });
-        });
-      })
-    ];
-    if (!stylesheetsIsEmpty) {
-      tasks.unshift(
-        trackSetup(progressWeights.css, () => {
-          return logTask('compiling css', buildCss);
-        })
-      );
-    }
-    await Promise.all(tasks);
-    await performance.measureStage('register-assets', () => {
-      ctx.batfishAssets.registerCompiledAssets({
-        outputDirectory,
-        assetsDirectory,
-        cssFilename
-      });
-    });
 
-    let pageCacheOptions: BatfishPageCacheOptions | undefined;
-    let routeManifestEntries: any[] | undefined;
-    let pageCacheComplete = false;
-    let templateCacheComplete = false;
-    if (batfishConfig.incremental) {
-      const plan = await performance.measureStage('plan-page-cache', () =>
-        ctx.batfishRender.planPageCache({
-          config: batfishConfig,
-          cssFilename,
-          clientChunkHashes,
-          assetsDirectory,
-          shouldInlineCss,
-          deferStaticCompilation
-        })
-      );
-      pageCacheOptions = plan.pageCache;
-      routeManifestEntries = plan.routes;
-      pageCacheComplete = plan.pageCacheComplete;
-      templateCacheComplete = plan.templateCacheComplete;
-    }
-    const renderPreparation = createRenderPreparation({
-      pageCacheOptions,
-      routeManifestEntries,
-      pageCacheComplete,
-      templateCacheComplete,
+    const compilation = await runBuildCompilationStages({
+      configService,
+      workspace: ctx.batfishWorkspace,
+      webpack: ctx.batfishWebpack,
+      stylesheets: ctx.batfishStylesheets,
+      assets: ctx.batfishAssets,
+      html: ctx.batfishHtml,
+      buildCache: ctx.batfishBuildCache,
+      render: ctx.batfishRender,
+      performance,
+      progress,
+      dependencyPaths,
+      deferStaticCompilation,
+      reusableClientCacheKey,
       shouldInlineCss,
-      deferStaticCompilation
+      emitNotification
     });
-    const skippedStaticCompilation = renderPreparation.skippedStaticCompilation;
-    if (deferStaticCompilation) {
-      if (skippedStaticCompilation) {
-        performance.recordStage({
-          name: 'compile-static',
-          durationMs: 0,
-          status: 'skipped',
-          metadata: { reason: 'all-pages-cached' }
-        });
-        completeProgress(progressWeights.static, setupLabel);
-        emitNotification(
-          'Skipped compiling static HTML; all pages reused from cache.'
-        );
-      } else {
-        await trackSetup(progressWeights.static, buildStatic);
-      }
-    }
 
     await runBuildOutputStages({
       configService,
@@ -335,11 +144,11 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
       buildCache: ctx.batfishBuildCache,
       performance,
       progress,
-      renderPreparation,
-      pageCacheOptions,
-      cssFilename,
+      renderPreparation: compilation.renderPreparation,
+      pageCacheOptions: compilation.pageCacheOptions,
+      cssFilename: compilation.cssFilename,
       dependencyPaths,
-      clientCacheKey,
+      clientCacheKey: compilation.clientCacheKey,
       shouldInlineCss,
       shouldGenerateSitemap,
       emitNotification

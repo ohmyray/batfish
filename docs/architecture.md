@@ -465,3 +465,12 @@ See [ADR 0005](./adr/0005-page-and-asset-registries.md).
   build-state persistence stages, preserving their progress and performance
   boundaries. `BuildOrchestrator` delegates this block after compilation. See
   [ADR 0022](./adr/0022-build-output-stages-helper.md).
+
+## Build compilation stages helper (P23)
+
+- `cordis/helpers/build-compilation-stages.ts` now owns the compilation stage
+  group: preload scheduling, client compile/cache restore, static/CSS
+  compilation, asset copy/registration, page-cache planning, and deferred
+  static handling. `BuildOrchestrator` delegates this group and remains a thin
+  lifecycle/incremental coordinator. See
+  [ADR 0023](./adr/0023-build-compilation-stages-helper.md).
