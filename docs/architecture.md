@@ -523,3 +523,11 @@ OptimizePlugin, EcoPlugin, BatfishBuildOrchestrator]`; the development
   `html-cache.ts` keeps page/template storage, restoration, finalization, and
   pruning while re-exporting the key API. See
   [ADR 0029](./adr/0029-html-cache-keys-module.md).
+
+## Remote stylesheet module (P30)
+
+- `build/css/remote-stylesheet.ts` owns remote stylesheet disk/in-memory
+  caches, Cache-Control freshness, conditional HTTP downloads, and error
+  reporting; `compile-stylesheets.ts` keeps compilation and concatenation and
+  delegates remote fetching. See
+  [ADR 0030](./adr/0030-remote-stylesheet-module.md).
