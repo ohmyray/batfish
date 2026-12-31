@@ -386,3 +386,9 @@ See [ADR 0005](./adr/0005-page-and-asset-registries.md).
   Registering the same path replaces the previous entry, and a disposer only
   removes its own registration if it is still current. See
   [ADR 0012](./adr/0012-asset-registry-path-uniqueness.md).
+
+## Derived Cordis event payload map (P13)
+
+- `BatfishCordisEventMap` is now derived from
+  `BatfishCordisEventSignatures` as a mapped type over all event names. See
+  [ADR 0013](./adr/0013-derived-cordis-event-payload-map.md).

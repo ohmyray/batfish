@@ -3,6 +3,10 @@ import {
   createBatfishApp,
   BatfishEventBus
 } from '../../../packages/core/src/cordis/index';
+import type {
+  BatfishConfig,
+  BatfishCordisEventMap
+} from '../../../packages/types/src/index';
 
 describe('BatfishEventBus (batfishEvents)', () => {
   test('awaits async listeners and removes them through the disposer', async () => {
@@ -93,5 +97,15 @@ describe('BatfishEventBus (batfishEvents)', () => {
 
     dispose();
     await app.dispose();
+  });
+
+  test('derives event payload map from lifecycle signatures', () => {
+    const config = {} as BatfishConfig;
+    const renderConfig: BatfishCordisEventMap['batfish/render/before'] = config;
+    const cssFilename: BatfishCordisEventMap['batfish/css/after'] = undefined;
+    const done: BatfishCordisEventMap['batfish/done'] = undefined;
+    expect(renderConfig).toBe(config);
+    expect(cssFilename).toBeUndefined();
+    expect(done).toBeUndefined();
   });
 });

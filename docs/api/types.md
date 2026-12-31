@@ -186,31 +186,6 @@ Payload map for legacy `EventEmitter` events emitted by the Node API.
 | `progress` | `BatfishProgress` |  |
 | `done` | `undefined` |  |
 
-### `BatfishCordisEventMap`
-
-Payload map for typed Cordis events emitted by the Batfish runtime.
-
-| Member | Type / Signature | Description |
-| --- | --- | --- |
-| `'batfish/notification'` | `string` |  |
-| `'batfish/progress'` | `BatfishProgress` |  |
-| `'batfish/error'` | `unknown` |  |
-| `'batfish/done'` | `undefined` |  |
-| `'batfish/build/before'` | `import('./config').BatfishConfig` |  |
-| `'batfish/build/after'` | `import('./config').BatfishConfig` |  |
-| `'batfish/start/ready'` | `number` |  |
-| `'batfish/server/listening'` | `number` |  |
-| `'batfish/write-babelrc'` | `string` |  |
-| `'batfish/plugins/change'` | `BatfishPluginsChangeEvent` |  |
-| `'batfish/reload'` | `import('./config').BatfishReloadEvent` |  |
-| `'batfish/watch/first-compile'` | `undefined` |  |
-| `'batfish/webpack/client-config'` | `any` |  |
-| `'batfish/webpack/static-config'` | `any` |  |
-| `'batfish/css/before'` | `import('./config').BatfishConfig` |  |
-| `'batfish/css/after'` | `string \| undefined` |  |
-| `'batfish/html/before'` | `import('./config').BatfishConfig` |  |
-| `'batfish/html/after'` | `import('./config').BatfishConfig` |  |
-
 ### `BatfishCordisEventSignatures`
 
 Signatures for typed Cordis lifecycle events emitted by the Batfish runtime. This is the single source of truth used by Cordis context augmentation and the typed `batfishEvents` event bus.
@@ -270,6 +245,18 @@ Handler type inferred from a known lifecycle event's signature.
 type BatfishEventHandler<E extends string> = (
   ...args: BatfishEventArgs<E>
 ) => any;
+```
+
+### `BatfishCordisEventMap`
+
+Payload map for typed Cordis events emitted by the Batfish runtime. Derived from `BatfishCordisEventSignatures`: each event maps to its first argument, or `undefined` when the event has no arguments. Multi-argument events should use `BatfishCordisEventSignatures` / `BatfishEventArgs` for the full tuple.
+
+```ts
+type BatfishCordisEventMap = {
+  [E in BatfishEventName]: BatfishCordisEventFirstArgument<
+    BatfishCordisEventSignatures[E]
+  >;
+};
 ```
 
 ## Configuration
