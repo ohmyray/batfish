@@ -23,8 +23,11 @@ import BatfishWatcher from './services/watcher';
 import BatfishBabelrc from './services/babelrc';
 import BatfishPageRegistry from './services/page-registry';
 import BatfishAssetRegistry from './services/asset-registry';
+import BatfishEventBus from './services/event-bus';
 import BatfishBuildOrchestrator from './plugins/build-orchestrator';
 import BatfishOutput from './plugins/output';
+import RenderPlugin from './plugins/render';
+import EcoPlugin from './plugins/eco';
 import HMRBridge from './plugins/hmr-bridge';
 import DevServerPlugin from './plugins/dev-server';
 import ContentPlugin from './plugins/content';
@@ -204,8 +207,11 @@ export {
   BatfishBabelrc,
   BatfishPageRegistry,
   BatfishAssetRegistry,
+  BatfishEventBus,
   BatfishBuildOrchestrator,
   BatfishOutput,
+  RenderPlugin,
+  EcoPlugin,
   HMRBridge,
   DevServerPlugin,
   ContentPlugin,

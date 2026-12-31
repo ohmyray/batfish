@@ -1,0 +1,37 @@
+import { Service } from 'cordis';
+import type { Context } from 'cordis';
+import type { BatfishEventBusContract } from '@israyyo/batfish-types';
+
+/**
+ * Event bus backed by Cordis hooks.
+ *
+ * `emit` uses Cordis parallel dispatch so every listener is awaited and a
+ * throwing listener surfaces through the returned promise. Listeners registered
+ * through `on` receive an idempotent disposer; callers should register it from
+ * `ctx.effect` so plugin unmounts remove their subscriptions.
+ */
+export default class BatfishEventBus
+  extends Service
+  implements BatfishEventBusContract
+{
+  private readonly serviceContext: Context;
+
+  constructor(ctx: Context) {
+    super(ctx, 'batfishEvents');
+    this.serviceContext = ctx;
+  }
+
+  on(event: string, handler: (...args: any[]) => any): () => void {
+    const off = this.serviceContext.on(event as any, handler as any);
+    let disposed = false;
+    return () => {
+      if (disposed) return;
+      disposed = true;
+      off();
+    };
+  }
+
+  async emit(event: string, ...args: any[]): Promise<void> {
+    await (this.serviceContext as any).parallel(event, ...args);
+  }
+}

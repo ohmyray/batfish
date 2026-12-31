@@ -825,6 +825,42 @@ Contract for copying and watching non-page files (`batfishAssets`).
 | `copy` | `copy(config: BatfishConfig): Promise<void>` |  |
 | `watch` | `watch( config: BatfishConfig, options?: Partial<BatfishWatcherOptions> ): Promise<(() => void) \| undefined>` |  |
 
+### `BatfishRenderedPage`
+
+A rendered page recorded by the static HTML build.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `routePath` | `string` |  |
+| `cacheKey?` | `string` |  |
+| `filePath` | `string` |  |
+
+### `BatfishHtmlBuildResult`
+
+Result returned by the static HTML renderer when metadata is available.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `totalPages?` | `number` |  |
+| `renderedFiles?` | `string[]` |  |
+| `renderedPages?` | `BatfishRenderedPage[]` |  |
+| `manifestJs?` | `string` |  |
+| `cssUrl?` | `string` |  |
+| `cssUrlPlaceholder?` | `boolean` |  |
+| `inlineCssApplied?` | `boolean` |  |
+
+### `BatfishRenderOptions`
+
+Options controlling incremental rendering and page-cache restoration.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `pageCache?` | `{ cacheDirectory: string; routeKeys?: Record<string, string>; templateCacheDirectory?: string; templateRouteKeys?: Record<string, string>; inlineCssTemplate?: boolean; }` |  |
+| `restoreCachedPagesOnly?` | `boolean` |  |
+| `restoreTemplatePagesOnly?` | `boolean` |  |
+| `inlineTemplatePages?` | `boolean` |  |
+| `routes?` | `any[]` |  |
+
 ### `BatfishHtmlContract`
 
 Contract for HTML rendering and post-build generation (`batfishHtml`).
@@ -833,7 +869,7 @@ Contract for HTML rendering and post-build generation (`batfishHtml`).
 | --- | --- | --- |
 | `preloadBuild` | `preloadBuild(): void` |  |
 | `preloadInlineCss` | `preloadInlineCss(): void` |  |
-| `build` | `build(config: BatfishConfig, cssFilename?: string): Promise<void>` |  |
+| `build` | `build( config: BatfishConfig, cssFilename?: string, options?: BatfishRenderOptions ): Promise<BatfishHtmlBuildResult \| undefined>` |  |
 | `inlineCss` | `inlineCss( outputDirectory: string, cssFilename: string, options: BatfishOptions ): Promise<void>` |  |
 | `generateSitemap` | `generateSitemap(config: BatfishConfig): Promise<void>` |  |
 
@@ -957,6 +993,31 @@ Contract for the built-in build coordination plugin (`batfishBuildOrchestrator`)
 | --- | --- | --- |
 | `run` | `run(): Promise<void>` | Run the build pipeline and resolve when the build has finished. |
 
+### `BatfishEventBusContract`
+
+Contract for the event bus used for extensible async lifecycle broadcasts (`batfishEvents`).
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `on` | `on(event: string, handler: (...args: any[]) => any): () => void` | Subscribe to a lifecycle event; returns an idempotent disposer. |
+| `emit` | `emit(event: string, ...args: any[]): Promise<void>` | Broadcast an event and await all listeners. |
+
+### `BatfishRenderContract`
+
+Contract for the built-in render plugin (`batfishRender`).
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `render` | `render( config: BatfishConfig, cssFilename?: string, options?: BatfishRenderOptions ): Promise<BatfishHtmlBuildResult \| undefined>` | Render static HTML and register the resulting page assets. |
+
+### `BatfishEcoContract`
+
+Contract for the built-in eco plugin (`batfishEco`).
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `generateSitemap` | `generateSitemap(config: BatfishConfig): Promise<void>` | Generate the sitemap and register it in the asset registry. |
+
 ### `BatfishPageDiscoveryOptions`
 
 Options passed to page discovery strategies.
@@ -973,9 +1034,7 @@ A page discovery strategy registered in `batfishPages`.
 type BatfishPageDiscoveryStrategy = (
   config: BatfishConfig,
   options: BatfishPageDiscoveryOptions
-) =>
-  | Promise<Record<string, BatfishPageData>>
-  | Record<string, BatfishPageData>;
+) => Promise<Record<string, BatfishPageData>> | Record<string, BatfishPageData>;
 ```
 
 ### `BatfishPageRegistryContract`
@@ -1079,6 +1138,9 @@ Extends `Context`.
 | `batfishPlugins` | `BatfishPluginsContract` |  |
 | `batfishConfig` | `BatfishConfigServiceContract` |  |
 | `batfishBuildOrchestrator` | `BatfishBuildOrchestratorContract` |  |
+| `batfishEvents` | `BatfishEventBusContract` |  |
+| `batfishRender` | `BatfishRenderContract` |  |
+| `batfishEco` | `BatfishEcoContract` |  |
 | `batfishPages` | `BatfishPageRegistryContract` |  |
 | `batfishAssetRegistry` | `BatfishAssetRegistryContract` |  |
 | `batfishContent` | `BatfishContentContract` |  |

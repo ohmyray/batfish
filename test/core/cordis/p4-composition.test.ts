@@ -3,6 +3,8 @@ import {
   createBatfishApp,
   BatfishBuildOrchestrator,
   BatfishOutput,
+  RenderPlugin,
+  EcoPlugin,
   HMRBridge,
   DevServerPlugin
 } from '../../../packages/core/src/cordis/index';
@@ -13,6 +15,8 @@ describe('P4 plugin composition', () => {
     const build = resolveCommand('build', {}, undefined);
     expect(build.builtinPlugins).toEqual([
       BatfishOutput,
+      RenderPlugin,
+      EcoPlugin,
       BatfishBuildOrchestrator
     ]);
 
@@ -25,6 +29,8 @@ describe('P4 plugin composition', () => {
     const defaultProfile = resolveCommand(undefined, {}, undefined);
     expect(defaultProfile.builtinPlugins).toEqual([
       BatfishOutput,
+      RenderPlugin,
+      EcoPlugin,
       BatfishBuildOrchestrator
     ]);
   });

@@ -190,9 +190,11 @@ links.
   (`batfishPlugins`), logging (`batfishReporter`), temporary workspaces
   (`batfishWorkspace`), Rspack compilation (`batfishWebpack`), stylesheets
   (`batfishStylesheets`), generated pages and context modules
-  (`batfishAssets`), HTML rendering (`batfishHtml`), HTTP servers
-  (`batfishServer`), file watching (`batfishWatcher`), and `.babelrc`
-  generation (`batfishBabelrc`). `batfishPlugins` exposes `use`, `list`, `get`,
+  (`batfishAssets`), HTML rendering (`batfishHtml`), page discovery and output
+  asset registries (`batfishPages`, `batfishAssetRegistry`), async lifecycle
+  broadcasts (`batfishEvents`), render and eco stages (`batfishRender`,
+  `batfishEco`), HTTP servers (`batfishServer`), file watching
+  (`batfishWatcher`), and `.babelrc` generation (`batfishBabelrc`). `batfishPlugins` exposes `use`, `list`, `get`,
   `update`, `restart`, and `dispose`, and emits `batfish/plugins/change` with
   live fiber state descriptors. Plugins and services can declare Cordis
   `Config` Standard Schema validation; Cordis validates configuration before
@@ -301,3 +303,24 @@ business logic to the kernel:
   registry clears on `batfish/build/before` and on disposal.
 
 See [ADR 0005](./adr/0005-page-and-asset-registries.md).
+
+## Event bus and render/eco plugins (P6)
+
+- `batfishEvents` (`BatfishEventBus`) is a thin Cordis-backed event bus for
+  extensible async lifecycle broadcasts. `on(event, handler)` returns an
+  idempotent disposer, and `emit(event, ...args)` dispatches through Cordis
+  `parallel` so every listener is awaited. Calls that need typed return values
+  continue to use services; the bus is only for broadcast notifications.
+- `RenderPlugin` provides `batfishRender`. It wraps `batfishHtml.build`,
+  normalizes optional render metadata, registers rendered HTML pages in
+  `batfishAssetRegistry`, and emits `batfish/render/before|after` through the
+  event bus. The underlying `batfishHtml` service and its
+  `batfish/html/before|after` events remain for compatibility.
+- `EcoPlugin` provides `batfishEco`. It generates the sitemap through
+  `batfishOutput.generateSitemap`, registers the `sitemap.xml` asset, and emits
+  `batfish/eco/before|after`.
+- Production/default built-in composition is `[BatfishOutput, RenderPlugin,
+  EcoPlugin, BatfishBuildOrchestrator]`; the development profile is unchanged.
+  `BuildOrchestrator` delegates rendering to `batfishRender` and sitemap output
+  to `batfishEco` instead of registering HTML/sitemap assets itself. See
+  [ADR 0006](./adr/0006-event-bus-and-render-eco-plugins.md).

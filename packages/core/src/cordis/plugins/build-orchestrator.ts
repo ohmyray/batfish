@@ -12,19 +12,11 @@ import appendTaskTime from '../../shared/time/append-task-time';
 import { capitalize } from '../../shared/utils/helpers';
 import now from '../../shared/time/now';
 import getChunkHashes from '../../shared/utils/get-chunk-hashes';
+import toOutputRelativePath from '../helpers/output-path';
 const loadHtmlCache = () => import('../../build/cache/html-cache');
 const loadBuildState = () => import('../../build/cache/build-state');
 const loadClientArtifactCache = () =>
   import('../../build/cache/client-artifact-cache');
-
-function toOutputRelativePath(
-  outputDirectory: string,
-  filePath: string
-): string {
-  return path
-    .relative(outputDirectory, path.resolve(outputDirectory, filePath))
-    .replace(/\\/g, '/');
-}
 
 function collectCompilerDependencies(
   stats: BatfishCompilerStats,
@@ -69,6 +61,8 @@ export default class BatfishBuildOrchestrator
     'batfishStylesheets',
     'batfishAssets',
     'batfishHtml',
+    'batfishRender',
+    'batfishEco',
     'batfishOutput',
     'batfishAssetRegistry'
   ];
@@ -505,7 +499,7 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
     let totalPageCount = 0;
 
     reportProgress('Writing static HTML ...');
-    await logTask('writing static HTML', () => {
+    await logTask('writing static HTML', async () => {
       const buildOptions: any = {};
       if (pageCacheOptions) {
         buildOptions.pageCache = pageCacheOptions;
@@ -518,48 +512,34 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
           buildOptions.routes = routeManifestEntries || [];
         }
       }
-      const buildPromise: Promise<any> = pageCacheOptions
-        ? (
-            ctx.batfishHtml.build as (
-              config: any,
-              cssFilename?: string,
-              options?: any
-            ) => Promise<any>
-          )(batfishConfig, cssFilename, buildOptions)
-        : ctx.batfishHtml.build(batfishConfig, cssFilename);
-      return buildPromise.then((result: any) => {
-        if (result && typeof result === 'object') {
-          totalPageCount =
-            typeof result.totalPages === 'number' ? result.totalPages : 0;
-          if (Array.isArray(result.renderedFiles)) {
-            renderedFiles = result.renderedFiles;
-          }
-          if (Array.isArray(result.renderedPages)) {
-            renderedPages = result.renderedPages;
-          }
-          if (pageCacheOptions) {
-            renderedManifestJs = result.manifestJs;
-            renderedCssUrl =
-              typeof result.cssUrl === 'string' ? result.cssUrl : undefined;
-            renderedCssUrlPlaceholder = Boolean(result.cssUrlPlaceholder);
-            templateInlineCssApplied = Boolean(result.inlineCssApplied);
-          }
+      const result = pageCacheOptions
+        ? await ctx.batfishRender.render(
+            batfishConfig,
+            cssFilename,
+            buildOptions
+          )
+        : await ctx.batfishRender.render(batfishConfig, cssFilename);
+      if (result && typeof result === 'object') {
+        totalPageCount =
+          typeof result.totalPages === 'number' ? result.totalPages : 0;
+        if (Array.isArray(result.renderedFiles)) {
+          renderedFiles = result.renderedFiles;
         }
-      });
+        if (Array.isArray(result.renderedPages)) {
+          renderedPages = result.renderedPages;
+        }
+        if (pageCacheOptions) {
+          renderedManifestJs = result.manifestJs;
+          renderedCssUrl =
+            typeof result.cssUrl === 'string' ? result.cssUrl : undefined;
+          renderedCssUrlPlaceholder = Boolean(result.cssUrlPlaceholder);
+          templateInlineCssApplied = Boolean(result.inlineCssApplied);
+        }
+      }
     }).then(() => {
       completeProgress(progressWeights.html, 'Writing static HTML ...');
     });
 
-    if (renderedPages) {
-      for (const page of renderedPages) {
-        ctx.batfishAssetRegistry.register({
-          kind: 'html',
-          source: 'batfishHtml',
-          path: toOutputRelativePath(outputDirectory, page.filePath),
-          route: page.routePath
-        });
-      }
-    }
     if (totalPageCount > 0 && renderedFiles) {
       reusedPageCount = Math.max(0, totalPageCount - renderedFiles.length);
     }
@@ -612,13 +592,8 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
     if (shouldGenerateSitemap) {
       reportProgress('Building sitemap ...');
       await logTask('building sitemap', () => {
-        return ctx.batfishOutput.generateSitemap(batfishConfig);
+        return ctx.batfishEco.generateSitemap(batfishConfig);
       }).then(() => {
-        ctx.batfishAssetRegistry.register({
-          kind: 'sitemap',
-          source: 'batfishOutput',
-          path: 'sitemap.xml'
-        });
         completeProgress(progressWeights.sitemap, 'Building sitemap ...');
       });
     }

@@ -97,11 +97,48 @@ export interface BatfishAssetsContract {
   ): Promise<(() => void) | undefined>;
 }
 
+/** A rendered page recorded by the static HTML build. */
+export interface BatfishRenderedPage {
+  routePath: string;
+  cacheKey?: string;
+  filePath: string;
+}
+
+/** Result returned by the static HTML renderer when metadata is available. */
+export interface BatfishHtmlBuildResult {
+  totalPages?: number;
+  renderedFiles?: string[];
+  renderedPages?: BatfishRenderedPage[];
+  manifestJs?: string;
+  cssUrl?: string;
+  cssUrlPlaceholder?: boolean;
+  inlineCssApplied?: boolean;
+}
+
+/** Options controlling incremental rendering and page-cache restoration. */
+export interface BatfishRenderOptions {
+  pageCache?: {
+    cacheDirectory: string;
+    routeKeys?: Record<string, string>;
+    templateCacheDirectory?: string;
+    templateRouteKeys?: Record<string, string>;
+    inlineCssTemplate?: boolean;
+  };
+  restoreCachedPagesOnly?: boolean;
+  restoreTemplatePagesOnly?: boolean;
+  inlineTemplatePages?: boolean;
+  routes?: any[];
+}
+
 /** Contract for HTML rendering and post-build generation (`batfishHtml`). */
 export interface BatfishHtmlContract {
   preloadBuild(): void;
   preloadInlineCss(): void;
-  build(config: BatfishConfig, cssFilename?: string): Promise<void>;
+  build(
+    config: BatfishConfig,
+    cssFilename?: string,
+    options?: BatfishRenderOptions
+  ): Promise<BatfishHtmlBuildResult | undefined>;
   inlineCss(
     outputDirectory: string,
     cssFilename: string,
@@ -230,6 +267,30 @@ export interface BatfishBuildOrchestratorContract {
   run(): Promise<void>;
 }
 
+/** Contract for the event bus used for extensible async lifecycle broadcasts (`batfishEvents`). */
+export interface BatfishEventBusContract {
+  /** Subscribe to a lifecycle event; returns an idempotent disposer. */
+  on(event: string, handler: (...args: any[]) => any): () => void;
+  /** Broadcast an event and await all listeners. */
+  emit(event: string, ...args: any[]): Promise<void>;
+}
+
+/** Contract for the built-in render plugin (`batfishRender`). */
+export interface BatfishRenderContract {
+  /** Render static HTML and register the resulting page assets. */
+  render(
+    config: BatfishConfig,
+    cssFilename?: string,
+    options?: BatfishRenderOptions
+  ): Promise<BatfishHtmlBuildResult | undefined>;
+}
+
+/** Contract for the built-in eco plugin (`batfishEco`). */
+export interface BatfishEcoContract {
+  /** Generate the sitemap and register it in the asset registry. */
+  generateSitemap(config: BatfishConfig): Promise<void>;
+}
+
 /** Options passed to page discovery strategies. */
 export interface BatfishPageDiscoveryOptions {
   /** Page files added or changed since the previous discovery, when known. */
@@ -337,6 +398,9 @@ export interface BatfishCordisContext extends Context {
   batfishPlugins: BatfishPluginsContract;
   batfishConfig: BatfishConfigServiceContract;
   batfishBuildOrchestrator: BatfishBuildOrchestratorContract;
+  batfishEvents: BatfishEventBusContract;
+  batfishRender: BatfishRenderContract;
+  batfishEco: BatfishEcoContract;
   batfishPages: BatfishPageRegistryContract;
   batfishAssetRegistry: BatfishAssetRegistryContract;
   batfishContent: BatfishContentContract;
@@ -384,6 +448,9 @@ declare module 'cordis' {
   interface Context {
     batfishConfig: BatfishConfigServiceContract;
     batfishBuildOrchestrator: BatfishBuildOrchestratorContract;
+    batfishEvents: BatfishEventBusContract;
+    batfishRender: BatfishRenderContract;
+    batfishEco: BatfishEcoContract;
     batfishPages: BatfishPageRegistryContract;
     batfishAssetRegistry: BatfishAssetRegistryContract;
     batfishContent: BatfishContentContract;
@@ -435,5 +502,15 @@ declare module 'cordis' {
     ): void;
     'batfish/html/before'(batfishConfig: BatfishConfig): void;
     'batfish/html/after'(batfishConfig: BatfishConfig): void;
+    'batfish/render/before'(
+      batfishConfig: BatfishConfig,
+      cssFilename?: string
+    ): void;
+    'batfish/render/after'(
+      batfishConfig: BatfishConfig,
+      result?: BatfishHtmlBuildResult
+    ): void;
+    'batfish/eco/before'(batfishConfig: BatfishConfig): void;
+    'batfish/eco/after'(batfishConfig: BatfishConfig): void;
   }
 }

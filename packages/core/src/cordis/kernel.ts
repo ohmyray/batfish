@@ -24,8 +24,11 @@ import BatfishWatcher from './services/watcher';
 import BatfishBabelrc from './services/babelrc';
 import BatfishPageRegistry from './services/page-registry';
 import BatfishAssetRegistry from './services/asset-registry';
+import BatfishEventBus from './services/event-bus';
 import BatfishBuildOrchestrator from './plugins/build-orchestrator';
 import BatfishOutput from './plugins/output';
+import RenderPlugin from './plugins/render';
+import EcoPlugin from './plugins/eco';
 import ContentPlugin from './plugins/content';
 
 const coreServices = [
@@ -41,11 +44,17 @@ const coreServices = [
   BatfishWatcher,
   BatfishBabelrc,
   BatfishPageRegistry,
-  BatfishAssetRegistry
+  BatfishAssetRegistry,
+  BatfishEventBus
 ];
 
 const commonPlugins = [ContentPlugin];
-const defaultBuiltinPlugins = [BatfishOutput, BatfishBuildOrchestrator];
+const defaultBuiltinPlugins = [
+  BatfishOutput,
+  RenderPlugin,
+  EcoPlugin,
+  BatfishBuildOrchestrator
+];
 
 export interface BatfishRuntimeOptions {
   rawConfig?: BatfishConfigInput;

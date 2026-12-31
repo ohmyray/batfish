@@ -7,6 +7,8 @@ import type {
 import buildPlugin from './plugins/build';
 import BuildOrchestrator from './plugins/build-orchestrator';
 import OutputPlugin from './plugins/output';
+import RenderPlugin from './plugins/render';
+import EcoPlugin from './plugins/eco';
 import HMRBridge from './plugins/hmr-bridge';
 import DevServerPlugin from './plugins/dev-server';
 import startPlugin from './plugins/start';
@@ -20,7 +22,12 @@ const commandPlugins: Record<BatfishCommand, Component> = {
   [BatfishCommand.WriteBabelrc]: writeBabelrcPlugin
 };
 
-const productionPlugins: Component[] = [OutputPlugin, BuildOrchestrator];
+const productionPlugins: Component[] = [
+  OutputPlugin,
+  RenderPlugin,
+  EcoPlugin,
+  BuildOrchestrator
+];
 const developmentPlugins: Component[] = [HMRBridge, DevServerPlugin];
 
 const commandBuiltinPlugins: Partial<Record<BatfishCommand, Component[]>> = {
