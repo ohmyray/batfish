@@ -433,3 +433,11 @@ See [ADR 0005](./adr/0005-page-and-asset-registries.md).
   verbose builds print the formatted performance summary while default output
   is unchanged. See
   [ADR 0018](./adr/0018-performance-analysis-plugin.md).
+
+## Client bundle task helpers (P19)
+
+- `cordis/helpers/build-client.ts` now owns browser bundle compilation
+  (including preload ordering, stats persistence, incremental artifact saving)
+  and cached client artifact restore fallback with performance stage statuses.
+  `BuildOrchestrator` delegates both paths to these helpers. See
+  [ADR 0019](./adr/0019-build-client-helpers.md).

@@ -8,7 +8,10 @@ import { Service } from 'cordis';
 import type { Context } from 'cordis';
 import appendTaskTime from '../../shared/time/append-task-time';
 import now from '../../shared/time/now';
-import getChunkHashes from '../../shared/utils/get-chunk-hashes';
+import {
+  buildClientBundle,
+  restoreClientBundle
+} from '../helpers/build-client';
 import {
   collectCompilerDependencies,
   createIncrementalBuildPlan
@@ -108,18 +111,19 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
     let reusableClientCacheKey: string | undefined;
     let clientCacheKey: string | undefined;
 
-    const buildClient = () => {
+    const buildClient = async () => {
       emitNotification('Bundling files for the browser ...');
-      return performance
-        .measureStage('bundle-client', async () => {
-          const config = await ctx.batfishWebpack.createClientConfig(
-            tailoredBatfishConfig
-          );
-          scheduleStageModulePreload();
-          return ctx.batfishWebpack.compile(config);
-        })
-        .then(async (stats: BatfishCompilerStats) => {
-          clientChunkHashes = getChunkHashes(stats);
+      const result = await buildClientBundle({
+        config: batfishConfig,
+        compileConfig: tailoredBatfishConfig,
+        outputDirectory,
+        assetsDirectory,
+        webpack: ctx.batfishWebpack,
+        buildCache: ctx.batfishBuildCache,
+        performance,
+        scheduleStageModulePreload,
+        onCompiled(stats, chunkHashes) {
+          clientChunkHashes = chunkHashes;
           collectCompilerDependencies(stats, dependencyPaths);
           emitNotification(
             appendTaskTime(
@@ -128,48 +132,28 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
               stats.endTime
             )
           );
-          if (tailoredBatfishConfig.webpackStats) {
-            await ctx.batfishWebpack.writeStats(outputDirectory, stats);
-          }
-          if (batfishConfig.incremental) {
-            const savedKey = await performance.measureStage(
-              'save-client-cache',
-              () =>
-                ctx.batfishBuildCache.saveClientArtifacts({
-                  config: batfishConfig,
-                  assetsDirectory,
-                  stats,
-                  chunkHashes: clientChunkHashes
-                })
-            );
-            if (savedKey) clientCacheKey = savedKey;
-          }
-        });
+        }
+      });
+      if (result.cacheKey) clientCacheKey = result.cacheKey;
     };
 
     const buildOrReuseClient = async () => {
       if (reusableClientCacheKey) {
         const startTime = now();
-        const stage = performance.startStage('restore-client-cache');
-        try {
-          const restored = await ctx.batfishBuildCache.restoreClientArtifacts({
-            config: batfishConfig,
-            key: reusableClientCacheKey,
-            assetsDirectory
-          });
-          if (restored) {
-            clientChunkHashes = restored.chunkHashes;
-            clientCacheKey = reusableClientCacheKey;
-            stage.end('cached');
-            emitNotification(
-              appendTaskTime('Reused cached browser bundle', startTime)
-            );
-            return;
-          }
-          stage.end('skipped', { restored: false });
-        } catch (error) {
-          stage.end('failed');
-          // Fall back to compiling the client bundle below.
+        const restored = await restoreClientBundle({
+          config: batfishConfig,
+          cacheKey: reusableClientCacheKey,
+          assetsDirectory,
+          buildCache: ctx.batfishBuildCache,
+          performance
+        });
+        if (restored.restored) {
+          clientChunkHashes = restored.chunkHashes;
+          clientCacheKey = restored.cacheKey;
+          emitNotification(
+            appendTaskTime('Reused cached browser bundle', startTime)
+          );
+          return;
         }
       }
       return buildClient();
