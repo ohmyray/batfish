@@ -12,6 +12,13 @@ import writeContextModule from '../build/pages/write-context-module';
 import type { WriteContextModuleOptions } from '../build/pages/write-context-module';
 import constants from '../shared/constants';
 
+export interface WatchContextContentProvider {
+  writeContextModule(
+    config: BatfishConfig,
+    options?: WriteContextModuleOptions
+  ): Promise<string>;
+}
+
 const AWAIT_WRITE_FINISH = {
   stabilityThreshold: 100,
   pollInterval: 20
@@ -20,7 +27,8 @@ const AWAIT_WRITE_FINISH = {
 // Rebuild the context module when there are changes that would require that.
 function watchContext(
   batfishConfig: BatfishConfig,
-  options: BatfishOptions & { onError: BatfishErrorHandler }
+  options: BatfishOptions & { onError: BatfishErrorHandler },
+  content?: WatchContextContentProvider
 ) {
   const pageWatcher = chokidar.watch(`**/*.${constants.PAGE_EXT_GLOB}`, {
     ignoreInitial: true,
@@ -29,8 +37,10 @@ function watchContext(
   });
   // Reuse per-file page metadata and generated page modules between watch
   // rebuilds, so changing one page doesn't re-read and re-parse every page.
-  const pagesDataCache = createPagesDataCache();
-  const pageModuleCache: PageModuleContentCache = new Map();
+  const pagesDataCache = content ? undefined : createPagesDataCache();
+  const pageModuleCache: PageModuleContentCache | undefined = content
+    ? undefined
+    : new Map();
   let inFlight = false;
   let pendingFullRescan = false;
   const pendingChangedFiles = new Set<string>();
@@ -50,21 +60,23 @@ function watchContext(
     const changedFiles = Array.from(pendingChangedFiles);
     pendingFullRescan = false;
     pendingChangedFiles.clear();
-    const writeOptions: WriteContextModuleOptions = {
-      pagesDataCache,
-      pageModuleCache
-    };
+    const writeOptions: WriteContextModuleOptions = {};
+    if (!content) {
+      writeOptions.pagesDataCache = pagesDataCache;
+      writeOptions.pageModuleCache = pageModuleCache;
+    }
     if (!fullRescan) {
       writeOptions.changedPageFiles = changedFiles;
     }
-    writeContextModule(batfishConfig, writeOptions)
-      .catch(options.onError)
-      .then(() => {
-        inFlight = false;
-        if (pendingFullRescan || pendingChangedFiles.size > 0) {
-          rebuildPages();
-        }
-      });
+    const writeOperation = content
+      ? content.writeContextModule(batfishConfig, writeOptions)
+      : writeContextModule(batfishConfig, writeOptions);
+    writeOperation.catch(options.onError).then(() => {
+      inFlight = false;
+      if (pendingFullRescan || pendingChangedFiles.size > 0) {
+        rebuildPages();
+      }
+    });
   };
   pageWatcher.on('change', rebuildPages);
   pageWatcher.on('unlink', rebuildPages);

@@ -964,7 +964,43 @@ Contract for the content pipeline plugin (`batfishContent`).
 | Member | Type / Signature | Description |
 | --- | --- | --- |
 | `writeContextModule` | `writeContextModule(config: BatfishConfig, options?: any): Promise<string>` | Generate the Rspack context module from discovered pages. |
-| `getPagesData` | `getPagesData( config: BatfishConfig ): Promise<Record<string, BatfishPageData>>` | Discover page metadata and front matter for a build or server. |
+| `getPagesData` | `getPagesData(config: BatfishConfig): Promise<Record<string, BatfishPageData>>` | Discover page metadata and front matter for a build or server. |
+| `watchContext` | `watchContext( config: BatfishConfig, options: BatfishWatchContextOptions ): Promise<() => void>` | Start a page watcher that rebuilds the context module using owned caches. |
+
+### `BatfishWatchContextOptions`
+
+Contract for the content watch mode (`batfishContent.watchContext`).
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `onError` | `onError(error: unknown): void` |  |
+
+### `BatfishHmrContract`
+
+Contract for live reload coordination (`batfishHmr`).
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `attach` | `attach(server: BatfishDevServer): () => void` | Bind the dev server that receives live reload events. |
+| `handleCompilation` | `handleCompilation( config: BatfishConfig, stats: any, shouldNotify: boolean ): Promise<void>` | Queue a compilation result and emit targeted reload events when due. |
+| `emitReload` | `emitReload(event: BatfishReloadEvent): void` | Broadcast a reload event through `batfish/reload`. |
+
+### `BatfishDevServerPluginContract`
+
+Contract for the development server orchestration plugin (`batfishDevServer`).
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `start` | `start(): Promise<void>` |  |
+
+### `BatfishOutputContract`
+
+Contract for production output finalization (`batfishOutput`).
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `generateSitemap` | `generateSitemap(config: BatfishConfig): Promise<void>` |  |
+| `cleanUpTempFiles` | `cleanUpTempFiles(config: BatfishConfig): Promise<void>` |  |
 
 ### `BatfishCordisContext`
 
@@ -978,6 +1014,9 @@ Extends `Context`.
 | `batfishConfig` | `BatfishConfigServiceContract` |  |
 | `batfishBuildOrchestrator` | `BatfishBuildOrchestratorContract` |  |
 | `batfishContent` | `BatfishContentContract` |  |
+| `batfishHmr` | `BatfishHmrContract` |  |
+| `batfishDevServer` | `BatfishDevServerPluginContract` |  |
+| `batfishOutput` | `BatfishOutputContract` |  |
 | `batfishReporter` | `BatfishReporterContract` |  |
 | `batfishWorkspace` | `BatfishWorkspaceContract` |  |
 | `batfishWebpack` | `BatfishWebpackContract` |  |

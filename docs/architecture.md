@@ -247,6 +247,7 @@ the dependency packages before the root facade.
 - [ADR 0001: RspackBridge compiler hook tap lifecycle](./adr/0001-rspack-bridge-tap-untap.md)
 - [ADR 0002: BuildOrchestrator as a built-in plugin](./adr/0002-build-orchestrator-builtin-plugin.md)
 - [ADR 0003: ContentPlugin as the first migrated business service](./adr/0003-content-plugin.md)
+- [ADR 0004: Dev/Prod plugin composition with HMRBridge](./adr/0004-dev-prod-plugin-composition-and-hmr-bridge.md)
 
 ## Kernel and BuildOrchestrator (P2)
 
@@ -270,3 +271,14 @@ plugin. It owns page discovery/context-module caches, resets build caches on
 disposed. `BatfishWebpack` and `BatfishServer` inject `batfishContent`; webpack
 config builders fall back to direct content calls only when used outside the
 runtime. See [ADR 0003](./adr/0003-content-plugin.md).
+
+## Dev/Prod composition and HMRBridge (P4)
+
+The entry layer selects plugin sets per command: production mounts
+`BatfishOutput` + `BatfishBuildOrchestrator`, while development mounts
+`HMRBridge` + `DevServerPlugin`. `ContentPlugin` is shared. `HMRBridge`
+serializes compilation notifications, computes targeted reload events, forwards
+`batfish/reload` to the attached dev server, and cleans up on unmount.
+`BatfishWatcher` passes `batfishWebpack`, `batfishRspack`, and `batfishContent`
+into the watcher so development uses the same content and Rspack contracts as
+production. See [ADR 0004](./adr/0004-dev-prod-plugin-composition-and-hmr-bridge.md).

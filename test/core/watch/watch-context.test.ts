@@ -152,4 +152,23 @@ describe('watchContext', () => {
       expect(onError).toHaveBeenCalledWith(error);
     });
   });
+
+  test('delegates to a provided content service without local caches', () => {
+    const batfishConfig = { pagesDirectory: 'src/pages/' } as BatfishConfig;
+    const content = {
+      writeContextModule: vi.fn(() => Promise.resolve('mock/context.js'))
+    };
+    mockedWriteContextModule.mockClear();
+    watchContext(
+      batfishConfig,
+      { onError } as unknown as BatfishWatcherOptions,
+      content
+    );
+    const changeHandler = mockedChokidar.watcher.on.mock.calls[0][1];
+    changeHandler('guide.md');
+    expect(content.writeContextModule).toHaveBeenCalledWith(batfishConfig, {
+      changedPageFiles: [path.resolve('src/pages/', 'guide.md')]
+    });
+    expect(mockedWriteContextModule).not.toHaveBeenCalled();
+  });
 });

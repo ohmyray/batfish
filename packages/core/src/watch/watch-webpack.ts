@@ -21,11 +21,39 @@ import type { DevReloadState } from './targeted-reload';
 import { isEmpty } from '../shared/utils/helpers';
 import joinUrlParts from '../shared/utils/join-url-parts';
 
+export interface WatchWebpackDependencies {
+  createClientConfig?: (config: BatfishConfig, options: any) => Promise<any>;
+  watch?: (config: any, watchOptions: any, handler: any) => any;
+  htmlPlugin?: (options: any) => any;
+  watchContext?: (config: BatfishConfig, options: { onError: any }) => any;
+  handleCompilation?: (
+    config: BatfishConfig,
+    stats: any,
+    shouldNotify: boolean
+  ) => Promise<void> | void;
+}
+
 function watchWebpack(
   batfishConfig: BatfishConfig,
-  options: BatfishWatcherOptions
+  options: BatfishWatcherOptions,
+  dependencies?: WatchWebpackDependencies
 ) {
   const { onError, onNotification, onFirstCompile, onReload } = options;
+  const createConfig = dependencies?.createClientConfig
+    ? dependencies.createClientConfig
+    : (config: BatfishConfig, configOptions: any) =>
+        createWebpackConfigClient(config, configOptions);
+  const watchCompiler = dependencies?.watch
+    ? dependencies.watch
+    : (config: any, watchOptions: any, handler: any) =>
+        BatfishRspackBridge.watch(config, watchOptions, handler);
+  const createHtmlPlugin = dependencies?.htmlPlugin
+    ? dependencies.htmlPlugin
+    : (pluginOptions: any) => BatfishRspackBridge.htmlPlugin(pluginOptions);
+  const startContextWatcher = dependencies?.watchContext
+    ? dependencies.watchContext
+    : (config: BatfishConfig, contextOptions: { onError: any }) =>
+        watchContext(config, contextOptions);
 
   const cssBasename = isEmpty(batfishConfig.stylesheets)
     ? ''
@@ -69,12 +97,12 @@ function watchWebpack(
       .catch(onError);
   };
 
-  createWebpackConfigClient(batfishConfig, { devServer: true })
+  createConfig(batfishConfig, { devServer: true })
     .then((clientConfig: any) => {
       if (disposed) return;
       // Create an HTML file to load the assets in the browser.
       const config = merge(clientConfig, {
-        plugins: [BatfishRspackBridge.htmlPlugin(htmlWebpackPluginOptions)]
+        plugins: [createHtmlPlugin(htmlWebpackPluginOptions)]
       });
 
       const onCompilation = (compilationError: any, stats: any) => {
@@ -117,14 +145,22 @@ function watchWebpack(
         onNotification(
           appendTaskTime('Webpack compiled', stats.startTime, stats.endTime)
         );
-        if (onReload) {
+        if (dependencies?.handleCompilation) {
+          Promise.resolve(
+            dependencies.handleCompilation(
+              batfishConfig,
+              stats,
+              firstCompileNotified
+            )
+          ).catch(onError);
+        } else if (onReload) {
           enqueueReload(stats, firstCompileNotified);
         }
         firstCompileNotified = true;
       };
 
       try {
-        watching = BatfishRspackBridge.watch(
+        watching = watchCompiler(
           config,
           { ignored: [/node_modules/] },
           onCompilation
@@ -140,10 +176,19 @@ function watchWebpack(
 
       // Watch pages separately, so we can rewrite the context module, which
       // will capture changes to front matter, page additions and deletions.
-      const contextResult: any = watchContext(batfishConfig, { onError });
-      if (typeof contextResult === 'function') {
-        stopContextWatcher = contextResult;
-      }
+      const contextResult: any = startContextWatcher(batfishConfig, {
+        onError
+      });
+      Promise.resolve(contextResult)
+        .then((stop) => {
+          if (typeof stop !== 'function') return;
+          if (disposed) {
+            stop();
+          } else {
+            stopContextWatcher = stop;
+          }
+        })
+        .catch(onError);
     })
     .catch(onError);
 

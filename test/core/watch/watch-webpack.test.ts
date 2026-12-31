@@ -252,4 +252,64 @@ describe('watchWebpack', () => {
         done();
       });
     }));
+
+  test('uses injected runtime services and the HMR bridge when provided', async () => {
+    const stopWatching = vi.fn();
+    const stopContext = vi.fn();
+    const dependencies: any = {
+      createClientConfig: vi.fn(() =>
+        Promise.resolve({ injectedClientConfig: true })
+      ),
+      htmlPlugin: vi.fn(() => 'injected-html-plugin'),
+      watch: vi.fn(() => ({ close: stopWatching })),
+      watchContext: vi.fn(() => Promise.resolve(stopContext)),
+      handleCompilation: vi.fn(() => Promise.resolve())
+    };
+    mockcreateWebpackConfigClient.mockClear();
+    mockrspack.compiler.watch.mockClear();
+    mockHtmlRspackPlugin.mockClear();
+    mockwatchContext.mockClear();
+    const onReload = vi.fn();
+    const stop = watchWebpack(
+      batfishConfig,
+      { onError, onNotification, onFirstCompile, onReload },
+      dependencies
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(dependencies.createClientConfig).toHaveBeenCalledWith(
+      batfishConfig,
+      { devServer: true }
+    );
+    expect(mockcreateWebpackConfigClient).not.toHaveBeenCalled();
+    expect(dependencies.htmlPlugin).toHaveBeenCalledTimes(1);
+    expect(mockHtmlRspackPlugin).not.toHaveBeenCalled();
+    expect(dependencies.watch).toHaveBeenCalledTimes(1);
+    expect(mockrspack.compiler.watch).not.toHaveBeenCalled();
+    expect(dependencies.watchContext).toHaveBeenCalledWith(batfishConfig, {
+      onError: expect.any(Function)
+    });
+
+    const handler = dependencies.watch.mock.calls[0][2];
+    const firstStats = createMockStats('first');
+    handler(null, firstStats);
+    expect(dependencies.handleCompilation).toHaveBeenLastCalledWith(
+      batfishConfig,
+      firstStats,
+      false
+    );
+    const secondStats = createMockStats('second');
+    handler(null, secondStats);
+    expect(dependencies.handleCompilation).toHaveBeenLastCalledWith(
+      batfishConfig,
+      secondStats,
+      true
+    );
+    expect(onReload).not.toHaveBeenCalled();
+
+    stop();
+    expect(stopWatching).toHaveBeenCalledTimes(1);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(stopContext).toHaveBeenCalledTimes(1);
+  });
 });

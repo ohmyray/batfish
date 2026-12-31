@@ -6,6 +6,7 @@ import {
 } from '../helpers/watch-events';
 import type {
   BatfishConfig,
+  BatfishHmrContract,
   BatfishWatcherOptions
 } from '@israyyo/batfish-types';
 
@@ -20,7 +21,12 @@ const loadNonPageFiles = createLazyModule<any>(
 );
 
 export default class BatfishWatcher extends Service {
-  static inject = ['batfishReporter'];
+  static inject = [
+    'batfishReporter',
+    'batfishWebpack',
+    'batfishRspack',
+    'batfishContent'
+  ];
   private readonly serviceContext: Context;
 
   constructor(ctx: Context) {
@@ -32,12 +38,32 @@ export default class BatfishWatcher extends Service {
     config: BatfishConfig,
     options?: Partial<BatfishWatcherOptions>
   ): Promise<(() => void) | undefined> {
+    const ctx = this.serviceContext;
     const watch = await loadWatchWebpack();
+    const dependencies: any = {
+      createClientConfig: (cfg: BatfishConfig, configOptions: any) =>
+        ctx.batfishWebpack.createClientConfig(cfg, configOptions),
+      watch: (cfg: any, watchOptions: any, handler: any) =>
+        ctx.batfishRspack.watch(cfg, watchOptions, handler),
+      htmlPlugin: (pluginOptions: any) =>
+        ctx.batfishRspack.htmlPlugin(pluginOptions),
+      watchContext: (cfg: BatfishConfig, contextOptions: any) =>
+        ctx.batfishContent.watchContext(cfg, contextOptions)
+    };
+    const hmr = ctx.get('batfishHmr') as BatfishHmrContract | undefined;
+    if (hmr) {
+      dependencies.handleCompilation = (
+        cfg: BatfishConfig,
+        stats: any,
+        shouldNotify: boolean
+      ) => hmr.handleCompilation(cfg, stats, shouldNotify);
+    }
     const stop = watch(
       config,
-      createWatcherOptions(this.serviceContext, options)
+      createWatcherOptions(ctx, options),
+      dependencies
     );
-    return registerWatcherCleanup(this.serviceContext, stop);
+    return registerWatcherCleanup(ctx, stop);
   }
 
   async watchCss(

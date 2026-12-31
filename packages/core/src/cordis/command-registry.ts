@@ -5,6 +5,10 @@ import type {
   BatfishValidationOptions
 } from '@israyyo/batfish-types';
 import buildPlugin from './plugins/build';
+import BuildOrchestrator from './plugins/build-orchestrator';
+import OutputPlugin from './plugins/output';
+import HMRBridge from './plugins/hmr-bridge';
+import DevServerPlugin from './plugins/dev-server';
 import startPlugin from './plugins/start';
 import serveStaticPlugin from './plugins/serve-static';
 import writeBabelrcPlugin from './plugins/write-babelrc';
@@ -16,10 +20,21 @@ const commandPlugins: Record<BatfishCommand, Component> = {
   [BatfishCommand.WriteBabelrc]: writeBabelrcPlugin
 };
 
+const productionPlugins: Component[] = [OutputPlugin, BuildOrchestrator];
+const developmentPlugins: Component[] = [HMRBridge, DevServerPlugin];
+
+const commandBuiltinPlugins: Partial<Record<BatfishCommand, Component[]>> = {
+  [BatfishCommand.Build]: productionPlugins,
+  [BatfishCommand.Start]: developmentPlugins,
+  [BatfishCommand.ServeStatic]: [],
+  [BatfishCommand.WriteBabelrc]: []
+};
+
 export interface ResolvedCommand {
   rawConfig: BatfishConfigInput;
   validationOptions?: BatfishValidationOptions;
   commandPlugin?: Component;
+  builtinPlugins: Component[];
 }
 
 /**
@@ -48,6 +63,9 @@ export function resolveCommand(
     validationOptions: preparedValidationOptions,
     commandPlugin: command
       ? commandPlugins[command as BatfishCommand]
-      : undefined
+      : undefined,
+    builtinPlugins: command
+      ? commandBuiltinPlugins[command as BatfishCommand] || productionPlugins
+      : productionPlugins
   };
 }

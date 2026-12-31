@@ -236,6 +236,41 @@ export interface BatfishContentContract {
   writeContextModule(config: BatfishConfig, options?: any): Promise<string>;
   /** Discover page metadata and front matter for a build or server. */
   getPagesData(config: BatfishConfig): Promise<Record<string, BatfishPageData>>;
+  /** Start a page watcher that rebuilds the context module using owned caches. */
+  watchContext(
+    config: BatfishConfig,
+    options: BatfishWatchContextOptions
+  ): Promise<() => void>;
+}
+
+/** Contract for the content watch mode (`batfishContent.watchContext`). */
+export interface BatfishWatchContextOptions {
+  onError(error: unknown): void;
+}
+
+/** Contract for live reload coordination (`batfishHmr`). */
+export interface BatfishHmrContract {
+  /** Bind the dev server that receives live reload events. */
+  attach(server: BatfishDevServer): () => void;
+  /** Queue a compilation result and emit targeted reload events when due. */
+  handleCompilation(
+    config: BatfishConfig,
+    stats: any,
+    shouldNotify: boolean
+  ): Promise<void>;
+  /** Broadcast a reload event through `batfish/reload`. */
+  emitReload(event: BatfishReloadEvent): void;
+}
+
+/** Contract for the development server orchestration plugin (`batfishDevServer`). */
+export interface BatfishDevServerPluginContract {
+  start(): Promise<void>;
+}
+
+/** Contract for production output finalization (`batfishOutput`). */
+export interface BatfishOutputContract {
+  generateSitemap(config: BatfishConfig): Promise<void>;
+  cleanUpTempFiles(config: BatfishConfig): Promise<void>;
 }
 
 /** Full Cordis context augmentation contributed by the Batfish runtime. */
@@ -244,6 +279,9 @@ export interface BatfishCordisContext extends Context {
   batfishConfig: BatfishConfigServiceContract;
   batfishBuildOrchestrator: BatfishBuildOrchestratorContract;
   batfishContent: BatfishContentContract;
+  batfishHmr: BatfishHmrContract;
+  batfishDevServer: BatfishDevServerPluginContract;
+  batfishOutput: BatfishOutputContract;
   batfishReporter: BatfishReporterContract;
   batfishWorkspace: BatfishWorkspaceContract;
   batfishWebpack: BatfishWebpackContract;
@@ -286,6 +324,9 @@ declare module 'cordis' {
     batfishConfig: BatfishConfigServiceContract;
     batfishBuildOrchestrator: BatfishBuildOrchestratorContract;
     batfishContent: BatfishContentContract;
+    batfishHmr: BatfishHmrContract;
+    batfishDevServer: BatfishDevServerPluginContract;
+    batfishOutput: BatfishOutputContract;
     batfishPlugins: BatfishPluginsContract;
     batfishReporter: BatfishReporterContract;
     batfishWorkspace: BatfishWorkspaceContract;

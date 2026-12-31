@@ -12,6 +12,7 @@ import type {
 import type { WriteContextModuleOptions } from '../../build/pages/write-context-module';
 import type { PageModuleContentCache } from '../../build/pages/write-page-module';
 import { createLazyModule } from '../helpers/lazy';
+import type { BatfishWatchContextOptions } from '@israyyo/batfish-types';
 
 const loadGetPagesData = createLazyModule<any>(
   () => import('../../build/pages/get-pages-data')
@@ -23,6 +24,9 @@ const loadCreatePagesDataCache = createLazyModule<any>(() =>
 );
 const loadWriteContextModule = createLazyModule<any>(
   () => import('../../build/pages/write-context-module')
+);
+const loadWatchContext = createLazyModule<any>(
+  () => import('../../watch/watch-context')
 );
 
 function getContextKey(config: BatfishConfig): string {
@@ -136,5 +140,17 @@ export default class ContentPlugin
     const getPagesData = await loadGetPagesData();
     const cache = await this.ensurePagesDataCache();
     return getPagesData(config, Object.assign({ cache }, options || {}));
+  }
+
+  async watchContext(
+    config: BatfishConfig,
+    options: BatfishWatchContextOptions
+  ): Promise<() => void> {
+    const watchContext = await loadWatchContext();
+    const stop = watchContext(config, options, this);
+    if (typeof stop === 'function') {
+      this.serviceContext.effect(() => () => stop());
+    }
+    return stop;
   }
 }

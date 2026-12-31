@@ -58,7 +58,8 @@ export default class BatfishBuildOrchestrator
     'batfishWebpack',
     'batfishStylesheets',
     'batfishAssets',
-    'batfishHtml'
+    'batfishHtml',
+    'batfishOutput'
   ];
 
   private readonly serviceContext: Context;
@@ -540,7 +541,7 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
     if (shouldGenerateSitemap) {
       reportProgress('Building sitemap ...');
       await logTask('building sitemap', () => {
-        return ctx.batfishHtml.generateSitemap(batfishConfig);
+        return ctx.batfishOutput.generateSitemap(batfishConfig);
       }).then(() => {
         completeProgress(progressWeights.sitemap, 'Building sitemap ...');
       });
@@ -548,7 +549,7 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
 
     reportProgress('Cleaning up temporary files ...');
     await logTask('cleaning up temporary files', () => {
-      return ctx.batfishWorkspace.cleanUpTempFiles(batfishConfig);
+      return ctx.batfishOutput.cleanUpTempFiles(batfishConfig);
     }).then(() => {
       completeProgress(
         progressWeights.cleanup,

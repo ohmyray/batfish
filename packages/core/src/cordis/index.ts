@@ -22,6 +22,9 @@ import BatfishServer from './services/server';
 import BatfishWatcher from './services/watcher';
 import BatfishBabelrc from './services/babelrc';
 import BatfishBuildOrchestrator from './plugins/build-orchestrator';
+import BatfishOutput from './plugins/output';
+import HMRBridge from './plugins/hmr-bridge';
+import DevServerPlugin from './plugins/dev-server';
 import ContentPlugin from './plugins/content';
 import buildPlugin from './plugins/build';
 import startPlugin from './plugins/start';
@@ -82,6 +85,7 @@ export function createApp(options: BatfishAppOptions): BatfishApp {
     validationOptions: resolved.validationOptions,
     command,
     plugins: options.plugins,
+    builtinPlugins: resolved.builtinPlugins,
     commandPlugin: resolved.commandPlugin
       ? {
           plugin: resolved.commandPlugin,
@@ -197,6 +201,9 @@ export {
   BatfishWatcher,
   BatfishBabelrc,
   BatfishBuildOrchestrator,
+  BatfishOutput,
+  HMRBridge,
+  DevServerPlugin,
   ContentPlugin,
   buildPlugin,
   startPlugin,

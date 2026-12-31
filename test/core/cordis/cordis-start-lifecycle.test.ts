@@ -107,6 +107,11 @@ describe('Cordis start lifecycle', () => {
     expect(mockwatchCss).toHaveBeenCalledTimes(1);
     expect(mocknonPageFiles.watch).toHaveBeenCalledTimes(1);
     expect(mockwatchWebpack).toHaveBeenCalledTimes(1);
+    expect(app.ctx.get('batfishHmr')).toBeDefined();
+    expect(app.ctx.get('batfishDevServer')).toBeDefined();
+    expect(app.ctx.get('batfishOutput')).toBeUndefined();
+    expect(app.ctx.get('batfishBuildOrchestrator')).toBeUndefined();
+    expect(app.ctx.get('batfishContent')).toBeDefined();
 
     await app.dispose();
 

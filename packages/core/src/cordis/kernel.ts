@@ -23,6 +23,7 @@ import BatfishServer from './services/server';
 import BatfishWatcher from './services/watcher';
 import BatfishBabelrc from './services/babelrc';
 import BatfishBuildOrchestrator from './plugins/build-orchestrator';
+import BatfishOutput from './plugins/output';
 import ContentPlugin from './plugins/content';
 
 const coreServices = [
@@ -39,7 +40,8 @@ const coreServices = [
   BatfishBabelrc
 ];
 
-const builtinPlugins = [ContentPlugin, BatfishBuildOrchestrator];
+const commonPlugins = [ContentPlugin];
+const defaultBuiltinPlugins = [BatfishOutput, BatfishBuildOrchestrator];
 
 export interface BatfishRuntimeOptions {
   rawConfig?: BatfishConfigInput;
@@ -47,6 +49,7 @@ export interface BatfishRuntimeOptions {
   validationOptions?: BatfishValidationOptions;
   command?: string;
   plugins?: SiteConfigPluginsInput;
+  builtinPlugins?: Component[];
   commandPlugin?: { plugin: Component; config?: any };
 }
 
@@ -58,9 +61,9 @@ export interface BatfishRuntime {
 
 async function loadComponentsByDependency(
   ctx: Context,
-  components: any[]
+  components: any[],
+  trackedBuiltins: Set<any>
 ): Promise<void> {
-  const builtinSet = new Set<any>(builtinPlugins);
   let remaining = components.slice();
   while (remaining.length > 0) {
     const ready = remaining.filter((component) => {
@@ -77,7 +80,7 @@ async function loadComponentsByDependency(
     }
     await Promise.all(
       ready.map((component) =>
-        builtinSet.has(component)
+        trackedBuiltins.has(component)
           ? ctx.batfishPlugins.use(component)
           : ctx.use(component as any)
       )
@@ -102,7 +105,15 @@ export function createRuntime(options: BatfishRuntimeOptions): BatfishRuntime {
   });
 
   const start = async () => {
-    await loadComponentsByDependency(ctx, [...coreServices, ...builtinPlugins]);
+    const builtinPlugins = [
+      ...commonPlugins,
+      ...(options.builtinPlugins ?? defaultBuiltinPlugins)
+    ];
+    await loadComponentsByDependency(
+      ctx,
+      [...coreServices, ...builtinPlugins],
+      new Set(builtinPlugins)
+    );
     const plugins = [
       ...(configService.config.plugins || []),
       ...(options.plugins ? normalizeSitePlugins(options.plugins) : [])

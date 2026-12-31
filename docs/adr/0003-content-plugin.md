@@ -33,6 +33,5 @@ The first inject -> effect -> unmount loop is covered by
 `test/core/cordis/content-plugin.test.ts`: the service is resolved through
 injection, context generation populates caches and emits lifecycle events,
 `batfish/build/before` clears build caches, and disposing the plugin removes
-`batfishContent` while clearing resources. `watch-context.ts` still calls the
-content module directly and is intentionally left for the P4 dev/watch plugin
-composition, where the watcher moves behind the same injected contract.
+`batfishContent` while clearing resources. `watch-context.ts` was intentionally left for the P4 dev composition; ADR 0004
+moves the watcher behind `ContentPlugin.watchContext`.
