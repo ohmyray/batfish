@@ -1,0 +1,181 @@
+import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
+import isGlob from 'is-glob';
+import type { BatfishConfig } from '@israyyo/batfish-types';
+import walkFiles from '../../shared/fs/walk-files';
+import mapWithConcurrency, {
+  DEFAULT_IO_CONCURRENCY
+} from '../../shared/utils/map-with-concurrency';
+import { isEmpty } from '../../shared/utils/helpers';
+
+export const CSS_CACHE_VERSION = 'v2';
+const CSS_OUTPUT_BASENAME_PATTERN = /^batfish-styles(?:-[a-f0-9]+)?\.css$/;
+
+export function collectLiteralStylesheetFiles(
+  value: unknown,
+  files: string[]
+): boolean {
+  if (typeof value === 'string') {
+    const normalized = value.replace(/\\/g, '/');
+    if (!path.isAbsolute(normalized) || isGlob(normalized)) return false;
+    try {
+      if (!fs.statSync(normalized).isFile()) return false;
+    } catch (error) {
+      return false;
+    }
+    files.push(normalized);
+    return true;
+  }
+  if (Array.isArray(value)) {
+    return value.every((item) => collectLiteralStylesheetFiles(item, files));
+  }
+  return false;
+}
+
+export function canUseCssBuildCache(
+  batfishConfig: BatfishConfig,
+  localStylesheetCache?: Map<string, any>
+): boolean {
+  if (
+    !batfishConfig.incremental ||
+    !batfishConfig.temporaryDirectory ||
+    localStylesheetCache ||
+    isEmpty(batfishConfig.stylesheets)
+  ) {
+    return false;
+  }
+  const plugins = batfishConfig.postcssPlugins;
+  if (!Array.isArray(plugins) || plugins.length !== 1) return false;
+  const plugin = plugins[0];
+  if (!plugin || typeof plugin !== 'object') return false;
+  return (
+    (plugin as { postcssPlugin?: string }).postcssPlugin === 'autoprefixer'
+  );
+}
+
+export function computeCssCacheKey(
+  batfishConfig: BatfishConfig,
+  files: string[]
+): string | undefined {
+  const stylesheets: [string, string][] = [];
+  for (const file of files) {
+    const content = fs.readFileSync(file);
+    // Referenced assets and imports can change without editing the CSS file,
+    // so leave those builds on the regular compiler path.
+    if (/(?:url\s*\(|@import\b)/i.test(content.toString('utf8'))) {
+      return undefined;
+    }
+    stylesheets.push([
+      file,
+      crypto.createHash('sha256').update(content).digest('hex')
+    ]);
+  }
+  const payload = {
+    version: CSS_CACHE_VERSION,
+    production: batfishConfig.production,
+    productionDevtool: batfishConfig.productionDevtool,
+    siteBasePath: batfishConfig.siteBasePath,
+    publicAssetsPath: batfishConfig.publicAssetsPath,
+    browserslist: batfishConfig.browserslist,
+    devBrowserslist: batfishConfig.devBrowserslist,
+    stylesheets
+  };
+  return crypto
+    .createHash('sha256')
+    .update(JSON.stringify(payload))
+    .digest('hex');
+}
+
+export function getCssCacheRoot(batfishConfig: BatfishConfig): string {
+  return path.join(
+    batfishConfig.temporaryDirectory,
+    'css-cache',
+    CSS_CACHE_VERSION
+  );
+}
+
+export async function copyDirectoryFiles(
+  sourceDirectory: string,
+  destinationDirectory: string
+): Promise<void> {
+  const files = await walkFiles(sourceDirectory);
+  await mapWithConcurrency(
+    files,
+    DEFAULT_IO_CONCURRENCY,
+    async (relativePath) => {
+      const destination = path.join(destinationDirectory, relativePath);
+      await fs.promises.mkdir(path.dirname(destination), { recursive: true });
+      await fs.promises.copyFile(
+        path.join(sourceDirectory, relativePath),
+        destination
+      );
+    }
+  );
+}
+
+export async function restoreCssCache(
+  cacheDirectory: string,
+  outputDirectory: string
+): Promise<string | undefined> {
+  if (!fs.existsSync(cacheDirectory)) return undefined;
+  const files = await walkFiles(cacheDirectory);
+  const cssFile = files.find(
+    (file) => !file.includes('/') && CSS_OUTPUT_BASENAME_PATTERN.test(file)
+  );
+  if (!cssFile) return undefined;
+  await copyDirectoryFiles(cacheDirectory, outputDirectory);
+  return path.join(outputDirectory, cssFile);
+}
+
+export async function saveCssCache(
+  sourceDirectory: string,
+  cacheDirectory: string
+): Promise<void> {
+  await fs.promises.rm(cacheDirectory, { recursive: true, force: true });
+  await copyDirectoryFiles(sourceDirectory, cacheDirectory);
+  const cacheRoot = path.dirname(cacheDirectory);
+  const entries = await fs.promises.readdir(cacheRoot, {
+    withFileTypes: true
+  });
+  const directories = entries.filter((entry) => entry.isDirectory());
+  if (directories.length > 2) {
+    const withTimes = await Promise.all(
+      directories.map(async (entry) => {
+        const directoryPath = path.join(cacheRoot, entry.name);
+        const stat = await fs.promises.stat(directoryPath);
+        return { name: entry.name, mtimeMs: stat.mtimeMs };
+      })
+    );
+    withTimes.sort((a, b) => b.mtimeMs - a.mtimeMs);
+    await Promise.all(
+      withTimes.slice(2).map((entry) =>
+        fs.promises.rm(path.join(cacheRoot, entry.name), {
+          recursive: true,
+          force: true
+        })
+      )
+    );
+  }
+}
+
+/**
+ * Resolve the incremental CSS build cache directory for a config, or
+ * undefined when the build cannot safely use the cache and must compile
+ * directly.
+ */
+export function resolveCssBuildCacheDirectory(
+  batfishConfig: BatfishConfig,
+  localStylesheetCache?: Map<string, any>
+): string | undefined {
+  if (!canUseCssBuildCache(batfishConfig, localStylesheetCache)) {
+    return undefined;
+  }
+  const literalFiles: string[] = [];
+  if (!collectLiteralStylesheetFiles(batfishConfig.stylesheets, literalFiles)) {
+    return undefined;
+  }
+  const cacheKey = computeCssCacheKey(batfishConfig, literalFiles);
+  if (!cacheKey) return undefined;
+  return path.join(getCssCacheRoot(batfishConfig), cacheKey);
+}

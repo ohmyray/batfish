@@ -508,3 +508,10 @@ OptimizePlugin, EcoPlugin, BatfishBuildOrchestrator]`; the development
   attachment, watcher registration, first-compile readiness gating, and
   idempotent cleanup. `DevServerPlugin` is reduced to a Cordis service adapter.
   See [ADR 0027](./adr/0027-dev-server-lifecycle-helper.md).
+
+## CSS build cache module (P28)
+
+- `build/css/css-build-cache.ts` now owns incremental CSS cache eligibility,
+  key calculation, restore/save, and pruning; `compile-stylesheets.ts` keeps
+  the compile/concatenate/write pipeline and delegates cache handling. See
+  [ADR 0028](./adr/0028-css-build-cache-module.md).

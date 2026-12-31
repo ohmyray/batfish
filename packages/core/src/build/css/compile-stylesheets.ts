@@ -9,10 +9,6 @@ import fs from 'fs';
 import pify from 'pify';
 import isGlob from 'is-glob';
 import loadGlobby from '../../shared/fs/load-globby';
-import walkFiles from '../../shared/fs/walk-files';
-import mapWithConcurrency, {
-  DEFAULT_IO_CONCURRENCY
-} from '../../shared/utils/map-with-concurrency';
 import { removePath } from '../../shared/fs/remove-path';
 import isAbsoluteUrl from 'is-absolute-url';
 import mkdirp from 'mkdirp';
@@ -24,6 +20,12 @@ import rethrowPostcssError from '../../shared/errors/rethrow-postcss-error';
 import errorTypes from '../../shared/errors/error-types';
 import getPostcssPlugins from '../../config/postcss/get-postcss-plugins';
 import { minifyCss } from './minify-css';
+import {
+  copyDirectoryFiles,
+  resolveCssBuildCacheDirectory,
+  restoreCssCache,
+  saveCssCache
+} from './css-build-cache';
 import { isEmpty } from '../../shared/utils/helpers';
 
 const require = createRequire(import.meta.url);
@@ -376,178 +378,16 @@ function compileStylesheetsUncached(
   });
 }
 
-const CSS_CACHE_VERSION = 'v2';
-const CSS_OUTPUT_BASENAME_PATTERN = /^batfish-styles(?:-[a-f0-9]+)?\.css$/;
-
-function collectLiteralStylesheetFiles(
-  value: unknown,
-  files: string[]
-): boolean {
-  if (typeof value === 'string') {
-    const normalized = value.replace(/\\/g, '/');
-    if (!path.isAbsolute(normalized) || isGlob(normalized)) return false;
-    try {
-      if (!fs.statSync(normalized).isFile()) return false;
-    } catch (error) {
-      return false;
-    }
-    files.push(normalized);
-    return true;
-  }
-  if (Array.isArray(value)) {
-    return value.every((item) => collectLiteralStylesheetFiles(item, files));
-  }
-  return false;
-}
-
-function canUseCssBuildCache(
-  batfishConfig: BatfishConfig,
-  localStylesheetCache?: Map<string, any>
-): boolean {
-  if (
-    !batfishConfig.incremental ||
-    !batfishConfig.temporaryDirectory ||
-    localStylesheetCache ||
-    isEmpty(batfishConfig.stylesheets)
-  ) {
-    return false;
-  }
-  const plugins = batfishConfig.postcssPlugins;
-  if (!Array.isArray(plugins) || plugins.length !== 1) return false;
-  const plugin = plugins[0];
-  if (!plugin || typeof plugin !== 'object') return false;
-  return (
-    (plugin as { postcssPlugin?: string }).postcssPlugin === 'autoprefixer'
-  );
-}
-
-function computeCssCacheKey(
-  batfishConfig: BatfishConfig,
-  files: string[]
-): string | undefined {
-  const stylesheets: [string, string][] = [];
-  for (const file of files) {
-    const content = fs.readFileSync(file);
-    // Referenced assets and imports can change without editing the CSS file,
-    // so leave those builds on the regular compiler path.
-    if (/(?:url\s*\(|@import\b)/i.test(content.toString('utf8'))) {
-      return undefined;
-    }
-    stylesheets.push([
-      file,
-      crypto.createHash('sha256').update(content).digest('hex')
-    ]);
-  }
-  const payload = {
-    version: CSS_CACHE_VERSION,
-    production: batfishConfig.production,
-    productionDevtool: batfishConfig.productionDevtool,
-    siteBasePath: batfishConfig.siteBasePath,
-    publicAssetsPath: batfishConfig.publicAssetsPath,
-    browserslist: batfishConfig.browserslist,
-    devBrowserslist: batfishConfig.devBrowserslist,
-    stylesheets
-  };
-  return crypto
-    .createHash('sha256')
-    .update(JSON.stringify(payload))
-    .digest('hex');
-}
-
-function getCssCacheRoot(batfishConfig: BatfishConfig): string {
-  return path.join(
-    batfishConfig.temporaryDirectory,
-    'css-cache',
-    CSS_CACHE_VERSION
-  );
-}
-
-async function copyDirectoryFiles(
-  sourceDirectory: string,
-  destinationDirectory: string
-): Promise<void> {
-  const files = await walkFiles(sourceDirectory);
-  await mapWithConcurrency(
-    files,
-    DEFAULT_IO_CONCURRENCY,
-    async (relativePath) => {
-      const destination = path.join(destinationDirectory, relativePath);
-      await fs.promises.mkdir(path.dirname(destination), { recursive: true });
-      await fs.promises.copyFile(
-        path.join(sourceDirectory, relativePath),
-        destination
-      );
-    }
-  );
-}
-
-async function restoreCssCache(
-  cacheDirectory: string,
-  outputDirectory: string
-): Promise<string | undefined> {
-  if (!fs.existsSync(cacheDirectory)) return undefined;
-  const files = await walkFiles(cacheDirectory);
-  const cssFile = files.find(
-    (file) => !file.includes('/') && CSS_OUTPUT_BASENAME_PATTERN.test(file)
-  );
-  if (!cssFile) return undefined;
-  await copyDirectoryFiles(cacheDirectory, outputDirectory);
-  return path.join(outputDirectory, cssFile);
-}
-
-async function saveCssCache(
-  sourceDirectory: string,
-  cacheDirectory: string
-): Promise<void> {
-  await fs.promises.rm(cacheDirectory, { recursive: true, force: true });
-  await copyDirectoryFiles(sourceDirectory, cacheDirectory);
-  const cacheRoot = path.dirname(cacheDirectory);
-  const entries = await fs.promises.readdir(cacheRoot, {
-    withFileTypes: true
-  });
-  const directories = entries.filter((entry) => entry.isDirectory());
-  if (directories.length > 2) {
-    const withTimes = await Promise.all(
-      directories.map(async (entry) => {
-        const directoryPath = path.join(cacheRoot, entry.name);
-        const stat = await fs.promises.stat(directoryPath);
-        return { name: entry.name, mtimeMs: stat.mtimeMs };
-      })
-    );
-    withTimes.sort((a, b) => b.mtimeMs - a.mtimeMs);
-    await Promise.all(
-      withTimes.slice(2).map((entry) =>
-        fs.promises.rm(path.join(cacheRoot, entry.name), {
-          recursive: true,
-          force: true
-        })
-      )
-    );
-  }
-}
-
 function compileStylesheets(
   batfishConfig: BatfishConfig,
   specialCssOutputDirectory?: string,
   localStylesheetCache?: Map<string, any>
 ) {
-  if (!canUseCssBuildCache(batfishConfig, localStylesheetCache)) {
-    return compileStylesheetsUncached(
-      batfishConfig,
-      specialCssOutputDirectory,
-      localStylesheetCache
-    );
-  }
-  const literalFiles: string[] = [];
-  if (!collectLiteralStylesheetFiles(batfishConfig.stylesheets, literalFiles)) {
-    return compileStylesheetsUncached(
-      batfishConfig,
-      specialCssOutputDirectory,
-      localStylesheetCache
-    );
-  }
-  const cacheKey = computeCssCacheKey(batfishConfig, literalFiles);
-  if (!cacheKey) {
+  const cacheDirectory = resolveCssBuildCacheDirectory(
+    batfishConfig,
+    localStylesheetCache
+  );
+  if (!cacheDirectory) {
     return compileStylesheetsUncached(
       batfishConfig,
       specialCssOutputDirectory,
@@ -556,7 +396,6 @@ function compileStylesheets(
   }
   const outputDirectory =
     specialCssOutputDirectory || batfishConfig.outputDirectory;
-  const cacheDirectory = path.join(getCssCacheRoot(batfishConfig), cacheKey);
   return restoreCssCache(cacheDirectory, outputDirectory).then(
     (restoredCssPath) => {
       if (restoredCssPath) return restoredCssPath;
