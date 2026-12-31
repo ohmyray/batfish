@@ -291,6 +291,32 @@ export interface BatfishEcoContract {
   generateSitemap(config: BatfishConfig): Promise<void>;
 }
 
+/** Input for post-render HTML optimizations such as CSS inlining and cache finalization. */
+export interface BatfishOptimizeOptions {
+  config: BatfishConfig;
+  cssFilename?: string;
+  renderedFiles?: string[];
+  renderedPages?: BatfishRenderedPage[];
+  manifestJs?: string;
+  cssUrl?: string;
+  cssUrlPlaceholder?: boolean;
+  templateInlineCssApplied?: boolean;
+  pageCacheDirectory?: string;
+  shouldInlineCss: boolean;
+}
+
+/** Summary of the post-render optimization work that ran. */
+export interface BatfishOptimizeResult {
+  inlineCssPerformed: boolean;
+  finalizedPageCache: boolean;
+}
+
+/** Contract for the built-in optimize plugin (`batfishOptimize`). */
+export interface BatfishOptimizeContract {
+  /** Run post-render optimizations for the current build. */
+  optimize(options: BatfishOptimizeOptions): Promise<BatfishOptimizeResult>;
+}
+
 /** Options passed to page discovery strategies. */
 export interface BatfishPageDiscoveryOptions {
   /** Page files added or changed since the previous discovery, when known. */
@@ -401,6 +427,7 @@ export interface BatfishCordisContext extends Context {
   batfishEvents: BatfishEventBusContract;
   batfishRender: BatfishRenderContract;
   batfishEco: BatfishEcoContract;
+  batfishOptimize: BatfishOptimizeContract;
   batfishPages: BatfishPageRegistryContract;
   batfishAssetRegistry: BatfishAssetRegistryContract;
   batfishContent: BatfishContentContract;
@@ -451,6 +478,7 @@ declare module 'cordis' {
     batfishEvents: BatfishEventBusContract;
     batfishRender: BatfishRenderContract;
     batfishEco: BatfishEcoContract;
+    batfishOptimize: BatfishOptimizeContract;
     batfishPages: BatfishPageRegistryContract;
     batfishAssetRegistry: BatfishAssetRegistryContract;
     batfishContent: BatfishContentContract;
@@ -512,5 +540,10 @@ declare module 'cordis' {
     ): void;
     'batfish/eco/before'(batfishConfig: BatfishConfig): void;
     'batfish/eco/after'(batfishConfig: BatfishConfig): void;
+    'batfish/optimize/before'(options: BatfishOptimizeOptions): void;
+    'batfish/optimize/after'(
+      options: BatfishOptimizeOptions,
+      result?: BatfishOptimizeResult
+    ): void;
   }
 }

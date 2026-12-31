@@ -192,8 +192,8 @@ links.
   (`batfishStylesheets`), generated pages and context modules
   (`batfishAssets`), HTML rendering (`batfishHtml`), page discovery and output
   asset registries (`batfishPages`, `batfishAssetRegistry`), async lifecycle
-  broadcasts (`batfishEvents`), render and eco stages (`batfishRender`,
-  `batfishEco`), HTTP servers (`batfishServer`), file watching
+  broadcasts (`batfishEvents`), render, optimize, and eco stages
+  (`batfishRender`, `batfishOptimize`, `batfishEco`), HTTP servers (`batfishServer`), file watching
   (`batfishWatcher`), and `.babelrc` generation (`batfishBabelrc`). `batfishPlugins` exposes `use`, `list`, `get`,
   `update`, `restart`, and `dispose`, and emits `batfish/plugins/change` with
   live fiber state descriptors. Plugins and services can declare Cordis
@@ -320,7 +320,19 @@ See [ADR 0005](./adr/0005-page-and-asset-registries.md).
   `batfishOutput.generateSitemap`, registers the `sitemap.xml` asset, and emits
   `batfish/eco/before|after`.
 - Production/default built-in composition is `[BatfishOutput, RenderPlugin,
-  EcoPlugin, BatfishBuildOrchestrator]`; the development profile is unchanged.
+  OptimizePlugin, EcoPlugin, BatfishBuildOrchestrator]`; the development
+  profile is unchanged.
   `BuildOrchestrator` delegates rendering to `batfishRender` and sitemap output
   to `batfishEco` instead of registering HTML/sitemap assets itself. See
   [ADR 0006](./adr/0006-event-bus-and-render-eco-plugins.md).
+
+## Optimize stage plugin (P7)
+
+- `OptimizePlugin` provides `batfishOptimize`. It owns post-render HTML
+  optimizations: CSS inlining for rendered files and finalizing the incremental
+  HTML page cache, emitting `batfish/optimize/before|after` through the event
+  bus. See [ADR 0007](./adr/0007-optimize-plugin.md).
+- `BuildOrchestrator` no longer calls `batfishHtml.inlineCss` or
+  `html-cache.finalizeRenderedHtml` directly. It passes render metadata to
+  `batfishOptimize.optimize` and keeps progress reporting and incremental build
+  state in the orchestrator.

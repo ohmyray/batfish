@@ -28,6 +28,7 @@ import BatfishEventBus from './services/event-bus';
 import BatfishBuildOrchestrator from './plugins/build-orchestrator';
 import BatfishOutput from './plugins/output';
 import RenderPlugin from './plugins/render';
+import OptimizePlugin from './plugins/optimize';
 import EcoPlugin from './plugins/eco';
 import ContentPlugin from './plugins/content';
 
@@ -52,6 +53,7 @@ const commonPlugins = [ContentPlugin];
 const defaultBuiltinPlugins = [
   BatfishOutput,
   RenderPlugin,
+  OptimizePlugin,
   EcoPlugin,
   BatfishBuildOrchestrator
 ];

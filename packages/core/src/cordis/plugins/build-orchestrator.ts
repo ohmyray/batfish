@@ -62,6 +62,7 @@ export default class BatfishBuildOrchestrator
     'batfishAssets',
     'batfishHtml',
     'batfishRender',
+    'batfishOptimize',
     'batfishEco',
     'batfishOutput',
     'batfishAssetRegistry'
@@ -279,23 +280,6 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
     };
 
     let cssFilename: string | undefined;
-
-    const inlineCssInHtml = (onlyFiles?: string[]) => {
-      if (!cssFilename) {
-        return Promise.resolve();
-      }
-      const inlineOptions: any = {
-        verbose: batfishConfig.verbose,
-        minified: batfishConfig.production,
-        onNotification: emitNotification
-      };
-      if (onlyFiles) inlineOptions.onlyFiles = onlyFiles;
-      return ctx.batfishHtml.inlineCss(
-        outputDirectory,
-        cssFilename,
-        inlineOptions
-      );
-    };
 
     const logTask = (description: any, task: () => Promise<any>) => {
       emitNotification(`${capitalize(description)} ...`);
@@ -555,38 +539,33 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
     }
 
     const hasRenderedPages = !renderedFiles || renderedFiles.length > 0;
-    if (shouldInlineCss && hasRenderedPages && !templateInlineCssApplied) {
+    const willInlineCss =
+      shouldInlineCss && hasRenderedPages && !templateInlineCssApplied;
+    if (willInlineCss) {
       reportProgress('Inlining CSS in static HTML ...');
-      await logTask('inlining CSS in static HTML', () => {
-        return inlineCssInHtml(renderedFiles);
-      }).then(() => {
-        completeProgress(
-          progressWeights.inlineCss,
-          'Inlining CSS in static HTML ...'
-        );
-      });
+    }
+    await ctx.batfishOptimize.optimize({
+      config: batfishConfig,
+      cssFilename,
+      renderedFiles,
+      renderedPages,
+      manifestJs: renderedManifestJs,
+      cssUrl: renderedCssUrl,
+      cssUrlPlaceholder: renderedCssUrlPlaceholder,
+      templateInlineCssApplied,
+      pageCacheDirectory: pageCacheOptions?.cacheDirectory,
+      shouldInlineCss
+    });
+    if (willInlineCss) {
+      completeProgress(
+        progressWeights.inlineCss,
+        'Inlining CSS in static HTML ...'
+      );
     } else if (!hasRenderedPages || templateInlineCssApplied) {
       completeProgress(
         progressWeights.inlineCss,
         'Inlining CSS in static HTML ...'
       );
-    }
-
-    if (
-      pageCacheOptions &&
-      renderedFiles &&
-      renderedManifestJs !== undefined &&
-      !templateInlineCssApplied
-    ) {
-      const htmlCache = await loadHtmlCache();
-      await htmlCache.finalizeRenderedHtml({
-        cacheDirectory: pageCacheOptions.cacheDirectory,
-        entries: renderedPages,
-        renderedFiles,
-        manifestJs: renderedManifestJs,
-        cssUrl: renderedCssUrl,
-        cssUrlPlaceholder: renderedCssUrlPlaceholder
-      });
     }
 
     if (shouldGenerateSitemap) {

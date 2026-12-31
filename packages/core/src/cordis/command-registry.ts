@@ -8,6 +8,7 @@ import buildPlugin from './plugins/build';
 import BuildOrchestrator from './plugins/build-orchestrator';
 import OutputPlugin from './plugins/output';
 import RenderPlugin from './plugins/render';
+import OptimizePlugin from './plugins/optimize';
 import EcoPlugin from './plugins/eco';
 import HMRBridge from './plugins/hmr-bridge';
 import DevServerPlugin from './plugins/dev-server';
@@ -25,6 +26,7 @@ const commandPlugins: Record<BatfishCommand, Component> = {
 const productionPlugins: Component[] = [
   OutputPlugin,
   RenderPlugin,
+  OptimizePlugin,
   EcoPlugin,
   BuildOrchestrator
 ];

@@ -4,6 +4,7 @@ import {
   BatfishBuildOrchestrator,
   BatfishOutput,
   RenderPlugin,
+  OptimizePlugin,
   EcoPlugin,
   HMRBridge,
   DevServerPlugin
@@ -16,6 +17,7 @@ describe('P4 plugin composition', () => {
     expect(build.builtinPlugins).toEqual([
       BatfishOutput,
       RenderPlugin,
+      OptimizePlugin,
       EcoPlugin,
       BatfishBuildOrchestrator
     ]);
@@ -30,6 +32,7 @@ describe('P4 plugin composition', () => {
     expect(defaultProfile.builtinPlugins).toEqual([
       BatfishOutput,
       RenderPlugin,
+      OptimizePlugin,
       EcoPlugin,
       BatfishBuildOrchestrator
     ]);

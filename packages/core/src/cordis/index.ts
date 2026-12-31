@@ -27,6 +27,7 @@ import BatfishEventBus from './services/event-bus';
 import BatfishBuildOrchestrator from './plugins/build-orchestrator';
 import BatfishOutput from './plugins/output';
 import RenderPlugin from './plugins/render';
+import OptimizePlugin from './plugins/optimize';
 import EcoPlugin from './plugins/eco';
 import HMRBridge from './plugins/hmr-bridge';
 import DevServerPlugin from './plugins/dev-server';
@@ -211,6 +212,7 @@ export {
   BatfishBuildOrchestrator,
   BatfishOutput,
   RenderPlugin,
+  OptimizePlugin,
   EcoPlugin,
   HMRBridge,
   DevServerPlugin,

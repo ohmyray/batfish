@@ -1018,6 +1018,40 @@ Contract for the built-in eco plugin (`batfishEco`).
 | --- | --- | --- |
 | `generateSitemap` | `generateSitemap(config: BatfishConfig): Promise<void>` | Generate the sitemap and register it in the asset registry. |
 
+### `BatfishOptimizeOptions`
+
+Input for post-render HTML optimizations such as CSS inlining and cache finalization.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `config` | `BatfishConfig` |  |
+| `cssFilename?` | `string` |  |
+| `renderedFiles?` | `string[]` |  |
+| `renderedPages?` | `BatfishRenderedPage[]` |  |
+| `manifestJs?` | `string` |  |
+| `cssUrl?` | `string` |  |
+| `cssUrlPlaceholder?` | `boolean` |  |
+| `templateInlineCssApplied?` | `boolean` |  |
+| `pageCacheDirectory?` | `string` |  |
+| `shouldInlineCss` | `boolean` |  |
+
+### `BatfishOptimizeResult`
+
+Summary of the post-render optimization work that ran.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `inlineCssPerformed` | `boolean` |  |
+| `finalizedPageCache` | `boolean` |  |
+
+### `BatfishOptimizeContract`
+
+Contract for the built-in optimize plugin (`batfishOptimize`).
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `optimize` | `optimize(options: BatfishOptimizeOptions): Promise<BatfishOptimizeResult>` | Run post-render optimizations for the current build. |
+
 ### `BatfishPageDiscoveryOptions`
 
 Options passed to page discovery strategies.
@@ -1141,6 +1175,7 @@ Extends `Context`.
 | `batfishEvents` | `BatfishEventBusContract` |  |
 | `batfishRender` | `BatfishRenderContract` |  |
 | `batfishEco` | `BatfishEcoContract` |  |
+| `batfishOptimize` | `BatfishOptimizeContract` |  |
 | `batfishPages` | `BatfishPageRegistryContract` |  |
 | `batfishAssetRegistry` | `BatfishAssetRegistryContract` |  |
 | `batfishContent` | `BatfishContentContract` |  |
