@@ -51,7 +51,14 @@ export default class BatfishStylesheets extends Service {
     const watch = await loadWatchCss();
     const stop = watch(
       config,
-      createWatcherOptions(this.serviceContext, options)
+      createWatcherOptions(this.serviceContext, options),
+      {
+        compile: (
+          watchConfig: BatfishConfig,
+          outputDirectory?: string,
+          cache?: Map<string, any>
+        ) => this.compile(watchConfig, outputDirectory, cache)
+      }
     );
     return registerWatcherCleanup(this.serviceContext, stop);
   }

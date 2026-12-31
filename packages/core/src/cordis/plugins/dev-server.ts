@@ -117,8 +117,8 @@ async function runDevServerStart(ctx: Context): Promise<void> {
     ctx.effect(() => () => detachHmr());
     devServerReady = true;
 
-    await ctx.batfishWatcher.watchCss(batfishConfig);
-    await ctx.batfishWatcher.watchNonPageFiles(batfishConfig);
+    await ctx.batfishStylesheets.watch(batfishConfig);
+    await ctx.batfishAssets.watch(batfishConfig);
 
     reporter.progressAt(70, 'Compiling browser bundle ...');
     announceReady();

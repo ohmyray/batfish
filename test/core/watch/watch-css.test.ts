@@ -107,4 +107,29 @@ describe('watchCss', () => {
       expect(onError).toHaveBeenCalledWith(error);
     });
   });
+
+  test('uses an injected compile service when provided', async () => {
+    const batfishConfig = {
+      stylesheets: ['foo.css']
+    } as unknown as BatfishConfig;
+    const compile = vi.fn(() => Promise.resolve('injected.css'));
+    const onReload = vi.fn();
+    watchCss(
+      batfishConfig,
+      { onError, onReload } as unknown as BatfishWatcherOptions,
+      { compile }
+    );
+    const changeHandler = mockedChokidar.watcher.on.mock.calls.find(
+      (call: any[]) => call[0] === 'change'
+    )![1];
+    changeHandler();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(compile).toHaveBeenCalledWith(
+      batfishConfig,
+      undefined,
+      expect.any(Map)
+    );
+    expect(mockedCompileStylesheets).not.toHaveBeenCalled();
+    expect(onReload).toHaveBeenCalledWith({ type: 'css' });
+  });
 });

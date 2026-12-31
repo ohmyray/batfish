@@ -22,11 +22,27 @@ const AWAIT_WRITE_FINISH = {
   pollInterval: 20
 };
 
+export interface WatchCssDependencies {
+  compile?: (
+    config: BatfishConfig,
+    outputDirectory?: string,
+    cache?: Map<string, any>
+  ) => Promise<string | undefined>;
+}
+
 function watchCss(
   batfishConfig: BatfishConfig,
-  options: BatfishWatcherOptions
+  options: BatfishWatcherOptions,
+  dependencies?: WatchCssDependencies
 ) {
   const { onError, onNotification, onReload } = options;
+  const compile = dependencies?.compile
+    ? dependencies.compile
+    : (
+        config: BatfishConfig,
+        outputDirectory?: string,
+        cache?: Map<string, any>
+      ) => compileStylesheets(config, outputDirectory, cache);
   if (isEmpty(batfishConfig.stylesheets)) return;
 
   // Chokidar cannot watch remote URLs.
@@ -48,7 +64,7 @@ function watchCss(
     }
     inFlight = true;
     const startTime = now();
-    compileStylesheets(batfishConfig, undefined, stylesheetCache).then(
+    compile(batfishConfig, undefined, stylesheetCache).then(
       () => {
         inFlight = false;
         if (onNotification !== undefined) {

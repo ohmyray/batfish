@@ -39,6 +39,11 @@ state when compilations arrive quickly.
   imports remain only as fallbacks for legacy unit callers of `watchWebpack`.
 - `ContentPlugin.watchContext` uses `ContentPlugin`'s own pages/page-module
   caches and registers the chokidar stop handle through `ctx.effect`.
+- `DevServerPlugin` starts CSS and non-page-file watchers through
+  `BatfishStylesheets.watch` and `BatfishAssets.watch`. `watchCss` accepts an
+  injected compile function so CSS recompiles flow through
+  `BatfishStylesheets.compile` (including its `batfish/css/before|after`
+  events) instead of importing the compiler directly.
 - `BatfishOutput` (`batfishOutput`) is the production-only plugin that owns
   final output tasks (`generateSitemap`, `cleanUpTempFiles`). The build
   orchestrator injects it instead of calling those services directly.
@@ -52,5 +57,6 @@ verified against SSE live reload: editing `src/pages/index.tsx` emitted
 `{"type":"reload","routes":["/docs-api/"]}`, and editing
 `src/pages/api/notifications.md` emitted
 `{"type":"reload","routes":["/docs-api/api/notifications/"]}` after the
-`ContentPlugin` context watcher rewrote the context module. Stopping the app
-closes the dev server, watchers, and HMR listeners.
+`ContentPlugin` context watcher rewrote the context module. Editing
+`src/styles.css` emitted `{"type":"css"}` and recompiled CSS in 18ms. Stopping
+the app closes the dev server, watchers, and HMR listeners.
