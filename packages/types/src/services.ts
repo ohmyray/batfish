@@ -1,5 +1,10 @@
 import type { Context, Component, FiberState } from 'cordis';
-import type { BatfishProgress } from './events';
+import type {
+  BatfishCordisEventSignatures,
+  BatfishEventArgs,
+  BatfishEventHandler,
+  BatfishProgress
+} from './events';
 import type { BatfishCommand } from './enums';
 import type { BatfishPageData } from './pages';
 import type { BatfishCompilerStats } from './compiler';
@@ -290,10 +295,10 @@ export interface BatfishBuildOrchestratorContract {
 
 /** Contract for the event bus used for extensible async lifecycle broadcasts (`batfishEvents`). */
 export interface BatfishEventBusContract {
-  /** Subscribe to a lifecycle event; returns an idempotent disposer. */
-  on(event: string, handler: (...args: any[]) => any): () => void;
-  /** Broadcast an event and await all listeners. */
-  emit(event: string, ...args: any[]): Promise<void>;
+  /** Subscribe to a lifecycle event; known lifecycle events infer handler arguments. */
+  on<E extends string>(event: E, handler: BatfishEventHandler<E>): () => void;
+  /** Broadcast an event and await all listeners; known lifecycle events validate arguments. */
+  emit<E extends string>(event: E, ...args: BatfishEventArgs<E>): Promise<void>;
 }
 
 /** A saved incremental build state summary exposed to plugins. */
@@ -584,52 +589,5 @@ declare module 'cordis' {
     batfishBabelrc: BatfishBabelrcContract;
   }
 
-  interface Events {
-    'batfish/notification'(message: string): void;
-    'batfish/progress'(update: BatfishProgress): void;
-    'batfish/error'(error: unknown): void;
-    'batfish/done'(): void;
-    'batfish/content/before'(config: BatfishConfig): void;
-    'batfish/content/after'(config: BatfishConfig): void;
-    'batfish/build/before'(config: BatfishConfig): void;
-    'batfish/build/after'(config: BatfishConfig): void;
-    'batfish/start/ready'(port: number): void;
-    'batfish/server/listening'(port: number): void;
-    'batfish/write-babelrc'(filepath: string): void;
-    'batfish/plugins/change'(
-      event: import('./events').BatfishPluginsChangeEvent
-    ): void;
-    'batfish/reload'(event: BatfishReloadEvent): void;
-    'batfish/watch/first-compile'(): void;
-    'batfish/webpack/client-config'(
-      config: any,
-      batfishConfig: BatfishConfig
-    ): void;
-    'batfish/webpack/static-config'(
-      config: any,
-      batfishConfig: BatfishConfig
-    ): void;
-    'batfish/css/before'(batfishConfig: BatfishConfig): void;
-    'batfish/css/after'(
-      filename: string | undefined,
-      batfishConfig: BatfishConfig
-    ): void;
-    'batfish/html/before'(batfishConfig: BatfishConfig): void;
-    'batfish/html/after'(batfishConfig: BatfishConfig): void;
-    'batfish/render/before'(
-      batfishConfig: BatfishConfig,
-      cssFilename?: string
-    ): void;
-    'batfish/render/after'(
-      batfishConfig: BatfishConfig,
-      result?: BatfishHtmlBuildResult
-    ): void;
-    'batfish/eco/before'(batfishConfig: BatfishConfig): void;
-    'batfish/eco/after'(batfishConfig: BatfishConfig): void;
-    'batfish/optimize/before'(options: BatfishOptimizeOptions): void;
-    'batfish/optimize/after'(
-      options: BatfishOptimizeOptions,
-      result?: BatfishOptimizeResult
-    ): void;
-  }
+  interface Events extends BatfishCordisEventSignatures {}
 }

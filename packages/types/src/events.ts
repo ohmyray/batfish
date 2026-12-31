@@ -1,4 +1,10 @@
-import type { BatfishPluginDescriptor } from './services';
+import type { BatfishConfig, BatfishReloadEvent } from './config';
+import type {
+  BatfishHtmlBuildResult,
+  BatfishOptimizeOptions,
+  BatfishOptimizeResult,
+  BatfishPluginDescriptor
+} from './services';
 
 /** Live plugin registry change notification for `batfish/plugins/change`. */
 export interface BatfishPluginsChangeEvent {
@@ -53,3 +59,68 @@ export interface BatfishCordisEventMap {
   'batfish/html/before': import('./config').BatfishConfig;
   'batfish/html/after': import('./config').BatfishConfig;
 }
+
+/**
+ * Signatures for typed Cordis lifecycle events emitted by the Batfish runtime.
+ * This is the single source of truth used by Cordis context augmentation and
+ * the typed `batfishEvents` event bus.
+ */
+export interface BatfishCordisEventSignatures {
+  'batfish/notification'(message: string): void;
+  'batfish/progress'(update: BatfishProgress): void;
+  'batfish/error'(error: unknown): void;
+  'batfish/done'(): void;
+  'batfish/content/before'(config: BatfishConfig): void;
+  'batfish/content/after'(config: BatfishConfig): void;
+  'batfish/build/before'(config: BatfishConfig): void;
+  'batfish/build/after'(config: BatfishConfig): void;
+  'batfish/start/ready'(port: number): void;
+  'batfish/server/listening'(port: number): void;
+  'batfish/write-babelrc'(filepath: string): void;
+  'batfish/plugins/change'(event: BatfishPluginsChangeEvent): void;
+  'batfish/reload'(event: BatfishReloadEvent): void;
+  'batfish/watch/first-compile'(): void;
+  'batfish/webpack/client-config'(
+    config: any,
+    batfishConfig: BatfishConfig
+  ): void;
+  'batfish/webpack/static-config'(
+    config: any,
+    batfishConfig: BatfishConfig
+  ): void;
+  'batfish/css/before'(batfishConfig: BatfishConfig): void;
+  'batfish/css/after'(
+    filename: string | undefined,
+    batfishConfig: BatfishConfig
+  ): void;
+  'batfish/html/before'(batfishConfig: BatfishConfig): void;
+  'batfish/html/after'(batfishConfig: BatfishConfig): void;
+  'batfish/render/before'(
+    batfishConfig: BatfishConfig,
+    cssFilename?: string
+  ): void;
+  'batfish/render/after'(
+    batfishConfig: BatfishConfig,
+    result?: BatfishHtmlBuildResult
+  ): void;
+  'batfish/eco/before'(batfishConfig: BatfishConfig): void;
+  'batfish/eco/after'(batfishConfig: BatfishConfig): void;
+  'batfish/optimize/before'(options: BatfishOptimizeOptions): void;
+  'batfish/optimize/after'(
+    options: BatfishOptimizeOptions,
+    result?: BatfishOptimizeResult
+  ): void;
+}
+
+/** Event name union for known Batfish lifecycle events. */
+export type BatfishEventName = keyof BatfishCordisEventSignatures;
+
+/** Resolved argument tuple for a known lifecycle event, or `any[]` for extensions. */
+export type BatfishEventArgs<E extends string> = E extends BatfishEventName
+  ? Parameters<BatfishCordisEventSignatures[E]>
+  : any[];
+
+/** Handler type inferred from a known lifecycle event's signature. */
+export type BatfishEventHandler<E extends string> = (
+  ...args: BatfishEventArgs<E>
+) => any;

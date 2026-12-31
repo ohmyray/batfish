@@ -211,6 +211,68 @@ Payload map for typed Cordis events emitted by the Batfish runtime.
 | `'batfish/html/before'` | `import('./config').BatfishConfig` |  |
 | `'batfish/html/after'` | `import('./config').BatfishConfig` |  |
 
+### `BatfishCordisEventSignatures`
+
+Signatures for typed Cordis lifecycle events emitted by the Batfish runtime. This is the single source of truth used by Cordis context augmentation and the typed `batfishEvents` event bus.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `'batfish/notification'` | `'batfish/notification'(message: string): void` |  |
+| `'batfish/progress'` | `'batfish/progress'(update: BatfishProgress): void` |  |
+| `'batfish/error'` | `'batfish/error'(error: unknown): void` |  |
+| `'batfish/done'` | `'batfish/done'(): void` |  |
+| `'batfish/content/before'` | `'batfish/content/before'(config: BatfishConfig): void` |  |
+| `'batfish/content/after'` | `'batfish/content/after'(config: BatfishConfig): void` |  |
+| `'batfish/build/before'` | `'batfish/build/before'(config: BatfishConfig): void` |  |
+| `'batfish/build/after'` | `'batfish/build/after'(config: BatfishConfig): void` |  |
+| `'batfish/start/ready'` | `'batfish/start/ready'(port: number): void` |  |
+| `'batfish/server/listening'` | `'batfish/server/listening'(port: number): void` |  |
+| `'batfish/write-babelrc'` | `'batfish/write-babelrc'(filepath: string): void` |  |
+| `'batfish/plugins/change'` | `'batfish/plugins/change'(event: BatfishPluginsChangeEvent): void` |  |
+| `'batfish/reload'` | `'batfish/reload'(event: BatfishReloadEvent): void` |  |
+| `'batfish/watch/first-compile'` | `'batfish/watch/first-compile'(): void` |  |
+| `'batfish/webpack/client-config'` | `'batfish/webpack/client-config'(config: any, batfishConfig: BatfishConfig): void` |  |
+| `'batfish/webpack/static-config'` | `'batfish/webpack/static-config'(config: any, batfishConfig: BatfishConfig): void` |  |
+| `'batfish/css/before'` | `'batfish/css/before'(batfishConfig: BatfishConfig): void` |  |
+| `'batfish/css/after'` | `'batfish/css/after'( filename: string \| undefined, batfishConfig: BatfishConfig ): void` |  |
+| `'batfish/html/before'` | `'batfish/html/before'(batfishConfig: BatfishConfig): void` |  |
+| `'batfish/html/after'` | `'batfish/html/after'(batfishConfig: BatfishConfig): void` |  |
+| `'batfish/render/before'` | `'batfish/render/before'(batfishConfig: BatfishConfig, cssFilename?: string): void` |  |
+| `'batfish/render/after'` | `'batfish/render/after'( batfishConfig: BatfishConfig, result?: BatfishHtmlBuildResult ): void` |  |
+| `'batfish/eco/before'` | `'batfish/eco/before'(batfishConfig: BatfishConfig): void` |  |
+| `'batfish/eco/after'` | `'batfish/eco/after'(batfishConfig: BatfishConfig): void` |  |
+| `'batfish/optimize/before'` | `'batfish/optimize/before'(options: BatfishOptimizeOptions): void` |  |
+| `'batfish/optimize/after'` | `'batfish/optimize/after'( options: BatfishOptimizeOptions, result?: BatfishOptimizeResult ): void` |  |
+
+### `BatfishEventName`
+
+Event name union for known Batfish lifecycle events.
+
+```ts
+type BatfishEventName = keyof BatfishCordisEventSignatures;
+```
+
+### `BatfishEventArgs`
+
+Resolved argument tuple for a known lifecycle event, or `any[]` for extensions.
+
+```ts
+type BatfishEventArgs<E extends string> =
+  E extends BatfishEventName
+    ? Parameters<BatfishCordisEventSignatures[E]>
+    : any[];
+```
+
+### `BatfishEventHandler`
+
+Handler type inferred from a known lifecycle event's signature.
+
+```ts
+type BatfishEventHandler<E extends string> = (
+  ...args: BatfishEventArgs<E>
+) => any;
+```
+
 ## Configuration
 
 Input and resolved configuration shapes, plugin hooks, and app options.
@@ -1035,8 +1097,8 @@ Contract for the event bus used for extensible async lifecycle broadcasts (`batf
 
 | Member | Type / Signature | Description |
 | --- | --- | --- |
-| `on` | `on(event: string, handler: (...args: any[]) => any): () => void` | Subscribe to a lifecycle event; returns an idempotent disposer. |
-| `emit` | `emit(event: string, ...args: any[]): Promise<void>` | Broadcast an event and await all listeners. |
+| `on` | `on<E extends string>(event: E, handler: BatfishEventHandler<E>): () => void` | Subscribe to a lifecycle event; known lifecycle events infer handler arguments. |
+| `emit` | `emit<E extends string>(event: E, ...args: BatfishEventArgs<E>): Promise<void>` | Broadcast an event and await all listeners; known lifecycle events validate arguments. |
 
 ### `BatfishBuildStateCheckResult`
 

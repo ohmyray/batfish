@@ -1,6 +1,10 @@
 import { Service } from 'cordis';
 import type { Context } from 'cordis';
-import type { BatfishEventBusContract } from '@israyyo/batfish-types';
+import type {
+  BatfishEventArgs,
+  BatfishEventBusContract,
+  BatfishEventHandler
+} from '@israyyo/batfish-types';
 
 /**
  * Event bus backed by Cordis hooks.
@@ -21,8 +25,8 @@ export default class BatfishEventBus
     this.serviceContext = ctx;
   }
 
-  on(event: string, handler: (...args: any[]) => any): () => void {
-    const off = this.serviceContext.on(event as any, handler as any);
+  on<E extends string>(event: E, handler: BatfishEventHandler<E>): () => void {
+    const off = (this.serviceContext as any).on(event, handler as any);
     let disposed = false;
     return () => {
       if (disposed) return;
@@ -31,7 +35,10 @@ export default class BatfishEventBus
     };
   }
 
-  async emit(event: string, ...args: any[]): Promise<void> {
+  async emit<E extends string>(
+    event: E,
+    ...args: BatfishEventArgs<E>
+  ): Promise<void> {
     await (this.serviceContext as any).parallel(event, ...args);
   }
 }

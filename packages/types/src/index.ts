@@ -21,6 +21,10 @@ export type {
   BatfishProgress,
   BatfishLegacyEventMap,
   BatfishCordisEventMap,
+  BatfishCordisEventSignatures,
+  BatfishEventName,
+  BatfishEventArgs,
+  BatfishEventHandler,
   BatfishPluginsChangeEvent
 } from './events';
 export type {

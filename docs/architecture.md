@@ -370,3 +370,12 @@ See [ADR 0005](./adr/0005-page-and-asset-registries.md).
   deleted. Registrations are cleared on `batfish/build/before` and when the
   service or watcher is disposed. See
   [ADR 0010](./adr/0010-public-asset-registration.md).
+
+## Typed event signatures (P11)
+
+- `BatfishCordisEventSignatures` in `packages/types/src/events.ts` is the
+  single source of truth for lifecycle event signatures. The Cordis `Events`
+  augmentation extends it, and `batfishEvents` uses it to infer handler
+  parameter types for known events while still accepting extension event names
+  with `any[]` arguments. See
+  [ADR 0011](./adr/0011-typed-event-signatures.md).

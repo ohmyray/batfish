@@ -64,4 +64,34 @@ describe('BatfishEventBus (batfishEvents)', () => {
     });
     await app.dispose();
   });
+
+  test('infers arguments for known lifecycle events', async () => {
+    const app = createBatfishApp({
+      projectDirectory: process.cwd(),
+      rawConfig: {
+        pagesDirectory: path.join(process.cwd(), 'test/core/cordis')
+      },
+      validationOptions: { prepareTemporaryDirectory: false }
+    });
+    await app.ready;
+    const calls: Array<{ config: unknown; cssFilename?: string }> = [];
+    const dispose = app.ctx.batfishEvents.on(
+      'batfish/render/before',
+      (config, cssFilename) => {
+        calls.push({ config, cssFilename });
+      }
+    );
+
+    await app.ctx.batfishEvents.emit(
+      'batfish/render/before',
+      app.configService.config,
+      'style.css'
+    );
+    expect(calls).toEqual([
+      { config: app.configService.config, cssFilename: 'style.css' }
+    ]);
+
+    dispose();
+    await app.dispose();
+  });
 });
