@@ -158,7 +158,7 @@ describe('compileStylesheets', () => {
     const firstPath = await compileStylesheets(config);
     if (!firstPath) throw new Error('Expected compiled CSS path');
     const firstCss = fs.readFileSync(firstPath, 'utf8');
-    const cacheRoot = path.join(temporaryDirectory, 'css-cache', 'v1');
+    const cacheRoot = path.join(temporaryDirectory, 'css-cache', 'v2');
     expect(fs.readdirSync(cacheRoot)).toHaveLength(1);
 
     fs.rmSync(outputDirectory, { recursive: true, force: true });

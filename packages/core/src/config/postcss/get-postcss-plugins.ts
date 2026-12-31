@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 // Loading postcss-csso pulls in CSSO and css-tree, which costs tens of
 // milliseconds at startup. Keep the same plugin shape so it can be passed to
 // PostCSS and inspected normally, but only load the minifier when it runs.
-function createLazyPostcssCssoPlugin() {
+export function createLazyPostcssCssoPlugin() {
   let plugin: any;
   return {
     postcssPlugin: 'postcss-csso',
@@ -24,7 +24,10 @@ function createLazyPostcssCssoPlugin() {
   };
 }
 
-function getPostcssPlugins(batfishConfig: BatfishConfig) {
+function getPostcssPlugins(
+  batfishConfig: BatfishConfig,
+  options: { minify?: boolean } = {}
+) {
   let list: any[] = [
     // Copy all url-referenced assets to the outputDirectory.
     createLazyPostcssUrlPlugin({
@@ -57,7 +60,7 @@ function getPostcssPlugins(batfishConfig: BatfishConfig) {
     list = batfishConfig.postcssPlugins.concat(list);
   }
 
-  if (batfishConfig.production) {
+  if (batfishConfig.production && options.minify !== false) {
     list.push(createLazyPostcssCssoPlugin());
   }
 

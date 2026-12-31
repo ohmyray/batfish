@@ -23,6 +23,7 @@ import postcssAbsoluteUrls from '../../config/postcss/postcss-absolute-urls';
 import rethrowPostcssError from '../../shared/errors/rethrow-postcss-error';
 import errorTypes from '../../shared/errors/error-types';
 import getPostcssPlugins from '../../config/postcss/get-postcss-plugins';
+import { minifyCss } from './minify-css';
 import { isEmpty } from '../../shared/utils/helpers';
 
 const require = createRequire(import.meta.url);
@@ -175,6 +176,11 @@ function compileStylesheetsUncached(
     const cssTarget = path.join(cssOutputDirectory, 'batfish-styles.css');
     const shouldEmitSourceMap =
       !batfishConfig.production || Boolean(batfishConfig.productionDevtool);
+    // Lightning CSS minifies each source file before concatenation. Source-map
+    // builds keep the PostCSS CSSO path so existing map composition is
+    // preserved.
+    const useLightningCssMinifier =
+      Boolean(batfishConfig.production) && !shouldEmitSourceMap;
 
     // Ensure the stylesheets are concatenated in the order specified.
     // Each item will be an object with locator, css, and map properties.
@@ -237,7 +243,11 @@ function compileStylesheetsUncached(
           }
         }
         return pify(fs.readFile)(filename, 'utf8').then((css: string) => {
-          return postcss(getPostcssPlugins(batfishConfig))
+          return postcss(
+            getPostcssPlugins(batfishConfig, {
+              minify: !useLightningCssMinifier
+            })
+          )
             .process(css, {
               from: filename,
               to: cssTarget,
@@ -250,10 +260,12 @@ function compileStylesheetsUncached(
                 : false
             })
             .catch(rethrowPostcssError)
-            .then((result: any) => {
+            .then(async (result: any) => {
               const stylesheetResult = {
                 locator: filename,
-                css: result.css,
+                css: useLightningCssMinifier
+                  ? await minifyCss(result.css, filename)
+                  : result.css,
                 map: result.map ? result.map.toString() : undefined
               };
               if (localStylesheetCache) {
@@ -364,7 +376,7 @@ function compileStylesheetsUncached(
   });
 }
 
-const CSS_CACHE_VERSION = 'v1';
+const CSS_CACHE_VERSION = 'v2';
 const CSS_OUTPUT_BASENAME_PATTERN = /^batfish-styles(?:-[a-f0-9]+)?\.css$/;
 
 function collectLiteralStylesheetFiles(

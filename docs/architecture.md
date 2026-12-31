@@ -34,14 +34,14 @@ consumed and evolved independently.
 
 ## Workspace layout
 
-| Package                    | Path                           | Responsibility                                                                                                                                                                     |
-| -------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@israyyo/batfish-types`   | `packages/types`               | Enums, constants, events, configuration/page/service/compiler/CLI interfaces and type aliases.                                                                                     |
-| `@israyyo/batfish-webpack` | `packages/webpack`             | Rspack client and static-render entries, HTML rendering, public browser modules (`prefix-url`, `route-to`, `route-change-listeners`, `with-location`), and runtime path discovery. |
-| `@israyyo/batfish-core`    | `packages/core`                | Config validation, Cordis services and command plugins, Rspack config builders, stylesheet pipeline, dev server, static build pipeline, and the Node API.                          |
-| `@israyyo/batfish-cli`     | `packages/cli`                 | Argument parsing, lazy command loading, progress output, error rendering, and CLI documentation generation.                                                                        |
-| `@israyyo/batfish-plugin-docs-api` | `packages/plugin-docs-api` | Cordis plugin generating Markdown API reference pages from source JSDoc and `docs/documentation.yml`; also exports the generator helpers used by CLI checks.              |
-| `@israyyo/batfish`         | repository root (`src`, `bin`) | Public facade (`start`, `build`, `serveStatic`, `writeBabelrc`, `createApp`, constants, enums, `rspack`) and generated CLI shim.                                                   |
+| Package                            | Path                           | Responsibility                                                                                                                                                                     |
+| ---------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@israyyo/batfish-types`           | `packages/types`               | Enums, constants, events, configuration/page/service/compiler/CLI interfaces and type aliases.                                                                                     |
+| `@israyyo/batfish-webpack`         | `packages/webpack`             | Rspack client and static-render entries, HTML rendering, public browser modules (`prefix-url`, `route-to`, `route-change-listeners`, `with-location`), and runtime path discovery. |
+| `@israyyo/batfish-core`            | `packages/core`                | Config validation, Cordis services and command plugins, Rspack config builders, stylesheet pipeline, dev server, static build pipeline, and the Node API.                          |
+| `@israyyo/batfish-cli`             | `packages/cli`                 | Argument parsing, lazy command loading, progress output, error rendering, and CLI documentation generation.                                                                        |
+| `@israyyo/batfish-plugin-docs-api` | `packages/plugin-docs-api`     | Cordis plugin generating Markdown API reference pages from source JSDoc and `docs/documentation.yml`; also exports the generator helpers used by CLI checks.                       |
+| `@israyyo/batfish`                 | repository root (`src`, `bin`) | Public facade (`start`, `build`, `serveStatic`, `writeBabelrc`, `createApp`, constants, enums, `rspack`) and generated CLI shim.                                                   |
 
 ## Type system
 
@@ -321,7 +321,7 @@ See [ADR 0005](./adr/0005-page-and-asset-registries.md).
   `batfishOutput.generateSitemap`, registers the `sitemap.xml` asset, and emits
   `batfish/eco/before|after`.
 - Production/default built-in composition is `[BatfishOutput, RenderPlugin,
-  OptimizePlugin, EcoPlugin, BatfishBuildOrchestrator]`; the development
+OptimizePlugin, EcoPlugin, BatfishBuildOrchestrator]`; the development
   profile is unchanged.
   `BuildOrchestrator` delegates rendering to `batfishRender` and sitemap output
   to `batfishEco` instead of registering HTML/sitemap assets itself. See
@@ -474,3 +474,13 @@ See [ADR 0005](./adr/0005-page-and-asset-registries.md).
   static handling. `BuildOrchestrator` delegates this group and remains a thin
   lifecycle/incremental coordinator. See
   [ADR 0023](./adr/0023-build-compilation-stages-helper.md).
+
+## Lightning CSS stylesheet minification (P24)
+
+- `cordis/helpers`-adjacent build CSS pipeline now uses
+  `build/css/minify-css.ts`: Lightning CSS minifies production stylesheets per
+  source file before concatenation and development inline CSS, with
+  `postcss-csso` retained as the source-map and native-binary fallback.
+  `getPostcssPlugins(config, { minify: false })` omits CSSO when Lightning CSS
+  owns minification. See
+  [ADR 0024](./adr/0024-lightningcss-stylesheet-minification.md).

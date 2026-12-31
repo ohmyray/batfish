@@ -1,13 +1,9 @@
-import { createRequire } from 'node:module';
-
 import fs from 'fs';
 import pify from 'pify';
-import postcss from 'postcss';
 import constants from '../../shared/constants';
 import rethrowPostcssError from '../../shared/errors/rethrow-postcss-error';
 import writeFileIfChanged from '../../shared/fs/write-file-if-changed';
-
-const require = createRequire(import.meta.url);
+import { minifyCss } from './minify-css';
 
 type CssHtmlFilter = (html: string) => string;
 
@@ -24,14 +20,10 @@ export async function inlineCssHtml(
     if (minified) {
       css = filteredCss;
     } else {
-      // Loading postcss-csso costs tens of milliseconds; production builds
-      // already have minified CSS and never need it.
-      const postcssCsso = require('postcss-csso');
-      const result = await postcss([postcssCsso()]).process(filteredCss, {
-        from: cssPath,
-        to: cssPath
-      });
-      css = result.css;
+      // Development builds inline filtered CSS directly into each page, so
+      // use the same native minifier as stylesheet compilation and keep the
+      // CSSO fallback inside minifyCss for unsupported platforms.
+      css = await minifyCss(filteredCss, cssPath);
     }
   } catch (error: any) {
     rethrowPostcssError(error);
