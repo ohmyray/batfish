@@ -36,7 +36,7 @@ export const webpackRuntimePaths = Object.freeze({
   clientEntryPath: runtimeEntry('entries/render-batfish-app'),
   /** Client entry for SPA mode. */
   spaClientEntryPath: runtimeEntry('entries/render-batfish-spa-app'),
-  /** Default wrapper used when `applicationWrapperPath` is not configured. */
+  /** Default wrapper used when `appWrapper` is not configured. */
   emptyApplicationWrapperPath: runtimeEntry(
     'app/components/empty-application-wrapper'
   ),

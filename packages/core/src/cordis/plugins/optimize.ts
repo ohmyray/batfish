@@ -69,7 +69,7 @@ export default class OptimizePlugin
           };
           if (renderedFiles) inlineOptions.onlyFiles = renderedFiles;
           await batfishHtml.inlineCss(
-            config.outputDirectory,
+            config.outDir,
             cssFilename,
             inlineOptions
           );

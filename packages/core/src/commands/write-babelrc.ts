@@ -17,7 +17,7 @@ import type {
  *
  * @param rawConfig - Batfish configuration input. Defaults to `{}`.
  * @param options - Output and target options merged with `projectDirectory`.
- * @param options.outputDirectory - Directory that receives `.babelrc`. Defaults to the configuration directory.
+ * @param options.outDir - Directory that receives `.babelrc`. Defaults to the configuration directory.
  * @param options.projectDirectory - Absolute path to the project root used for config defaults.
  * @param options.target - Compilation target. Defaults to `'node'`.
  * @returns {Promise<string>} Resolves with the path of the written `.babelrc` file.
@@ -27,7 +27,7 @@ import type {
  *
  * const babelrcPath = await batfish.writeBabelrc(
  *   { production: false },
- *   { outputDirectory: process.cwd(), target: 'node' }
+ *   { outDir: process.cwd(), target: 'node' }
  * );
  * console.log(babelrcPath);
  * ```

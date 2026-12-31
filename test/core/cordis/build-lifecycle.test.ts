@@ -60,7 +60,7 @@ function createInput(overrides: Record<string, any> = {}) {
     reporter,
     workspace: {},
     webpack: {},
-    stylesheets: {},
+    styles: {},
     assets: {},
     html: {},
     render: {},

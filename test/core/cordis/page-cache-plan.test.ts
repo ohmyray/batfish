@@ -48,17 +48,12 @@ describe('RenderPlugin page cache planning', () => {
     const app = createBatfishApp({
       projectDirectory: tempDir,
       rawConfig: {
-        pagesDirectory: path.join(
-          process.cwd(),
-          'test/fixtures/get-pages-data'
-        ),
-        temporaryDirectory: tempDir,
-        outputDirectory: path.join(tempDir, 'out'),
+        srcDir: path.join(process.cwd(), 'test/fixtures/get-pages-data'),
+        cacheDir: tempDir,
+        outDir: path.join(tempDir, 'out'),
         production: true,
         incremental: true,
-        stylesheets: [
-          path.join(process.cwd(), 'test/fixtures/stylesheets/a.css')
-        ]
+        styles: [path.join(process.cwd(), 'test/fixtures/stylesheets/a.css')]
       },
       validationOptions: { prepareTemporaryDirectory: false }
     });

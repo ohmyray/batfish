@@ -39,9 +39,9 @@ export function canUseCssBuildCache(
 ): boolean {
   if (
     !batfishConfig.incremental ||
-    !batfishConfig.temporaryDirectory ||
+    !batfishConfig.cacheDir ||
     localStylesheetCache ||
-    isEmpty(batfishConfig.stylesheets)
+    isEmpty(batfishConfig.styles)
   ) {
     return false;
   }
@@ -58,7 +58,7 @@ export function computeCssCacheKey(
   batfishConfig: BatfishConfig,
   files: string[]
 ): string | undefined {
-  const stylesheets: [string, string][] = [];
+  const styles: [string, string][] = [];
   for (const file of files) {
     const content = fs.readFileSync(file);
     // Referenced assets and imports can change without editing the CSS file,
@@ -66,7 +66,7 @@ export function computeCssCacheKey(
     if (/(?:url\s*\(|@import\b)/i.test(content.toString('utf8'))) {
       return undefined;
     }
-    stylesheets.push([
+    styles.push([
       file,
       crypto.createHash('sha256').update(content).digest('hex')
     ]);
@@ -74,12 +74,12 @@ export function computeCssCacheKey(
   const payload = {
     version: CSS_CACHE_VERSION,
     production: batfishConfig.production,
-    productionDevtool: batfishConfig.productionDevtool,
-    siteBasePath: batfishConfig.siteBasePath,
-    publicAssetsPath: batfishConfig.publicAssetsPath,
-    browserslist: batfishConfig.browserslist,
-    devBrowserslist: batfishConfig.devBrowserslist,
-    stylesheets
+    devtool: batfishConfig.devtool.production,
+    base: batfishConfig.base,
+    assetsDir: batfishConfig.assetsDir,
+    browsers: batfishConfig.browsers,
+    devBrowsers: batfishConfig.devBrowsers,
+    styles
   };
   return crypto
     .createHash('sha256')
@@ -88,11 +88,7 @@ export function computeCssCacheKey(
 }
 
 export function getCssCacheRoot(batfishConfig: BatfishConfig): string {
-  return path.join(
-    batfishConfig.temporaryDirectory,
-    'css-cache',
-    CSS_CACHE_VERSION
-  );
+  return path.join(batfishConfig.cacheDir, 'css-cache', CSS_CACHE_VERSION);
 }
 
 export async function copyDirectoryFiles(
@@ -116,7 +112,7 @@ export async function copyDirectoryFiles(
 
 export async function restoreCssCache(
   cacheDirectory: string,
-  outputDirectory: string
+  outDir: string
 ): Promise<string | undefined> {
   if (!fs.existsSync(cacheDirectory)) return undefined;
   const files = await walkFiles(cacheDirectory);
@@ -124,8 +120,8 @@ export async function restoreCssCache(
     (file) => !file.includes('/') && CSS_OUTPUT_BASENAME_PATTERN.test(file)
   );
   if (!cssFile) return undefined;
-  await copyDirectoryFiles(cacheDirectory, outputDirectory);
-  return path.join(outputDirectory, cssFile);
+  await copyDirectoryFiles(cacheDirectory, outDir);
+  return path.join(outDir, cssFile);
 }
 
 export async function saveCssCache(
@@ -172,7 +168,7 @@ export function resolveCssBuildCacheDirectory(
     return undefined;
   }
   const literalFiles: string[] = [];
-  if (!collectLiteralStylesheetFiles(batfishConfig.stylesheets, literalFiles)) {
+  if (!collectLiteralStylesheetFiles(batfishConfig.styles, literalFiles)) {
     return undefined;
   }
   const cacheKey = computeCssCacheKey(batfishConfig, literalFiles);

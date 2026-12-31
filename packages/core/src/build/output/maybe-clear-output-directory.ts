@@ -5,8 +5,8 @@ import { removePath } from '../../shared/fs/remove-path';
 
 function maybeClearOutputDirectory(batfishConfig: BatfishConfig) {
   return pTry(() => {
-    if (!batfishConfig.clearOutputDirectory) return;
-    return removePath(batfishConfig.outputDirectory);
+    if (!batfishConfig.emptyOutDir) return;
+    return removePath(batfishConfig.outDir);
   });
 }
 

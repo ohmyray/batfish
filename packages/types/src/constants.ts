@@ -4,7 +4,7 @@ import { BatfishEvent, BatfishTarget } from './enums';
 export const INLINE_CSS_MARKER = '<!-- INLINE CSS HERE, BATFISH -->';
 /** Bundled stylesheet filename produced by Batfish. */
 export const BATFISH_CSS_BASENAME = 'batfish-styles.css';
-/** Webpack stats filename when `webpackStats` is enabled. */
+/** Webpack stats filename when `webpack.stats` is enabled. */
 export const STATS_BASENAME = 'stats.json';
 /** Subdirectory of the temporary directory used for generated data modules. */
 export const DATA_DIRECTORY = 'data';

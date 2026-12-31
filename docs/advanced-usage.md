@@ -31,9 +31,9 @@ Nothing special.
 If, however, you are dealing with *lots* of data; that data is used across a number of pages; and each of those pages does not need *all* of the data — then you may not want to write *all* that data into your JS bundles.
 You may want to control which parts of it get written to which bundles.
 
-You can do this with the [`dataSelectors`] configuration option.
-Store data in JSON or JS, anywhere in your project, then specify which data to inject into any given page with [`dataSelectors`] in your configuration.
-[`dataSelectors`] also have access to build-time data, like the front matter of all the pages being compiled.
+You can do this with the [`data`] configuration option.
+Store data in JSON or JS, anywhere in your project, then specify which data to inject into any given page with [`data`] in your configuration.
+[`data`] also have access to build-time data, like the front matter of all the pages being compiled.
 
 Each data selector creates a module that can be `import`ed to inject the return value into a component or page.
 **The return value of each data selector is the default export of the module available at `@israyyo/batfish/data/[selector-name-kebab-cased]`.**
@@ -48,7 +48,7 @@ import myBigData from './data/recipes';
 export default function config(): BatfishConfigInput {
   return {
     /* ... */
-    dataSelectors: {
+    data: {
       posts: (data) =>
         data.pages.filter((page) => /\/posts\//.test(page.path)),
       fancyDesserts: () => myBigData.recipes.desserts
@@ -116,7 +116,7 @@ For production apps, you probably want to think about what gets rendered *before
 - Dynamically `import(/* webpackMode: "eager" */ '../path/to/app')` your main app component in the page's `componentDidMount` hook.
   (`/* webpackMode: "eager" */` tells Webpack not to create a separate async chunk with this file, but to include it in the main client-side bundle.)
 - Use [`webpack.static.ignore`] to block '../path/to/app' from being included in the static build.
-- Set [`staticHtmlInlineDeferCss`] to `false` to avoid a flash of unstyled content.
+- Set [`inlineCss`] to `false` to avoid a flash of unstyled content.
 
 For example:
 
@@ -172,7 +172,7 @@ This is the kind of app you build with create-react-app, which you might use for
 To accomplish this:
 
 - Use [`webpack.static.stubComponents`] to stub your main app component.
-- Set [`staticHtmlInlineDeferCss`] to `false` to avoid a flash of unstyled content.
+- Set [`inlineCss`] to `false` to avoid a flash of unstyled content.
 
 For example:
 
@@ -260,11 +260,11 @@ There are also others out there in the Webpack ecosystem.
 
 ## Page-specific CSS
 
-Most of the time, you should add CSS to your site with the [`stylesheets`] configuration option.
+Most of the time, you should add CSS to your site with the [`styles`] configuration option.
 However, if you are adding a *lot* of CSS that is *not widely used*, you might choose to add it to one page at a time, instead of adding it to the full site's stylesheet.
 Batfish includes a way to to this.
 
-If you `import` a `.css` file within your [`pagesDirectory`], you will get a React component (with no props) that you can render within the page.
+If you `import` a `.css` file within your [`srcDir`], you will get a React component (with no props) that you can render within the page.
 When the component mounts, the stylesheet's content (processed through PostCSS, using your [`postcss.plugins`]) will be inserted into a `<style>` tag in the `<head>` of the document.
 When the component unmounts, that `<style>` tag will be removed.
 
@@ -289,7 +289,7 @@ export default function SomePage() {
 ```
 
 **You can turn this behavior off if you have your own preferences about what to do with imported `.css` files.**
-Set the [`pageSpecificCss`] option to `false`.
+Set the [`pageCss`] option to `false`.
 
 ## Generating tables of contents for Markdown pages
 
@@ -311,15 +311,15 @@ For example, [`examples/table-of-contents/`](../examples/table-of-contents) incl
 
 [babel-plugin-transform-jsxtreme-markdown]: https://github.com/ohmyray/babel-plugin-transform-jsxtreme-markdown
 
-[`stylesheets`]: ./configuration.md#stylesheets
+[`styles`]: ./configuration.md#styles
 
-[`pagesdirectory`]: ./configuration.md#pagesdirectory
+[`srcDir`]: ./configuration.md#srcdir
 
 [`postcss.plugins`]: ./configuration.md#postcssplugins
 
 [`production`]: ./configuration.md#production
 
-[`dataselectors`]: ./configuration.md#dataselectors
+[`data`]: ./configuration.md#data
 
 [`spa`]: ./configuration.md#spa
 
@@ -331,6 +331,6 @@ For example, [`examples/table-of-contents/`](../examples/table-of-contents) incl
 
 [`webpack.static.stubcomponents`]: ./configuration.md#webpackstaticstubcomponents
 
-[`statichtmlinlinedefercss`]: ./configuration.md#statichtmlinlinedefercss
+[`inlineCss`]: ./configuration.md#inlinecss
 
-[`pagespecificcss`]: ./configuration.md#pagespecificcss
+[`pageCss`]: ./configuration.md#pagecss

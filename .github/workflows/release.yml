@@ -1,0 +1,57 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.4.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          registry-url: 'https://registry.npmjs.org'
+      - run: pnpm install --frozen-lockfile
+      - name: Verify tag matches package version
+        shell: bash
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          TAG="${GITHUB_REF_NAME#v}"
+          if [ "$VERSION" != "$TAG" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package version $VERSION"
+            exit 1
+          fi
+      - run: pnpm test
+      - run: pnpm run build
+      - name: Publish packages to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          pnpm --filter @israyyo/batfish-types publish --access public --no-git-checks --ignore-scripts
+          pnpm --filter @israyyo/batfish-webpack publish --access public --no-git-checks --ignore-scripts
+          pnpm --filter @israyyo/batfish-plugin-docs-api publish --access public --no-git-checks --ignore-scripts
+          pnpm --filter @israyyo/batfish-core publish --access public --no-git-checks --ignore-scripts
+          pnpm --filter @israyyo/batfish-cli publish --access public --no-git-checks --ignore-scripts
+          pnpm publish --access public --no-git-checks --ignore-scripts
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --verify-tag \
+            --title "Release $GITHUB_REF_NAME" \
+            --generate-notes

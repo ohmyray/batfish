@@ -17,18 +17,18 @@ function createStats(assetNames: string[]): any {
 
 describe('client artifact cache', () => {
   let root: string;
-  let temporaryDirectory: string;
+  let cacheDir: string;
   let assetsDirectory: string;
   let batfishConfig: any;
 
   beforeEach(() => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'batfish-client-cache-'));
-    temporaryDirectory = path.join(root, 'tmp');
+    cacheDir = path.join(root, 'tmp');
     assetsDirectory = path.join(root, 'dist');
-    fs.mkdirSync(temporaryDirectory, { recursive: true });
+    fs.mkdirSync(cacheDir, { recursive: true });
     fs.mkdirSync(assetsDirectory, { recursive: true });
     fs.writeFileSync(
-      path.join(temporaryDirectory, 'batfish-routes.json'),
+      path.join(cacheDir, 'batfish-routes.json'),
       JSON.stringify([{ path: '/', chunkName: 'index', is404: false }])
     );
     fs.writeFileSync(path.join(assetsDirectory, 'app.js'), 'console.log(1);');
@@ -36,7 +36,7 @@ describe('client artifact cache', () => {
       path.join(assetsDirectory, 'assets.json'),
       JSON.stringify({ app: { js: 'app.js' } })
     );
-    batfishConfig = { temporaryDirectory };
+    batfishConfig = { cacheDir };
   });
 
   afterEach(() => {
@@ -55,12 +55,7 @@ describe('client artifact cache', () => {
   test('saves and restores assets, chunk hashes, and the route manifest', async () => {
     const key = await save();
     expect(key).toMatch(/^[a-f0-9]{64}$/);
-    const cacheDirectory = path.join(
-      temporaryDirectory,
-      'client-cache',
-      'v1',
-      key!
-    );
+    const cacheDirectory = path.join(cacheDir, 'client-cache', 'v1', key!);
     expect(
       JSON.parse(
         fs.readFileSync(path.join(cacheDirectory, 'manifest.json'), 'utf8')
@@ -74,7 +69,7 @@ describe('client artifact cache', () => {
     ]);
 
     fs.rmSync(assetsDirectory, { recursive: true, force: true });
-    fs.rmSync(path.join(temporaryDirectory, 'batfish-routes.json'));
+    fs.rmSync(path.join(cacheDir, 'batfish-routes.json'));
     const restored = await restoreClientArtifacts({
       batfishConfig,
       key: key!,
@@ -88,10 +83,7 @@ describe('client artifact cache', () => {
       fs.readFileSync(path.join(assetsDirectory, 'assets.json'), 'utf8')
     ).toBe(JSON.stringify({ app: { js: 'app.js' } }));
     expect(
-      fs.readFileSync(
-        path.join(temporaryDirectory, 'batfish-routes.json'),
-        'utf8'
-      )
+      fs.readFileSync(path.join(cacheDir, 'batfish-routes.json'), 'utf8')
     ).toContain('"chunkName":"index"');
   });
 
@@ -102,7 +94,7 @@ describe('client artifact cache', () => {
     fs.writeFileSync(path.join(assetsDirectory, 'app.js'), 'console.log(3);');
     const thirdKey = await save();
     expect(new Set([firstKey, secondKey, thirdKey]).size).toBe(3);
-    const rootDirectory = path.join(temporaryDirectory, 'client-cache', 'v1');
+    const rootDirectory = path.join(cacheDir, 'client-cache', 'v1');
     const cached = fs
       .readdirSync(rootDirectory, { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
@@ -113,12 +105,7 @@ describe('client artifact cache', () => {
 
   test('returns undefined when the cache is missing, incomplete, or invalid', async () => {
     const key = await save();
-    const cacheDirectory = path.join(
-      temporaryDirectory,
-      'client-cache',
-      'v1',
-      key!
-    );
+    const cacheDirectory = path.join(cacheDir, 'client-cache', 'v1', key!);
     fs.writeFileSync(path.join(cacheDirectory, 'app.js'), 'short');
     expect(
       await restoreClientArtifacts({
@@ -129,7 +116,7 @@ describe('client artifact cache', () => {
     ).toBeUndefined();
 
     fs.rmSync(cacheDirectory, { recursive: true, force: true });
-    fs.rmSync(path.join(temporaryDirectory, 'batfish-routes.json'));
+    fs.rmSync(path.join(cacheDir, 'batfish-routes.json'));
     expect(
       await saveClientArtifacts({
         batfishConfig,

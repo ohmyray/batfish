@@ -36,7 +36,7 @@ routeTo('/somewhere/else');
 
 ### `routeToPrefixed`
 
-Prefix a URL with the configured `siteBasePath`, then call `routeTo`.
+Prefix a URL with the configured `base`, then call `routeTo`.
 
 ```ts
 routeToPrefixed(url: string)
@@ -51,19 +51,19 @@ routeToPrefixed(url: string)
 ```ts
 import { routeToPrefixed } from '@israyyo/batfish/modules/route-to';
 
-// With siteBasePath === '/about/jobs/':
+// With base === '/about/jobs/':
 routeToPrefixed('writer'); // Client-side navigation to '/about/jobs/writer/'.
 ```
 
 ## prefix-url
 
-Use this module to prefix URLs according to the [`siteBasePath`](./configuration.md#sitebasepath) and [`siteOrigin`](./configuration.md#siteorigin) configuration options, ensuring that they point to the right place during development and in production. Import from `'@israyyo/batfish/modules/prefix-url'`.
+Use this module to prefix URLs according to the [`base`](./configuration.md#base) and [`origin`](./configuration.md#origin) configuration options, ensuring that they point to the right place during development and in production. Import from `'@israyyo/batfish/modules/prefix-url'`.
 
 ### `prefixUrl`
 
-Prefix a URL with the configured `siteBasePath`.
+Prefix a URL with the configured `base`.
 
-Absolute URLs (`http://` or `https://`) and URLs that already start with `siteBasePath` are returned unchanged. Relative paths receive a leading slash before the base path is prepended.
+Absolute URLs (`http://` or `https://`) and URLs that already start with `base` are returned unchanged. Relative paths receive a leading slash before the base path is prepended.
 
 ```ts
 prefixUrl(url: string)
@@ -78,15 +78,15 @@ prefixUrl(url: string)
 **Example**
 
 ```ts
-// With siteBasePath === '/about/jobs/':
+// With base === '/about/jobs/':
 prefixUrl('engineer'); // -> '/about/jobs/engineer'
 ```
 
 ### `prefixUrlAbsolute`
 
-Prefix a URL with the configured `siteOrigin` and `siteBasePath`.
+Prefix a URL with the configured `origin` and `base`.
 
-Absolute URLs are returned unchanged. When `siteOrigin` is not configured, this throws in non-production environments and returns the URL unchanged in production.
+Absolute URLs are returned unchanged. When `origin` is not configured, this throws in non-production environments and returns the URL unchanged in production.
 
 ```ts
 prefixUrlAbsolute(url: string)
@@ -100,18 +100,18 @@ prefixUrlAbsolute(url: string)
 
 **Throws**
 
-- `Error` — In non-production environments when `siteOrigin` is not configured.
+- `Error` — In non-production environments when `origin` is not configured.
 
 **Example**
 
 ```ts
-// With siteOrigin === 'https://mydomain.com' and siteBasePath === '/about/jobs/':
+// With origin === 'https://mydomain.com' and base === '/about/jobs/':
 prefixUrlAbsolute('engineer'); // -> 'https://mydomain.com/about/jobs/engineer'
 ```
 
 ### `isUrlPrefixed`
 
-Check whether a URL already starts with the configured `siteBasePath`.
+Check whether a URL already starts with the configured `base`.
 
 ```ts
 isUrlPrefixed(url: string)
@@ -292,7 +292,7 @@ Absolute paths to the client/runtime assets owned by the webpack package.
 | `staticRenderPagesPath` | `runtimeEntry('entries/static-render-pages')` | Entry that statically renders all pages to HTML during builds. |
 | `clientEntryPath` | `runtimeEntry('entries/render-batfish-app')` | Client entry for the standard multi-page application. |
 | `spaClientEntryPath` | `runtimeEntry('entries/render-batfish-spa-app')` | Client entry for SPA mode. |
-| `emptyApplicationWrapperPath` | `runtimeEntry( 'app/components/empty-application-wrapper' )` | Default wrapper used when `applicationWrapperPath` is not configured. |
+| `emptyApplicationWrapperPath` | `runtimeEntry( 'app/components/empty-application-wrapper' )` | Default wrapper used when `appWrapper` is not configured. |
 | `defaultNotFoundPath` | `runtimeEntry('app/components/default-not-found')` | Built-in 404 page module used when no custom 404 page exists. |
 
 ### `WebpackRuntimePaths`

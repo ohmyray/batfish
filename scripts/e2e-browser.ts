@@ -110,15 +110,15 @@ import { fileURLToPath } from 'node:url';
 const root = path.dirname(fileURLToPath(import.meta.url));
 export default function config() {
   return {
-    siteBasePath: '/e2e',
-    siteOrigin: 'https://example.com',
-    pagesDirectory: path.join(root, 'src/pages'),
-    outputDirectory: path.join(root, 'dist'),
-    temporaryDirectory: path.join(root, '.batfish_tmp'),
-    stylesheets: [path.join(root, 'src/style.css')],
+    base: '/e2e',
+    origin: 'https://example.com',
+    srcDir: path.join(root, 'src/pages'),
+    outDir: path.join(root, 'dist'),
+    cacheDir: path.join(root, '.batfish_tmp'),
+    styles: [path.join(root, 'src/style.css')],
     inlineJs: [{ filename: path.join(root, 'src/inline.js') }],
     incremental: true,
-    staticHtmlInlineDeferCss: false
+    inlineCss: false
   };
 }
 `
@@ -190,13 +190,13 @@ import { fileURLToPath } from 'node:url';
 const root = path.dirname(fileURLToPath(import.meta.url));
 export default function config() {
   return {
-    siteBasePath: '/inline',
-    pagesDirectory: path.join(root, 'src/pages'),
-    outputDirectory: path.join(root, 'dist'),
-    temporaryDirectory: path.join(root, '.batfish_tmp'),
-    stylesheets: [path.join(root, 'src/style.css')],
+    base: '/inline',
+    srcDir: path.join(root, 'src/pages'),
+    outDir: path.join(root, 'dist'),
+    cacheDir: path.join(root, '.batfish_tmp'),
+    styles: [path.join(root, 'src/style.css')],
     incremental: true,
-    staticHtmlInlineDeferCss: true
+    inlineCss: true
   };
 }
 `
@@ -363,7 +363,7 @@ const CONTENT_TYPES: Record<string, string> = {
   '.json': 'application/json'
 };
 
-function startStaticServer(outputDirectory: string): http.Server {
+function startStaticServer(outDir: string): http.Server {
   return http.createServer((req, res) => {
     const pathname = decodeURIComponent((req.url || '/').split('?')[0]);
     if (pathname !== '/e2e' && !pathname.startsWith('/e2e/')) {
@@ -372,8 +372,8 @@ function startStaticServer(outputDirectory: string): http.Server {
       return;
     }
     const relative = pathname.replace(/^\/e2e\/?/, '') || 'index.html';
-    const filePath = path.resolve(outputDirectory, relative);
-    if (!filePath.startsWith(path.resolve(outputDirectory))) {
+    const filePath = path.resolve(outDir, relative);
+    if (!filePath.startsWith(path.resolve(outDir))) {
       res.statusCode = 403;
       res.end('forbidden');
       return;
@@ -501,8 +501,8 @@ async function main() {
   // directory.
   runCliBuild();
   verifyInlineCssTemplateCache();
-  const outputDirectory = path.join(projectDirectory, 'dist');
-  const indexHtmlPath = path.join(outputDirectory, 'index.html');
+  const outDir = path.join(projectDirectory, 'dist');
+  const indexHtmlPath = path.join(outDir, 'index.html');
   const firstCssHref = extractStylesheetHref(
     fs.readFileSync(indexHtmlPath, 'utf8')
   );
@@ -538,7 +538,7 @@ async function main() {
     throw new Error('CSS URL placeholder leaked into output HTML');
   }
   const secondCssPath = path.join(
-    outputDirectory,
+    outDir,
     secondCssHref.replace(/^\/e2e\//, '')
   );
   if (!fs.existsSync(secondCssPath)) {
@@ -553,7 +553,7 @@ async function main() {
   runCliBuild();
 
   const staticPort = await getFreePort();
-  const staticServer = startStaticServer(outputDirectory);
+  const staticServer = startStaticServer(outDir);
   await new Promise<void>((resolve) =>
     staticServer.listen(staticPort, '127.0.0.1', () => resolve())
   );

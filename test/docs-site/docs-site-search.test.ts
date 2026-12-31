@@ -142,8 +142,8 @@ describe('docs search client utilities', () => {
           content: 'Configure the site generator.'
         },
         {
-          heading: 'prefetchLinks',
-          anchor: 'prefetchlinks',
+          heading: 'router.prefetch',
+          anchor: 'routerprefetch',
           content:
             'Prefetch internal page chunks when hovering an internal link before navigation.'
         },
@@ -183,10 +183,10 @@ describe('docs search client utilities', () => {
   });
 
   test('ranks heading matches first and returns section anchors', () => {
-    const results = searchDocuments(documents, 'prefetchLinks');
+    const results = searchDocuments(documents, 'router.prefetch');
     expect(results[0].document.title).toBe('Configuration');
-    expect(results[0].section.heading).toBe('prefetchLinks');
-    expect(results[0].url).toBe('/configuration/#prefetchlinks');
+    expect(results[0].section.heading).toBe('router.prefetch');
+    expect(results[0].url).toBe('/configuration/#routerprefetch');
   });
 
   test('requires every query token and supports multi-term queries', () => {

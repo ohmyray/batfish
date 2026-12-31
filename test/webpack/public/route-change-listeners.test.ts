@@ -6,8 +6,8 @@ vi.mock('batfish-internal/context', () => {
   return {
     batfishContext: {
       selectedConfig: {
-        siteBasePath: '',
-        siteOrigin: ''
+        base: '',
+        origin: ''
       }
     }
   };

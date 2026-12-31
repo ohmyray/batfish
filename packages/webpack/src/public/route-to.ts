@@ -37,14 +37,14 @@ function routeTo(url: string) {
 }
 
 /**
- * Prefix a URL with the configured `siteBasePath`, then call {@link routeTo}.
+ * Prefix a URL with the configured `base`, then call {@link routeTo}.
  *
  * @param url - Site-relative or absolute URL to navigate to.
  * @example
  * ```ts
  * import { routeToPrefixed } from '@israyyo/batfish/modules/route-to';
  *
- * // With siteBasePath === '/about/jobs/':
+ * // With base === '/about/jobs/':
  * routeToPrefixed('writer'); // Client-side navigation to '/about/jobs/writer/'.
  * ```
  */

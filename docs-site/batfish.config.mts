@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Context } from 'cordis';
-import type { BatfishConfigInput } from '@israyyo/batfish-types';
+import type { SiteConfigInput } from '@israyyo/batfish-types';
 import { docsApiPlugin } from '@israyyo/batfish-plugin-docs-api';
 import { prepareDocsSite } from '../scripts/prepare-docs-site.ts';
 import rehypeDocsLinks from './src/rehype-docs-links.ts';
@@ -64,14 +64,14 @@ function versionPersistentCache(config: any) {
   };
 }
 
-export default function docsSiteConfig(): BatfishConfigInput {
+export default function docsSiteConfig(): SiteConfigInput {
   return {
-    siteOrigin: SITE_ORIGIN,
-    siteBasePath: SITE_BASE_PATH,
-    pagesDirectory: path.join(siteRoot, 'src/pages'),
-    outputDirectory: path.join(siteRoot, 'dist'),
-    temporaryDirectory: path.join(siteRoot, '.batfish_tmp'),
-    stylesheets: [path.join(siteRoot, 'src/styles.css')],
+    origin: SITE_ORIGIN,
+    base: SITE_BASE_PATH,
+    srcDir: path.join(siteRoot, 'src/pages'),
+    outDir: path.join(siteRoot, 'dist'),
+    cacheDir: path.join(siteRoot, '.batfish_tmp'),
+    styles: [path.join(siteRoot, 'src/styles.css')],
     incremental: true,
     inlineJs: [{ filename: path.join(siteRoot, 'src/theme-init.js') }],
     sitemap: {
@@ -93,9 +93,11 @@ export default function docsSiteConfig(): BatfishConfigInput {
         ];
       }
     },
-    hijackLinks: true,
-    manageScrollRestoration: true,
-    markdownOptions: {
+    router: {
+      links: true,
+      scrollRestoration: true
+    },
+    markdown: {
       wrapper: path.join(siteRoot, 'src/components/markdown-wrapper.tsx'),
       rehypePlugins: [rehypeDocsLinks]
     },

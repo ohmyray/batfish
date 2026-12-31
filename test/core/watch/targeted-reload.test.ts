@@ -17,16 +17,16 @@ function createStats(chunks: Record<string, string>) {
 }
 
 describe('targeted development reloads', () => {
-  let temporaryDirectory: string;
+  let cacheDir: string;
 
   beforeEach(() => {
-    temporaryDirectory = fs.mkdtempSync(
+    cacheDir = fs.mkdtempSync(
       path.join(os.tmpdir(), 'batfish-targeted-reload-')
     );
   });
 
   afterEach(() => {
-    fs.rmSync(temporaryDirectory, { recursive: true, force: true });
+    fs.rmSync(cacheDir, { recursive: true, force: true });
   });
 
   async function getState(
@@ -34,11 +34,11 @@ describe('targeted development reloads', () => {
     routes: BatfishRouteManifestEntry[]
   ) {
     fs.writeFileSync(
-      path.join(temporaryDirectory, 'batfish-routes.json'),
+      path.join(cacheDir, 'batfish-routes.json'),
       JSON.stringify(routes)
     );
     return readDevReloadState(
-      { temporaryDirectory } as BatfishConfig,
+      { cacheDir } as BatfishConfig,
       createStats(chunks)
     );
   }
@@ -136,7 +136,7 @@ describe('targeted development reloads', () => {
       }
     };
     const state = await readDevReloadState(
-      { temporaryDirectory } as BatfishConfig,
+      { cacheDir } as BatfishConfig,
       stats
     );
     expect(state.chunkHashes).toEqual({

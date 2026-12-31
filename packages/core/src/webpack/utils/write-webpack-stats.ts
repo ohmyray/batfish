@@ -20,9 +20,9 @@ const STATS_OPTIONS = {
   timings: true
 };
 
-function writeWebpackStats(outputDirectory: any, stats: BatfishCompilerStats) {
+function writeWebpackStats(outDir: any, stats: BatfishCompilerStats) {
   return pify(fs.writeFile)(
-    path.join(outputDirectory, constants.STATS_BASENAME),
+    path.join(outDir, constants.STATS_BASENAME),
     JSON.stringify(stats.toJson(STATS_OPTIONS))
   );
 }

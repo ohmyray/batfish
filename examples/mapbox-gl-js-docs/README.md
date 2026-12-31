@@ -70,7 +70,7 @@ npm run batfish -- serve-static
 | `docs/pages/example/<name>.md` + `.html` | `src/pages/example/<name>.md` + `.html` |
 | `packages/build/src/loaders/example-code-loader.ts` | `loaders/example-code-loader.cjs` |
 | `packages/build/src/loaders/example-iframe-loader.ts` | `loaders/example-iframe-loader.cjs` |
-| `dataSelectors` for navigation, examples, filters | `src/data/selectors.ts` |
+| `data` for navigation, examples, filters | `src/data/selectors.ts` |
 | Custom Markdown rehype plugins | `src/rehype/site-links.ts` |
 | `@mapbox/rehype-prism` + Prism CSS | Lightweight built-in tokenizer in `src/components/code-highlight.tsx` |
 

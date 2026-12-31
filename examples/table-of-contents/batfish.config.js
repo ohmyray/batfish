@@ -2,7 +2,7 @@ const path = require('path');
 
 module.exports = () => {
   return {
-    markdownOptions: {
+    markdown: {
       wrapper: path.join(__dirname, './src/components/markdown-wrapper.js')
     }
   };

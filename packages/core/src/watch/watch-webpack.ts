@@ -33,8 +33,8 @@ export interface WatchWebpackDependencies {
   ) => Promise<void> | void;
 }
 
-function createPagesWatchIgnore(pagesDirectory: string): RegExp {
-  const normalized = pagesDirectory.replace(/\\/g, '/').replace(/\/+$/, '');
+function createPagesWatchIgnore(srcDir: string): RegExp {
+  const normalized = srcDir.replace(/\\/g, '/').replace(/\/+$/, '');
   const escaped = normalized.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`^${escaped}[\\\\/]`);
 }
@@ -61,12 +61,12 @@ function watchWebpack(
     : (config: BatfishConfig, contextOptions: { onError: any }) =>
         watchContext(config, contextOptions);
 
-  const cssBasename = isEmpty(batfishConfig.stylesheets)
+  const cssBasename = isEmpty(batfishConfig.styles)
     ? ''
     : constants.BATFISH_CSS_BASENAME;
   const publicAssetsUrl = joinUrlParts(
-    batfishConfig.siteBasePath || '/',
-    batfishConfig.publicAssetsPath || 'assets',
+    batfishConfig.base || '/',
+    batfishConfig.assetsDir || 'assets',
     ''
   );
   const htmlWebpackPluginOptions = {
@@ -171,7 +171,7 @@ function watchWebpack(
           {
             ignored: [
               /node_modules/,
-              createPagesWatchIgnore(batfishConfig.pagesDirectory)
+              createPagesWatchIgnore(batfishConfig.srcDir)
             ]
           },
           onCompilation

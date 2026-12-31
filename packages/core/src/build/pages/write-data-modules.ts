@@ -17,7 +17,7 @@ import { kebabCase } from '../../shared/utils/helpers';
 function writeDataModules(batfishConfig: BatfishConfig, siteData: any) {
   return pTry(() => {
     const dataOutputDirectory = path.join(
-      batfishConfig.temporaryDirectory,
+      batfishConfig.cacheDir,
       constants.DATA_DIRECTORY
     );
 
@@ -41,14 +41,14 @@ function writeDataModules(batfishConfig: BatfishConfig, siteData: any) {
       return writeFileIfChanged(filename, code).then(() => filename);
     };
 
-    const dataSelectors = batfishConfig.dataSelectors;
-    if (!dataSelectors) {
+    const data = batfishConfig.data;
+    if (!data) {
       return [];
     }
     return mkdirp(dataOutputDirectory).then(() => {
       return Promise.all(
-        Object.keys(dataSelectors).map((id) => {
-          return createSingleDataModule(dataSelectors[id], id);
+        Object.keys(data).map((id) => {
+          return createSingleDataModule(data[id], id);
         })
       );
     });

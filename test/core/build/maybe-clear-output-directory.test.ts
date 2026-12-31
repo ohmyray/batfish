@@ -7,13 +7,13 @@ import maybeClearOutputDirectory from '../../../packages/core/src/build/output/m
 
 describe('maybeClearOutputDirectory', () => {
   let root: string;
-  let outputDirectory: string;
+  let outDir: string;
 
   beforeEach(() => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'batfish-clear-output-'));
-    outputDirectory = path.join(root, 'output');
-    fs.mkdirSync(outputDirectory);
-    fs.writeFileSync(path.join(outputDirectory, 'index.html'), 'html');
+    outDir = path.join(root, 'output');
+    fs.mkdirSync(outDir);
+    fs.writeFileSync(path.join(outDir, 'index.html'), 'html');
   });
 
   afterEach(() => {
@@ -22,19 +22,19 @@ describe('maybeClearOutputDirectory', () => {
 
   test('clears the output directory', async () => {
     await maybeClearOutputDirectory({
-      clearOutputDirectory: true,
-      outputDirectory
+      emptyOutDir: true,
+      outDir
     } as unknown as BatfishConfig);
-    expect(fs.existsSync(outputDirectory)).toBe(false);
+    expect(fs.existsSync(outDir)).toBe(false);
   });
 
   test('does not clear the output directory, but still returns a Promise', async () => {
     await maybeClearOutputDirectory({
-      clearOutputDirectory: false,
-      outputDirectory
+      emptyOutDir: false,
+      outDir
     } as unknown as BatfishConfig);
-    expect(
-      fs.readFileSync(path.join(outputDirectory, 'index.html'), 'utf8')
-    ).toBe('html');
+    expect(fs.readFileSync(path.join(outDir, 'index.html'), 'utf8')).toBe(
+      'html'
+    );
   });
 });

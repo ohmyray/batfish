@@ -62,9 +62,9 @@ function getContextModule(
     return content.writeContextModule(batfishConfig);
   }
   const key = [
-    batfishConfig.pagesDirectory,
-    batfishConfig.outputDirectory,
-    batfishConfig.temporaryDirectory
+    batfishConfig.srcDir,
+    batfishConfig.outDir,
+    batfishConfig.cacheDir
   ].join('|');
   let promise = contextModulePromises.get(key);
   if (!promise) {
@@ -84,9 +84,9 @@ function createWebpackConfigBase(
   content?: BatfishContentContract
 ) {
   const cacheKey = [
-    batfishConfig.pagesDirectory,
-    batfishConfig.outputDirectory,
-    batfishConfig.temporaryDirectory,
+    batfishConfig.srcDir,
+    batfishConfig.outDir,
+    batfishConfig.cacheDir,
     String(batfishConfig.production),
     options.target || ''
   ].join('|');
@@ -95,7 +95,7 @@ function createWebpackConfigBase(
 
   const configPromise = getContextModule(batfishConfig, content)
     .then((batfishContextPath: any) => {
-      const jsxtremeMarkdownOptions = cloneDeep(batfishConfig.markdownOptions);
+      const jsxtremeMarkdownOptions = cloneDeep(batfishConfig.markdown);
       // Rspack treats Windows drive prefixes in generated import strings as URI schemes.
       if (typeof jsxtremeMarkdownOptions.wrapper === 'string') {
         jsxtremeMarkdownOptions.wrapper =
@@ -128,7 +128,7 @@ function createWebpackConfigBase(
       }
 
       const fileLoaderTest = new RegExp(
-        `\\.(${batfishConfig.fileLoaderExtensions.join('|')})$`
+        `\\.(${batfishConfig.assetsInclude.join('|')})$`
       );
 
       // Configs
@@ -150,8 +150,8 @@ function createWebpackConfigBase(
         batfishConfig.babel.presets.length > 0 ||
         Object.keys(batfishConfig.babel.presetEnv || {}).length > 0;
       const envBrowserslist = getEnvBrowserslist(
-        batfishConfig.browserslist,
-        batfishConfig.devBrowserslist,
+        batfishConfig.browsers,
+        batfishConfig.devBrowsers,
         batfishConfig.production
       );
       const swcTargets =
@@ -247,9 +247,9 @@ function createWebpackConfigBase(
       const aliases: any = {};
       aliases['batfish-internal/context'] = batfishContextPath;
       aliases['batfish-internal/application-wrapper'] =
-        batfishConfig.applicationWrapperPath;
+        batfishConfig.appWrapper;
       aliases['@israyyo/batfish/data'] = path.join(
-        batfishConfig.temporaryDirectory,
+        batfishConfig.cacheDir,
         constants.DATA_DIRECTORY
       );
       // Always resolve public modules from the webpack package so source
@@ -262,9 +262,7 @@ function createWebpackConfigBase(
           use: codeLoaderUse
         },
         {
-          test: new RegExp(
-            escapeRegExp(batfishConfig.pagesDirectory) + '.*\\.md$'
-          ),
+          test: new RegExp(escapeRegExp(batfishConfig.srcDir) + '.*\\.md$'),
           use: [
             markdownCodeLoader,
             {
@@ -288,11 +286,9 @@ function createWebpackConfigBase(
           }
         }
       ];
-      if (batfishConfig.pageSpecificCss) {
+      if (batfishConfig.pageCss) {
         moduleRules.push({
-          test: new RegExp(
-            escapeRegExp(batfishConfig.pagesDirectory) + '.*\\.css$'
-          ),
+          test: new RegExp(escapeRegExp(batfishConfig.srcDir) + '.*\\.css$'),
           use: [
             babelLoaderConfig,
             {
@@ -309,10 +305,10 @@ function createWebpackConfigBase(
       const config = {
         mode: batfishConfig.production ? 'production' : 'development',
         output: {
-          path: batfishConfig.outputDirectory,
+          path: batfishConfig.outDir,
           publicPath: joinUrlParts(
-            batfishConfig.siteBasePath,
-            batfishConfig.publicAssetsPath,
+            batfishConfig.base,
+            batfishConfig.assetsDir,
             ''
           ),
           pathinfo: false,
@@ -344,8 +340,8 @@ function createWebpackConfigBase(
         plugins: [],
         // Designate sourcemap type.
         devtool: !batfishConfig.production
-          ? batfishConfig.developmentDevtool
-          : batfishConfig.productionDevtool,
+          ? batfishConfig.devtool.development
+          : batfishConfig.devtool.production,
         // Persist builds in both modes so restarting the dev server can reuse
         // the previous compilation. Include the mode and a runtime source
         // fingerprint in the version so dev/production caches stay isolated

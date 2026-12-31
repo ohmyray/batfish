@@ -5,7 +5,7 @@
 - `batfishConfig`：`BatfishConfigInput` 对象。参见 [`docs/zh/configuration.md`](/zh/configuration/)。
 - `projectDirectory`：项目根目录的绝对路径。
   它用于推导部分配置默认值。
-  例如，默认 [`pagesDirectory`] 为 `{projectDirectory}/src/pages`。
+  例如，默认 [`srcDir`] 为 `{projectDirectory}/src/pages`。
   默认值为 `process.cwd()`。
 
 ## start
@@ -58,7 +58,7 @@ serveStatic(batfishConfig?: BatfishConfigInput, projectDirectory?: string): Batf
 
 ```
 writeBabelrc(batfishConfig?: BatfishConfigInput, options?: {
-  outputDirectory: string,
+  outDir: string,
   target?: BatfishTarget | 'browser' | 'node'
 }): Promise<string>
 ```
@@ -67,7 +67,7 @@ writeBabelrc(batfishConfig?: BatfishConfigInput, options?: {
 该 `.babelrc` 可供其他运行 Babel 的进程使用，帮助它们理解你为 Batfish 编写的源文件（这些文件最终会经过 Rspack 处理）。
 例如，在运行针对客户端 JS 的 Vitest 测试前生成 `.babelrc`，让 Vitest 能理解与 Batfish、Rspack 相同的文件。
 
-`options.outputDirectory` 默认为 Batfish 配置文件所在目录。
+`options.outDir` 默认为 Batfish 配置文件所在目录。
 
 `options.target` 默认为 `'node'`。
 
@@ -93,7 +93,7 @@ const app = batfish.createApp({
       name: 'log-config',
       inject: ['batfishConfig'],
       apply(ctx) {
-        console.log(ctx.batfishConfig.outputDirectory);
+        console.log(ctx.batfishConfig.outDir);
       }
     }
   ]
@@ -102,4 +102,4 @@ await app.ready;
 await app.dispose();
 ```
 
-[`pagesdirectory`]: /zh/configuration/#pagesdirectory
+[`srcDir`]: /zh/configuration/#srcdir

@@ -32,7 +32,7 @@ describe('BatfishBuildCache (batfishBuildCache)', () => {
     return createBatfishApp({
       projectDirectory: '/tmp/batfish-build-cache-project',
       rawConfig: {
-        pagesDirectory: path.join(process.cwd(), 'test/core/cordis')
+        srcDir: path.join(process.cwd(), 'test/core/cordis')
       },
       validationOptions: { prepareTemporaryDirectory: false }
     });

@@ -61,7 +61,7 @@ API 参考页面由 `@israyyo/batfish-plugin-docs-api`（`packages/plugin-docs-a
 ```text
 packages/core/src/
 ├── commands/                  # start、build、serve-static、write-babelrc 入口
-├── config/                    # 配置校验、Babel 配置、browserslist
+├── config/                    # 配置校验、Babel 配置、browsers
 │   └── postcss/               # PostCSS 插件、HTML 过滤、URL 重写
 ├── cordis/                    # Cordis 组合入口
 │   ├── plugins/               # 命令插件
@@ -164,3 +164,15 @@ pnpm publish
 ```
 
 根包依赖 workspace 包的确切版本，因此必须先发布依赖包，再发布根门面。
+
+## 自动发布
+
+推送版本标签后，`Release` GitHub Actions 工作流（`.github/workflows/release.yml`）会自动发布：
+
+```bash
+# 先更新所有包版本与 CHANGELOG.md
+git tag v3.0.0
+git push origin v3.0.0
+```
+
+工作流会校验标签与根包版本一致，运行测试与构建，按依赖顺序将六个包发布到 npm，并创建 GitHub Release。需要在 GitHub Actions 的仓库 Secret 中配置 `NPM_TOKEN`，该 npm token 需拥有 `@israyyo` 范围的发布权限。

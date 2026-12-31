@@ -41,9 +41,9 @@ describe('watchCss', () => {
     afterCompilation = vi.fn();
   });
 
-  test('does nothing if there are no stylesheets', () => {
+  test('does nothing if there are no styles', () => {
     watchCss(
-      { stylesheets: [] } as unknown as BatfishConfig,
+      { styles: [] } as unknown as BatfishConfig,
       { onError, afterCompilation } as unknown as BatfishWatcherOptions
     );
     expect(mockedChokidar.watch).not.toHaveBeenCalled();
@@ -51,7 +51,7 @@ describe('watchCss', () => {
 
   test('creates a watcher', () => {
     watchCss(
-      { stylesheets: ['foo.css', 'bar.css'] } as unknown as BatfishConfig,
+      { styles: ['foo.css', 'bar.css'] } as unknown as BatfishConfig,
       { onError, afterCompilation } as unknown as BatfishWatcherOptions
     );
     expect(mockedChokidar.watch).toHaveBeenCalledWith(['foo.css', 'bar.css'], {
@@ -61,7 +61,7 @@ describe('watchCss', () => {
 
   test('handles errors', () => {
     watchCss(
-      { stylesheets: ['foo.css', 'bar.css'] } as unknown as BatfishConfig,
+      { styles: ['foo.css', 'bar.css'] } as unknown as BatfishConfig,
       { onError, afterCompilation } as unknown as BatfishWatcherOptions
     );
     expect(mockedChokidar.watcher.on).toHaveBeenCalledWith('error', onError);
@@ -69,7 +69,7 @@ describe('watchCss', () => {
 
   test('handles change events', () => {
     const batfishConfig = {
-      stylesheets: ['foo.css', 'bar.css']
+      styles: ['foo.css', 'bar.css']
     } as unknown as BatfishConfig;
     watchCss(batfishConfig, {
       onError,
@@ -90,7 +90,7 @@ describe('watchCss', () => {
 
   test('handles CSS compilation errors', () => {
     const batfishConfig = {
-      stylesheets: ['foo.css', 'bar.css']
+      styles: ['foo.css', 'bar.css']
     } as unknown as BatfishConfig;
     watchCss(batfishConfig, {
       onError,
@@ -110,7 +110,7 @@ describe('watchCss', () => {
 
   test('uses an injected compile service when provided', async () => {
     const batfishConfig = {
-      stylesheets: ['foo.css']
+      styles: ['foo.css']
     } as unknown as BatfishConfig;
     const compile = vi.fn(() => Promise.resolve('injected.css'));
     const onReload = vi.fn();

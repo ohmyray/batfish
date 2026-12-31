@@ -4,8 +4,8 @@ function createInput(overrides: Record<string, any> = {}) {
   const order: string[] = [];
   const config: any = {
     port: 6666,
-    siteBasePath: '/docs/',
-    outputDirectory: '/tmp/batfish-dev-output'
+    base: '/docs/',
+    outDir: '/tmp/batfish-dev-output'
   };
   const configService: any = { config };
   const reporter: any = {
@@ -24,7 +24,7 @@ function createInput(overrides: Record<string, any> = {}) {
       order.push('clear-output');
     })
   };
-  const stylesheets: any = {
+  const styles: any = {
     compile: vi.fn(async () => {
       order.push('compile-css');
       return undefined;
@@ -85,7 +85,7 @@ function createInput(overrides: Record<string, any> = {}) {
     configService,
     reporter,
     workspace,
-    stylesheets,
+    styles,
     assets,
     server,
     watcher,
@@ -101,7 +101,7 @@ function createInput(overrides: Record<string, any> = {}) {
     config,
     reporter,
     workspace,
-    stylesheets,
+    styles,
     assets,
     server,
     watcher,
@@ -123,7 +123,7 @@ describe('runDevServerLifecycle', () => {
 
     expect(context.workspace.clearOutput).toHaveBeenCalledWith(context.config);
     expect(context.server.checkPort).toHaveBeenCalledWith(6666);
-    expect(context.stylesheets.compile).toHaveBeenCalledWith(context.config);
+    expect(context.styles.compile).toHaveBeenCalledWith(context.config);
     expect(context.assets.copy).toHaveBeenCalledWith(context.config);
     expect(context.watcher.watchWebpack).toHaveBeenCalledWith(context.config);
     expect(context.server.startDevServer).toHaveBeenCalledWith(
@@ -131,7 +131,7 @@ describe('runDevServerLifecycle', () => {
       6667
     );
     expect(context.hmr.attach).toHaveBeenCalledTimes(1);
-    expect(context.stylesheets.watch).toHaveBeenCalledWith(context.config);
+    expect(context.styles.watch).toHaveBeenCalledWith(context.config);
     expect(context.assets.watch).toHaveBeenCalledWith(context.config);
     expect(context.emitReady).not.toHaveBeenCalled();
     expect(context.order).toEqual(
@@ -220,7 +220,7 @@ describe('runDevServerLifecycle', () => {
 
     expect(context.server.stopDevServer).toHaveBeenCalledWith(server);
     expect(context.hmr.attach).not.toHaveBeenCalled();
-    expect(context.stylesheets.watch).not.toHaveBeenCalled();
+    expect(context.styles.watch).not.toHaveBeenCalled();
     expect(context.assets.watch).not.toHaveBeenCalled();
     expect(context.emitReady).not.toHaveBeenCalled();
   });

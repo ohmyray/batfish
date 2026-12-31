@@ -123,8 +123,16 @@ export function absoluteLocalizedUrl(
   return `${normalizedOrigin}${localizedPath}`;
 }
 
+export type FeatureIconName =
+  | 'code'
+  | 'react'
+  | 'markdown'
+  | 'route'
+  | 'plugin'
+  | 'check';
+
 export interface HomeFeatureCopy {
-  glyph: string;
+  icon: FeatureIconName;
   title: string;
   description: string;
 }
@@ -303,7 +311,7 @@ const en: SiteStrings = {
     footerOpen: 'to open',
     footerClose: 'to close',
     quickSearches: [
-      'prefetchLinks',
+      'router.prefetch',
       'Markdown',
       'routing',
       'plugins',
@@ -378,37 +386,37 @@ const en: SiteStrings = {
       'No sprawling plugin ecosystem — just typed packages, a fast compiler, and the hooks you need to make each page your own.',
     features: [
       {
-        glyph: 'TS',
+        icon: 'code',
         title: 'TypeScript-first workspace',
         description:
           'Types, enums, runtime packages, and the CLI live in focused workspace packages with generated declarations and API docs.'
       },
       {
-        glyph: 'R',
+        icon: 'react',
         title: 'React + Rspack',
         description:
           'Compose pages as React components, bundle with Rspack, and hydrate only the route that the visitor requested.'
       },
       {
-        glyph: 'M',
+        icon: 'markdown',
         title: 'Markdown that speaks JSX',
         description:
           'Interpolate JSX and JavaScript into Markdown, wrap pages per route, and extract heading metadata for tables of contents.'
       },
       {
-        glyph: '↻',
+        icon: 'route',
         title: 'Client-side routing',
         description:
           'Link hijacking, intent-based chunk prefetching, a route progress indicator, scroll restoration, page-level code splitting, and URL prefixing work out of the box.'
       },
       {
-        glyph: '◇',
+        icon: 'plugin',
         title: 'Cordis plugin runtime',
         description:
           'Services, lifecycle events, and command plugins are wired through a typed Cordis application context.'
       },
       {
-        glyph: '✓',
+        icon: 'check',
         title: 'Static HTML, production ready',
         description:
           'Pre-render every route to static HTML with hashed assets, inlined critical CSS, and optional sitemap output.'
@@ -430,7 +438,7 @@ const en: SiteStrings = {
         eyebrow: 'CONFIGURE',
         title: 'Configuration',
         description:
-          'Browse every option, default value, and hook for pages, stylesheets, Babel, Rspack, and Cordis plugins.',
+          'Browse every option, default value, and hook for pages, styles, Babel, Rspack, and Cordis plugins.',
         href: '/configuration/'
       },
       {
@@ -504,7 +512,7 @@ const zh: SiteStrings = {
     footerNavigate: '导航',
     footerOpen: '打开',
     footerClose: '关闭',
-    quickSearches: ['prefetchLinks', 'Markdown', '路由', '插件', 'sitemap']
+    quickSearches: ['router.prefetch', 'Markdown', '路由', '插件', 'sitemap']
   },
   footer: {
     description:
@@ -573,37 +581,37 @@ const zh: SiteStrings = {
       '没有庞杂的插件生态——只有带类型的包、快速的编译器，以及让每个页面独具特色的钩子。',
     features: [
       {
-        glyph: 'TS',
+        icon: 'code',
         title: 'TypeScript 优先的工作区',
         description:
           '类型、枚举、运行时包与 CLI 分布在职责清晰的 workspace 包中，并自动生成类型声明与 API 文档。'
       },
       {
-        glyph: 'R',
+        icon: 'react',
         title: 'React + Rspack',
         description:
           '用 React 组件编写页面，由 Rspack 打包，并只为访问者当前请求的路由注入水合脚本。'
       },
       {
-        glyph: 'M',
+        icon: 'markdown',
         title: 'Markdown 也能写 JSX',
         description:
           '在 Markdown 中插值 JSX 与 JavaScript 表达式，按路由包装页面，并提取标题元数据生成目录。'
       },
       {
-        glyph: '↻',
+        icon: 'route',
         title: '客户端路由',
         description:
           '开箱即用的链接劫持、基于意图的代码块预取、路由进度条、滚动位置恢复、页面级代码分割与 URL 前缀处理。'
       },
       {
-        glyph: '◇',
+        icon: 'plugin',
         title: 'Cordis 插件运行时',
         description:
           '服务、生命周期事件与命令插件通过带类型约束的 Cordis 应用上下文连接。'
       },
       {
-        glyph: '✓',
+        icon: 'check',
         title: '静态 HTML，面向生产',
         description:
           '将每个路由预渲染为静态 HTML，配合带哈希的资源文件名、内联关键 CSS 和可选的 sitemap 输出。'

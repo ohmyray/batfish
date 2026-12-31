@@ -81,7 +81,7 @@ function getPackageVersion(): string {
 
 function getBuildStatePath(batfishConfig: BatfishConfig): string {
   return path.join(
-    batfishConfig.temporaryDirectory,
+    batfishConfig.cacheDir,
     BUILD_STATE_DIRECTORY,
     BUILD_STATE_VERSION,
     'state.json'
@@ -145,16 +145,16 @@ function getSourceRoots(
 ): string[] {
   const roots = new Set<string>([
     path.resolve(projectDirectory),
-    path.resolve(batfishConfig.pagesDirectory)
+    path.resolve(batfishConfig.srcDir)
   ]);
   const extraDirectories: string[] = [];
-  (batfishConfig.stylesheets || []).forEach((stylesheet) => {
+  (batfishConfig.styles || []).forEach((stylesheet) => {
     if (typeof stylesheet === 'string' && !isUrlLike(stylesheet)) {
       addPathParent(extraDirectories, stylesheet);
     }
   });
-  if (batfishConfig.applicationWrapperPath) {
-    addPathParent(extraDirectories, batfishConfig.applicationWrapperPath);
+  if (batfishConfig.appWrapper) {
+    addPathParent(extraDirectories, batfishConfig.appWrapper);
   }
   (batfishConfig.inlineJs || []).forEach((entry) => {
     addPathParent(extraDirectories, entry.filename);
@@ -252,8 +252,8 @@ async function computeSourceSnapshots(
   projectDirectory: string
 ): Promise<SourceSnapshots | undefined> {
   const excludedDirectories = new Set<string>([
-    path.resolve(batfishConfig.outputDirectory),
-    path.resolve(batfishConfig.temporaryDirectory)
+    path.resolve(batfishConfig.outDir),
+    path.resolve(batfishConfig.cacheDir)
   ]);
   const files = new Map<string, FileStatSnapshot>();
   const roots = getSourceRoots(batfishConfig, projectDirectory);
@@ -264,10 +264,10 @@ async function computeSourceSnapshots(
   const sorted = getSortedFilesSnapshot(files);
   const sourceSnapshot = hashStable(sorted);
 
-  const pagesRoot = path.resolve(batfishConfig.pagesDirectory);
+  const pagesRoot = path.resolve(batfishConfig.srcDir);
   const stylesheetPaths = new Set<string>();
   collectLocalStylesheetPaths(
-    batfishConfig.stylesheets,
+    batfishConfig.styles,
     projectDirectory,
     stylesheetPaths
   );
@@ -285,7 +285,7 @@ async function computeSourceSnapshots(
       if (PAGE_SOURCE_EXTENSIONS.has(path.extname(file.path))) {
         pageSourceFiles.push(file);
       }
-      // Non-page files in pagesDirectory are copied as static assets, and
+      // Non-page files in srcDir are copied as static assets, and
       // stylesheet edits can reuse pre-render templates without compiling the
       // static renderer again.
       continue;
@@ -313,10 +313,10 @@ export async function computePagesSnapshot(
 }
 
 async function collectOutputFiles(
-  outputDirectory: string
+  outDir: string
 ): Promise<OutputFileSnapshot[] | undefined> {
   const files: OutputFileSnapshot[] = [];
-  const root = path.resolve(outputDirectory);
+  const root = path.resolve(outDir);
   const walk = async (directory: string): Promise<boolean> => {
     let entries: fs.Dirent[];
     try {
@@ -480,7 +480,7 @@ export async function checkBuildState(
       canReuseClient: false
     };
   }
-  const outputs = await collectOutputFiles(batfishConfig.outputDirectory);
+  const outputs = await collectOutputFiles(batfishConfig.outDir);
   if (!outputs || !outputsMatch(outputs, state.outputs)) {
     return {
       upToDate: false,
@@ -530,12 +530,12 @@ export async function saveBuildState(
       projectDirectory
     );
     if (!snapshots) return;
-    const outputs = await collectOutputFiles(batfishConfig.outputDirectory);
+    const outputs = await collectOutputFiles(batfishConfig.outDir);
     if (!outputs) return;
 
     const excludedDirectories = [
-      path.resolve(batfishConfig.outputDirectory),
-      path.resolve(batfishConfig.temporaryDirectory)
+      path.resolve(batfishConfig.outDir),
+      path.resolve(batfishConfig.cacheDir)
     ];
     const dependencyList = Array.from(new Set(dependencyPaths))
       .filter((dependencyPath) => {

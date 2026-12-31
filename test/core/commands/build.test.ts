@@ -107,12 +107,12 @@ vi.mock('../../../packages/core/src/shared/time/now', () => ({
 describe('build', () => {
   beforeEach(() => {
     mockvalidateConfig.mockValidatedConfig = {
-      outputDirectory: '/mock/output',
-      publicAssetsPath: 'assets',
+      outDir: '/mock/output',
+      assetsDir: 'assets',
       production: true,
-      siteOrigin: 'https://www.mapbox.com',
+      origin: 'https://www.mapbox.com',
       verbose: false,
-      staticHtmlInlineDeferCss: true,
+      inlineCss: true,
       sitemap: true,
       webpack: { stats: true }
     };
@@ -149,11 +149,11 @@ describe('build', () => {
     );
   });
 
-  test('creates client webpack config with custom publicAssetsPath', () =>
+  test('creates client webpack config with custom assetsDir', () =>
     new Promise((done: (value?: unknown) => void) => {
       mockvalidateConfig.mockValidatedConfig = {
-        outputDirectory: '/mock/output',
-        publicAssetsPath: 'site_assets'
+        outDir: '/mock/output',
+        assetsDir: 'site_assets'
       };
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
@@ -163,8 +163,8 @@ describe('build', () => {
           const call = mockcreateWebpackConfigClient.mock.calls[0];
           expect(call.length).toBe(3);
           expect(call[0]).toEqual({
-            outputDirectory: path.join('/mock/output', 'site_assets'),
-            publicAssetsPath: 'site_assets'
+            outDir: path.join('/mock/output', 'site_assets'),
+            assetsDir: 'site_assets'
           });
           expect(call[1]).toBeUndefined();
           expect(call[2]).toBeTruthy();
@@ -175,11 +175,11 @@ describe('build', () => {
       });
     }));
 
-  test('creates static webpack config with custom publicAssetsPath', () =>
+  test('creates static webpack config with custom assetsDir', () =>
     new Promise((done: (value?: unknown) => void) => {
       mockvalidateConfig.mockValidatedConfig = {
-        outputDirectory: '/mock/output',
-        publicAssetsPath: 'site_assets'
+        outDir: '/mock/output',
+        assetsDir: 'site_assets'
       };
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
@@ -188,8 +188,8 @@ describe('build', () => {
         const call = mockcreateWebpackConfigStatic.mock.calls[0];
         expect(call.length).toBe(2);
         expect(call[0]).toEqual({
-          outputDirectory: path.join('/mock/output', 'site_assets'),
-          publicAssetsPath: 'site_assets'
+          outDir: path.join('/mock/output', 'site_assets'),
+          assetsDir: 'site_assets'
         });
         expect(call[1]).toBeTruthy();
         done();
@@ -225,12 +225,9 @@ describe('build', () => {
       });
     }));
 
-  test('compiles stylesheets if there are some', () =>
+  test('compiles styles if there are some', () =>
     new Promise((done: (value?: unknown) => void) => {
-      mockvalidateConfig.mockValidatedConfig.stylesheets = [
-        'one.css',
-        'two.css'
-      ];
+      mockvalidateConfig.mockValidatedConfig.styles = ['one.css', 'two.css'];
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
@@ -243,9 +240,9 @@ describe('build', () => {
       });
     }));
 
-  test('does not compile stylesheets if there are none', () =>
+  test('does not compile styles if there are none', () =>
     new Promise((done: (value?: unknown) => void) => {
-      mockvalidateConfig.mockValidatedConfig.stylesheets = [];
+      mockvalidateConfig.mockValidatedConfig.styles = [];
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
@@ -254,14 +251,11 @@ describe('build', () => {
       });
     }));
 
-  test('catches errors when compiling stylesheets', () =>
+  test('catches errors when compiling styles', () =>
     new Promise((done: (value?: unknown) => void) => {
       const expectedError = new Error();
       mockcompileStylesheets.mockReturnValueOnce(Promise.reject(expectedError));
-      mockvalidateConfig.mockValidatedConfig.stylesheets = [
-        'one.css',
-        'two.css'
-      ];
+      mockvalidateConfig.mockValidatedConfig.styles = ['one.css', 'two.css'];
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, (error) => {
         expect(error).toBe(expectedError);
@@ -279,7 +273,7 @@ describe('build', () => {
         expect(call.length).toBe(3);
         expect(call[0]).toEqual(
           Object.assign({}, mockvalidateConfig.mockValidatedConfig, {
-            outputDirectory: path.join('/mock/output', 'assets'),
+            outDir: path.join('/mock/output', 'assets'),
             production: true
           })
         );
@@ -364,7 +358,7 @@ describe('build', () => {
         expect(staticCall.length).toBe(2);
         expect(staticCall[0]).toEqual(
           Object.assign({}, mockvalidateConfig.mockValidatedConfig, {
-            outputDirectory: path.join('/mock/output', 'assets'),
+            outDir: path.join('/mock/output', 'assets'),
             production: true
           })
         );
@@ -453,10 +447,7 @@ describe('build', () => {
 
   test('renders HTML with CSS', () =>
     new Promise((done: (value?: unknown) => void) => {
-      mockvalidateConfig.mockValidatedConfig.stylesheets = [
-        'one.css',
-        'two.css'
-      ];
+      mockvalidateConfig.mockValidatedConfig.styles = ['one.css', 'two.css'];
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
@@ -480,7 +471,7 @@ describe('build', () => {
       });
     }));
 
-  test('if there are no stylesheets, skip CSS inlining', () =>
+  test('if there are no styles, skip CSS inlining', () =>
     new Promise((done: (value?: unknown) => void) => {
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
@@ -490,9 +481,9 @@ describe('build', () => {
       });
     }));
 
-  test('if staticHtmlInlineDeferCss is false, skip CSS inlining', () =>
+  test('if inlineCss is false, skip CSS inlining', () =>
     new Promise((done: (value?: unknown) => void) => {
-      mockvalidateConfig.mockValidatedConfig.staticHtmlInlineDeferCss = false;
+      mockvalidateConfig.mockValidatedConfig.inlineCss = false;
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
@@ -501,12 +492,9 @@ describe('build', () => {
       });
     }));
 
-  test('if there are stylesheets but production option is not true, skip CSS inlining', () =>
+  test('if there are styles but production option is not true, skip CSS inlining', () =>
     new Promise((done: (value?: unknown) => void) => {
-      mockvalidateConfig.mockValidatedConfig.stylesheets = [
-        'one.css',
-        'two.css'
-      ];
+      mockvalidateConfig.mockValidatedConfig.styles = ['one.css', 'two.css'];
       mockvalidateConfig.mockValidatedConfig.production = false;
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
@@ -516,12 +504,9 @@ describe('build', () => {
       });
     }));
 
-  test('if there are stylesheets and production is true, inline CSS', () =>
+  test('if there are styles and production is true, inline CSS', () =>
     new Promise((done: (value?: unknown) => void) => {
-      mockvalidateConfig.mockValidatedConfig.stylesheets = [
-        'one.css',
-        'two.css'
-      ];
+      mockvalidateConfig.mockValidatedConfig.styles = ['one.css', 'two.css'];
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
@@ -538,10 +523,7 @@ describe('build', () => {
 
   test('catches errors while inlining CSS', () =>
     new Promise((done: (value?: unknown) => void) => {
-      mockvalidateConfig.mockValidatedConfig.stylesheets = [
-        'one.css',
-        'two.css'
-      ];
+      mockvalidateConfig.mockValidatedConfig.styles = ['one.css', 'two.css'];
       const expectedError = new Error();
       mockinlineCss.mockReturnValueOnce(Promise.reject(expectedError));
       const emitter = build();
@@ -553,10 +535,7 @@ describe('build', () => {
 
   test('handles notifications while inlining CSS', () =>
     new Promise((done: (value?: unknown) => void) => {
-      mockvalidateConfig.mockValidatedConfig.stylesheets = [
-        'one.css',
-        'two.css'
-      ];
+      mockvalidateConfig.mockValidatedConfig.styles = ['one.css', 'two.css'];
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
@@ -571,7 +550,7 @@ describe('build', () => {
 
   test('if no CSS is inlined, build can complete', () =>
     new Promise((done: (value?: unknown) => void) => {
-      mockvalidateConfig.mockValidatedConfig.stylesheets = [];
+      mockvalidateConfig.mockValidatedConfig.styles = [];
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       emitter.on(constants.EVENT_DONE, () => {
@@ -579,7 +558,7 @@ describe('build', () => {
       });
     }));
 
-  test('if config includes siteOrigin, creates a sitemap', () =>
+  test('if config includes origin, creates a sitemap', () =>
     new Promise((done: (value?: unknown) => void) => {
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
@@ -602,9 +581,9 @@ describe('build', () => {
       });
     }));
 
-  test('if config does not include siteOrigin, does not create a sitemap', () =>
+  test('if config does not include origin, does not create a sitemap', () =>
     new Promise((done: (value?: unknown) => void) => {
-      mockvalidateConfig.mockValidatedConfig.siteOrigin = undefined;
+      mockvalidateConfig.mockValidatedConfig.origin = undefined;
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
@@ -626,7 +605,7 @@ describe('build', () => {
 
   test('emits monotonic progress ending at 100 when done', () =>
     new Promise((done: (value?: unknown) => void) => {
-      mockvalidateConfig.mockValidatedConfig.stylesheets = ['one.css'];
+      mockvalidateConfig.mockValidatedConfig.styles = ['one.css'];
       mockinlineCss.mockImplementationOnce(() => Promise.resolve());
       const updates: BatfishProgress[] = [];
       const emitter = build();
@@ -666,7 +645,7 @@ describe('build', () => {
 
   test('order of notifications, without CSS inlining or sitemap', () =>
     new Promise((done: (value?: unknown) => void) => {
-      delete mockvalidateConfig.mockValidatedConfig.siteOrigin;
+      delete mockvalidateConfig.mockValidatedConfig.origin;
       const notifications: any[] = [];
       const emitter = build();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
@@ -681,10 +660,7 @@ describe('build', () => {
 
   test('order of notifications, *with* CSS inlining and sitemap', () =>
     new Promise((done: (value?: unknown) => void) => {
-      mockvalidateConfig.mockValidatedConfig.stylesheets = [
-        'one.css',
-        'two.css'
-      ];
+      mockvalidateConfig.mockValidatedConfig.styles = ['one.css', 'two.css'];
       mockinlineCss.mockImplementationOnce(
         (a: any, b: any, { onNotification }: any) => {
           onNotification('CSS inlining message 1');

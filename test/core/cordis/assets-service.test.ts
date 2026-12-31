@@ -6,17 +6,17 @@ import nonPageFiles from '../../../packages/core/src/build/output/non-page-files
 
 describe('BatfishAssets public asset registration', () => {
   let tempDir: string;
-  let pagesDirectory: string;
-  let outputDirectory: string;
+  let srcDir: string;
+  let outDir: string;
 
   beforeEach(() => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'batfish-public-assets-'));
-    pagesDirectory = path.join(tempDir, 'pages');
-    outputDirectory = path.join(tempDir, 'out');
-    fs.mkdirSync(path.join(pagesDirectory, 'nested'), { recursive: true });
-    fs.writeFileSync(path.join(pagesDirectory, 'image.png'), 'png');
-    fs.writeFileSync(path.join(pagesDirectory, 'nested', 'asset.svg'), 'svg');
-    fs.writeFileSync(path.join(pagesDirectory, 'home.js'), 'js');
+    srcDir = path.join(tempDir, 'pages');
+    outDir = path.join(tempDir, 'out');
+    fs.mkdirSync(path.join(srcDir, 'nested'), { recursive: true });
+    fs.writeFileSync(path.join(srcDir, 'image.png'), 'png');
+    fs.writeFileSync(path.join(srcDir, 'nested', 'asset.svg'), 'svg');
+    fs.writeFileSync(path.join(srcDir, 'home.js'), 'js');
   });
 
   afterEach(() => {
@@ -28,9 +28,9 @@ describe('BatfishAssets public asset registration', () => {
     const app = createBatfishApp({
       projectDirectory: tempDir,
       rawConfig: {
-        pagesDirectory,
-        temporaryDirectory: tempDir,
-        outputDirectory,
+        srcDir,
+        cacheDir: tempDir,
+        outDir,
         production: true
       },
       validationOptions: { prepareTemporaryDirectory: false }
@@ -87,14 +87,14 @@ describe('BatfishAssets public asset registration', () => {
 
   test('scans compiled asset directories and marks the stylesheet entry', async () => {
     const app = await createApp();
-    const assetsDirectory = path.join(outputDirectory, 'assets');
+    const assetsDirectory = path.join(outDir, 'assets');
     fs.mkdirSync(path.join(assetsDirectory, 'nested'), { recursive: true });
     fs.writeFileSync(path.join(assetsDirectory, 'app.js'), 'js');
     fs.writeFileSync(path.join(assetsDirectory, 'nested', 'chunk.js'), 'chunk');
     fs.writeFileSync(path.join(assetsDirectory, 'style.css'), 'css');
 
     app.ctx.batfishAssets.registerCompiledAssets({
-      outputDirectory,
+      outDir,
       assetsDirectory,
       cssFilename: path.join(assetsDirectory, 'style.css')
     });
@@ -120,8 +120,8 @@ describe('BatfishAssets public asset registration', () => {
   test('ignores a missing compiled assets directory', async () => {
     const app = await createApp();
     app.ctx.batfishAssets.registerCompiledAssets({
-      outputDirectory,
-      assetsDirectory: path.join(outputDirectory, 'missing')
+      outDir,
+      assetsDirectory: path.join(outDir, 'missing')
     });
     expect(app.ctx.batfishAssetRegistry.list()).toEqual([]);
     await app.dispose();

@@ -45,7 +45,7 @@ describe('P4 plugin composition', () => {
     const app = createBatfishApp({
       projectDirectory: process.cwd(),
       rawConfig: {
-        pagesDirectory: path.join(process.cwd(), 'test/core/cordis')
+        srcDir: path.join(process.cwd(), 'test/core/cordis')
       },
       validationOptions: { prepareTemporaryDirectory: false }
     });

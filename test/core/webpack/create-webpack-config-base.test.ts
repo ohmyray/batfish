@@ -31,7 +31,7 @@ function createBatfishConfig(options?: any): any {
   return mockvalidateConfig(
     Object.assign(
       {
-        pagesDirectory: path.join(testRoot, 'fixtures/get-pages-data')
+        srcDir: path.join(testRoot, 'fixtures/get-pages-data')
       },
       options
     )
@@ -197,10 +197,10 @@ describe('createWebpackConfigBase', () => {
       { babel: { plugins: [function babelPlugin() {}] } },
       { babel: { presets: [function babelPreset() {}] } },
       { babel: { presetEnv: { modules: false } } },
-      { markdownOptions: { precompile: true } },
-      { markdownOptions: { template: () => '' } },
+      { markdown: { precompile: true } },
+      { markdown: { template: () => '' } },
       {
-        markdownOptions: {
+        markdown: {
           prependJs: ["import md from '@israyyo/batfish/modules/md';"]
         }
       }
@@ -232,7 +232,7 @@ describe('createWebpackConfigBase', () => {
 
   test('with all Batfish config options that make a difference', () => {
     const batfishConfig = createBatfishConfig({
-      markdownOptions: {
+      markdown: {
         prependJs: [
           `const add = (x, y) => x + y;`,
           `import egg from 'chicken';`
@@ -248,8 +248,8 @@ describe('createWebpackConfigBase', () => {
         exclude: /node_modules\/nothing/,
         include: ['p-queue', { include: '/foo', exclude: '/foo/bar' }]
       },
-      fileLoaderExtensions: ['txt', 'config'],
-      siteBasePath: '/site/base/path/',
+      assetsInclude: ['txt', 'config'],
+      base: '/site/base/path/',
       verbose: true,
       webpack: {
         loaders: [
@@ -263,11 +263,8 @@ describe('createWebpackConfigBase', () => {
           }
         ]
       },
-      applicationWrapperPath: path.join(
-        __dirname,
-        '../../fixtures/empty-component.js'
-      ),
-      temporaryDirectory: path.join(testRoot, 'fake/temporary/directory')
+      appWrapper: path.join(__dirname, '../../fixtures/empty-component.js'),
+      cacheDir: path.join(testRoot, 'fake/temporary/directory')
     });
     return mockcreateWebpackConfigBase(batfishConfig).then(
       (webpackConfig: any) => {

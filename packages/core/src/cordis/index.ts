@@ -42,7 +42,7 @@ export { BatfishCommand, createRuntime };
  *       name: 'log-config',
  *       inject: ['batfishConfig'],
  *       apply(ctx) {
- *         console.log(ctx.batfishConfig.outputDirectory);
+ *         console.log(ctx.batfishConfig.outDir);
  *       }
  *     }
  *   ]

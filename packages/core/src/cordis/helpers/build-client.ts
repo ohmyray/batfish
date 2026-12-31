@@ -10,7 +10,7 @@ import getChunkHashes from '../../shared/utils/get-chunk-hashes';
 export interface BatfishClientBundleBuildInput {
   config: BatfishConfig;
   compileConfig: BatfishConfig;
-  outputDirectory: string;
+  outDir: string;
   assetsDirectory: string;
   webpack: BatfishWebpackContract;
   buildCache: BatfishBuildCacheContract;
@@ -38,7 +38,7 @@ export async function buildClientBundle(
   const {
     config,
     compileConfig,
-    outputDirectory,
+    outDir,
     assetsDirectory,
     webpack,
     buildCache,
@@ -54,7 +54,7 @@ export async function buildClientBundle(
   const chunkHashes = getChunkHashes(stats);
   onCompiled?.(stats, chunkHashes);
   if (compileConfig.webpack.stats) {
-    await webpack.writeStats(outputDirectory, stats);
+    await webpack.writeStats(outDir, stats);
   }
   let cacheKey: string | undefined;
   if (config.incremental) {

@@ -184,17 +184,13 @@ export function getCachedPageOutputFilePath(
   batfishConfig: BatfishConfig
 ): string {
   if (route.is404) {
-    return path.join(batfishConfig.outputDirectory, '404.html');
+    return path.join(batfishConfig.outDir, '404.html');
   }
   const baseRelativePath =
-    route.path === batfishConfig.siteBasePath
+    route.path === batfishConfig.base
       ? '/'
-      : route.path.slice(batfishConfig.siteBasePath.length);
-  return path.join(
-    batfishConfig.outputDirectory,
-    baseRelativePath,
-    'index.html'
-  );
+      : route.path.slice(batfishConfig.base.length);
+  return path.join(batfishConfig.outDir, baseRelativePath, 'index.html');
 }
 
 export async function isPageCacheComplete(
@@ -379,7 +375,7 @@ export async function restoreHtmlCache(
     filter: ({ relativePath }) => relativePath.endsWith('.html')
   });
   if (htmlFiles.length === 0) return false;
-  await copyHtmlFiles(cacheDirectory, batfishConfig.outputDirectory, htmlFiles);
+  await copyHtmlFiles(cacheDirectory, batfishConfig.outDir, htmlFiles);
   return true;
 }
 
@@ -387,14 +383,14 @@ export async function saveHtmlCache(
   batfishConfig: BatfishConfig,
   key: string
 ): Promise<void> {
-  const htmlFiles = await walkFiles(batfishConfig.outputDirectory, {
+  const htmlFiles = await walkFiles(batfishConfig.outDir, {
     filter: ({ relativePath }) => relativePath.endsWith('.html')
   });
   if (htmlFiles.length === 0) return;
   const cacheRoot = getCacheRoot(batfishConfig);
   const cacheDirectory = path.join(cacheRoot, key);
   await fs.promises.rm(cacheDirectory, { recursive: true, force: true });
-  await copyHtmlFiles(batfishConfig.outputDirectory, cacheDirectory, htmlFiles);
+  await copyHtmlFiles(batfishConfig.outDir, cacheDirectory, htmlFiles);
   // Keep only the two most recent cache entries so stale HTML never grows
   // without bound.
   const entries = await fs.promises.readdir(cacheRoot, {

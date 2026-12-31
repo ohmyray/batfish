@@ -10,8 +10,8 @@ import constants from '../../../packages/core/src/shared/constants';
 
 describe('inlineTemplatePages', () => {
   let root: string;
-  let temporaryDirectory: string;
-  let outputDirectory: string;
+  let cacheDir: string;
+  let outDir: string;
   let templateCacheDirectory: string;
   let cacheDirectory: string;
   let cssPath: string;
@@ -22,17 +22,17 @@ describe('inlineTemplatePages', () => {
 
   beforeEach(() => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'batfish-inline-template-'));
-    temporaryDirectory = path.join(root, 'tmp');
-    outputDirectory = path.join(root, 'dist');
-    templateCacheDirectory = path.join(temporaryDirectory, 'templates');
-    cacheDirectory = path.join(temporaryDirectory, 'pages');
+    cacheDir = path.join(root, 'tmp');
+    outDir = path.join(root, 'dist');
+    templateCacheDirectory = path.join(cacheDir, 'templates');
+    cacheDirectory = path.join(cacheDir, 'pages');
     fs.mkdirSync(templateCacheDirectory, { recursive: true });
     cssPath = path.join(root, 'style.css');
     fs.writeFileSync(cssPath, '.used { color: red; } .unused { color: blue; }');
     batfishConfig = {
-      siteBasePath: '/docs',
-      outputDirectory,
-      temporaryDirectory,
+      base: '/docs',
+      outDir,
+      cacheDir,
       production: true
     };
     routes = [
@@ -97,10 +97,7 @@ describe('inlineTemplatePages', () => {
       '/docs/about'
     ]);
 
-    const indexHtml = fs.readFileSync(
-      path.join(outputDirectory, 'index.html'),
-      'utf8'
-    );
+    const indexHtml = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8');
     expect(indexHtml).toContain('class="used"');
     expect(indexHtml).toContain('href="/docs/style.css"');
     expect(indexHtml).toContain('window.__MANIFEST__=1;');
@@ -110,9 +107,9 @@ describe('inlineTemplatePages', () => {
     expect(indexHtml).not.toContain(constants.INLINE_CSS_MARKER);
     expect(indexHtml).not.toContain(PAGE_CACHE_MANIFEST_PLACEHOLDER);
     expect(indexHtml).not.toContain(PAGE_CACHE_CSS_URL_PLACEHOLDER);
-    expect(
-      fs.readFileSync(path.join(outputDirectory, '404.html'), 'utf8')
-    ).toContain('class="missing"');
+    expect(fs.readFileSync(path.join(outDir, '404.html'), 'utf8')).toContain(
+      'class="missing"'
+    );
 
     const cachedIndex = fs.readFileSync(
       path.join(cacheDirectory, 'page-index.html'),
@@ -135,10 +132,7 @@ describe('inlineTemplatePages', () => {
     const result = await run({ cssPath: undefined });
     expect(result.inlineCssApplied).toBe(false);
     expect(result.renderedFiles).toHaveLength(3);
-    const indexHtml = fs.readFileSync(
-      path.join(outputDirectory, 'index.html'),
-      'utf8'
-    );
+    const indexHtml = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8');
     expect(indexHtml).toContain('href="/docs/style.css"');
     expect(indexHtml).toContain(constants.INLINE_CSS_MARKER);
     expect(fs.existsSync(path.join(cacheDirectory, 'page-index.html'))).toBe(

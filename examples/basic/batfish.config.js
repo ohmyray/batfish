@@ -2,12 +2,12 @@ const path = require('path');
 
 module.exports = () => {
   return {
-    siteOrigin: 'https://www.batfish-basic.com',
-    stylesheets: [
+    origin: 'https://www.batfish-basic.com',
+    styles: [
       'https://api.mapbox.com/mapbox-assembly/v0.17.0/assembly.css',
       path.join(__dirname, './src/style.css')
     ],
-    markdownOptions: {
+    markdown: {
       wrapper: path.join(__dirname, './src/components/markdown-wrapper.js')
     }
   };

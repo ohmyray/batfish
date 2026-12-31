@@ -7,11 +7,11 @@ import joinUrlParts from '../shared/utils/join-url-parts';
 
 // Log some things when BrowserSync starts.
 // Using this to replace BrowserSync's regular logging to ensure the
-// siteBasePath is included and users know where to go.g
+// base is included and users know where to go.g
 function serverInitMessage(batfishConfig: BatfishConfig, actualPort: number) {
   const localUrl = joinUrlParts(
     `http://localhost:${actualPort}`,
-    batfishConfig.siteBasePath,
+    batfishConfig.base,
     ''
   );
   const chevron = chalk.green.bold('>');
@@ -24,7 +24,7 @@ function serverInitMessage(batfishConfig: BatfishConfig, actualPort: number) {
   if (ip) {
     const externalUrl = joinUrlParts(
       `http://${ip}:${actualPort}`,
-      batfishConfig.siteBasePath,
+      batfishConfig.base,
       ''
     );
     result += `\n  ${chevron} Available externally at ${chalk.magenta(
@@ -33,7 +33,7 @@ function serverInitMessage(batfishConfig: BatfishConfig, actualPort: number) {
   }
 
   result += `\n  ${chevron} Compiled files are in ${chalk.cyan(
-    path.relative(process.cwd(), batfishConfig.outputDirectory)
+    path.relative(process.cwd(), batfishConfig.outDir)
   )}`;
   return result;
 }

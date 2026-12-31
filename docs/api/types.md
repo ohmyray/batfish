@@ -90,7 +90,7 @@ Value: `'batfish-styles.css'`
 
 ### `STATS_BASENAME`
 
-Webpack stats filename when `webpackStats` is enabled.
+Webpack stats filename when `webpack.stats` is enabled.
 
 Value: `'stats.json'`
 
@@ -271,7 +271,7 @@ Shared command and helper options accepted by Batfish Node APIs.
 | Member | Type / Signature | Description |
 | --- | --- | --- |
 | `target?` | `BatfishTarget \| string` | Compilation target used when creating Babel/Rspack configuration. |
-| `outputDirectory?` | `string` | Destination directory for generated files. |
+| `outDir?` | `string` | Destination directory for generated files. |
 | `projectDirectory?` | `string` | Root directory used to resolve project defaults. |
 | `pushState?` | `boolean` | Whether client routing should push new history entries. |
 | `scrollToTop?` | `boolean` | Whether client navigation should restore scroll position. |
@@ -327,7 +327,7 @@ Extends `BatfishOptions`.
 
 ### `BatfishStylesheet`
 
-A stylesheet entry accepted by `stylesheets`; arrays may be nested.
+A stylesheet entry accepted by `styles`; arrays may be nested.
 
 ```ts
 type BatfishStylesheet = string | BatfishStylesheet[];
@@ -391,7 +391,7 @@ One hreflang alternate entry emitted for a sitemap URL.
 
 ### `BatfishSitemapAlternateResolver`
 
-Return alternate-language URLs for a site-relative output path. The pathname has no leading slash or `siteBasePath`, e.g. `''`, `'configuration/'`, or `'zh/configuration/'`.
+Return alternate-language URLs for a site-relative output path. The pathname has no leading slash or `base`, e.g. `''`, `'configuration/'`, or `'zh/configuration/'`.
 
 ```ts
 type BatfishSitemapAlternateResolver = (
@@ -535,28 +535,65 @@ Resolved PostCSS extensions.
 | --- | --- | --- |
 | `plugins` | `BatfishPostcssPlugin[]` |  |
 
-### `LegacySiteConfigInput`
+### `BatfishRouterConfigInput`
 
-Legacy flat configuration keys accepted for backwards compatibility.
-
-Prefer the grouped `webpack`, `babel`, and `postcss` options.
+Client-side router behavior accepted under `router`.
 
 | Member | Type / Signature | Description |
 | --- | --- | --- |
-| `webpackLoaders?` | `Record<string, any>[]` |  |
-| `webpackPlugins?` | `any[]` |  |
-| `webpackStaticIgnore?` | `any` |  |
-| `webpackStaticStubReactComponent?` | `string[]` |  |
-| `webpackConfigClientTransform?` | `BatfishWebpackConfigClientTransform` |  |
-| `webpackConfigStaticTransform?` | `BatfishWebpackConfigStaticTransform` |  |
-| `webpackStats?` | `boolean` |  |
-| `babelPlugins?` | `BatfishBabelSetting[]` |  |
-| `babelPresets?` | `BatfishBabelSetting[]` |  |
-| `babelPresetEnvOptions?` | `Record<string, any>` |  |
-| `babelExclude?` | `any` |  |
-| `babelInclude?` | `any[]` |  |
-| `postcssPlugins?` | `BatfishPostcssPluginsInput` |  |
-| `jsxtremeMarkdownOptions?` | `Record<string, any>` |  |
+| `links?` | `boolean` | Whether internal links are intercepted for client-side navigation. |
+| `prefetch?` | `boolean` | Whether internal links prefetch their page chunk on hover, focus, or touch. |
+| `progress?` | `boolean` | Whether a slim progress bar is shown during slow route transitions. |
+| `scrollRestoration?` | `boolean` | Whether Batfish manages browser scroll restoration on navigation. |
+
+### `BatfishRouterConfig`
+
+Resolved client-side router behavior.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `links` | `boolean` |  |
+| `prefetch` | `boolean` |  |
+| `progress` | `boolean` |  |
+| `scrollRestoration` | `boolean` |  |
+
+### `BatfishDevtoolConfigInput`
+
+Rspack devtool settings accepted under `devtool`.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `development?` | `string \| false` | Devtool value for development builds; `false` disables source maps. |
+| `production?` | `string \| false` | Devtool value for production builds; `false` disables source maps. |
+
+### `BatfishDevtoolConfig`
+
+Resolved Rspack devtool settings.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `development` | `string \| false` |  |
+| `production` | `string \| false` |  |
+
+### `BatfishPagesConfigInput`
+
+Files under `srcDir` handled as pages, copied verbatim, or ignored.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `include?` | `string[]` | Page globs to include in the build. |
+| `copy?` | `string[]` | Page globs copied to the output verbatim instead of compiled as pages. |
+| `ignore?` | `string[]` | Globs for files inside `srcDir` that should not be copied to the output. |
+
+### `BatfishPagesConfig`
+
+Resolved page matching and copying options.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `include?` | `string[]` |  |
+| `copy?` | `string[]` |  |
+| `ignore?` | `string[]` |  |
 
 ### `SiteConfigInput`
 
@@ -566,51 +603,45 @@ Every property is optional; `validateConfig` applies defaults and validates it.
 
 | Member | Type / Signature | Description |
 | --- | --- | --- |
-| `siteBasePath?` | `string` | Root-relative base path where the site will be deployed. |
-| `siteOrigin?` | `string` | Origin where the site will be deployed. |
-| `publicAssetsPath?` | `string` | Folder name for generated static assets. |
-| `applicationWrapperPath?` | `string` | Absolute path to a component wrapping the root application. |
-| `stylesheets?` | `BatfishStylesheet[]` | Stylesheet URLs, absolute paths, or globs, possibly nested arrays. |
-| `browserslist?` | `string \| string[]` | Browserslist query or list used for production/client builds. |
-| `devBrowserslist?` | `string \| string[] \| false` | Browserslist query, list, or `false` for development builds. |
-| `pagesDirectory?` | `string` | Absolute path to the pages source directory. |
-| `outputDirectory?` | `string` | Absolute path to the static build output directory. |
-| `temporaryDirectory?` | `string` | Absolute path to the temporary working directory. |
-| `dataSelectors?` | `Record<string, (siteData: BatfishSiteData) => unknown>` | Map of data selector ids to functions returning JSON-serializable data. |
-| `vendorModules?` | `string[]` | Extra modules to include in the client vendor bundle. |
-| `hijackLinks?` | `boolean` | Whether to install link hijacking for client-side navigation. |
-| `prefetchLinks?` | `boolean` | Whether internal links prefetch their page chunk on hover, focus, or touch intent. Only active when link hijacking is enabled. |
-| `routeProgress?` | `boolean` | Whether to show a slim top progress bar during slow client-side route transitions. Style it with the `--batfish-route-progress-color` CSS variable. |
-| `manageScrollRestoration?` | `boolean` | Whether to manage browser scroll restoration on navigation. |
+| `base?` | `string` | Root-relative base path where the site will be deployed. |
+| `origin?` | `string` | Origin where the site will be deployed. |
+| `assetsDir?` | `string` | Folder name for generated static assets. |
+| `appWrapper?` | `string` | Absolute path to a component wrapping the root application. |
+| `styles?` | `BatfishStylesheet[]` | Stylesheet URLs, absolute paths, or globs, possibly nested arrays. |
+| `browsers?` | `string \| string[]` | Browserslist query or list used for production/client builds. |
+| `devBrowsers?` | `string \| string[] \| false` | Browserslist query, list, or `false` for development builds. |
+| `srcDir?` | `string` | Absolute path to the pages source directory. |
+| `outDir?` | `string` | Absolute path to the static build output directory. |
+| `cacheDir?` | `string` | Absolute path to the temporary working directory. |
+| `data?` | `Record<string, (siteData: BatfishSiteData) => unknown>` | Map of data selector ids to functions returning JSON-serializable data. |
+| `vendor?` | `string[]` | Extra modules to include in the client vendor bundle. |
+| `router?` | `BatfishRouterConfigInput` | Client-side router behavior grouped by purpose. |
 | `webpack?` | `BatfishWebpackConfigInput` | Rspack build extensions grouped by purpose. |
 | `plugins?` | `SiteConfigPluginsInput` | Extra Cordis plugins loaded before a Batfish command runs. |
 | `babel?` | `BatfishBabelConfigInput` | Babel loader extensions grouped by purpose. |
 | `postcss?` | `BatfishPostcssConfigInput` | PostCSS extensions grouped by purpose. |
-| `fileLoaderExtensions?` | `string[] \| ((defaults: string[]) => string[])` | File extensions handled by file-loader, or a function transforming defaults. |
-| `markdownOptions?` | `Record<string, any>` | Options for `@mapbox/jsxtreme-markdown-loader`. |
-| `pageSpecificCss?` | `boolean` | Whether CSS imported from pages is handled per-page. |
-| `staticHtmlInlineDeferCss?` | `boolean` | Whether static HTML inlines required CSS and defers the rest. |
-| `includePromisePolyfill?` | `boolean` | Whether to include the Promise polyfill in client entries. |
+| `assetsInclude?` | `string[] \| ((defaults: string[]) => string[])` | File extensions handled by file-loader, or a function transforming defaults. |
+| `markdown?` | `Record<string, any>` | Options for `@mapbox/jsxtreme-markdown-loader`. |
+| `pageCss?` | `boolean` | Whether CSS imported from pages is handled per-page. |
+| `inlineCss?` | `boolean` | Whether static HTML inlines required CSS and defers the rest. |
+| `promisePolyfill?` | `boolean` | Whether to include the Promise polyfill in client entries. |
 | `inlineJs?` | `BatfishInlineJsEntry[]` | JavaScript files to inline into generated static HTML. |
 | `production?` | `boolean` | Whether to build with production optimizations. |
-| `developmentDevtool?` | `string \| false` | Devtool setting for development builds; `false` disables source maps. |
-| `productionDevtool?` | `string \| false` | Devtool setting for production builds; `false` disables source maps. |
-| `clearOutputDirectory?` | `boolean` | Whether to clear `outputDirectory` before building. |
+| `devtool?` | `BatfishDevtoolConfigInput` | Rspack devtool settings grouped by build mode. |
+| `emptyOutDir?` | `boolean` | Whether to clear `outDir` before building. |
 | `incremental?` | `boolean` | Whether to cache rendered static HTML per page and skip completely unchanged builds when compilation, asset, CSS, and configuration inputs are unchanged. |
-| `unprocessedPageFiles?` | `string[]` | Page globs excluded from page compilation. |
-| `ignoreWithinPagesDirectory?` | `string[]` | Globs within pages directory ignored by page discovery. |
+| `pages?` | `BatfishPagesConfigInput` | Page matching and copying options grouped under `pages`. |
 | `port?` | `number` | Preferred development server port. |
 | `verbose?` | `boolean` | Whether to log extra build diagnostics. |
 | `spa?` | `boolean` | Whether to build in single-page-application mode. |
 | `sitemap?` | `boolean \| BatfishSitemapOptions` | Sitemap switch or options. |
-| `includePages?` | `string[]` | Page globs to include in the build. |
 
 ### `BatfishConfigInput`
 
-> **Deprecated:** Use `SiteConfigInput`. Legacy flat keys remain accepted.
+> **Deprecated:** Use `SiteConfigInput`.
 
 ```ts
-type BatfishConfigInput = SiteConfigInput & LegacySiteConfigInput;
+type BatfishConfigInput = SiteConfigInput;
 ```
 
 ### `SiteConfig`
@@ -621,44 +652,38 @@ Properties that have no default remain optional.
 
 | Member | Type / Signature | Description |
 | --- | --- | --- |
-| `siteBasePath` | `string` |  |
-| `siteOrigin?` | `string` |  |
-| `publicAssetsPath` | `string` |  |
-| `applicationWrapperPath` | `string` |  |
-| `stylesheets` | `BatfishStylesheet[]` |  |
-| `browserslist` | `string \| string[]` |  |
-| `devBrowserslist` | `string \| string[] \| false` |  |
-| `pagesDirectory` | `string` |  |
-| `outputDirectory` | `string` |  |
-| `temporaryDirectory` | `string` |  |
-| `dataSelectors?` | `Record<string, (siteData: BatfishSiteData) => unknown>` |  |
-| `vendorModules?` | `string[]` |  |
-| `hijackLinks` | `boolean` |  |
-| `prefetchLinks` | `boolean` |  |
-| `routeProgress` | `boolean` |  |
-| `manageScrollRestoration` | `boolean` |  |
+| `base` | `string` |  |
+| `origin?` | `string` |  |
+| `assetsDir` | `string` |  |
+| `appWrapper` | `string` |  |
+| `styles` | `BatfishStylesheet[]` |  |
+| `browsers` | `string \| string[]` |  |
+| `devBrowsers` | `string \| string[] \| false` |  |
+| `srcDir` | `string` |  |
+| `outDir` | `string` |  |
+| `cacheDir` | `string` |  |
+| `data?` | `Record<string, (siteData: BatfishSiteData) => unknown>` |  |
+| `vendor?` | `string[]` |  |
+| `router` | `BatfishRouterConfig` |  |
 | `webpack` | `BatfishWebpackConfig` |  |
 | `plugins?` | `SiteConfigPlugins` |  |
 | `babel` | `BatfishBabelConfig` |  |
 | `postcss` | `BatfishPostcssConfig` |  |
-| `fileLoaderExtensions` | `string[]` |  |
-| `markdownOptions` | `Record<string, any>` |  |
-| `pageSpecificCss` | `boolean` |  |
-| `staticHtmlInlineDeferCss` | `boolean` |  |
-| `includePromisePolyfill` | `boolean` |  |
+| `assetsInclude` | `string[]` |  |
+| `markdown` | `Record<string, any>` |  |
+| `pageCss` | `boolean` |  |
+| `inlineCss` | `boolean` |  |
+| `promisePolyfill` | `boolean` |  |
 | `inlineJs?` | `BatfishInlineJsEntry[]` |  |
 | `production` | `boolean` |  |
-| `developmentDevtool` | `string \| false` |  |
-| `productionDevtool` | `string \| false` |  |
-| `clearOutputDirectory` | `boolean` |  |
+| `devtool` | `BatfishDevtoolConfig` |  |
+| `emptyOutDir` | `boolean` |  |
 | `incremental` | `boolean` |  |
-| `unprocessedPageFiles?` | `string[]` |  |
-| `ignoreWithinPagesDirectory?` | `string[]` |  |
+| `pages` | `BatfishPagesConfig` |  |
 | `port` | `number` |  |
 | `verbose` | `boolean` |  |
 | `spa` | `boolean` |  |
 | `sitemap` | `boolean \| BatfishSitemapOptions` |  |
-| `includePages?` | `string[]` |  |
 
 ### `BatfishConfig`
 
@@ -693,12 +718,9 @@ Resolved settings sent to the client application context module.
 
 | Member | Type / Signature | Description |
 | --- | --- | --- |
-| `siteBasePath` | `string` |  |
-| `siteOrigin` | `string` |  |
-| `hijackLinks` | `boolean` |  |
-| `prefetchLinks` | `boolean` |  |
-| `routeProgress` | `boolean` |  |
-| `manageScrollRestoration` | `boolean` |  |
+| `base` | `string` |  |
+| `origin` | `string` |  |
+| `router` | `BatfishRouterConfig` |  |
 
 ### `BatfishAppOptions`
 
@@ -719,7 +741,7 @@ Options accepted by `writeBabelrc` and the `batfishBabelrc` service.
 
 | Member | Type / Signature | Description |
 | --- | --- | --- |
-| `outputDirectory?` | `string` |  |
+| `outDir?` | `string` |  |
 | `projectDirectory?` | `string` |  |
 | `target?` | `BatfishTarget \| string` |  |
 
@@ -894,7 +916,7 @@ Contract for the validated configuration service (`batfishConfig`).
 | `siteConfig` | `BatfishConfig` |  |
 | `load` | `load(rawConfig: any, options?: any): BatfishConfig` |  |
 | `get` | `get<T = any>(path: string): T` |  |
-| `outputDirectory` | `string` |  |
+| `outDir` | `string` |  |
 | `assetsDirectory` | `string` |  |
 | `assetsConfig` | `BatfishConfig` |  |
 | `stylesheetsIsEmpty` | `boolean` |  |
@@ -932,7 +954,7 @@ Contract for lazily loaded Rspack configuration and compilation (`batfishWebpack
 | `createClientConfig` | `createClientConfig(config: BatfishConfig, options?: any): Promise<any>` |  |
 | `createStaticConfig` | `createStaticConfig(config: BatfishConfig): Promise<any>` |  |
 | `compile` | `compile(config: BatfishConfig): Promise<BatfishCompilerStats>` |  |
-| `writeStats` | `writeStats(outputDirectory: string, stats: any): Promise<void>` |  |
+| `writeStats` | `writeStats(outDir: string, stats: any): Promise<void>` |  |
 
 ### `BatfishStylesheetsContract`
 
@@ -940,7 +962,7 @@ Contract for CSS compilation and watching (`batfishStylesheets`).
 
 | Member | Type / Signature | Description |
 | --- | --- | --- |
-| `compile` | `compile( config: BatfishConfig, outputDirectory?: string, cache?: Map<string, any> ): Promise<string \| undefined>` |  |
+| `compile` | `compile( config: BatfishConfig, outDir?: string, cache?: Map<string, any> ): Promise<string \| undefined>` |  |
 | `watch` | `watch( config: BatfishConfig, options?: Partial<BatfishWatcherOptions> ): Promise<(() => void) \| undefined>` |  |
 
 ### `BatfishRegisterCompiledAssetsOptions`
@@ -949,7 +971,7 @@ Contract for copying and watching non-page files (`batfishAssets`).
 
 | Member | Type / Signature | Description |
 | --- | --- | --- |
-| `outputDirectory` | `string` |  |
+| `outDir` | `string` |  |
 | `assetsDirectory` | `string` |  |
 | `cssFilename?` | `string` |  |
 
@@ -1042,7 +1064,7 @@ Contract for HTML rendering and post-build generation (`batfishHtml`).
 | `preloadBuild` | `preloadBuild(): void` |  |
 | `preloadInlineCss` | `preloadInlineCss(): void` |  |
 | `build` | `build( config: BatfishConfig, cssFilename?: string, options?: BatfishRenderOptions ): Promise<BatfishHtmlBuildResult \| undefined>` |  |
-| `inlineCss` | `inlineCss( outputDirectory: string, cssFilename: string, options: BatfishOptions ): Promise<void>` |  |
+| `inlineCss` | `inlineCss( outDir: string, cssFilename: string, options: BatfishOptions ): Promise<void>` |  |
 | `generateSitemap` | `generateSitemap(config: BatfishConfig): Promise<void>` |  |
 
 ### `BatfishServerContract`
@@ -1237,7 +1259,7 @@ Contract for incremental build state and client bundle caches (`batfishBuildCach
 | --- | --- | --- |
 | `checkBuildState` | `checkBuildState( input: BatfishBuildStateCheckInput ): Promise<BatfishBuildStateCheckResult \| undefined>` | Check saved build state; returns undefined when no usable state exists. |
 | `saveBuildState` | `saveBuildState(input: BatfishBuildStateSaveInput): Promise<void>` | Persist incremental build state after a completed build. |
-| `saveClientArtifacts` | `saveClientArtifacts( input: BatfishClientArtifactsSaveInput ): Promise<string \| undefined>` | Save browser artifacts for reuse when only stylesheets changed. |
+| `saveClientArtifacts` | `saveClientArtifacts( input: BatfishClientArtifactsSaveInput ): Promise<string \| undefined>` | Save browser artifacts for reuse when only styles changed. |
 | `restoreClientArtifacts` | `restoreClientArtifacts( input: BatfishClientArtifactsRestoreInput ): Promise<{ chunkHashes: Record<string, string> } \| undefined>` | Restore cached browser artifacts for a known cache key. |
 
 ### `BatfishRenderContract`

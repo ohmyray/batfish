@@ -9,10 +9,8 @@ import compileStylesheets from '../build/css/compile-stylesheets';
 import now from '../shared/time/now';
 import { isEmpty } from '../shared/utils/helpers';
 
-function flattenStylesheets(
-  stylesheets: BatfishConfig['stylesheets']
-): string[] {
-  return stylesheets.flatMap((stylesheet) =>
+function flattenStylesheets(styles: BatfishConfig['styles']): string[] {
+  return styles.flatMap((stylesheet) =>
     Array.isArray(stylesheet) ? flattenStylesheets(stylesheet) : [stylesheet]
   );
 }
@@ -25,7 +23,7 @@ const AWAIT_WRITE_FINISH = {
 export interface WatchCssDependencies {
   compile?: (
     config: BatfishConfig,
-    outputDirectory?: string,
+    outDir?: string,
     cache?: Map<string, any>
   ) => Promise<string | undefined>;
 }
@@ -38,15 +36,12 @@ function watchCss(
   const { onError, onNotification, onReload } = options;
   const compile = dependencies?.compile
     ? dependencies.compile
-    : (
-        config: BatfishConfig,
-        outputDirectory?: string,
-        cache?: Map<string, any>
-      ) => compileStylesheets(config, outputDirectory, cache);
-  if (isEmpty(batfishConfig.stylesheets)) return;
+    : (config: BatfishConfig, outDir?: string, cache?: Map<string, any>) =>
+        compileStylesheets(config, outDir, cache);
+  if (isEmpty(batfishConfig.styles)) return;
 
   // Chokidar cannot watch remote URLs.
-  const localStylesheets = flattenStylesheets(batfishConfig.stylesheets).filter(
+  const localStylesheets = flattenStylesheets(batfishConfig.styles).filter(
     (stylesheet) => !/^https?:\/\//i.test(stylesheet)
   );
   if (isEmpty(localStylesheets)) return;

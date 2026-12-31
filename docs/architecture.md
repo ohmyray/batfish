@@ -91,7 +91,7 @@ into narrow subdirectories so related code stays together.
 ```text
 packages/core/src/
 ├── commands/                  # start, build, serve-static, write-babelrc entry points
-├── config/                    # config validation, Babel config, browserslist
+├── config/                    # config validation, Babel config, browsers
 │   └── postcss/               # PostCSS plugins, HTML filtering, URL rewriting
 ├── cordis/                    # Cordis composition root
 │   ├── plugins/               # command plugins
@@ -189,7 +189,7 @@ links.
   tests can run concurrently without sharing services or disposal state.
 - Services cover configuration (`batfishConfig`), plugin lifecycle
   (`batfishPlugins`), logging (`batfishReporter`), temporary workspaces
-  (`batfishWorkspace`), Rspack compilation (`batfishWebpack`), stylesheets
+  (`batfishWorkspace`), Rspack compilation (`batfishWebpack`), styles
   (`batfishStylesheets`), generated pages and context modules
   (`batfishAssets`), HTML rendering (`batfishHtml`), page discovery and output
   asset registries (`batfishPages`, `batfishAssetRegistry`), async lifecycle
@@ -244,6 +244,22 @@ pnpm publish
 
 The root package depends on exact versions of the workspace packages, so publish
 the dependency packages before the root facade.
+
+## Automated release
+
+The `Release` GitHub Actions workflow (`.github/workflows/release.yml`) publishes
+a release when a version tag is pushed:
+
+```bash
+# Update all package versions and CHANGELOG.md first
+git tag v3.0.0
+git push origin v3.0.0
+```
+
+The workflow verifies that the tag matches the root package version, runs tests
+and the build, publishes all six packages to npm in dependency order, and creates
+a GitHub Release. Add an npm token with publish access to the `@israyyo` scope as
+the repository secret `NPM_TOKEN` in GitHub Actions settings.
 
 ## Glossary and architecture decisions
 
@@ -364,7 +380,7 @@ OptimizePlugin, EcoPlugin, BatfishBuildOrchestrator]`; the development
 ## Public asset registration in BatfishAssets (P10)
 
 - `non-page-files.copy` returns the list of copied relative paths (including
-  `unprocessedPageFiles` and excluding junk files).
+  `pages.copy` and excluding junk files).
 - `BatfishAssets.copy` registers those files in `batfishAssetRegistry` with
   `kind: 'public'` and `source: 'batfishAssets'`; `BatfishAssets.watch`
   registers files copied during development and removes entries when files are
@@ -479,7 +495,7 @@ OptimizePlugin, EcoPlugin, BatfishBuildOrchestrator]`; the development
 ## Lightning CSS stylesheet minification (P24)
 
 - `cordis/helpers`-adjacent build CSS pipeline now uses
-  `build/css/minify-css.ts`: Lightning CSS minifies production stylesheets per
+  `build/css/minify-css.ts`: Lightning CSS minifies production styles per
   source file before concatenation and development inline CSS, with
   `postcss-csso` retained as the source-map and native-binary fallback.
   `getPostcssPlugins(config, { minify: false })` omits CSSO when Lightning CSS
@@ -550,9 +566,20 @@ OptimizePlugin, EcoPlugin, BatfishBuildOrchestrator]`; the development
   `webpack.staticTransform`, `webpack.stats`, `babel.plugins`,
   `babel.presets`, `babel.presetEnv`, `babel.exclude`, `babel.include`, and
   `postcss.plugins`), while `jsxtremeMarkdownOptions` becomes
-  `markdownOptions`.
-- `config/normalize-config-input.ts` maps deprecated flat keys to grouped
-  paths and reports canonical-vs-legacy conflicts; `site-config-schema.ts`
-  validates the nested groups strictly; `validate-config.ts` merges partial
-  groups with grouped defaults. See
+  `markdown`.
+- `site-config-schema.ts` validates the nested groups strictly;
+  `validate-config.ts` merges partial groups with grouped defaults. See
   [ADR 0032](./adr/0032-grouped-tool-config-options.md).
+
+## Short canonical configuration names (P33)
+
+- Top-level configuration names are shortened to VitePress/Vite/Rspack-style
+  names (`base`, `origin`, `assetsDir`, `appWrapper`, `styles`, `browsers`,
+  `devBrowsers`, `srcDir`, `outDir`, `cacheDir`, `data`, `vendor`,
+  `assetsInclude`, `markdown`, `pageCss`, `inlineCss`, `promisePolyfill`,
+  `emptyOutDir`), and related switches are grouped under `router`, `pages`,
+  and `devtool`.
+- The former flat names and the `normalize-config-input.ts` compatibility
+  layer are removed; configuration is validated only against the canonical
+  key set, so unknown old keys fail fast. See
+  [ADR 0033](./adr/0033-short-canonical-config-names.md).

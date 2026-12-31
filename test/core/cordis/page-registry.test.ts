@@ -40,9 +40,9 @@ describe('BatfishPageRegistry (batfishPages)', () => {
     (virtualPagePlugin as any).inject = ['batfishPages'];
     return createBatfishApp({
       rawConfig: {
-        pagesDirectory: fixturePages,
-        temporaryDirectory: tempDir,
-        outputDirectory: path.join(tempDir, 'out'),
+        srcDir: fixturePages,
+        cacheDir: tempDir,
+        outDir: path.join(tempDir, 'out'),
         production: false
       },
       validationOptions: { prepareTemporaryDirectory: false },
@@ -53,9 +53,9 @@ describe('BatfishPageRegistry (batfishPages)', () => {
   test('mounts as a core service and registers the filesystem strategy', async () => {
     const app = createBatfishApp({
       rawConfig: {
-        pagesDirectory: fixturePages,
-        temporaryDirectory: tempDir,
-        outputDirectory: path.join(tempDir, 'out'),
+        srcDir: fixturePages,
+        cacheDir: tempDir,
+        outDir: path.join(tempDir, 'out'),
         production: false
       },
       validationOptions: { prepareTemporaryDirectory: false }
@@ -69,9 +69,9 @@ describe('BatfishPageRegistry (batfishPages)', () => {
   test('merges strategies in order and unregisters idempotently', async () => {
     const app = createBatfishApp({
       rawConfig: {
-        pagesDirectory: fixturePages,
-        temporaryDirectory: tempDir,
-        outputDirectory: path.join(tempDir, 'out'),
+        srcDir: fixturePages,
+        cacheDir: tempDir,
+        outDir: path.join(tempDir, 'out'),
         production: false
       },
       validationOptions: { prepareTemporaryDirectory: false }

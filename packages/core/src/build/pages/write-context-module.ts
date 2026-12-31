@@ -22,7 +22,7 @@ export interface WriteContextModuleOptions {
 
 // Create a JS module that can be used during Webpack compilation,
 // exposing important things. See the type definition for BatfishContext.
-// The file is written to the temporaryDirectory and made available with a
+// The file is written to the cacheDir and made available with a
 // Webpack alias. **Intended for internal use only.**
 // Looking at a generated batfish-context.js file will help a lot if you're
 // trying to understand how this works.
@@ -31,10 +31,7 @@ function writeContextModule(
   batfishConfig: BatfishConfig,
   options: WriteContextModuleOptions = {}
 ) {
-  const filePath = path.join(
-    batfishConfig.temporaryDirectory,
-    'batfish-context.js'
-  );
+  const filePath = path.join(batfishConfig.cacheDir, 'batfish-context.js');
 
   const pagesDataPromise = options.discoverPages
     ? options.discoverPages()
@@ -81,7 +78,7 @@ function writeContextModule(
     const stringifyPageRoute = (pagePath: any, index: number) => {
       const pageData = pagesData[pagePath];
 
-      const pageAllowlist = batfishConfig.includePages;
+      const pageAllowlist = batfishConfig.pages?.include;
       if (pageAllowlist && !micromatch.any(pageData.path, pageAllowlist)) {
         return Promise.resolve();
       }
@@ -162,14 +159,16 @@ function writeContextModule(
         const content = `
           export const batfishContext = {
             selectedConfig: {
-              siteBasePath: ${JSON.stringify(batfishConfig.siteBasePath || '')},
-              siteOrigin: ${JSON.stringify(batfishConfig.siteOrigin || '')},
-              hijackLinks: ${String(batfishConfig.hijackLinks)},
-              prefetchLinks: ${String(batfishConfig.prefetchLinks)},
-              routeProgress: ${String(batfishConfig.routeProgress)},
-              manageScrollRestoration: ${String(
-                batfishConfig.manageScrollRestoration
-              )}
+              base: ${JSON.stringify(batfishConfig.base || '')},
+              origin: ${JSON.stringify(batfishConfig.origin || '')},
+              router: {
+                links: ${String(batfishConfig.router.links)},
+                prefetch: ${String(batfishConfig.router.prefetch)},
+                progress: ${String(batfishConfig.router.progress)},
+                scrollRestoration: ${String(
+                  batfishConfig.router.scrollRestoration
+                )}
+              }
             },
             routes: ${stringifiedRoutesArray},
             notFoundRoute: ${notFoundStringifiedRouteData}

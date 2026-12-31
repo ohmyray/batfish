@@ -26,7 +26,7 @@ export interface GetPagesDataOptions {
   /**
    * When the cache is initialized and no unprocessed page globs are configured,
    * only re-stat these changed page files instead of rescanning the pages
-   * directory. Paths may be absolute or relative to pagesDirectory.
+   * directory. Paths may be absolute or relative to srcDir.
    */
   changedPageFiles?: Iterable<string>;
 }
@@ -35,7 +35,7 @@ export function createPagesDataCache(): PagesDataCache {
   return { entries: new Map() };
 }
 
-// Get data about pages. Reads the pagesDirectory, figures out URL paths, parses
+// Get data about pages. Reads the srcDir, figures out URL paths, parses
 // front matter.
 // Return Promise resolves with an object whose keys are page paths and values
 // are page data. See type definition for BatfishPageData.
@@ -43,7 +43,7 @@ function getPagesData(
   batfishConfig: BatfishConfig,
   options: GetPagesDataOptions = {}
 ) {
-  const base = batfishConfig.siteBasePath;
+  const base = batfishConfig.base;
   const notFoundPath = joinUrlParts(base, '404', '');
   const pageExtensionPattern = constants.PAGE_EXT_GLOB.slice(1, -1).replace(
     /,/g,
@@ -58,7 +58,7 @@ function getPagesData(
   // Convert a page's file path to its URL path.
   const pageFilePathToUrlPath = (filePath: string) => {
     const relativePath = path
-      .relative(batfishConfig.pagesDirectory, filePath)
+      .relative(batfishConfig.srcDir, filePath)
       .replace(/\\/g, '/');
     if (indexPageRegex.test(relativePath)) {
       if (base === '/') return base;
@@ -73,7 +73,7 @@ function getPagesData(
   const is404FilePath = (filePath: string) => {
     return (
       filePath.replace(pageExtensionRegex, '').replace(/\\/g, '/') ===
-      path.join(batfishConfig.pagesDirectory, '404').replace(/\\/g, '/')
+      path.join(batfishConfig.srcDir, '404').replace(/\\/g, '/')
     );
   };
 
@@ -191,17 +191,13 @@ function getPagesData(
   if (
     cache?.initialized &&
     options.changedPageFiles !== undefined &&
-    (!batfishConfig.unprocessedPageFiles ||
-      batfishConfig.unprocessedPageFiles.length === 0)
+    (!batfishConfig.pages?.copy || batfishConfig.pages?.copy.length === 0)
   ) {
     const changedFiles: string[] = [];
     for (const input of options.changedPageFiles) {
       if (typeof input !== 'string' || !input) continue;
-      const absolutePath = path.resolve(batfishConfig.pagesDirectory, input);
-      const relativePath = path.relative(
-        batfishConfig.pagesDirectory,
-        absolutePath
-      );
+      const absolutePath = path.resolve(batfishConfig.srcDir, input);
+      const relativePath = path.relative(batfishConfig.srcDir, absolutePath);
       if (
         !relativePath ||
         relativePath.startsWith('..') ||
@@ -222,22 +218,20 @@ function getPagesData(
   }
 
   const pagesGlob = [`**/*.${constants.PAGE_EXT_GLOB}`];
-  if (batfishConfig.unprocessedPageFiles) {
-    pagesGlob.push(
-      ...batfishConfig.unprocessedPageFiles.map((g: any) => `!${g}`)
-    );
+  if (batfishConfig.pages?.copy) {
+    pagesGlob.push(...batfishConfig.pages?.copy.map((g: any) => `!${g}`));
   }
 
-  const pageFilesPromise = batfishConfig.unprocessedPageFiles
+  const pageFilesPromise = batfishConfig.pages?.copy
     ? loadGlobby()(pagesGlob, {
-        cwd: batfishConfig.pagesDirectory,
+        cwd: batfishConfig.srcDir,
         absolute: true
       })
-    : walkFiles(batfishConfig.pagesDirectory, {
+    : walkFiles(batfishConfig.srcDir, {
         filter: ({ relativePath }) => pageExtensionRegex.test(relativePath)
       }).then((relativePaths) =>
         relativePaths.map((relativePath) =>
-          path.resolve(batfishConfig.pagesDirectory, relativePath)
+          path.resolve(batfishConfig.srcDir, relativePath)
         )
       );
 

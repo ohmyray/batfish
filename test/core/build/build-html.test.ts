@@ -74,10 +74,10 @@ describe('buildHtml', () => {
 
   beforeEach(() => {
     batfishConfig = {
-      outputDirectory: '/mock/output',
-      publicAssetsPath: 'assets',
-      siteBasePath: '/base',
-      stylesheets: ['one.css', 'two.css']
+      outDir: '/mock/output',
+      assetsDir: 'assets',
+      base: '/base',
+      styles: ['one.css', 'two.css']
     };
     vi.spyOn(mockfs, 'readFileSync').mockImplementation((filename: any) => {
       if (filename === path.join(MOCK_ASSETS_DIRECTORY, 'assets.json')) {
@@ -169,8 +169,8 @@ describe('buildHtml', () => {
     return expect(buildHtml(batfishConfig)).rejects.toBe(expectedError);
   });
 
-  test('if there are no stylesheets, no cssUrl argument is passed to staticRenderPages', () => {
-    batfishConfig.stylesheets = [];
+  test('if there are no styles, no cssUrl argument is passed to staticRenderPages', () => {
+    batfishConfig.styles = [];
     return buildHtml(batfishConfig).then(() => {
       expect(mockStaticRenderPages.mock.calls[0][3]).toBeUndefined();
     });
@@ -220,7 +220,7 @@ describe('buildHtml', () => {
 
   test('disables the CSS URL placeholder when CSS is inlined', () => {
     batfishConfig.production = true;
-    batfishConfig.staticHtmlInlineDeferCss = true;
+    batfishConfig.inlineCss = true;
     const pageCache = {
       cacheDirectory: '/mock/html-cache/pages',
       routeKeys: { '/base/': 'page-key' }
@@ -290,7 +290,7 @@ describe('buildHtml', () => {
 
   test('passes inline CSS template cache options to staticRenderPages', () => {
     batfishConfig.production = true;
-    batfishConfig.staticHtmlInlineDeferCss = true;
+    batfishConfig.inlineCss = true;
     const pageCache = {
       cacheDirectory: '/mock/html-cache/pages',
       routeKeys: { '/base/': 'page-key' },
@@ -316,7 +316,7 @@ describe('buildHtml', () => {
 
   test('restores pages from template cache without loading static-render-pages.mjs', () => {
     batfishConfig.production = true;
-    batfishConfig.staticHtmlInlineDeferCss = true;
+    batfishConfig.inlineCss = true;
     const pageCache = {
       cacheDirectory: '/mock/html-cache/pages',
       routeKeys: { '/base/': 'page-key' },
@@ -363,7 +363,7 @@ describe('buildHtml', () => {
 
   test('passes template cache to restoreCachedPages in inline mode', () => {
     batfishConfig.production = true;
-    batfishConfig.staticHtmlInlineDeferCss = true;
+    batfishConfig.inlineCss = true;
     const pageCache = {
       cacheDirectory: '/mock/html-cache/pages',
       routeKeys: { '/base/': 'page-key' },

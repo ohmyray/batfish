@@ -12,8 +12,8 @@ overrides:
 allowBuilds:
   esbuild: true
 minimumReleaseAgeExclude:
-  - '@israyyo/batfish-cli@2.4.13'
-  - '@israyyo/batfish-core@2.4.13'
-  - '@israyyo/batfish-plugin-docs-api@2.4.13'
-  - '@israyyo/batfish-types@2.4.13'
-  - '@israyyo/batfish-webpack@2.4.13'
+  - '@israyyo/batfish-cli@3.0.0'
+  - '@israyyo/batfish-core@3.0.0'
+  - '@israyyo/batfish-plugin-docs-api@3.0.0'
+  - '@israyyo/batfish-types@3.0.0'
+  - '@israyyo/batfish-webpack@3.0.0'

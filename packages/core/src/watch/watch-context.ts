@@ -32,7 +32,7 @@ function watchContext(
 ) {
   const pageWatcher = chokidar.watch(`**/*.${constants.PAGE_EXT_GLOB}`, {
     ignoreInitial: true,
-    cwd: batfishConfig.pagesDirectory,
+    cwd: batfishConfig.srcDir,
     awaitWriteFinish: AWAIT_WRITE_FINISH
   });
   // Reuse per-file page metadata and generated page modules between watch
@@ -46,9 +46,7 @@ function watchContext(
   const pendingChangedFiles = new Set<string>();
   const rebuildPages = (filename?: string) => {
     if (typeof filename === 'string' && filename) {
-      pendingChangedFiles.add(
-        path.resolve(batfishConfig.pagesDirectory, filename)
-      );
+      pendingChangedFiles.add(path.resolve(batfishConfig.srcDir, filename));
     } else {
       // Calls without a filename (including manual triggers) must rescan
       // every page so callers never rely on a stale cache.

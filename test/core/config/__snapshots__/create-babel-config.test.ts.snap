@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`createBabelConfig > false devBrowserslist is not used in non-production 1`] = `
+exports[`createBabelConfig > false devBrowsers is not used in non-production 1`] = `
 [
   [
     "./../node_modules/@babel/preset-env/lib/index.js",
@@ -8,7 +8,7 @@ exports[`createBabelConfig > false devBrowserslist is not used in non-production
       "corejs": 3,
       "modules": false,
       "targets": {
-        "browsers": "mock-browserslist",
+        "browsers": "mock-browsers",
       },
       "useBuiltIns": "entry",
     },
@@ -18,7 +18,7 @@ exports[`createBabelConfig > false devBrowserslist is not used in non-production
 ]
 `;
 
-exports[`createBabelConfig > non-false devBrowserslist is not used in production 1`] = `
+exports[`createBabelConfig > non-false devBrowsers is not used in production 1`] = `
 [
   [
     "./../node_modules/@babel/preset-env/lib/index.js",
@@ -26,7 +26,7 @@ exports[`createBabelConfig > non-false devBrowserslist is not used in production
       "corejs": 3,
       "modules": false,
       "targets": {
-        "browsers": "mock-browserslist",
+        "browsers": "mock-browsers",
       },
       "useBuiltIns": "entry",
     },
@@ -36,7 +36,7 @@ exports[`createBabelConfig > non-false devBrowserslist is not used in production
 ]
 `;
 
-exports[`createBabelConfig > non-false devBrowserslist is used in non-production 1`] = `
+exports[`createBabelConfig > non-false devBrowsers is used in non-production 1`] = `
 [
   [
     "./../node_modules/@babel/preset-env/lib/index.js",
@@ -44,7 +44,7 @@ exports[`createBabelConfig > non-false devBrowserslist is used in non-production
       "corejs": 3,
       "modules": false,
       "targets": {
-        "browsers": "mock-dev-browserslist",
+        "browsers": "mock-dev-browsers",
       },
       "useBuiltIns": "entry",
     },
@@ -62,7 +62,7 @@ exports[`createBabelConfig > with Batfish config that affects Babel 1`] = `
       "corejs": 3,
       "modules": false,
       "targets": {
-        "browsers": "mock-browserslist",
+        "browsers": "mock-browsers",
       },
       "useBuiltIns": "entry",
     },
@@ -121,7 +121,7 @@ exports[`createBabelConfig > with defaults 1`] = `
       "corejs": 3,
       "modules": false,
       "targets": {
-        "browsers": "mock-browserslist",
+        "browsers": "mock-browsers",
       },
       "useBuiltIns": "entry",
     },

@@ -8,6 +8,7 @@ import React, {
 import { createPortal } from 'react-dom';
 import { prefixUrl } from '@israyyo/batfish/modules/prefix-url';
 import { getSiteStrings, type Locale } from '../i18n';
+import { SearchIcon } from './icons';
 import {
   highlightText,
   searchDocuments,
@@ -47,35 +48,6 @@ function loadSearchDocuments(locale: Locale): Promise<SearchDocument[]> {
   return request;
 }
 
-export function SearchIcon() {
-  return (
-    <svg
-      className="icon"
-      viewBox="0 0 16 16"
-      width="16"
-      height="16"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <circle
-        cx="7"
-        cy="7"
-        r="4.6"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-      />
-      <path
-        d="m10.6 10.6 3.2 3.2"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
 function Highlighted(props: { text: string; tokens: string[] }) {
   return (
     <>
@@ -108,6 +80,7 @@ export function DocsSearch(props: { locale?: Locale }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const resultRefs = useRef<Array<HTMLAnchorElement | null>>([]);
 
   const openDialog = useCallback(() => {
@@ -154,16 +127,43 @@ export function DocsSearch(props: { locale?: Locale }) {
     const focusTimer = window.setTimeout(() => {
       inputRef.current?.focus();
     }, 0);
-    const handleEscape = (event: KeyboardEvent) => {
+    const handleDialogKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
         setOpen(false);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+      const focusable = Array.from(
+        dialog.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((element) => element.getClientRects().length > 0);
+      if (focusable.length === 0) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!dialog.contains(document.activeElement)) {
+        event.preventDefault();
+        first.focus();
+        return;
+      }
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
       }
     };
-    document.addEventListener('keydown', handleEscape);
+    document.addEventListener('keydown', handleDialogKeyDown);
     return () => {
       window.clearTimeout(focusTimer);
-      document.removeEventListener('keydown', handleEscape);
+      document.removeEventListener('keydown', handleDialogKeyDown);
       document.body.style.overflow = previousOverflow;
       triggerElement?.focus({ preventScroll: true });
     };
@@ -241,6 +241,7 @@ export function DocsSearch(props: { locale?: Locale }) {
             }}
           >
             <div
+              ref={dialogRef}
               className="search-dialog"
               role="dialog"
               aria-modal="true"
@@ -309,7 +310,7 @@ export function DocsSearch(props: { locale?: Locale }) {
 
               <div className="search-dialog-body">
                 {loadError ? (
-                  <div className="search-state">
+                  <div className="search-state" role="alert">
                     <div className="search-state-title">
                       {searchStrings.errorTitle}
                     </div>
@@ -323,7 +324,13 @@ export function DocsSearch(props: { locale?: Locale }) {
                     </button>
                   </div>
                 ) : !documents ? (
-                  <div className="search-state">{searchStrings.loading}</div>
+                  <div
+                    className="search-state"
+                    role="status"
+                    aria-live="polite"
+                  >
+                    {searchStrings.loading}
+                  </div>
                 ) : !trimmedQuery ? (
                   <div className="search-empty-start">
                     <div className="search-state-title">
@@ -348,7 +355,11 @@ export function DocsSearch(props: { locale?: Locale }) {
                     </div>
                   </div>
                 ) : results.length === 0 ? (
-                  <div className="search-state">
+                  <div
+                    className="search-state"
+                    role="status"
+                    aria-live="polite"
+                  >
                     <div className="search-state-title">
                       {searchStrings.noResultsTitle(trimmedQuery)}
                     </div>
@@ -356,7 +367,11 @@ export function DocsSearch(props: { locale?: Locale }) {
                   </div>
                 ) : (
                   <>
-                    <div className="search-result-meta">
+                    <div
+                      className="search-result-meta"
+                      role="status"
+                      aria-live="polite"
+                    >
                       {searchStrings.resultsCount(results.length)}
                     </div>
                     <ul

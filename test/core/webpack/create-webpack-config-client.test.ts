@@ -33,7 +33,7 @@ function createBatfishConfig(options?: any): any {
   return mockvalidateConfig(
     Object.assign(
       {
-        pagesDirectory: path.join(testRoot, 'fixtures/get-pages-data')
+        srcDir: path.join(testRoot, 'fixtures/get-pages-data')
       },
       options
     )
@@ -100,9 +100,9 @@ describe('createWebpackConfigClient', () => {
 
   test('with all Batfish config options that make a difference', () => {
     const batfishConfig = createBatfishConfig({
-      includePromisePolyfill: false,
-      vendorModules: ['pigman', 'revenge-of-pigman'],
-      outputDirectory: path.join(testRoot, 'fake/output/directory'),
+      promisePolyfill: false,
+      vendor: ['pigman', 'revenge-of-pigman'],
+      outDir: path.join(testRoot, 'fake/output/directory'),
       inlineJs: [
         { filename: path.join(testRoot, 'sea-creatures.js') },
         { filename: path.join(testRoot, 'land-creatures.js') }

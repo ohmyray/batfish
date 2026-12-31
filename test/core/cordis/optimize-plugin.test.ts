@@ -31,16 +31,11 @@ describe('OptimizePlugin', () => {
     return createBatfishApp({
       projectDirectory: tempDir,
       rawConfig: {
-        pagesDirectory: path.join(
-          process.cwd(),
-          'test/fixtures/get-pages-data'
-        ),
-        temporaryDirectory: tempDir,
-        outputDirectory: path.join(tempDir, 'out'),
+        srcDir: path.join(process.cwd(), 'test/fixtures/get-pages-data'),
+        cacheDir: tempDir,
+        outDir: path.join(tempDir, 'out'),
         production: true,
-        stylesheets: [
-          path.join(process.cwd(), 'test/fixtures/stylesheets/a.css')
-        ]
+        styles: [path.join(process.cwd(), 'test/fixtures/stylesheets/a.css')]
       },
       validationOptions: { prepareTemporaryDirectory: false }
     });
@@ -75,7 +70,7 @@ describe('OptimizePlugin', () => {
       finalizedPageCache: false
     });
     expect(inlineSpy).toHaveBeenCalledTimes(1);
-    expect(inlineSpy.mock.calls[0][0]).toBe(config.outputDirectory);
+    expect(inlineSpy.mock.calls[0][0]).toBe(config.outDir);
     expect(inlineSpy.mock.calls[0][1]).toBe('/out/assets/style.css');
     expect(inlineSpy.mock.calls[0][2]).toMatchObject({
       verbose: config.verbose,

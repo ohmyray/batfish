@@ -21,7 +21,7 @@ describe('writePageModule', () => {
     }
   ): Promise<any> => {
     tmp = tempy.directory();
-    batfishConfig.temporaryDirectory = tmp;
+    batfishConfig.cacheDir = tmp;
     await mkdirp(tmp);
     const filePath = await writePageModule(
       batfishConfig as BatfishConfig,
@@ -60,7 +60,7 @@ describe('writePageModule', () => {
   test('rewrites a cached page module when the file was removed', async () => {
     tmp = tempy.directory();
     const cache = new Map<string, string>();
-    const config = { temporaryDirectory: tmp } as BatfishConfig;
+    const config = { cacheDir: tmp } as BatfishConfig;
     const pageData = {
       path: '/404/',
       filePath: pageComponentPath
@@ -76,7 +76,7 @@ describe('writePageModule', () => {
 
   test('adds a watch version query when requested', async () => {
     tmp = tempy.directory();
-    const config = { temporaryDirectory: tmp } as BatfishConfig;
+    const config = { cacheDir: tmp } as BatfishConfig;
     const pageData = {
       path: '/watch/',
       filePath: pageComponentPath,
@@ -101,7 +101,7 @@ describe('writePageModule', () => {
   test('non-home with front matter', () => {
     return createAndReadPageModule(
       {
-        temporaryDirectory: '/tmp'
+        cacheDir: '/tmp'
       },
       {
         path: '/foo',

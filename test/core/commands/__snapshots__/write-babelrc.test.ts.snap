@@ -23,7 +23,7 @@ exports[`writeBabelrc > relativizes absolute paths in .babelrc content 1`] = `
 }"
 `;
 
-exports[`writeBabelrc > relativizes absolute paths in .babelrc content if options.outputDirectory is set 1`] = `
+exports[`writeBabelrc > relativizes absolute paths in .babelrc content if options.outDir is set 1`] = `
 "{
   "presets": [
     "./eggs/preset/foo",

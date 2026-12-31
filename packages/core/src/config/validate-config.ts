@@ -14,7 +14,6 @@ import { isPlainObject } from '../shared/utils/helpers';
 import { webpackRuntimePaths } from '@israyyo/batfish-webpack';
 import { normalizeSitePlugins } from './site-plugins';
 import { siteConfigSchema } from './site-config-schema';
-import { normalizeSiteConfigInput } from './normalize-config-input';
 import type {
   BatfishConfigInput,
   BatfishValidationOptions,
@@ -100,75 +99,108 @@ const postcssConfigSchema = {
   }
 };
 
+const routerConfigSchema = {
+  links: {
+    validator: isBoolean,
+    description: 'boolean'
+  },
+  prefetch: {
+    validator: isBoolean,
+    description: 'boolean'
+  },
+  progress: {
+    validator: isBoolean,
+    description: 'boolean'
+  },
+  scrollRestoration: {
+    validator: isBoolean,
+    description: 'boolean'
+  }
+};
+
+const devtoolConfigSchema = {
+  development: {
+    validator: (x: any) => isString(x) || x === false,
+    description: 'string or the boolean value false'
+  },
+  production: {
+    validator: (x: any) => isString(x) || x === false,
+    description: 'string or the boolean value false'
+  }
+};
+
+const pagesConfigSchema = {
+  include: {
+    validator: isArrayOf(isString),
+    description: 'array of page globs relative to the srcDir'
+  },
+  copy: {
+    validator: isArrayOf((x: any) => !isAbsolutePath(x)),
+    description: 'array of globs relative to the srcDir, not absolute paths'
+  },
+  ignore: {
+    validator: isArrayOf((x: any) => !isAbsolutePath(x)),
+    description: 'array of globs relative to the srcDir, not absolute paths'
+  }
+};
+
 // !!!
 // Whenever you add a new configuration property,
 // you'll need to add it to this schema.
 const configSchema: Record<string, any> = {
-  siteBasePath: {
+  base: {
     validator: isString,
     description: 'string'
   },
-  siteOrigin: {
+  origin: {
     validator: isString,
     description: 'string'
   },
-  publicAssetsPath: {
+  assetsDir: {
     validator: isString,
     description: 'string'
   },
-  applicationWrapperPath: {
+  appWrapper: {
     validator: isAbsolutePathToExistingFile,
     description: 'absolute path to an existing file'
   },
-  stylesheets: {
+  styles: {
     validator: isArrayOf(isValidStylesheetItem),
     description:
       'array of absolute file paths or globs, absolute URLs, or arrays of these things'
   },
-  browserslist: {
+  browsers: {
     validator: (x: any) => isString(x) || isArrayOf(isString)(x),
     description: 'string or array of strings'
   },
-  devBrowserslist: {
+  devBrowsers: {
     validator: (x: any) => isString(x) || isArrayOf(isString)(x) || x === false,
     description: 'string, array of strings, or false'
   },
-  pagesDirectory: {
+  srcDir: {
     validator: isAbsolutePathToExistingDirectory,
     description: 'absolute path to an existing directory'
   },
-  outputDirectory: {
+  outDir: {
     validator: isAbsolutePath,
     description: 'absolute path'
   },
-  temporaryDirectory: {
+  cacheDir: {
     validator: isAbsolutePath,
     description: 'absolute path'
   },
-  dataSelectors: {
+  data: {
     validator: (x: any) =>
       isPlainObject(x) && Object.keys(x).every((key) => isFunction(x[key])),
     description: 'object whose values are functions'
   },
-  vendorModules: {
+  vendor: {
     validator: isArrayOf(isString),
     description: 'array of strings'
   },
-  hijackLinks: {
-    validator: isBoolean,
-    description: 'boolean'
-  },
-  prefetchLinks: {
-    validator: isBoolean,
-    description: 'boolean'
-  },
-  routeProgress: {
-    validator: isBoolean,
-    description: 'boolean'
-  },
-  manageScrollRestoration: {
-    validator: isBoolean,
-    description: 'boolean'
+  router: {
+    nested: routerConfigSchema,
+    description: 'object'
   },
   webpack: {
     nested: webpackConfigSchema,
@@ -186,23 +218,23 @@ const configSchema: Record<string, any> = {
     nested: postcssConfigSchema,
     description: 'object'
   },
-  fileLoaderExtensions: {
+  assetsInclude: {
     validator: (x: any) => isArrayOf(isString)(x) || isFunction(x),
     description: 'array of strings or a function'
   },
-  markdownOptions: {
+  markdown: {
     validator: isPlainObject,
     description: 'object'
   },
-  pageSpecificCss: {
+  pageCss: {
     validator: isBoolean,
     description: 'boolean'
   },
-  staticHtmlInlineDeferCss: {
+  inlineCss: {
     validator: isBoolean,
     description: 'boolean'
   },
-  includePromisePolyfill: {
+  promisePolyfill: {
     validator: isBoolean,
     description: 'boolean'
   },
@@ -220,15 +252,11 @@ const configSchema: Record<string, any> = {
     validator: isBoolean,
     description: 'boolean'
   },
-  developmentDevtool: {
-    validator: (x: any) => isString(x) || x === false,
-    description: 'string or the boolean value false'
+  devtool: {
+    nested: devtoolConfigSchema,
+    description: 'object'
   },
-  productionDevtool: {
-    validator: (x: any) => isString(x) || x === false,
-    description: 'string or the boolean value false'
-  },
-  clearOutputDirectory: {
+  emptyOutDir: {
     validator: isBoolean,
     description: 'boolean'
   },
@@ -236,13 +264,9 @@ const configSchema: Record<string, any> = {
     validator: isBoolean,
     description: 'boolean'
   },
-  unprocessedPageFiles: {
-    validator: isArrayOf((x: any) => !isAbsolutePath(x)),
-    description: 'globs relative to the pagesDirectory, not absolute paths'
-  },
-  ignoreWithinPagesDirectory: {
-    validator: isArrayOf((x: any) => !isAbsolutePath(x)),
-    description: 'globs relative to the pagesDirectory, not absolute paths'
+  pages: {
+    nested: pagesConfigSchema,
+    description: 'object'
   },
   port: {
     validator: isNumber,
@@ -259,10 +283,6 @@ const configSchema: Record<string, any> = {
   sitemap: {
     validator: (x: any) => isBoolean(x) || isPlainObject(x),
     description: 'boolean or object'
-  },
-  includePages: {
-    validator: isArrayOf(isString),
-    description: 'globs relative to the pagesDirectory, not absolute paths'
   }
 };
 
@@ -282,10 +302,6 @@ function validateConfig(
     );
   }
 
-  const normalizedInput = normalizeSiteConfigInput(rawConfig);
-  configErrors.push(...normalizedInput.errors);
-  rawConfig = normalizedInput.config as BatfishConfigInput;
-
   if (rawConfig.plugins !== undefined) {
     try {
       rawConfig = Object.assign({}, rawConfig, {
@@ -304,16 +320,18 @@ function validateConfig(
     production: false,
     verbose: false,
     port: 8080,
-    publicAssetsPath: 'assets',
-    pagesDirectory: path.join(projectDirectory, 'src/pages'),
-    outputDirectory: path.join(projectDirectory, '_batfish_site'),
-    temporaryDirectory: path.join(projectDirectory, '_batfish_tmp'),
-    applicationWrapperPath: webpackRuntimePaths.emptyApplicationWrapperPath,
-    stylesheets: [],
-    hijackLinks: true,
-    prefetchLinks: true,
-    routeProgress: true,
-    manageScrollRestoration: true,
+    assetsDir: 'assets',
+    srcDir: path.join(projectDirectory, 'src/pages'),
+    outDir: path.join(projectDirectory, '_batfish_site'),
+    cacheDir: path.join(projectDirectory, '_batfish_tmp'),
+    appWrapper: webpackRuntimePaths.emptyApplicationWrapperPath,
+    styles: [],
+    router: {
+      links: true,
+      prefetch: true,
+      progress: true,
+      scrollRestoration: true
+    },
     babel: {
       plugins: [],
       presets: [],
@@ -327,9 +345,9 @@ function validateConfig(
       },
       stats: false
     },
-    siteBasePath: '',
-    browserslist: ['> 5%', 'last 2 versions'],
-    devBrowserslist: [
+    base: '',
+    browsers: ['> 5%', 'last 2 versions'],
+    devBrowsers: [
       // Recent browsers supporting a lot of ES2015.
       'Edge >= 88',
       'Firefox >= 85',
@@ -337,7 +355,7 @@ function validateConfig(
       'Safari >= 14',
       'iOS >= 14.4'
     ],
-    fileLoaderExtensions: [
+    assetsInclude: [
       'jpeg',
       'jpg',
       'png',
@@ -348,14 +366,17 @@ function validateConfig(
       'woff',
       'woff2'
     ],
-    markdownOptions: {},
-    includePromisePolyfill: true,
-    pageSpecificCss: true,
-    staticHtmlInlineDeferCss: true,
-    developmentDevtool: 'cheap-module-source-map',
-    productionDevtool: false,
-    clearOutputDirectory: true,
+    markdown: {},
+    promisePolyfill: true,
+    pageCss: true,
+    inlineCss: true,
+    devtool: {
+      development: 'cheap-module-source-map',
+      production: false
+    },
+    emptyOutDir: true,
     incremental: false,
+    pages: {},
     spa: false,
     sitemap: true
   };
@@ -383,22 +404,35 @@ function validateConfig(
   } else {
     config.babel = { ...defaults.babel, ...(rawConfig.babel || {}) };
   }
+  if (rawConfig.router !== undefined && !isPlainObject(rawConfig.router)) {
+    config.router = rawConfig.router;
+  } else {
+    config.router = { ...defaults.router, ...(rawConfig.router || {}) };
+  }
+  if (rawConfig.devtool !== undefined && !isPlainObject(rawConfig.devtool)) {
+    config.devtool = rawConfig.devtool;
+  } else {
+    config.devtool = { ...defaults.devtool, ...(rawConfig.devtool || {}) };
+  }
+  if (rawConfig.pages !== undefined && !isPlainObject(rawConfig.pages)) {
+    config.pages = rawConfig.pages;
+  } else {
+    config.pages = { ...defaults.pages, ...(rawConfig.pages || {}) };
+  }
 
   const envBrowserslist = getEnvBrowserslist(
-    config.browserslist,
-    config.devBrowserslist,
+    config.browsers,
+    config.devBrowsers,
     config.production
   );
   const defaultPostcssPlugins = [createLazyAutoprefixerPlugin(envBrowserslist)];
 
   // Invoke transform function properties
-  if (typeof config.fileLoaderExtensions === 'function') {
-    config.fileLoaderExtensions = config.fileLoaderExtensions(
-      defaults.fileLoaderExtensions
-    );
+  if (typeof config.assetsInclude === 'function') {
+    config.assetsInclude = config.assetsInclude(defaults.assetsInclude);
   }
 
-  // Apply postcss.plugins default. This depends on browserslist.
+  // Apply postcss.plugins default. This depends on browsers.
   if (rawConfig.postcss !== undefined && !isPlainObject(rawConfig.postcss)) {
     config.postcss = rawConfig.postcss;
   } else {
@@ -453,8 +487,8 @@ function validateConfig(
   // Validate every stylesheet entry. URLs will be checked when they actually
   // are called. And it's ok if globs don't point to existing files yet.
   // So just check if absolute paths point to existing files.
-  if (Array.isArray(config.stylesheets)) {
-    config.stylesheets.flat().forEach((item: any) => {
+  if (Array.isArray(config.styles)) {
+    config.styles.flat().forEach((item: any) => {
       if (isAbsoluteUrl(item)) return;
       if (isGlob(item)) return;
       if (isExistingFile(item)) return;
@@ -484,31 +518,31 @@ function validateConfig(
   }
 
   // Normalize URL parts.
-  if (config.siteOrigin) {
-    config.siteOrigin = config.siteOrigin.replace(/\/$/, '');
+  if (config.origin) {
+    config.origin = config.origin.replace(/\/$/, '');
   }
-  if (config.siteBasePath && config.siteBasePath !== '/') {
-    config.siteBasePath = config.siteBasePath.replace(/\/$/, '');
-    if (config.siteBasePath[0] !== '/') {
-      config.siteBasePath = '/' + config.siteBasePath;
+  if (config.base && config.base !== '/') {
+    config.base = config.base.replace(/\/$/, '');
+    if (config.base[0] !== '/') {
+      config.base = '/' + config.base;
     }
   }
-  if (config.publicAssetsPath[0] !== '/') {
-    config.publicAssetsPath = '/' + config.publicAssetsPath;
+  if (config.assetsDir[0] !== '/') {
+    config.assetsDir = '/' + config.assetsDir;
   }
 
-  if (config.includePages) {
-    config.includePages = config.includePages
+  if (config.pages?.include) {
+    config.pages.include = config.pages.include
       .map((p: any) => {
-        // Ensure all includePages paths start with / or the siteBasePath.
-        if (config.siteBasePath && !p.startsWith(config.siteBasePath)) {
-          return joinUrlParts(config.siteBasePath, p);
+        // Ensure all included page paths start with / or the base.
+        if (config.base && !p.startsWith(config.base)) {
+          return joinUrlParts(config.base, p);
         }
         if (p[0] === '/') return p;
         return `/${p}`;
       })
       .map((p: any) => {
-        // Ensure all includePages paths that do not end in wildcards
+        // Ensure all included page paths that do not end in wildcards
         // or extensions end with /
         if (path.extname(p)) return p;
         if (/\*$/.test(p)) return p;
@@ -520,15 +554,15 @@ function validateConfig(
     console.warn(
       'The SPA mode is being deprecated in favour of Underreact. Please visit https://github.com/ohmyray/underreact for more information.'
     );
-    config.hijackLinks = false;
-    config.prefetchLinks = false;
-    config.routeProgress = false;
-    config.manageScrollRestoration = false;
+    config.router.links = false;
+    config.router.prefetch = false;
+    config.router.progress = false;
+    config.router.scrollRestoration = false;
   }
 
   if (options.prepareTemporaryDirectory !== false) {
-    mkdirp.sync(config.temporaryDirectory);
-    removeDottedEntriesSync(config.temporaryDirectory);
+    mkdirp.sync(config.cacheDir);
+    removeDottedEntriesSync(config.cacheDir);
   }
 
   return config;

@@ -8,7 +8,7 @@ function createInput(overrides: Record<string, any> = {}) {
       projectDirectory: '/project'
     },
     projectDirectory: '/project',
-    rawConfig: { pagesDirectory: 'src/pages' }
+    rawConfig: { srcDir: 'src/pages' }
   };
   const renderPreparation: any = {
     skippedStaticCompilation: false,
@@ -162,7 +162,7 @@ describe('runBuildOutputStages', () => {
     expect(context.buildCache.saveBuildState).toHaveBeenCalledWith({
       config: context.configService.config,
       projectDirectory: '/project',
-      rawConfig: { pagesDirectory: 'src/pages' },
+      rawConfig: { srcDir: 'src/pages' },
       dependencyPaths: context.input.dependencyPaths,
       clientCacheKey: 'client-key'
     });

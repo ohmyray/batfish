@@ -39,7 +39,7 @@ export default class BatfishBuildOrchestrator
       reporter: ctx.batfishReporter,
       workspace: ctx.batfishWorkspace,
       webpack: ctx.batfishWebpack,
-      stylesheets: ctx.batfishStylesheets,
+      styles: ctx.batfishStylesheets,
       assets: ctx.batfishAssets,
       html: ctx.batfishHtml,
       render: ctx.batfishRender,

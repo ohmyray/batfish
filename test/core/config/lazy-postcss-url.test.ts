@@ -8,7 +8,7 @@ describe('createLazyPostcssUrlPlugin', () => {
     expect(typeof plugin.Once).toBe('function');
   });
 
-  test('leaves stylesheets without url() declarations unchanged', async () => {
+  test('leaves styles without url() declarations unchanged', async () => {
     const plugin = createLazyPostcssUrlPlugin({ url: 'inline' });
     const result = await postcss([plugin]).process(
       '.used { color: red; background: none; }',
@@ -35,7 +35,7 @@ describe('createLazyPostcssUrlPlugin', () => {
     );
   });
 
-  test('processes stylesheets that already loaded the URL processor', async () => {
+  test('processes styles that already loaded the URL processor', async () => {
     const plugin = createLazyPostcssUrlPlugin({
       url: (asset: { url: string }) => `/static/${asset.url}`
     });

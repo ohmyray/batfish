@@ -5,13 +5,13 @@ import stripSiteBasePath, { stripUrlPrefix } from './strip-site-base-path';
 
 function startMiddleware(batfishConfig: BatfishConfig) {
   const stripAssets = (req: any, res: any, next: any) => {
-    req.url = stripUrlPrefix(req.url, batfishConfig.publicAssetsPath);
+    req.url = stripUrlPrefix(req.url, batfishConfig.assetsDir);
     next();
   };
 
   return [
     historyApiFallback(),
-    stripSiteBasePath(batfishConfig.siteBasePath),
+    stripSiteBasePath(batfishConfig.base),
     stripAssets
   ];
 }

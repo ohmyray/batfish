@@ -24,8 +24,8 @@ export default function startServer(
   return new Promise((resolve, reject) => {
     const liveReloadPath = joinUrlParts(
       '/',
-      batfishConfig.siteBasePath.replace(/^\/+|\/+$/g, ''),
-      batfishConfig.publicAssetsPath.replace(/^\/+|\/+$/g, ''),
+      batfishConfig.base.replace(/^\/+|\/+$/g, ''),
+      batfishConfig.assetsDir.replace(/^\/+|\/+$/g, ''),
       LIVE_RELOAD_PATH
     ).replace(/\/+/g, '/');
     const clients = new Set<http.ServerResponse>();
@@ -59,7 +59,7 @@ export default function startServer(
     startMiddleware(batfishConfig).forEach((middleware) => {
       app.use(middleware);
     });
-    app.use(serveStatic(batfishConfig.outputDirectory));
+    app.use(serveStatic(batfishConfig.outDir));
 
     const server = http.createServer(app);
     const heartbeat = setInterval(() => {

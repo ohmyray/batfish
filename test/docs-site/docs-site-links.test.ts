@@ -4,8 +4,8 @@ import rehypeDocsLinks, {
 
 describe('rewriteDocsUrl', () => {
   test('rewrites docs Markdown links to site routes while keeping hashes', () => {
-    expect(rewriteDocsUrl('./configuration.md#stylesheets')).toBe(
-      '/batfish/configuration/#stylesheets'
+    expect(rewriteDocsUrl('./configuration.md#styles')).toBe(
+      '/batfish/configuration/#styles'
     );
     expect(rewriteDocsUrl('../docs/batfish-modules.md#route-to')).toBe(
       '/batfish/batfish-modules/#route-to'

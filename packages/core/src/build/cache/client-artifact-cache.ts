@@ -30,7 +30,7 @@ export interface RestoredClientArtifacts {
 
 function getClientCacheRoot(batfishConfig: BatfishConfig): string {
   return path.join(
-    batfishConfig.temporaryDirectory,
+    batfishConfig.cacheDir,
     CLIENT_CACHE_DIRECTORY,
     CLIENT_CACHE_VERSION
   );
@@ -259,7 +259,7 @@ export async function saveClientArtifacts(options: {
       let routeManifest: string;
       try {
         routeManifest = await fs.promises.readFile(
-          path.join(batfishConfig.temporaryDirectory, 'batfish-routes.json'),
+          path.join(batfishConfig.cacheDir, 'batfish-routes.json'),
           'utf8'
         );
       } catch (error) {
@@ -314,11 +314,11 @@ export async function restoreClientArtifacts(options: {
         path.join(assetsDirectory, file.path)
       )
     );
-    await fs.promises.mkdir(batfishConfig.temporaryDirectory, {
+    await fs.promises.mkdir(batfishConfig.cacheDir, {
       recursive: true
     });
     await fs.promises.writeFile(
-      path.join(batfishConfig.temporaryDirectory, 'batfish-routes.json'),
+      path.join(batfishConfig.cacheDir, 'batfish-routes.json'),
       manifest.routeManifest
     );
     return { chunkHashes: manifest.chunkHashes };

@@ -19,19 +19,18 @@ import {
 } from './route-progress';
 import type { BatfishLocation } from '@israyyo/batfish-types';
 
+const { base, origin, router } = batfishContext.selectedConfig;
 const {
-  siteBasePath,
-  siteOrigin,
-  manageScrollRestoration,
-  hijackLinks,
-  prefetchLinks,
-  routeProgress
-} = batfishContext.selectedConfig;
+  scrollRestoration: manageScrollRestoration,
+  links: hijackLinks,
+  prefetch: prefetchLinks,
+  progress: routeProgress
+} = router;
 
 // See explanation for this weirdness in prefix-url.js.
 // This happens outside the component lifecycle so it can be used during
 // rendering of HTML.
-prefixUrl._configure(siteBasePath, siteOrigin);
+prefixUrl._configure(base, origin);
 
 class Router extends React.PureComponent<any, any> {
   static childContextTypes: any;

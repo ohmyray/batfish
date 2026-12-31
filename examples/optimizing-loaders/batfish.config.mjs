@@ -1,9 +1,10 @@
-const batfish = require('../../dist/node');
-const LodashModuleReplacementPlugin = require('lodash-webpack-plugin');
+import batfish from '../../dist/index.js';
+import LodashModuleReplacementPlugin from 'lodash-webpack-plugin';
+import babelPluginLodash from 'babel-plugin-lodash';
 
-module.exports = () => {
+export default function config() {
   return {
-    fileLoaderExtensions: ['webp', 'mp4', 'webm', 'woff', 'woff2'],
+    assetsInclude: ['webp', 'mp4', 'webm', 'woff', 'woff2'],
     webpack: {
       loaders: [
         {
@@ -23,13 +24,13 @@ module.exports = () => {
       ],
       plugins: [
         new LodashModuleReplacementPlugin(),
-        new batfish.webpack.DefinePlugin({
+        new batfish.rspack.DefinePlugin({
           DEFINED: '"yes"'
         })
       ]
     },
     babel: {
-      plugins: [require('babel-plugin-lodash')]
+      plugins: [babelPluginLodash]
     }
   };
-};
+}

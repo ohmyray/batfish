@@ -16,7 +16,7 @@ export interface BatfishDevServerLifecycleInput {
   configService: BatfishConfigServiceContract;
   reporter: BatfishReporterContract;
   workspace: BatfishWorkspaceContract;
-  stylesheets: BatfishStylesheetsContract;
+  styles: BatfishStylesheetsContract;
   assets: BatfishAssetsContract;
   server: BatfishServerContract;
   watcher: BatfishWatcherContract;
@@ -40,7 +40,7 @@ export async function runDevServerLifecycle(
     configService,
     reporter,
     workspace,
-    stylesheets,
+    styles,
     assets,
     server: serverService,
     watcher,
@@ -136,7 +136,7 @@ export async function runDevServerLifecycle(
 
     const [actualPortResult] = (await Promise.all([
       trackSetup(checkPort),
-      trackSetup(stylesheets.compile(batfishConfig).catch(emitError)),
+      trackSetup(styles.compile(batfishConfig).catch(emitError)),
       trackSetup(assets.copy(batfishConfig)),
       webpackWatcherPromise
     ])) as [number, unknown, unknown, unknown];
@@ -152,7 +152,7 @@ export async function runDevServerLifecycle(
     trackStop(hmr.attach(server));
     devServerReady = true;
 
-    trackStop(await stylesheets.watch(batfishConfig));
+    trackStop(await styles.watch(batfishConfig));
     trackStop(await assets.watch(batfishConfig));
 
     reporter.progressAt(70, 'Compiling browser bundle ...');

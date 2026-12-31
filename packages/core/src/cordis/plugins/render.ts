@@ -133,7 +133,7 @@ export default class RenderPlugin
           batfishAssetRegistry.register({
             kind: 'html',
             source: 'batfishHtml',
-            path: toOutputRelativePath(config.outputDirectory, page.filePath),
+            path: toOutputRelativePath(config.outDir, page.filePath),
             route: page.routePath
           });
         }

@@ -3,21 +3,19 @@
 使用 Batfish CLI 时，需要创建一个 TypeScript 配置模块，默认导出一个返回配置对象的函数。
 
 ```ts
-import type { BatfishConfigInput } from '@israyyo/batfish';
+import type { SiteConfigInput } from '@israyyo/batfish';
 
-export default function config(): BatfishConfigInput {
+export default function config(): SiteConfigInput {
   return {
-    siteBasePath: '/my-site/',
-    siteOrigin: 'https://example.com'
+    base: '/my-site/',
+    origin: 'https://example.com'
   };
 }
 ```
 
 （这种格式与 Rspack 的配置方式一致，可以提供充分的灵活性与扩展性。）
 
-工具相关选项按 `webpack`、`babel` 与 `postcss` 命名空间分组（例如 `webpack.loaders` 与 `babel.plugins`），避免选项名重复工具前缀。
-旧的扁平名称（如 `webpackLoaders` 与 `babelPlugins`）仍作为已废弃的兼容别名接受。
-不要同时设置同一选项的分组形式和旧形式；两者冲突时 Batfish 会报配置错误。
+选项命名参考 VitePress、Vite 与 Rspack 的惯例：路径和常用开关使用简短顶层名称（`base`、`origin`、`srcDir`、`outDir`、`cacheDir`、`assetsDir`、`browsers`、`devBrowsers`、`markdown`、`inlineCss`），相关选项按 `router`、`pages`、`devtool`、`webpack`、`babel` 与 `postcss` 命名空间分组（例如 `router.prefetch`、`pages.include`、`devtool.production`、`webpack.loaders` 与 `babel.plugins`）。
 
 TypeScript 配置文件需要 Node.js 22.18+，它默认启用原生类型剥离来加载 `.ts` 与 `.mts` 模块。
 Node.js 20.19+ 也支持导出一个函数的 JavaScript 模块（CommonJS `module.exports` 或 ESM `export default`）。
@@ -32,7 +30,7 @@ Node.js 20.19+ 也支持导出一个函数的 JavaScript 模块（CommonJS `modu
 
 ## 基础选项
 
-### siteBasePath
+### base
 
 类型：`string`。
 默认值：`'/'`。
@@ -42,7 +40,7 @@ Node.js 20.19+ 也支持导出一个函数的 JavaScript 模块（CommonJS `modu
 站点部署域名下基础目录的根相对路径。
 用于 `prefixUrl` 与 `prefixUrl.absolute`（参见[“为 URL 加前缀”]）。
 
-### siteOrigin
+### origin
 
 类型：`string`。
 
@@ -54,14 +52,14 @@ _使用 `prefixUrl.absolute` 时必填_（参见[“为 URL 加前缀”]）。
 
 _需要生成 sitemap 时也必填_（参见 [`sitemap`] 选项）。
 
-### publicAssetsPath
+### assetsDir
 
 类型：`string`。
 默认值：`'assets'`
 
 静态构建时 Batfish 资源存放的默认目录（即 `npm run build`）。
 
-### applicationWrapperPath
+### appWrapper
 
 类型：`string`。
 
@@ -70,7 +68,7 @@ _需要生成 sitemap 时也必填_（参见 [`sitemap`] 选项）。
 
 该组件只会挂载一次，包裹 Batfish 的 `Router` 组件，而 `Router` 再包裹页面。
 
-### stylesheets
+### styles
 
 类型：`Array<string>`。
 
@@ -82,45 +80,45 @@ _需要生成 sitemap 时也必填_（参见 [`sitemap`] 选项）。
 _如果需要控制样式表顺序，请避免使用 glob。_
 Batfish 无法保证 glob 匹配文件的拼接顺序。
 
-样式表中引用的 `url()` 会被哈希并复制到 Batfish 的 [`outputDirectory`]。
+样式表中引用的 `url()` 会被哈希并复制到 Batfish 的 [`outDir`]。
 
-### browserslist
+### browsers
 
 类型：`Array<string>`。
 默认值：`['> 5%', 'last 2 versions']`。
 
-用于指定需要支持的浏览器的 [Browserslist](https://github.com/ai/browserslist) 值。
+用于指定需要支持的浏览器的 [Browserslist](https://github.com/ai/browsers) 值。
 
 该选项用于通过 [Autoprefixer] 处理 CSS，并决定 [@babel/preset-env] 应用哪些 Babel 转换。
 
 **该选项决定生产构建（`batfish build`）的浏览器支持范围。
-开发期间（`batfish start`）会被 [`devBrowserslist`] 覆盖**（除非 `devBrowserslist` 设为 `false`）。
+开发期间（`batfish start`）会被 [`devBrowsers`] 覆盖**（除非 `devBrowsers` 设为 `false`）。
 
-### devBrowserslist
+### devBrowsers
 
 类型：`Array<string> | false`。
 默认值：`['Edge >= 88', 'Firefox >= 85', 'Chrome >= 88', 'Safari >= 14', 'iOS >= 14.4']`。
 
-指定*开发构建*（`batfish start`）支持浏览器的 [Browserslist](https://github.com/ai/browserslist) 值。
-如果设为 `false`，生产与开发构建都使用 [`browserslist`]。
+指定*开发构建*（`batfish start`）支持浏览器的 [Browserslist](https://github.com/ai/browsers) 值。
+如果设为 `false`，生产与开发构建都使用 [`browsers`]。
 
 该选项用于通过 [Autoprefixer] 处理 CSS，并决定 [@babel/preset-env] 应用哪些 Babel 转换。
 
 **该选项只影响开发构建（`batfish start`）。
-生产构建（`batfish build`）使用 [`browserslist`]。**
+生产构建（`batfish build`）使用 [`browsers`]。**
 
 也可以通过 CLI 的 `--browsers` 参数覆盖该值。
 例如，如果大部分时间都在 Chrome 60+ 中开发，可以运行 `batfish start --browsers "Chrome >= 60"`，大幅减少 Babel 需要做的转换。
 需要检查生产环境支持的所有浏览器时，可以运行 `batfish start --browsers false`。
 
-### pagesDirectory
+### srcDir
 
 类型：`string`。
 默认值：项目目录 + `src/pages/`。
 
 页面目录的绝对路径。
 
-### outputDirectory
+### outDir
 
 类型：`string`。
 默认值：项目目录 + `_batfish_site/`。
@@ -128,7 +126,7 @@ Batfish 无法保证 glob 匹配文件的拼接顺序。
 站点文件输出目录的绝对路径。
 **建议将该目录加入 `.gitignore`。**
 
-### temporaryDirectory
+### cacheDir
 
 类型：`string`。
 默认值：项目目录 + `_batfish_tmp`。
@@ -139,7 +137,7 @@ Batfish 写入临时文件的目录绝对路径。
 
 ## 进阶选项
 
-### dataSelectors
+### data
 
 类型：`{ [string]: (Object) => any }`。
 
@@ -154,18 +152,20 @@ Batfish 写入临时文件的目录绝对路径。
   - `filePath`：页面文件的绝对路径。
   - `frontMatter`：页面文件解析后的 front matter。
 
-`dataSelectors` 的返回值*必须可序列化为 JSON*。
+`data` 的返回值*必须可序列化为 JSON*。
 组件或页面可以通过从 `@israyyo/batfish/data/*` 导入模块来使用这些值。
 参见[“注入数据”]。
 
-### vendorModules
+### vendor
 
 类型：`Array<string>`。
 
 需要加入 vendor bundle 的 npm 模块标识符。
 vendor bundle 用于集中打包变化相对较少的依赖，因此可以比其他 bundle 缓存更久。
 
-### hijackLinks
+客户端路由行为按 `router` 分组。每个字段都是可选的，默认值均为 `true`；将 [`spa`] 设为 `true` 会同时关闭它们。
+
+### router.links
 
 类型：`boolean`。
 默认值 `true`。
@@ -179,7 +179,7 @@ vendor bundle 用于集中打包变化相对较少的依赖，因此可以比其
 遇到链接劫持问题或不需要它时可使用此选项。
 如果单页应用完全自行处理路由（例如使用 React Router），应将 [`spa`] 设为 `true`，它除了其他行为外也会关闭链接劫持。
 
-### prefetchLinks
+### router.prefetch
 
 类型：`boolean`。
 默认值 `true`。
@@ -190,7 +190,7 @@ vendor bundle 用于集中打包变化相对较少的依赖，因此可以比其
 带有 `data-batfish-no-hijack` 的链接、外链、下载链接、新标签页链接以及仅片段链接会被忽略。
 将该项设为 `false` 可完全关闭基于意图的预取。
 
-### routeProgress
+### router.progress
 
 类型：`boolean`。
 默认值 `true`。
@@ -201,7 +201,7 @@ vendor bundle 用于集中打包变化相对较少的依赖，因此可以比其
 默认使用蓝紫渐变。可在 `:root`（或任意祖先元素）上覆盖 `--batfish-route-progress-color` CSS 自定义属性以匹配品牌。
 将该项设为 `false` 可关闭。
 
-### manageScrollRestoration
+### router.scrollRestoration
 
 类型：`boolean`。
 默认值 `true`。
@@ -225,8 +225,8 @@ vendor bundle 用于集中打包变化相对较少的依赖，因此可以比其
 设为 `true` 后应用进入 SPA 模式（单页应用）：Batfish 期望应用只有一个 Batfish 页面（落地页），路由由应用自行处理。
 此时会发生：
 
-- 禁用链接劫持（等同于将 [`hijackLinks`] 设为 `false`）。
-- 禁用滚动恢复（等同于将 [`manageScrollRestoration`] 设为 `false`）。
+- 禁用链接劫持（等同于将 [`router.links`] 设为 `false`）。
+- 禁用滚动恢复（等同于将 [`router.scrollRestoration`] 设为 `false`）。
 - Batfish 的 `Router` 不会渲染进应用，bundle 会略小一些。
 - 依赖路由的 [Batfish 模块](/zh/batfish-modules/)（例如 `routeTo` 与 `routeChangeListeners`）不可用。
 - 落地页 chunk 会合并进主应用 chunk，而不是分离异步加载。
@@ -261,9 +261,9 @@ export default function HtmlPage() {
 
 ```ts
 import path from 'node:path';
-import type { BatfishConfigInput } from '@israyyo/batfish';
+import type { SiteConfigInput } from '@israyyo/batfish';
 
-export default function config(): BatfishConfigInput {
+export default function config(): SiteConfigInput {
   return {
     webpack: {
       static: {
@@ -281,7 +281,7 @@ export default function config(): BatfishConfigInput {
 在两次 Rspack 构建（客户端打包与 HTML 生成）期间传给 Rspack 的额外 loader 配置。
 每个对象都应是 [Rspack Rule](https://webpack.js.org/configuration/module/#rule)。
 
-**警告：** 可能需要从 [`fileLoaderExtensions`](#fileloaderextensions) 中移除新 loader 所处理文件的扩展名。
+**警告：** 可能需要从 [`assetsInclude`](#assetsinclude) 中移除新 loader 所处理文件的扩展名。
 
 ### webpack.plugins
 
@@ -297,9 +297,9 @@ export default function config(): BatfishConfigInput {
 
 ```ts
 import batfish from '@israyyo/batfish';
-import type { BatfishConfigInput } from '@israyyo/batfish';
+import type { SiteConfigInput } from '@israyyo/batfish';
 
-export default function config(): BatfishConfigInput {
+export default function config(): SiteConfigInput {
   return {
     webpack: {
       plugins: [
@@ -322,9 +322,9 @@ Batfish 本身由 Cordis 服务与命令插件组成，因此这些插件可以�
 每个条目都可以是 Cordis 组件（函数、类或带 `apply` 方法的对象），或带 `plugin`、`config` 属性的对象：
 
 ```ts
-import type { BatfishConfigInput } from '@israyyo/batfish';
+import type { SiteConfigInput } from '@israyyo/batfish';
 
-export default function config(): BatfishConfigInput {
+export default function config(): SiteConfigInput {
   return {
     plugins: [
       {
@@ -333,9 +333,7 @@ export default function config(): BatfishConfigInput {
           inject: ['batfishConfig', 'batfishReporter'],
           apply(ctx) {
             ctx.on('batfish/build/before', (buildConfig) => {
-              ctx.batfishReporter.notify(
-                `Building ${buildConfig.outputDirectory}`
-              );
+              ctx.batfishReporter.notify(`Building ${buildConfig.outDir}`);
             });
           }
         }
@@ -369,7 +367,7 @@ export default function StubbedComponent() {
 
 如果应用很简单且完全不在意初始渲染内容，可以使用该选项——例如 create-react-app 风格应用，静态 HTML 没有实际内容，只等待 JS 下载执行。
 
-根据使用方式，可能需要将 [`staticHtmlInlineDeferCss`] 设为 `false`，避免未样式化内容闪烁。
+根据使用方式，可能需要将 [`inlineCss`] 设为 `false`，避免未样式化内容闪烁。
 
 更多信息参见[“单页应用的极简构建”]。
 
@@ -382,7 +380,7 @@ export default function StubbedComponent() {
 可能还需要采取其他预防措施。
 但大多数情况下，它能帮助你在不破坏静态构建的前提下使用浏览器专用库。
 
-### staticHtmlInlineDeferCss
+### inlineCss
 
 类型：`boolean`。
 默认值：`true`。
@@ -393,7 +391,7 @@ export default function StubbedComponent() {
 但是，如果使用了 [`webpack.static.stubComponents`]、[`webpack.static.ignore`] 或其他方式减少生成的 HTML 内容——导致静态 HTML 不包含首屏渲染所需的全部内容（参见[“单页应用的极简构建”]）——那么内联 CSS 无法覆盖全部需求。
 当 JS 下载执行并渲染真实应用时，可能会出现未样式化内容闪烁，直到被延迟的完整 CSS 下载完成。
 
-此时可设置 `staticHtmlInlineDeferCss: false` 关闭优化。
+此时可设置 `inlineCss: false` 关闭优化。
 Batfish 不再把 CSS 内联进 HTML（也会加快构建），也不会延迟完整样式表加载，而是把完整样式表作为 `<link>` 添加到 HTML 的 `<head>` 中。
 
 ### babel.plugins
@@ -412,11 +410,11 @@ _（之前推荐 `require` 插件的做法已废弃，应使用 `require.resolve
 
 ```ts
 import { createRequire } from 'node:module';
-import type { BatfishConfigInput } from '@israyyo/batfish';
+import type { SiteConfigInput } from '@israyyo/batfish';
 
 const require = createRequire(import.meta.url);
 
-export default function config(): BatfishConfigInput {
+export default function config(): SiteConfigInput {
   return {
     babel: {
       plugins: [require.resolve('babel-plugin-transform-fancy-syntax')]
@@ -431,7 +429,7 @@ export default function config(): BatfishConfigInput {
   - [@babel/plugin-syntax-dynamic-import](https://babeljs.io/docs/plugins/syntax-dynamic-import/)
   - [@babel/plugin-proposal-class-properties](https://babeljs.io/docs/plugins/transform-class-properties/)
   - [@babel/plugin-proposal-object-rest-spread](https://babeljs.io/docs/plugins/transform-object-rest-spread/)
-  - [@mapbox/babel-plugin-transform-jsxtreme-markdown](https://github.com/ohmyray/jsxtreme-markdown/tree/master/packages/babel-plugin-transform-jsxtreme-markdown)：参见 [`markdownOptions`]。
+  - [@mapbox/babel-plugin-transform-jsxtreme-markdown](https://github.com/ohmyray/jsxtreme-markdown/tree/master/packages/babel-plugin-transform-jsxtreme-markdown)：参见 [`markdown`]。
 - 仅开发环境
   - [@babel/plugin-transform-react-jsx-source](https://github.com/babel/babel/tree/master/packages/@babel/plugin-transform-react-jsx-source)
   - [@babel/plugin-transform-react-jsx-self](https://github.com/babel/babel/tree/master/packages/@babel/plugin-transform-react-jsx-self)
@@ -452,11 +450,11 @@ _（之前推荐 `require` preset 的做法已废弃，应使用 `require.resolv
 
 ```ts
 import { createRequire } from 'node:module';
-import type { BatfishConfigInput } from '@israyyo/batfish';
+import type { SiteConfigInput } from '@israyyo/batfish';
 
 const require = createRequire(import.meta.url);
 
-export default function config(): BatfishConfigInput {
+export default function config(): SiteConfigInput {
   return {
     babel: {
       presets: [require.resolve('babel-preset-magic')]
@@ -476,7 +474,7 @@ export default function config(): BatfishConfigInput {
 默认接收以下选项：
 
 - `useBuiltIns` 为 `entry`，`corejs: 3`。
-- `target.browsers` 为 [`browserslist`] 或 [`devBrowserslist`] 的值（可阅读对应选项了解各自使用时机）。
+- `target.browsers` 为 [`browsers`] 或 [`devBrowsers`] 的值（可阅读对应选项了解各自使用时机）。
 - `modules` 为 `false`。
 
 可以通过该选项传入其他 [@babel/preset-env 选项](https://babeljs.io/docs/plugins/preset-env/#options) 进一步定制构建。
@@ -540,13 +538,13 @@ const styleSpecRoot = path.resolve(
 类型：`Array<Function> | Function`。
 默认值：[Autoprefixer]。
 
-通过 [`stylesheets`] 加载的所有 CSS 都会经过 [PostCSS](http://postcss.org/) 处理，因此可以应用任意 [PostCSS 插件](https://github.com/postcss/postcss/blob/master/docs/plugins.md)。
+通过 [`styles`] 加载的所有 CSS 都会经过 [PostCSS](http://postcss.org/) 处理，因此可以应用任意 [PostCSS 插件](https://github.com/postcss/postcss/blob/master/docs/plugins.md)。
 默认只应用 [Autoprefixer]。
 
 如果传入函数，它会接收默认数组作为参数，并应返回新数组。
 如果只需要增删一两项，使用转换函数会更方便。
 
-### fileLoaderExtensions
+### assetsInclude
 
 类型：`Array<string> | Function`。
 默认值：`['jpeg', 'jpg', 'png', 'gif', 'webp', 'mp4', 'webm', 'woff', 'woff2']`。
@@ -556,7 +554,7 @@ const styleSpecRoot = path.resolve(
 如果传入函数，它会接收默认数组作为参数，并应返回新数组。
 如果只需要增删一两项，使用转换函数会更方便。
 
-### markdownOptions
+### markdown
 
 类型：`Object`。
 
@@ -571,7 +569,7 @@ Batfish 默认禁用 `precompile`，因为生成组件之后会由 Rspack 内置
 - `remarkPlugins` 与 `rehypePlugins`：提供 [remark](https://github.com/wooorm/remark) 与 [rehype](https://github.com/wooorm/rehype) 插件，在 Markdown 转换 React 组件时应用。插件种类丰富，包括标题 slug 注入、Markdown 语法扩展、代码块语法高亮等。
 - `prependJs`：为站点中*每个* Markdown 页面预置 JS 导入。例如让所有 Markdown 页面都能使用某个工具函数。
 
-### includePromisePolyfill
+### promisePolyfill
 
 类型：`boolean`。
 默认值：`true`。
@@ -600,14 +598,14 @@ Rspack 与 Batfish 都依赖 Promise，因此如需支持 IE11，需要 Promise 
 类型：`boolean`。
 默认值：`false`。
 
-开启后，`batfish build` 会按页面把渲染好的静态 HTML 缓存到临时目录，只有部分页面变化时复用未变化的页面缓存；完全无变化的构建还会校验上次构建的输入和输出快照，直接跳过编译与 HTML 渲染。任意源码、依赖、配置或输出发生变化时会回退到常规编译流程，并只重新渲染、内联受影响的页面。当 CSS 保持外链（`staticHtmlInlineDeferCss: false`）时，仅修改 CSS 会复用全部页面缓存，只更新输出 HTML 中的样式表 URL；如果所有路由都命中页面缓存，还会跳过静态渲染器 bundle 的编译。开启内联 CSS（`staticHtmlInlineDeferCss: true`）时，构建会缓存预渲染页面模板，仅修改 CSS 时复用这些模板，跳过静态 bundle 编译与 React 页面渲染，直接重新内联新样式表。页面与模板缓存 key 会包含 Batfish 运行时指纹，本地修改编译器源码后缓存会自动失效。当客户端源码与编译器依赖未变化时，还会在临时目录中缓存浏览器 bundle 产物、chunk hash 与路由清单，因此仅修改 CSS 时也会跳过客户端 Rspack 编译（设置 `webpack.stats: true` 可禁用客户端 bundle 复用）。对于使用进程内内联 CSS 的站点，模板缓存命中时会将模板恢复、CSS 内联、页面缓存写入与最终 HTML 输出合并为单趟处理。对于不包含资源引用或 `@import` 的本地固定样式表，也会缓存编译后的 CSS。
+开启后，`batfish build` 会按页面把渲染好的静态 HTML 缓存到临时目录，只有部分页面变化时复用未变化的页面缓存；完全无变化的构建还会校验上次构建的输入和输出快照，直接跳过编译与 HTML 渲染。任意源码、依赖、配置或输出发生变化时会回退到常规编译流程，并只重新渲染、内联受影响的页面。当 CSS 保持外链（`inlineCss: false`）时，仅修改 CSS 会复用全部页面缓存，只更新输出 HTML 中的样式表 URL；如果所有路由都命中页面缓存，还会跳过静态渲染器 bundle 的编译。开启内联 CSS（`inlineCss: true`）时，构建会缓存预渲染页面模板，仅修改 CSS 时复用这些模板，跳过静态 bundle 编译与 React 页面渲染，直接重新内联新样式表。页面与模板缓存 key 会包含 Batfish 运行时指纹，本地修改编译器源码后缓存会自动失效。当客户端源码与编译器依赖未变化时，还会在临时目录中缓存浏览器 bundle 产物、chunk hash 与路由清单，因此仅修改 CSS 时也会跳过客户端 Rspack 编译（设置 `webpack.stats: true` 可禁用客户端 bundle 复用）。对于使用进程内内联 CSS 的站点，模板缓存命中时会将模板恢复、CSS 内联、页面缓存写入与最终 HTML 输出合并为单趟处理。对于不包含资源引用或 `@import` 的本地固定样式表，也会缓存编译后的 CSS。
 
 ### sitemap
 
 类型：`boolean | Object`。
 默认值：`true`。
 
-默认情况下，如果设置了 [`siteOrigin`]，运行 `batfish build` 时会生成 `sitemap.xml` 并放入 [`outputDirectory`]。
+默认情况下，如果设置了 [`origin`]，运行 `batfish build` 时会生成 `sitemap.xml` 并放入 [`outDir`]。
 
 - 不需要 sitemap 时可设为 `false`。
 - 如需从 sitemap 排除文件或目录，将 `sitemap` 设为：
@@ -618,7 +616,7 @@ sitemap: {
 }
 ```
 
-`ignoreFile` 的值是 CommonJS 模块路径（相对于 `process.cwd()`），该模块导出不应包含进 sitemap 的文件路径或目录数组。每个路径必须包含 [`outputDirectory`]，因为生成的 sitemap 已经自动跳过 `404.html`。
+`ignoreFile` 的值是 CommonJS 模块路径（相对于 `process.cwd()`），该模块导出不应包含进 sitemap 的文件路径或目录数组。每个路径必须包含 [`outDir`]，因为生成的 sitemap 已经自动跳过 `404.html`。
 
 如果要为每个页面声明多语言版本，可以添加 `alternates` 解析函数。Batfish 会把站点相对输出路径传给它（首页为 `''`，其他例如 `'configuration/'`、`'zh/configuration/'`），并将返回的绝对 URL 写成 `<xhtml:link rel="alternate" hreflang="…" href="…">`：
 
@@ -660,7 +658,9 @@ module.exports = [
 
 是否进行生产构建（例如压缩文件、移除 React 开发代码）。
 
-### developmentDevtool
+Rspack devtool 设置按 `devtool` 分组，区分开发构建与生产构建。每个字段接受 [Rspack devtool 值](https://webpack.js.org/configuration/devtool/#devtool)，或设为 `false` 关闭 source map。各值的优缺点可查看 Rspack 文档。
+
+### devtool.development
 
 类型：`string | false`。
 默认值：`'cheap-module-source-map'`。
@@ -668,7 +668,7 @@ module.exports = [
 [Rspack devtool 值](https://webpack.js.org/configuration/devtool/#devtool)。
 各值的优缺点可查看 Rspack 文档。
 
-### productionDevtool
+### devtool.production
 
 类型：`string | false`。
 默认值：`false`。
@@ -676,26 +676,28 @@ module.exports = [
 [Rspack devtool 值](https://webpack.js.org/configuration/devtool/#devtool)。
 各值的优缺点可查看 Rspack 文档。
 
-### clearOutputDirectory
+### emptyOutDir
 
 类型：`boolean`。
 默认值：`true`。
 
-默认在执行 `start` 与 `build` 前清空 [`outputDirectory`]。
+默认在执行 `start` 与 `build` 前清空 [`outDir`]。
 设为 `false` 则保留现有输出目录内容，只向其中添加文件。
 
-### unprocessedPageFiles
+页面发现、复制与排除按 `pages` 分组。所有字段都接受相对于 [`srcDir`] 的 glob。
+
+### pages.copy
 
 类型：`Array<string>`。
 
-相对于 [`pagesDirectory`] 的 glob 数组。
+相对于 [`srcDir`] 的 glob 数组。
 
-默认情况下，[`pagesDirectory`] 中所有 `.js`、`.jsx`、`.ts`、`.tsx` 与 `.md` 文件都会作为页面处理并生成对应路径的 HTML 文件。
+默认情况下，[`srcDir`] 中所有 `.js`、`.jsx`、`.ts`、`.tsx` 与 `.md` 文件都会作为页面处理并生成对应路径的 HTML 文件。
 如果希望把这些页面源文件作为静态文件复制，而不生成对应 HTML，请使用该选项。
 
-例如 `scripts/` 目录中的 `.js` 文件都不是页面，而是希望以 `/scripts/*.js` URL 暴露的静态 JavaScript 文件，可以设置 `unprocessedPageFiles: ['scripts/**/*.js']`。
+例如 `scripts/` 目录中的 `.js` 文件都不是页面，而是希望以 `/scripts/*.js` URL 暴露的静态 JavaScript 文件，可以设置 `pages: { copy: ['scripts/**/*.js'] }`。
 
-### includePages
+### pages.include
 
 类型：`Array<string>`。
 
@@ -708,19 +710,19 @@ module.exports = [
 
 **只应在开发期间使用该选项。**
 
-### ignoreWithinPagesDirectory
+### pages.ignore
 
 类型：`Array<string>`。
 
-相对于 [`pagesDirectory`] 的 glob 数组。
+相对于 [`srcDir`] 的 glob 数组。
 
-默认情况下，[`pagesDirectory`] 中所有不是页面源文件（`.js`、`.jsx`、`.ts`、`.tsx`、`.md`）的文件都会被复制到 [`outputDirectory`] 对应路径。
+默认情况下，[`srcDir`] 中所有不是页面源文件（`.js`、`.jsx`、`.ts`、`.tsx`、`.md`）的文件都会被复制到 [`outDir`] 对应路径。
 （参见[“pages 目录中的非页面文件”]了解用途。）
-但有时希望让某些文件与页面放在一起，却*不*复制到 [`outputDirectory`]，因为它们不应在部署后通过公开 URL 访问。
+但有时希望让某些文件与页面放在一起，却*不*复制到 [`outDir`]，因为它们不应在部署后通过公开 URL 访问。
 
-该选项可指定不需要复制的 [`pagesDirectory`] 内文件。
+该选项可指定不需要复制的 [`srcDir`] 内文件。
 
-例如，如果 [`pagesDirectory`] 中的 HTML 文件会由 JS 页面通过 [Rspack 的 raw-loader] 导入，可以通过 `ignoreWithinPagesDirectory: ['**/*.html']` 防止它们被复制到 [`outputDirectory`]。
+例如，如果 [`srcDir`] 中的 HTML 文件会由 JS 页面通过 [Rspack 的 raw-loader] 导入，可以通过 `pages: { ignore: ['**/*.html'] }` 防止它们被复制到 [`outDir`]。
 
 ### webpack.clientTransform
 
@@ -738,7 +740,7 @@ module.exports = [
 **只应在明确了解后果时使用！**
 注意不要修改 Batfish 依赖的配置。
 
-### pageSpecificCss
+### pageCss
 
 类型：`boolean`。
 默认值：`true`。
@@ -766,14 +768,15 @@ module.exports = [
 [uglifyjs]: https://github.com/mishoo/UglifyJS2
 [autoprefixer]: https://github.com/postcss/autoprefixer
 ["为 url 加前缀"]: /zh/overview/#为-url-加前缀
-[`outputdirectory`]: #outputdirectory
-[`pagesdirectory`]: #pagesdirectory
-[`stylesheets`]: #stylesheets
+[`outdir`]: #outdir
+[`srcdir`]: #srcdir
+[`styles`]: #styles
 [`babel.exclude`]: #babelexclude
 [`spa`]: #spa
-[`hijacklinks`]: #hijacklinks
-[`managescrollrestoration`]: #managescrollrestoration
-[`markdownoptions`]: #markdownoptions
+[`router.links`]: #routerlinks
+[`router.scrollrestoration`]: #routerscrollrestoration
+[`markdown`]: #markdown
+[`inlinecss`]: #inlinecss
 ["注入数据"]: /zh/advanced-usage/#注入数据
 ["页面级 css"]: /zh/advanced-usage/#页面级-css
 [`jsxtrememarkdown.tocomponentmodule`]: https://github.com/ohmyray/jsxtreme-markdown#tocomponentmodule
@@ -788,10 +791,9 @@ module.exports = [
 [scroll-restorer]: https://github.com/ohmyray/scroll-restorer
 [`webpack.static.ignore`]: #webpackstaticignore
 [`webpack.static.stubcomponents`]: #webpackstaticstubcomponents
-[`statichtmlinlinedefercss`]: #statichtmlinlinedefercss
-[`devbrowserslist`]: #devbrowserslist
-[`browserslist`]: #browserslist
-[`siteorigin`]: #siteorigin
+[`devbrowsers`]: #devbrowsers
+[`browsers`]: #browsers
+[`origin`]: #origin
 [`sitemap`]: #sitemap
 ["单页应用的极简构建"]: /zh/advanced-usage/#单页应用的极简构建
 ["页面内路由"]: /zh/advanced-usage/#页面内路由

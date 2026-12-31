@@ -26,21 +26,19 @@ function runPlugin(
 }
 
 describe('AssetsManifestPlugin', () => {
-  let outputDirectory: string;
+  let outDir: string;
 
   beforeEach(() => {
-    outputDirectory = fs.mkdtempSync(
-      path.join(os.tmpdir(), 'batfish-assets-manifest-')
-    );
+    outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'batfish-assets-manifest-'));
   });
 
   afterEach(() => {
-    fs.rmSync(outputDirectory, { recursive: true, force: true });
+    fs.rmSync(outDir, { recursive: true, force: true });
   });
 
   test('writes chunk assets, extra file types, and skips source maps', async () => {
     const plugin = new AssetsManifestPlugin({
-      path: outputDirectory,
+      path: outDir,
       filename: 'assets.json',
       processOutput: (manifest) => JSON.stringify(manifest, null, 2)
     });
@@ -66,10 +64,7 @@ describe('AssetsManifestPlugin', () => {
 
     await runPlugin(plugin, compilation);
 
-    const raw = fs.readFileSync(
-      path.join(outputDirectory, 'assets.json'),
-      'utf8'
-    );
+    const raw = fs.readFileSync(path.join(outDir, 'assets.json'), 'utf8');
     expect(JSON.parse(raw)).toEqual({
       manifest: { js: '/assets/manifest-1.js' },
       vendor: { js: '/assets/vendor-1.js' },
@@ -84,7 +79,7 @@ describe('AssetsManifestPlugin', () => {
 
   test('surfaces serialization failures through the hook callback', async () => {
     const plugin = new AssetsManifestPlugin({
-      path: outputDirectory,
+      path: outDir,
       filename: 'assets.json',
       processOutput: () => {
         throw new Error('cannot serialize');

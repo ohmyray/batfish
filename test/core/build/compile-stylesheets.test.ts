@@ -41,10 +41,10 @@ describe('compileStylesheets', () => {
     });
 
     batfishConfig = {
-      outputDirectory: tmp,
-      publicAssetsPath: 'assets',
+      outDir: tmp,
+      assetsDir: 'assets',
       // Test URLs, globs, and absolute filenames.
-      stylesheets: [
+      styles: [
         'https://www.mapbox.com/mock-style.css',
         path.join(__dirname, '../../fixtures/stylesheets/*.css'),
         [
@@ -53,8 +53,9 @@ describe('compileStylesheets', () => {
         ],
         path.join(__dirname, '../../fixtures/stylesheets/inner/innermost/e.css')
       ],
-      siteBasePath: '/mock/base/path',
-      postcss: { plugins: [] }
+      base: '/mock/base/path',
+      postcss: { plugins: [] },
+      devtool: { development: false, production: false }
     };
   });
 
@@ -110,7 +111,7 @@ describe('compileStylesheets', () => {
       });
   });
 
-  test('omits source maps in production unless productionDevtool enables them', async () => {
+  test('omits source maps in production unless devtool.production enables them', async () => {
     const outputDir = tempy.directory();
     const cssFilePath = await compileStylesheets(
       Object.assign({}, batfishConfig, { production: true }),
@@ -125,7 +126,7 @@ describe('compileStylesheets', () => {
     const mappedCssPath = await compileStylesheets(
       Object.assign({}, batfishConfig, {
         production: true,
-        productionDevtool: 'source-map'
+        devtool: { development: false, production: 'source-map' }
       }),
       mappedDir
     );
@@ -140,15 +141,15 @@ describe('compileStylesheets', () => {
   test('reuses compiled CSS from the incremental cache when inputs are unchanged', async () => {
     const fixture = tempy.directory();
     const stylesheetPath = path.join(fixture, 'style.css');
-    const temporaryDirectory = path.join(fixture, 'tmp');
-    const outputDirectory = path.join(fixture, 'output');
-    fs.mkdirSync(temporaryDirectory, { recursive: true });
+    const cacheDir = path.join(fixture, 'tmp');
+    const outDir = path.join(fixture, 'output');
+    fs.mkdirSync(cacheDir, { recursive: true });
     fs.writeFileSync(stylesheetPath, '.cache-test { color: red; }');
     const config = {
       ...batfishConfig,
-      outputDirectory,
-      temporaryDirectory,
-      stylesheets: [stylesheetPath],
+      outDir,
+      cacheDir,
+      styles: [stylesheetPath],
       production: true,
       incremental: true,
       postcss: {
@@ -161,11 +162,11 @@ describe('compileStylesheets', () => {
     const firstPath = await compileStylesheets(config);
     if (!firstPath) throw new Error('Expected compiled CSS path');
     const firstCss = fs.readFileSync(firstPath, 'utf8');
-    const cacheRoot = path.join(temporaryDirectory, 'css-cache', 'v2');
+    const cacheRoot = path.join(cacheDir, 'css-cache', 'v2');
     expect(fs.readdirSync(cacheRoot)).toHaveLength(1);
 
-    fs.rmSync(outputDirectory, { recursive: true, force: true });
-    fs.mkdirSync(outputDirectory, { recursive: true });
+    fs.rmSync(outDir, { recursive: true, force: true });
+    fs.mkdirSync(outDir, { recursive: true });
     const secondPath = await compileStylesheets(config);
     if (!secondPath) throw new Error('Expected cached CSS path');
     expect(secondPath).toBe(firstPath);
@@ -193,7 +194,7 @@ describe('compileStylesheets', () => {
       }
       return Promise.reject(new Error('Unexpected URL.'));
     });
-    const config = Object.assign({}, batfishConfig, { stylesheets: [url] });
+    const config = Object.assign({}, batfishConfig, { styles: [url] });
     const firstDir = tempy.directory();
     const secondDir = tempy.directory();
     await compileStylesheets(config, firstDir);
@@ -231,7 +232,7 @@ describe('compileStylesheets', () => {
       expect(options.headers['if-none-match']).toBe('"abc"');
       return Promise.resolve({ statusCode: 304 });
     });
-    const config = Object.assign({}, batfishConfig, { stylesheets: [url] });
+    const config = Object.assign({}, batfishConfig, { styles: [url] });
     const firstDir = tempy.directory();
     const secondDir = tempy.directory();
     await compileStylesheets(config, firstDir);
@@ -247,14 +248,14 @@ describe('compileStylesheets', () => {
     mockfs.rmSync(secondDir, { recursive: true, force: true });
   });
 
-  test('reuses cached local stylesheets and invalidates changed files', async () => {
+  test('reuses cached local styles and invalidates changed files', async () => {
     const watchDir = tempy.directory();
     const outputDir = tempy.directory();
     const cssFile = path.join(watchDir, 'site.css');
     mockfs.writeFileSync(cssFile, '.a { color: red; }');
     const cache = new Map();
     const config = Object.assign({}, batfishConfig, {
-      stylesheets: [cssFile]
+      styles: [cssFile]
     });
     const readSpy = vi.spyOn(mockfs, 'readFile');
     const normalizedCssFile = path.normalize(cssFile);

@@ -68,7 +68,7 @@ export default function config(): BatfishConfigInput {
 
 [`webpack.plugins`]: /zh/configuration/#webpackplugins
 
-[`markdownoptions`]: /zh/configuration/#markdownoptions
+[`markdown`]: /zh/configuration/#markdown
 
 [`babel.plugins`]: /zh/configuration/#babelplugins
 

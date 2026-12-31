@@ -25,7 +25,7 @@ export interface BatfishBuildCompilationStagesInput {
   configService: BatfishConfigServiceContract;
   workspace: BatfishWorkspaceContract;
   webpack: BatfishWebpackContract;
-  stylesheets: BatfishStylesheetsContract;
+  styles: BatfishStylesheetsContract;
   assets: BatfishAssetsContract;
   html: BatfishHtmlContract;
   buildCache: BatfishBuildCacheContract;
@@ -59,7 +59,7 @@ export async function runBuildCompilationStages(
     configService,
     workspace,
     webpack,
-    stylesheets,
+    styles,
     assets,
     html,
     buildCache,
@@ -74,7 +74,7 @@ export async function runBuildCompilationStages(
   } = input;
   const batfishConfig = configService.config;
   const stylesheetsIsEmpty = configService.stylesheetsIsEmpty;
-  const outputDirectory = configService.outputDirectory;
+  const outDir = configService.outDir;
   const assetsDirectory = configService.assetsDirectory;
   const tailoredBatfishConfig = configService.assetsConfig;
   const progressWeights = progress.weights;
@@ -106,7 +106,7 @@ export async function runBuildCompilationStages(
     const result = await buildClientBundle({
       config: batfishConfig,
       compileConfig: tailoredBatfishConfig,
-      outputDirectory,
+      outDir,
       assetsDirectory,
       webpack,
       buildCache,
@@ -171,7 +171,7 @@ export async function runBuildCompilationStages(
     cssFilename = await compileStylesheets({
       config: batfishConfig,
       assetsDirectory,
-      stylesheets,
+      styles,
       performance
     });
   };
@@ -213,7 +213,7 @@ export async function runBuildCompilationStages(
   await Promise.all(tasks);
   await performance.measureStage('register-assets', () => {
     assets.registerCompiledAssets({
-      outputDirectory,
+      outDir,
       assetsDirectory,
       cssFilename
     });

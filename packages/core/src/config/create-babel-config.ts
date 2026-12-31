@@ -24,8 +24,8 @@ function createBabelConfig(
     };
   } else {
     const envBrowserslist = getEnvBrowserslist(
-      batfishConfig.browserslist,
-      batfishConfig.devBrowserslist,
+      batfishConfig.browsers,
+      batfishConfig.devBrowsers,
       batfishConfig.production
     );
     presetEnvOptions = cloneDeep(batfishConfig.babel.presetEnv || {});
@@ -60,8 +60,8 @@ function createBabelConfig(
       require.resolve('@mapbox/babel-plugin-transform-jsxtreme-markdown'),
       {
         packageName: '@israyyo/batfish/modules/md',
-        remarkPlugins: batfishConfig.markdownOptions.remarkPlugins,
-        rehypePlugins: batfishConfig.markdownOptions.rehypePlugins
+        remarkPlugins: batfishConfig.markdown.remarkPlugins,
+        rehypePlugins: batfishConfig.markdown.rehypePlugins
       }
     ]
   ].concat(batfishConfig.babel.plugins as any[]);

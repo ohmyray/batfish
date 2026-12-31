@@ -44,8 +44,8 @@ function buildHtml(
 ) {
   return pTry(() => {
     const assetsDirectory = path.join(
-      batfishConfig.outputDirectory,
-      batfishConfig.publicAssetsPath
+      batfishConfig.outDir,
+      batfishConfig.assetsDir
     );
 
     // This file reading is synced to make scoping easier, and with so few
@@ -64,10 +64,10 @@ function buildHtml(
       const cleanManifestJs = uglifiedManifestJs.replace(/\/\/#.*?map$/, '');
 
       let cssUrl: string | undefined;
-      if (!isEmpty(batfishConfig.stylesheets) && cssFilename) {
+      if (!isEmpty(batfishConfig.styles) && cssFilename) {
         cssUrl = joinUrlParts(
-          batfishConfig.siteBasePath,
-          batfishConfig.publicAssetsPath,
+          batfishConfig.base,
+          batfishConfig.assetsDir,
           path.basename(cssFilename)
         );
       }

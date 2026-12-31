@@ -53,33 +53,33 @@ export default class BatfishConfigService extends Service {
     return current as T;
   }
 
-  get outputDirectory(): string {
-    return this.config.outputDirectory;
+  get outDir(): string {
+    return this.config.outDir;
   }
 
   get assetsDirectory(): string {
-    return path.join(this.config.outputDirectory, this.config.publicAssetsPath);
+    return path.join(this.config.outDir, this.config.assetsDir);
   }
 
   get assetsConfig(): BatfishConfig {
     return Object.assign({}, this.config, {
-      outputDirectory: this.assetsDirectory
+      outDir: this.assetsDirectory
     });
   }
 
   get stylesheetsIsEmpty(): boolean {
-    return isEmpty(this.config.stylesheets);
+    return isEmpty(this.config.styles);
   }
 
   get shouldInlineCss(): boolean {
     return (
       Boolean(this.config.production) &&
-      Boolean(this.config.staticHtmlInlineDeferCss) &&
+      Boolean(this.config.inlineCss) &&
       !this.stylesheetsIsEmpty
     );
   }
 
   get shouldGenerateSitemap(): boolean {
-    return Boolean(this.config.sitemap && this.config.siteOrigin);
+    return Boolean(this.config.sitemap && this.config.origin);
   }
 }

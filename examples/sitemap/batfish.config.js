@@ -1,6 +1,6 @@
 module.exports = () => {
   return {
-    siteOrigin: 'https://www.batfish-basic.com',
+    origin: 'https://www.batfish-basic.com',
     webpack: {
       loaders: [
         {
@@ -19,7 +19,9 @@ module.exports = () => {
         }
       ]
     },
-    ignoreWithinPagesDirectory: ['example/*.html'],
+    pages: {
+      ignore: ['example/*.html']
+    },
     sitemap: {
       ignoreFile: 'ignore.js'
     }

@@ -23,7 +23,7 @@ function createBatfishConfig(options?: Record<string, any>) {
   return validateConfig(
     Object.assign(
       {
-        pagesDirectory: path.join(testRoot, 'fixtures/get-pages-data')
+        srcDir: path.join(testRoot, 'fixtures/get-pages-data')
       },
       options
     )

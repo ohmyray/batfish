@@ -39,7 +39,7 @@ function createInternalRoutingMiddleware(
           parsedUrl.pathname.startsWith(pageData.path) &&
           !path.extname(req.url)
         ) {
-          req.url = stripUrlPrefix(pageData.path, batfishConfig.siteBasePath);
+          req.url = stripUrlPrefix(pageData.path, batfishConfig.base);
         }
         next();
       };
@@ -51,7 +51,7 @@ function serverStaticMiddleware(
   batfishConfig: BatfishConfig,
   pagesData: Record<string, BatfishPageData>
 ) {
-  let middleware = [stripSiteBasePath(batfishConfig.siteBasePath), nocache()];
+  let middleware = [stripSiteBasePath(batfishConfig.base), nocache()];
 
   const internalRoutingMiddleware = createInternalRoutingMiddleware(
     batfishConfig,
@@ -62,13 +62,13 @@ function serverStaticMiddleware(
     middleware = middleware.concat(internalRoutingMiddleware);
   }
 
-  middleware.push(serveStatic(batfishConfig.outputDirectory));
+  middleware.push(serveStatic(batfishConfig.outDir));
   middleware.push((req: any, res: any, next: any) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       next();
       return;
     }
-    const notFoundFile = path.join(batfishConfig.outputDirectory, '404.html');
+    const notFoundFile = path.join(batfishConfig.outDir, '404.html');
     if (!fs.existsSync(notFoundFile)) {
       next();
       return;

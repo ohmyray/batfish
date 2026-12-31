@@ -26,7 +26,7 @@ export interface BatfishBuildLifecycleInput {
   reporter: BatfishReporterContract;
   workspace: BatfishWorkspaceContract;
   webpack: BatfishWebpackContract;
-  stylesheets: BatfishStylesheetsContract;
+  styles: BatfishStylesheetsContract;
   assets: BatfishAssetsContract;
   html: BatfishHtmlContract;
   render: BatfishRenderContract;
@@ -52,7 +52,7 @@ export async function runBuildLifecycle(
     reporter,
     workspace,
     webpack,
-    stylesheets,
+    styles,
     assets,
     html,
     render,
@@ -139,7 +139,7 @@ export async function runBuildLifecycle(
       configService,
       workspace,
       webpack,
-      stylesheets,
+      styles,
       assets,
       html,
       buildCache,

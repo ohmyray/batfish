@@ -13,10 +13,7 @@ const cleanUpTempFiles = (batfishConfig: BatfishConfig) => {
       'static-render-pages.js.map'
     ],
     {
-      cwd: path.join(
-        batfishConfig.outputDirectory,
-        batfishConfig.publicAssetsPath
-      )
+      cwd: path.join(batfishConfig.outDir, batfishConfig.assetsDir)
     }
   );
 };

@@ -42,7 +42,7 @@ describe('remote-stylesheet', () => {
     expect(getCacheControlMaxAgeMs(undefined)).toBe(0);
   });
 
-  test('caches processed remote stylesheets in memory until cleared', () => {
+  test('caches processed remote styles in memory until cleared', () => {
     cacheRemoteStylesheet('https://example.com/a.css', { css: '.a{}' });
     expect(getCachedRemoteStylesheet('https://example.com/a.css')).toEqual({
       css: '.a{}'
@@ -53,7 +53,7 @@ describe('remote-stylesheet', () => {
     ).toBeUndefined();
   });
 
-  test('downloads and persists remote stylesheets, then reuses fresh disk entries', async () => {
+  test('downloads and persists remote styles, then reuses fresh disk entries', async () => {
     const url = 'https://example.com/remote.css';
     mockGot.mockResolvedValue({
       body: '.remote { color: red; }',

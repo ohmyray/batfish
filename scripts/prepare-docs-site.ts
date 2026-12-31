@@ -30,7 +30,7 @@ const pages: DocPageEntry[] = [
     target: 'configuration.md',
     title: 'Configuration',
     description:
-      'Reference for every Batfish configuration option, including pages, stylesheets, Babel, Rspack, and plugins.'
+      'Reference for every Batfish configuration option, including pages, styles, Babel, Rspack, and plugins.'
   },
   {
     source: 'docs/cli.md',
@@ -258,11 +258,7 @@ function escapeInterpolationInCodeFences(content: string): string {
   );
 }
 
-function writePage(
-  entry: DocPageEntry,
-  root: string,
-  pagesDirectory: string
-): void {
+function writePage(entry: DocPageEntry, root: string, srcDir: string): void {
   const sourcePath = path.join(root, entry.source);
   if (!fs.existsSync(sourcePath)) {
     throw new Error(`Missing docs source: ${entry.source}`);
@@ -289,8 +285,8 @@ function writePage(
     ''
   ].join('\n');
 
-  const targetPath = path.join(pagesDirectory, entry.target);
-  const relativeTarget = path.relative(pagesDirectory, targetPath);
+  const targetPath = path.join(srcDir, entry.target);
+  const relativeTarget = path.relative(srcDir, targetPath);
   if (relativeTarget.startsWith('..') || path.isAbsolute(relativeTarget)) {
     throw new Error(`Invalid docs target: ${entry.target}`);
   }
@@ -298,7 +294,7 @@ function writePage(
   writeFileIfChanged(targetPath, `${frontMatter}\n${content}\n`);
 }
 
-function copyAssets(root: string, pagesDirectory: string): void {
+function copyAssets(root: string, srcDir: string): void {
   const assets: Array<[string, string]> = [
     ['batfish-dark.png', 'batfish-dark.png'],
     ['batfish-ultra.png', 'batfish-ultra.png'],
@@ -309,10 +305,7 @@ function copyAssets(root: string, pagesDirectory: string): void {
     if (!fs.existsSync(sourcePath)) {
       throw new Error(`Missing docs asset: ${source}`);
     }
-    writeFileIfChanged(
-      path.join(pagesDirectory, target),
-      fs.readFileSync(sourcePath)
-    );
+    writeFileIfChanged(path.join(srcDir, target), fs.readFileSync(sourcePath));
   }
 }
 
@@ -324,7 +317,7 @@ export interface PrepareDocsSiteOptions {
 }
 
 export interface PrepareDocsSiteResult {
-  pagesDirectory: string;
+  srcDir: string;
   pageCount: number;
   zhPageCount: number;
 }
@@ -337,26 +330,24 @@ export function prepareDocsSite(
   options: PrepareDocsSiteOptions = {}
 ): PrepareDocsSiteResult {
   const root = path.resolve(options.root || defaultRoot);
-  const pagesDirectory = path.join(root, 'docs-site', 'src', 'pages');
-  fs.mkdirSync(pagesDirectory, { recursive: true });
+  const srcDir = path.join(root, 'docs-site', 'src', 'pages');
+  fs.mkdirSync(srcDir, { recursive: true });
   const desiredPageFiles = new Set(
-    [...pages, ...zhPages].map((entry) =>
-      path.join(pagesDirectory, entry.target)
-    )
+    [...pages, ...zhPages].map((entry) => path.join(srcDir, entry.target))
   );
   for (const asset of [
     'batfish-dark.png',
     'batfish-ultra.png',
     'batfish-logo.png'
   ]) {
-    desiredPageFiles.add(path.join(pagesDirectory, asset));
+    desiredPageFiles.add(path.join(srcDir, asset));
   }
-  removeStaleGeneratedPages(pagesDirectory, desiredPageFiles);
-  pages.forEach((entry) => writePage(entry, root, pagesDirectory));
-  zhPages.forEach((entry) => writePage(entry, root, pagesDirectory));
-  copyAssets(root, pagesDirectory);
-  writeSearchIndex(pagesDirectory, pages);
-  writeSearchIndex(pagesDirectory, zhPages, 'zh/search-index.json');
+  removeStaleGeneratedPages(srcDir, desiredPageFiles);
+  pages.forEach((entry) => writePage(entry, root, srcDir));
+  zhPages.forEach((entry) => writePage(entry, root, srcDir));
+  copyAssets(root, srcDir);
+  writeSearchIndex(srcDir, pages);
+  writeSearchIndex(srcDir, zhPages, 'zh/search-index.json');
 
   if (options.log !== false) {
     console.log(
@@ -364,7 +355,7 @@ export function prepareDocsSite(
     );
   }
   return {
-    pagesDirectory,
+    srcDir,
     pageCount: pages.length,
     zhPageCount: zhPages.length
   };

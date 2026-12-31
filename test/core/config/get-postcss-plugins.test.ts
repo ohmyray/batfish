@@ -3,8 +3,8 @@ import getPostcssPlugins from '../../../packages/core/src/config/postcss/get-pos
 describe('getPostcssPlugins', () => {
   const config: any = {
     production: true,
-    siteBasePath: '/',
-    publicAssetsPath: 'assets',
+    base: '/',
+    assetsDir: 'assets',
     postcss: { plugins: [] }
   };
 

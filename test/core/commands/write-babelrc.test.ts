@@ -45,21 +45,21 @@ vi.mock('../../../packages/core/src/config/create-babel-config', () => {
 const normalizeSnapshotPaths = (content: string) =>
   content.replace(/\\\\/g, '/');
 
-const createMockBabelConfig = (outputDirectory: string) => {
+const createMockBabelConfig = (outDir: string) => {
   return {
     presets: [
-      path.join(outputDirectory, 'preset/foo'),
+      path.join(outDir, 'preset/foo'),
       [
-        path.join(outputDirectory, 'preset/bar/baz'),
+        path.join(outDir, 'preset/bar/baz'),
         {
           one: 1
         }
       ]
     ],
     plugins: [
-      path.join(outputDirectory, 'plugins/foo'),
+      path.join(outDir, 'plugins/foo'),
       [
-        path.join(outputDirectory, 'plugins/bar/baz'),
+        path.join(outDir, 'plugins/bar/baz'),
         {
           one: 1
         }
@@ -72,7 +72,7 @@ describe('writeBabelrc', () => {
   beforeEach(() => {
     mockvalidateConfig.mockValidatedConfig = {
       babel: { presets: [], plugins: [] },
-      markdownOptions: {}
+      markdown: {}
     };
   });
 
@@ -87,10 +87,10 @@ describe('writeBabelrc', () => {
     expect(mockmkdirp.sync).toHaveBeenCalledWith(projectDirectory);
   });
 
-  test('calls mkdirp to create directory for .babelrc if options.outputDirectory is set', async () => {
-    const outputDirectory = '/foo/bar';
-    await writeBabelrc({}, { outputDirectory });
-    expect(mockmkdirp.sync).toHaveBeenCalledWith(outputDirectory);
+  test('calls mkdirp to create directory for .babelrc if options.outDir is set', async () => {
+    const outDir = '/foo/bar';
+    await writeBabelrc({}, { outDir });
+    expect(mockmkdirp.sync).toHaveBeenCalledWith(outDir);
   });
 
   test('writes .babelrc to the correct place', async () => {
@@ -108,11 +108,11 @@ describe('writeBabelrc', () => {
     );
   });
 
-  test('writes .babelrc to the correct place if options.outputDirectory is set', async () => {
-    const outputDirectory = '/foo/bar';
-    await writeBabelrc({}, { outputDirectory });
+  test('writes .babelrc to the correct place if options.outDir is set', async () => {
+    const outDir = '/foo/bar';
+    await writeBabelrc({}, { outDir });
     expect(mockfs.writeFileSync.mock.calls[0][0]).toBe(
-      path.join(outputDirectory, '.babelrc')
+      path.join(outDir, '.babelrc')
     );
   });
 
@@ -127,10 +127,10 @@ describe('writeBabelrc', () => {
     expect(filepath).toBe(path.join(projectDirectory, '.babelrc'));
   });
 
-  test('returns filepath of .babelrc if options.outputDirectory is set', async () => {
-    const outputDirectory = '/foo/bar';
-    const filepath = await writeBabelrc({}, { outputDirectory });
-    expect(filepath).toBe(path.join(outputDirectory, '.babelrc'));
+  test('returns filepath of .babelrc if options.outDir is set', async () => {
+    const outDir = '/foo/bar';
+    const filepath = await writeBabelrc({}, { outDir });
+    expect(filepath).toBe(path.join(outDir, '.babelrc'));
   });
 
   test('relativizes absolute paths in .babelrc content', async () => {
@@ -152,26 +152,22 @@ describe('writeBabelrc', () => {
     ).toMatchSnapshot();
   });
 
-  test('relativizes absolute paths in .babelrc content if options.outputDirectory is set', async () => {
-    const outputDirectory = path.join(process.cwd(), 'eggs');
-    mockcreateBabelConfig.mockReturnValue(
-      createMockBabelConfig(outputDirectory)
-    );
-    await writeBabelrc({ outputDirectory });
+  test('relativizes absolute paths in .babelrc content if options.outDir is set', async () => {
+    const outDir = path.join(process.cwd(), 'eggs');
+    mockcreateBabelConfig.mockReturnValue(createMockBabelConfig(outDir));
+    await writeBabelrc({ outDir });
     expect(
       normalizeSnapshotPaths(mockfs.writeFileSync.mock.calls[0][1])
     ).toMatchSnapshot();
   });
 
   test('runs as a Cordis command plugin', async () => {
-    const outputDirectory = path.join(process.cwd(), 'eggs');
-    mockcreateBabelConfig.mockReturnValue(
-      createMockBabelConfig(outputDirectory)
-    );
+    const outDir = path.join(process.cwd(), 'eggs');
+    mockcreateBabelConfig.mockReturnValue(createMockBabelConfig(outDir));
     const app = mockcreateBatfishApp({
       command: 'write-babelrc',
       rawConfig: {},
-      commandOptions: { outputDirectory, target: 'browser' }
+      commandOptions: { outDir, target: 'browser' }
     });
     let done = false;
     app.emitter.on(constants.EVENT_DONE, () => {
@@ -180,7 +176,7 @@ describe('writeBabelrc', () => {
     await app.ready;
     expect(done).toBe(true);
     expect(mockfs.writeFileSync.mock.calls[0][0]).toBe(
-      path.join(outputDirectory, '.babelrc')
+      path.join(outDir, '.babelrc')
     );
     await app.dispose();
   });

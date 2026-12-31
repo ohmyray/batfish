@@ -19,9 +19,8 @@ export default class BatfishBabelrc extends Service {
   write(options: BatfishWriteBabelrcOptions = {}): string {
     const batfishConfig = this.serviceContext.batfishConfig.config;
     const target = options.target || BatfishTarget.Node;
-    const outputDirectory =
-      options.outputDirectory || options.projectDirectory || process.cwd();
-    const filepath = path.join(outputDirectory, '.babelrc');
+    const outDir = options.outDir || options.projectDirectory || process.cwd();
+    const filepath = path.join(outDir, '.babelrc');
     const rawBabelConfig = createBabelConfig(batfishConfig, { target });
 
     if (
@@ -35,9 +34,9 @@ export default class BatfishBabelrc extends Service {
 
     const relativizeBabelSetting = (p: any) => {
       if (!Array.isArray(p)) {
-        return `./${path.relative(outputDirectory, p)}`;
+        return `./${path.relative(outDir, p)}`;
       }
-      return [`./${path.relative(outputDirectory, p[0])}`, p[1]];
+      return [`./${path.relative(outDir, p[0])}`, p[1]];
     };
 
     const relativizedBabelConfig = {
@@ -45,7 +44,7 @@ export default class BatfishBabelrc extends Service {
       plugins: rawBabelConfig.plugins.map(relativizeBabelSetting)
     };
 
-    mkdirp.sync(outputDirectory);
+    mkdirp.sync(outDir);
     fs.writeFileSync(filepath, JSON.stringify(relativizedBabelConfig, null, 2));
     return filepath;
   }

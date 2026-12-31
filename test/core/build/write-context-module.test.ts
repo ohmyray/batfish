@@ -36,11 +36,17 @@ describe('writeContextModule', () => {
     // defaults keeps the object reference the same so we can use that for
     // tests below.
     defaults(batfishConfig, {
-      temporaryDirectory: tmp,
-      pagesDirectory: 'fake/pages/directory',
-      siteBasePath: '/fake/site/base/path',
-      siteOrigin: 'https://www.fake-origin.com',
-      hijackLinks: true
+      cacheDir: tmp,
+      srcDir: 'fake/pages/directory',
+      base: '/fake/site/base/path',
+      origin: 'https://www.fake-origin.com',
+      router: {
+        links: true,
+        prefetch: true,
+        progress: true,
+        scrollRestoration: true
+      },
+      pages: {}
     });
     return (
       mkdirp(tmp)
@@ -74,10 +80,17 @@ describe('writeContextModule', () => {
     mockwritePageModule.mockClear();
     tmp = tempy.directory();
     const config: any = {
-      temporaryDirectory: tmp,
-      pagesDirectory: '/fake/pages/directory',
-      siteBasePath: '/',
-      siteOrigin: 'https://example.com'
+      cacheDir: tmp,
+      srcDir: '/fake/pages/directory',
+      base: '/',
+      origin: 'https://example.com',
+      router: {
+        links: true,
+        prefetch: true,
+        progress: true,
+        scrollRestoration: true
+      },
+      pages: {}
     };
     const cache = new Map<string, string>();
     await writeContextModule(config, {
@@ -181,15 +194,20 @@ describe('writeContextModule', () => {
     );
 
     return createAndReadContextModule({
-      siteBasePath: '/different/base/path',
-      siteOrigin: '',
-      hijackLinks: false
+      base: '/different/base/path',
+      origin: '',
+      router: {
+        links: false,
+        prefetch: true,
+        progress: true,
+        scrollRestoration: true
+      }
     }).then((result: any) => {
       expect(result).toMatchSnapshot();
     });
   });
 
-  describe('includePages, set by --include flag, reduces routes included in config module', () => {
+  describe('pages.include, set by --include flag, reduces routes included in config module', () => {
     beforeEach(() => {
       mockgetPagesData.mockReturnValue(
         Promise.resolve({
@@ -227,7 +245,7 @@ describe('writeContextModule', () => {
 
     test('with an allow listed directory', () => {
       return createAndReadContextModule({
-        includePages: ['/three/**']
+        pages: { include: ['/three/**'] }
       }).then((result: any) => {
         expect(result).toMatch('path: "/three/four/"');
         expect(result).toMatch('path: "/three/four/five/"');
@@ -239,7 +257,7 @@ describe('writeContextModule', () => {
 
     test('with an allow listed file', () => {
       return createAndReadContextModule({
-        includePages: ['/two/']
+        pages: { include: ['/two/'] }
       }).then((result: any) => {
         expect(result).toMatch('path: "/two/"');
         expect(result).not.toMatch('path: "/three/four/"');

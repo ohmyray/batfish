@@ -27,7 +27,7 @@ export default class BatfishStylesheets extends Service {
 
   async compile(
     config: BatfishConfig,
-    outputDirectory?: string,
+    outDir?: string,
     cache?: Map<string, any>
   ): Promise<string | undefined> {
     this.serviceContext.emit('batfish/css/before', config);
@@ -36,9 +36,9 @@ export default class BatfishStylesheets extends Service {
     if (arguments.length <= 1) {
       result = await compile(config);
     } else if (arguments.length === 2) {
-      result = await compile(config, outputDirectory);
+      result = await compile(config, outDir);
     } else {
-      result = await compile(config, outputDirectory, cache);
+      result = await compile(config, outDir, cache);
     }
     this.serviceContext.emit('batfish/css/after', result, config);
     return result;
@@ -55,9 +55,9 @@ export default class BatfishStylesheets extends Service {
       {
         compile: (
           watchConfig: BatfishConfig,
-          outputDirectory?: string,
+          outDir?: string,
           cache?: Map<string, any>
-        ) => this.compile(watchConfig, outputDirectory, cache)
+        ) => this.compile(watchConfig, outDir, cache)
       }
     );
     return registerWatcherCleanup(this.serviceContext, stop);

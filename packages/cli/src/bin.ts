@@ -51,7 +51,7 @@ ${chalk.bold(`${chalk.magenta('start')} options`)}
                    is a glob relative to the root of your site.
   --production     Build as though for production.
   --no-clear       Do not clear the destination directory.
-  -b, --browsers   A comma-separated browserslist string
+  -b, --browsers   A comma-separated browsers string
                    specifying the browsers you want to support
                    during this dev build. Or "false" if you
                    want to support all your production browsers.
@@ -203,16 +203,19 @@ if (cli.flags.verbose) {
 }
 if (cli.flags.stats) {
   config.webpack = Object.assign({}, config.webpack, { stats: true });
-  delete config.webpackStats;
 }
 if (command === BatfishCommand.Start && cli.flags.include) {
-  config.includePages = ([] as string[]).concat(cli.flags.include);
+  const pages =
+    config.pages && typeof config.pages === 'object' ? config.pages : {};
+  config.pages = Object.assign({}, pages, {
+    include: ([] as string[]).concat(cli.flags.include)
+  });
 }
 if (cli.flags.clear === false) {
-  config.clearOutputDirectory = false;
+  config.emptyOutDir = false;
 }
 if (command === BatfishCommand.Start && cli.flags.browsers) {
-  config.devBrowserslist =
+  config.devBrowsers =
     cli.flags.browsers === 'false' ? false : cli.flags.browsers;
 }
 
@@ -223,7 +226,7 @@ const projectDirectory = path.dirname(configPath);
     const writeBabelrc = unwrapDefault(await import(commandPaths[command]));
     await writeBabelrc(config, {
       projectDirectory,
-      outputDirectory: cli.flags.dir,
+      outDir: cli.flags.dir,
       target: cli.flags.target
     });
     return;

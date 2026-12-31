@@ -77,7 +77,7 @@ If you don't want to use Batfish's router *at all* (either because you have no r
 
 [`webpack.plugins`]: ./configuration.md#webpackplugins
 
-[`markdownoptions`]: ./configuration.md#markdownoptions
+[`markdown`]: ./configuration.md#markdown
 
 [`babel.plugins`]: ./configuration.md#babelplugins
 

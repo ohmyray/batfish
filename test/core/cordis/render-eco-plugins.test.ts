@@ -18,18 +18,15 @@ describe('RenderPlugin and EcoPlugin', () => {
     fs.rmSync(tempDir, { recursive: true, force: true });
   });
 
-  function createApp(siteOrigin?: string) {
+  function createApp(origin?: string) {
     return createBatfishApp({
       projectDirectory: tempDir,
       rawConfig: {
-        pagesDirectory: path.join(
-          process.cwd(),
-          'test/fixtures/get-pages-data'
-        ),
-        temporaryDirectory: tempDir,
-        outputDirectory: path.join(tempDir, 'out'),
+        srcDir: path.join(process.cwd(), 'test/fixtures/get-pages-data'),
+        cacheDir: tempDir,
+        outDir: path.join(tempDir, 'out'),
         production: false,
-        ...(siteOrigin ? { siteOrigin } : {})
+        ...(origin ? { origin } : {})
       },
       validationOptions: { prepareTemporaryDirectory: false }
     });
@@ -40,7 +37,7 @@ describe('RenderPlugin and EcoPlugin', () => {
     await app.ready;
     expect(app.ctx.batfishRender).toBeInstanceOf(RenderPlugin);
     const config = app.configService.config;
-    const outputFile = path.join(config.outputDirectory, 'guide/index.html');
+    const outputFile = path.join(config.outDir, 'guide/index.html');
     const buildSpy = vi.spyOn(app.ctx.batfishHtml, 'build').mockResolvedValue({
       totalPages: 1,
       renderedFiles: [outputFile],

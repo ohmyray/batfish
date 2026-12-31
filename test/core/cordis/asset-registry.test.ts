@@ -22,9 +22,9 @@ describe('BatfishAssetRegistry (batfishAssetRegistry)', () => {
   function createApp() {
     return createBatfishApp({
       rawConfig: {
-        pagesDirectory: fixturePages,
-        temporaryDirectory: tempDir,
-        outputDirectory: path.join(tempDir, 'out'),
+        srcDir: fixturePages,
+        cacheDir: tempDir,
+        outDir: path.join(tempDir, 'out'),
         production: false
       },
       validationOptions: { prepareTemporaryDirectory: false }

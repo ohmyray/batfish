@@ -180,11 +180,11 @@ function markdownToSections(markdown: string): SearchSection[] {
 }
 
 export function buildSearchIndex(
-  pagesDirectory: string,
+  srcDir: string,
   entries: SearchIndexPageEntry[]
 ): SearchIndex {
   const documents = entries.map((entry) => {
-    const pagePath = path.join(pagesDirectory, entry.target);
+    const pagePath = path.join(srcDir, entry.target);
     const markdown = fs.readFileSync(pagePath, 'utf8');
     return {
       title: entry.title,
@@ -197,12 +197,12 @@ export function buildSearchIndex(
 }
 
 export function writeSearchIndex(
-  pagesDirectory: string,
+  srcDir: string,
   entries: SearchIndexPageEntry[],
   outputRelativePath = 'search-index.json'
 ): string {
-  const index = buildSearchIndex(pagesDirectory, entries);
-  const outputPath = path.join(pagesDirectory, outputRelativePath);
+  const index = buildSearchIndex(srcDir, entries);
+  const outputPath = path.join(srcDir, outputRelativePath);
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
   const content = `${JSON.stringify(index)}\n`;
   try {

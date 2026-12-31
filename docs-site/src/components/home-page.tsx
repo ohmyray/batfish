@@ -20,21 +20,24 @@ import {
   type HomeFeatureCopy
 } from '../i18n';
 import { SiteFooter, SiteHeader } from './site-chrome';
-import { openDocsSearch, SearchIcon } from './search-dialog';
+import { ArrowRightIcon, FeatureIcon, SearchIcon } from './icons';
+import { openDocsSearch } from './search-dialog';
 
 interface HomePageProps {
   location?: BatfishLocation;
 }
 
 const configSnippet = `import path from 'node:path';
-import type { BatfishConfigInput } from '@israyyo/batfish';
+import type { SiteConfigInput } from '@israyyo/batfish';
 
-export default function config(): BatfishConfigInput {
+const src = path.join(import.meta.dirname, 'src');
+
+export default function config(): SiteConfigInput {
   return {
-    pagesDirectory: path.join(import.meta.dirname, 'src/pages'),
-    stylesheets: [path.join(import.meta.dirname, 'src/styles.css')],
-    markdownOptions: {
-      wrapper: path.join(import.meta.dirname, 'src/markdown-wrapper.tsx')
+    srcDir: path.join(src, 'pages'),
+    styles: [path.join(src, 'styles.css')],
+    markdown: {
+      wrapper: path.join(src, 'markdown-wrapper.tsx')
     }
   };
 }`;
@@ -44,7 +47,7 @@ function FeatureCard(props: { feature: HomeFeatureCopy }) {
   return (
     <div className="feature-card">
       <div className="feature-glyph" aria-hidden="true">
-        {feature.glyph}
+        <FeatureIcon name={feature.icon} />
       </div>
       <h3>{feature.title}</h3>
       <p>{feature.description}</p>
@@ -140,7 +143,7 @@ export default function HomePage(props: HomePageProps) {
                     href={localize('/overview/')}
                   >
                     {home.getStarted}
-                    <span aria-hidden="true">→</span>
+                    <ArrowRightIcon />
                   </a>
                   <a
                     className="button button--secondary"
@@ -232,7 +235,8 @@ export default function HomePage(props: HomePageProps) {
                     <h3>{card.title}</h3>
                     <p>{card.description}</p>
                     <span className="doc-card-arrow" aria-hidden="true">
-                      {home.readMore} →
+                      {home.readMore}
+                      <ArrowRightIcon size={14} />
                     </span>
                   </a>
                 ))}

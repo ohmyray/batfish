@@ -28,12 +28,12 @@ export function shouldUsePageCacheCssUrlPlaceholder(
   cssFilename?: string
 ): boolean {
   if (!cssFilename) return false;
-  const stylesheets = batfishConfig.stylesheets;
+  const styles = batfishConfig.styles;
   const shouldInlineCss =
     Boolean(batfishConfig.production) &&
-    Boolean(batfishConfig.staticHtmlInlineDeferCss) &&
-    Array.isArray(stylesheets) &&
-    stylesheets.length > 0;
+    Boolean(batfishConfig.inlineCss) &&
+    Array.isArray(styles) &&
+    styles.length > 0;
   return !shouldInlineCss;
 }
 
@@ -85,11 +85,7 @@ function hashFileContents(filePaths: string[]): string[] {
 }
 
 export function getCacheRoot(batfishConfig: BatfishConfig): string {
-  return path.join(
-    batfishConfig.temporaryDirectory,
-    CACHE_DIRECTORY,
-    CACHE_VERSION
-  );
+  return path.join(batfishConfig.cacheDir, CACHE_DIRECTORY, CACHE_VERSION);
 }
 
 function getPackageVersion(): string {
@@ -127,12 +123,12 @@ export function computeHtmlCacheKey(
   }));
   const payload = {
     version: CACHE_VERSION,
-    outputDirectory: path.resolve(batfishConfig.outputDirectory),
-    siteBasePath: batfishConfig.siteBasePath,
-    publicAssetsPath: batfishConfig.publicAssetsPath,
+    outDir: path.resolve(batfishConfig.outDir),
+    base: batfishConfig.base,
+    assetsDir: batfishConfig.assetsDir,
     production: batfishConfig.production,
     spa: batfishConfig.spa,
-    staticHtmlInlineDeferCss: batfishConfig.staticHtmlInlineDeferCss,
+    inlineCss: batfishConfig.inlineCss,
     inlineJs,
     cssFilename: input.cssFilename ? path.basename(input.cssFilename) : '',
     cssHash,
@@ -201,12 +197,12 @@ export function computePageCacheKeys(
     packageVersion: getPackageVersion(),
     runtimeFingerprint: getWebpackPersistentCacheFingerprint(),
     config: batfishConfig,
-    outputDirectory: path.resolve(batfishConfig.outputDirectory),
-    siteBasePath: batfishConfig.siteBasePath,
-    publicAssetsPath: batfishConfig.publicAssetsPath,
+    outDir: path.resolve(batfishConfig.outDir),
+    base: batfishConfig.base,
+    assetsDir: batfishConfig.assetsDir,
     production: batfishConfig.production,
     spa: batfishConfig.spa,
-    staticHtmlInlineDeferCss: batfishConfig.staticHtmlInlineDeferCss,
+    inlineCss: batfishConfig.inlineCss,
     inlineJs,
     cssUrlPlaceholder,
     ...(cssUrlPlaceholder

@@ -22,7 +22,7 @@ export function clearRemoteStylesheetUrlCache(): void {
 function getRemoteStylesheetCacheDirectory(): string {
   const base =
     process.env.BATFISH_CACHE_DIR || path.join(os.tmpdir(), 'batfish-cache');
-  return path.join(base, 'stylesheets');
+  return path.join(base, 'styles');
 }
 
 function getRemoteStylesheetCacheFile(url: string): string {
@@ -104,7 +104,7 @@ async function fetchRemoteStylesheet(
   }
   let response: any;
   try {
-    // Only remote stylesheets that miss the disk cache need the HTTP client.
+    // Only remote styles that miss the disk cache need the HTTP client.
     const gotModule = await import('got');
     const got = gotModule.default || gotModule;
     response = await got(url, {

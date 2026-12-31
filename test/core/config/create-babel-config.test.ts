@@ -12,8 +12,8 @@ const defaultBatfishConfig = () =>
       plugins: [],
       presets: []
     },
-    markdownOptions: {},
-    browserslist: 'mock-browserslist',
+    markdown: {},
+    browsers: 'mock-browsers',
     production: true
   } as unknown as BatfishConfig);
 
@@ -50,7 +50,7 @@ describe('createBabelConfig', () => {
           plugins: [abs('foo/bar'), abs('baz')],
           presets: [abs('a/b'), abs('c')]
         },
-        markdownOptions: {
+        markdown: {
           remarkPlugins: ['remark-plugin-a'],
           rehypePlugins: ['rehype-plugin-a', 'rehype-plugin-b']
         }
@@ -60,31 +60,31 @@ describe('createBabelConfig', () => {
     expect(actual.plugins.map(relativizeBabelSetting)).toMatchSnapshot();
   });
 
-  test('non-false devBrowserslist is used in non-production', () => {
+  test('non-false devBrowsers is used in non-production', () => {
     const actual = createBabelConfig(
       Object.assign(defaultBatfishConfig(), {
         production: false,
-        devBrowserslist: 'mock-dev-browserslist'
+        devBrowsers: 'mock-dev-browsers'
       })
     );
     expect(actual.presets.map(relativizeBabelSetting)).toMatchSnapshot();
   });
 
-  test('false devBrowserslist is not used in non-production', () => {
+  test('false devBrowsers is not used in non-production', () => {
     const actual = createBabelConfig(
       Object.assign(defaultBatfishConfig(), {
         production: false,
-        devBrowserslist: false
+        devBrowsers: false
       })
     );
     expect(actual.presets.map(relativizeBabelSetting)).toMatchSnapshot();
   });
 
-  test('non-false devBrowserslist is not used in production', () => {
+  test('non-false devBrowsers is not used in production', () => {
     const actual = createBabelConfig(
       Object.assign(defaultBatfishConfig(), {
         production: true,
-        devBrowserslist: 'mock-dev-browserslist'
+        devBrowsers: 'mock-dev-browsers'
       })
     );
     expect(actual.presets.map(relativizeBabelSetting)).toMatchSnapshot();

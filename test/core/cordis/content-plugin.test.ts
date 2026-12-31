@@ -24,9 +24,9 @@ describe('ContentPlugin (batfishContent)', () => {
   function createContentApp() {
     return createBatfishApp({
       rawConfig: {
-        pagesDirectory: fixturePages,
-        temporaryDirectory: tempDir,
-        outputDirectory: path.join(tempDir, 'out'),
+        srcDir: fixturePages,
+        cacheDir: tempDir,
+        outDir: path.join(tempDir, 'out'),
         production: false
       },
       validationOptions: { prepareTemporaryDirectory: false }

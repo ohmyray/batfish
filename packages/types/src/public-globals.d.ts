@@ -1,6 +1,6 @@
 declare module '@israyyo/batfish/data/*' {
   /**
-   * Build-time data generated from a `dataSelectors` entry.
+   * Build-time data generated from a `data` entry.
    * Use a type assertion or a local declaration to narrow the value.
    */
   const data: any;

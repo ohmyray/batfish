@@ -34,6 +34,30 @@ const postcssConfigSchema = z
   })
   .strict();
 
+const routerConfigSchema = z
+  .object({
+    links: z.boolean().optional(),
+    prefetch: z.boolean().optional(),
+    progress: z.boolean().optional(),
+    scrollRestoration: z.boolean().optional()
+  })
+  .strict();
+
+const devtoolConfigSchema = z
+  .object({
+    development: z.union([z.string(), z.literal(false)]).optional(),
+    production: z.union([z.string(), z.literal(false)]).optional()
+  })
+  .strict();
+
+const pagesConfigSchema = z
+  .object({
+    include: z.array(z.string()).optional(),
+    copy: z.array(z.string()).optional(),
+    ignore: z.array(z.string()).optional()
+  })
+  .strict();
+
 /**
  * Zod schema for the top-level SiteConfig input surface.
  *
@@ -43,37 +67,32 @@ const postcssConfigSchema = z
  */
 export const siteConfigSchema = z
   .object({
-    siteBasePath: z.string().optional(),
-    siteOrigin: z.string().optional(),
-    publicAssetsPath: z.string().optional(),
-    applicationWrapperPath: z.string().optional(),
-    stylesheets: z.array(z.unknown()).optional(),
-    browserslist: z.union([z.string(), z.array(z.string())]).optional(),
-    devBrowserslist: z
+    base: z.string().optional(),
+    origin: z.string().optional(),
+    assetsDir: z.string().optional(),
+    appWrapper: z.string().optional(),
+    styles: z.array(z.unknown()).optional(),
+    browsers: z.union([z.string(), z.array(z.string())]).optional(),
+    devBrowsers: z
       .union([z.string(), z.array(z.string()), z.literal(false)])
       .optional(),
-    pagesDirectory: z.string().optional(),
-    outputDirectory: z.string().optional(),
-    temporaryDirectory: z.string().optional(),
-    dataSelectors: z.record(z.string(), z.unknown()).optional(),
-    vendorModules: z.array(z.string()).optional(),
-    hijackLinks: z.boolean().optional(),
-    prefetchLinks: z.boolean().optional(),
-    routeProgress: z.boolean().optional(),
-    manageScrollRestoration: z.boolean().optional(),
+    srcDir: z.string().optional(),
+    outDir: z.string().optional(),
+    cacheDir: z.string().optional(),
+    data: z.record(z.string(), z.unknown()).optional(),
+    vendor: z.array(z.string()).optional(),
+    router: routerConfigSchema.optional(),
     webpack: webpackConfigSchema.optional(),
     plugins: z
       .union([z.array(z.unknown()), z.record(z.string(), z.unknown())])
       .optional(),
     babel: babelConfigSchema.optional(),
     postcss: postcssConfigSchema.optional(),
-    fileLoaderExtensions: z
-      .union([z.array(z.string()), z.unknown()])
-      .optional(),
-    markdownOptions: z.record(z.string(), z.unknown()).optional(),
-    pageSpecificCss: z.boolean().optional(),
-    staticHtmlInlineDeferCss: z.boolean().optional(),
-    includePromisePolyfill: z.boolean().optional(),
+    assetsInclude: z.union([z.array(z.string()), z.unknown()]).optional(),
+    markdown: z.record(z.string(), z.unknown()).optional(),
+    pageCss: z.boolean().optional(),
+    inlineCss: z.boolean().optional(),
+    promisePolyfill: z.boolean().optional(),
     inlineJs: z
       .array(
         z.object({
@@ -83,19 +102,16 @@ export const siteConfigSchema = z
       )
       .optional(),
     production: z.boolean().optional(),
-    developmentDevtool: z.union([z.string(), z.literal(false)]).optional(),
-    productionDevtool: z.union([z.string(), z.literal(false)]).optional(),
-    clearOutputDirectory: z.boolean().optional(),
+    devtool: devtoolConfigSchema.optional(),
+    emptyOutDir: z.boolean().optional(),
     incremental: z.boolean().optional(),
-    unprocessedPageFiles: z.array(z.string()).optional(),
-    ignoreWithinPagesDirectory: z.array(z.string()).optional(),
+    pages: pagesConfigSchema.optional(),
     port: z.number().optional(),
     verbose: z.boolean().optional(),
     spa: z.boolean().optional(),
     sitemap: z
       .union([z.boolean(), z.record(z.string(), z.unknown())])
-      .optional(),
-    includePages: z.array(z.string()).optional()
+      .optional()
   })
   .strict();
 

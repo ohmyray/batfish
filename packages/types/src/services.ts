@@ -48,7 +48,7 @@ export interface BatfishConfigServiceContract {
   readonly siteConfig: BatfishConfig;
   load(rawConfig: any, options?: any): BatfishConfig;
   get<T = any>(path: string): T;
-  readonly outputDirectory: string;
+  readonly outDir: string;
   readonly assetsDirectory: string;
   readonly assetsConfig: BatfishConfig;
   readonly stylesheetsIsEmpty: boolean;
@@ -77,14 +77,14 @@ export interface BatfishWebpackContract {
   createClientConfig(config: BatfishConfig, options?: any): Promise<any>;
   createStaticConfig(config: BatfishConfig): Promise<any>;
   compile(config: BatfishConfig): Promise<BatfishCompilerStats>;
-  writeStats(outputDirectory: string, stats: any): Promise<void>;
+  writeStats(outDir: string, stats: any): Promise<void>;
 }
 
 /** Contract for CSS compilation and watching (`batfishStylesheets`). */
 export interface BatfishStylesheetsContract {
   compile(
     config: BatfishConfig,
-    outputDirectory?: string,
+    outDir?: string,
     cache?: Map<string, any>
   ): Promise<string | undefined>;
   watch(
@@ -95,7 +95,7 @@ export interface BatfishStylesheetsContract {
 
 /** Contract for copying and watching non-page files (`batfishAssets`). */
 export interface BatfishRegisterCompiledAssetsOptions {
-  outputDirectory: string;
+  outDir: string;
   assetsDirectory: string;
   cssFilename?: string;
 }
@@ -174,7 +174,7 @@ export interface BatfishHtmlContract {
     options?: BatfishRenderOptions
   ): Promise<BatfishHtmlBuildResult | undefined>;
   inlineCss(
-    outputDirectory: string,
+    outDir: string,
     cssFilename: string,
     options: BatfishOptions
   ): Promise<void>;
@@ -358,7 +358,7 @@ export interface BatfishBuildCacheContract {
   ): Promise<BatfishBuildStateCheckResult | undefined>;
   /** Persist incremental build state after a completed build. */
   saveBuildState(input: BatfishBuildStateSaveInput): Promise<void>;
-  /** Save browser artifacts for reuse when only stylesheets changed. */
+  /** Save browser artifacts for reuse when only styles changed. */
   saveClientArtifacts(
     input: BatfishClientArtifactsSaveInput
   ): Promise<string | undefined>;

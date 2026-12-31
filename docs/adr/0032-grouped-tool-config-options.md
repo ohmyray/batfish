@@ -1,5 +1,7 @@
 # ADR 0032: Grouped tool configuration options
 
+> Note: the canonical naming was further refined and all legacy flat-key compatibility aliases and normalization were removed in [ADR 0033](./0033-short-canonical-config-names.md).
+
 ## Context
 
 Batfish exposed tool-specific options as flat top-level properties whose names

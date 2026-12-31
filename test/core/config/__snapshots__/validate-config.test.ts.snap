@@ -2,27 +2,9 @@
 
 exports[`validateConfig > defaults 1`] = `
 {
-  "applicationWrapperPath": "<PROJECT_ROOT>/packages/webpack/src/app/components/empty-application-wrapper.ts",
-  "babel": {
-    "exclude": <NODE_MODULES>,
-    "include": [],
-    "plugins": [],
-    "presets": [],
-  },
-  "browserslist": [
-    "> 5%",
-    "last 2 versions",
-  ],
-  "clearOutputDirectory": true,
-  "devBrowserslist": [
-    "Edge >= 88",
-    "Firefox >= 85",
-    "Chrome >= 88",
-    "Safari >= 14",
-    "iOS >= 14.4",
-  ],
-  "developmentDevtool": "cheap-module-source-map",
-  "fileLoaderExtensions": [
+  "appWrapper": "<PROJECT_ROOT>/packages/webpack/src/app/components/empty-application-wrapper.ts",
+  "assetsDir": "/assets",
+  "assetsInclude": [
     "jpeg",
     "jpg",
     "png",
@@ -33,14 +15,36 @@ exports[`validateConfig > defaults 1`] = `
     "woff",
     "woff2",
   ],
-  "hijackLinks": true,
-  "includePromisePolyfill": true,
+  "babel": {
+    "exclude": <NODE_MODULES>,
+    "include": [],
+    "plugins": [],
+    "presets": [],
+  },
+  "base": "",
+  "browsers": [
+    "> 5%",
+    "last 2 versions",
+  ],
+  "cacheDir": "/my-project/_batfish_tmp",
+  "devBrowsers": [
+    "Edge >= 88",
+    "Firefox >= 85",
+    "Chrome >= 88",
+    "Safari >= 14",
+    "iOS >= 14.4",
+  ],
+  "devtool": {
+    "development": "cheap-module-source-map",
+    "production": false,
+  },
+  "emptyOutDir": true,
   "incremental": false,
-  "manageScrollRestoration": true,
-  "markdownOptions": {},
-  "outputDirectory": "/my-project/_batfish_site",
-  "pageSpecificCss": true,
-  "pagesDirectory": "/my-project/src/pages",
+  "inlineCss": true,
+  "markdown": {},
+  "outDir": "/my-project/_batfish_site",
+  "pageCss": true,
+  "pages": {},
   "port": 8080,
   "postcss": {
     "plugins": [
@@ -67,17 +71,18 @@ exports[`validateConfig > defaults 1`] = `
       },
     ],
   },
-  "prefetchLinks": true,
   "production": false,
-  "productionDevtool": false,
-  "publicAssetsPath": "/assets",
-  "routeProgress": true,
-  "siteBasePath": "",
+  "promisePolyfill": true,
+  "router": {
+    "links": true,
+    "prefetch": true,
+    "progress": true,
+    "scrollRestoration": true,
+  },
   "sitemap": true,
   "spa": false,
-  "staticHtmlInlineDeferCss": true,
-  "stylesheets": [],
-  "temporaryDirectory": "/my-project/_batfish_tmp",
+  "srcDir": "/my-project/src/pages",
+  "styles": [],
   "verbose": false,
   "webpack": {
     "static": {

@@ -4,8 +4,8 @@ import { prefixUrl } from '@israyyo/batfish/modules/prefix-url';
 import { renderAppIntoDom } from '../render/render-app-into-dom';
 import { BatfishSpaApp } from '../app/components/batfish-spa-app';
 
-const { siteBasePath, siteOrigin } = batfishContext.selectedConfig;
-prefixUrl._configure(siteBasePath, siteOrigin);
+const { base, origin } = batfishContext.selectedConfig;
+prefixUrl._configure(base, origin);
 
 const matchingRoute = batfishContext.routes[0];
 

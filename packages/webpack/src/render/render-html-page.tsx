@@ -40,7 +40,7 @@ export function renderHtmlPage(options: BatfishRenderHtmlPageOptions) {
           INLINE_CSS_MARKER,
           options.css,
           // This comes after the inlined and dynamically loaded CSS
-          // so it will override regular stylesheets
+          // so it will override regular styles
           helmetHead.style.toString()
         ]}
         appendToBody={options.appendToBody}

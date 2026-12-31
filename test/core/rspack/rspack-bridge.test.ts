@@ -25,8 +25,8 @@ function closeCompiler(compiler: any): Promise<void> {
 describe('BatfishRspackBridge tap lifecycle', () => {
   test('effect-owned compiler hook tap is removed when the plugin unmounts', async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'batfish-rspack-poc-'));
-    const pagesDirectory = path.join(tmp, 'pages');
-    fs.mkdirSync(pagesDirectory, { recursive: true });
+    const srcDir = path.join(tmp, 'pages');
+    fs.mkdirSync(srcDir, { recursive: true });
     fs.writeFileSync(path.join(tmp, 'entry.js'), 'console.log("poc");\n');
     let tapCalls = 0;
     let handle: any;
@@ -50,7 +50,7 @@ describe('BatfishRspackBridge tap lifecycle', () => {
     }
     (rspackTapPoc as any).inject = ['batfishRspack'];
     const app = createBatfishApp({
-      rawConfig: { pagesDirectory },
+      rawConfig: { srcDir },
       projectDirectory: tmp,
       validationOptions: { prepareTemporaryDirectory: false },
       plugins: [rspackTapPoc]
@@ -80,8 +80,8 @@ describe('BatfishRspackBridge tap lifecycle', () => {
 
   test('handle dispose is idempotent', async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'batfish-rspack-poc-'));
-    const pagesDirectory = path.join(tmp, 'pages');
-    fs.mkdirSync(pagesDirectory, { recursive: true });
+    const srcDir = path.join(tmp, 'pages');
+    fs.mkdirSync(srcDir, { recursive: true });
     fs.writeFileSync(path.join(tmp, 'entry.js'), 'console.log("poc");\n');
     let handle: any;
     let compiler: any;
@@ -100,7 +100,7 @@ describe('BatfishRspackBridge tap lifecycle', () => {
     }
     (rspackTapIdempotent as any).inject = ['batfishRspack'];
     const app = createBatfishApp({
-      rawConfig: { pagesDirectory },
+      rawConfig: { srcDir },
       projectDirectory: tmp,
       validationOptions: { prepareTemporaryDirectory: false },
       plugins: [rspackTapIdempotent]

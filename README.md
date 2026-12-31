@@ -161,12 +161,12 @@ TypeScript configuration files are loaded natively by Node.js 22.18+.
 For example:
 
 ```ts
-import type { BatfishConfigInput } from '@israyyo/batfish';
+import type { SiteConfigInput } from '@israyyo/batfish';
 
-export default function config(): BatfishConfigInput {
+export default function config(): SiteConfigInput {
   return {
-    siteBasePath: '/my/site/base/path',
-    siteOrigin: 'https://www.mydomain.com'
+    base: '/my/site/base/path',
+    origin: 'https://www.mydomain.com'
     // Add more configuration options here ...
   };
 }
@@ -199,7 +199,7 @@ See [`docs/node-api.md`](docs/node-api.md).
 
 ## Pages
 
-**The structure of your [`pagesDirectory`] determines the URLs of your site.**
+**The structure of your [`srcDir`] determines the URLs of your site.**
 JavaScript-family (`.js`, `.jsx`, `.ts`, `.tsx`) and Markdown (`.md`) files map directly to corresponding URLs.
 
 So `src/pages/industries/real-estate.js` corresponds to the URL `/industries/real-estate/`,
@@ -355,7 +355,7 @@ Today is {{myDateFormatter('2015-08-21')}}
 
 Sometimes you need to put an asset at a specific URL.
 You may want a `favicon.ico` in the root directory, for example; or a special image for social media `<meta>` tags on a page.
-For this reason, **any non-page files within the [`pagesDirectory`] are copied directly into the same location during the static build.**
+For this reason, **any non-page files within the [`srcDir`] are copied directly into the same location during the static build.**
 
 *When you access these files from pages, though, you need to use root-relative or absolute URLs.*
 That is, within `src/pages/foo/bar.js` you cannot access `src/pages/foo/bar.jpg` as `bar.jpg`: you need to use `/foo/bar.jpg`.
@@ -363,7 +363,7 @@ You may want to [prefix the URLs](#prefixing-urls), also.
 
 ### Path not found: 404
 
-Create a custom 404 page by adding `404.js` (or another supported page extension, e.g. `404.tsx` or `404.md`) to the root of your [`pagesDirectory`].
+Create a custom 404 page by adding `404.js` (or another supported page extension, e.g. `404.tsx` or `404.md`) to the root of your [`srcDir`].
 
 In development, you can expect to see your 404 page by entering an invalid path.
 When you build for [`production`], Batfish writes your 404 page to `404.html`; when you serve a production build locally with `serve-static`, unknown routes return that page with a 404 status.
@@ -386,7 +386,7 @@ This is all accomplished with [link-hijacker].
 
 ### Prefixing URLs
 
-To prefix URLs with your [`siteBasePath`] and [`siteOrigin`] configuration options, use the [`prefix-url`] module.
+To prefix URLs with your [`base`] and [`origin`] configuration options, use the [`prefix-url`] module.
 
 ### Programmatically changing pages
 
@@ -394,15 +394,15 @@ To change pages programmatically, with JavaScript, use the [`route-to`] module.
 
 ## CSS
 
-Add stylesheets to your site with the [`stylesheets`] configuration option.
-List all your stylesheets, URLs or filepaths, in the order you'd like, and Batfish will concatenate them together and add them to the build.
+Add styles to your site with the [`styles`] configuration option.
+List all your styles, URLs or filepaths, in the order you'd like, and Batfish will concatenate them together and add them to the build.
 You can also pass them through whatever [PostCSS] plugins you'd like, with the [`postcss.plugins`] configuration option.
 
 **During the static build, each page has its relevant CSS injected inline, and the complete stylesheet is loaded lazily, after the rest of the page is rendered.**
 This optimization ensures that the loading of an external stylesheet does not block rendering, and your page content is visible as quickly as possible.
 (This is accomplished with [postcss-html-filter].)
 
-Assets referenced by `url()`s in your stylesheets will be hashed and copied to Batfish's [`outputDirectory`].
+Assets referenced by `url()`s in your styles will be hashed and copied to Batfish's [`outDir`].
 
 You can also add page-specific CSS (processed through the same PostCSS pipeline), if you find yourself adding lots of CSS rules that are not used on multiple pages.
 Read more about ["Page-specific CSS"].
@@ -460,21 +460,21 @@ Please let us know what you think!
 
 [prefixing urls]: #prefixing-urls
 
-[`pagesdirectory`]: docs/configuration.md#pagesdirectory
+[`srcDir`]: docs/configuration.md#srcdir
 
-[`outputdirectory`]: docs/configuration.md#outputdirectory
+[`outDir`]: docs/configuration.md#outdir
 
-[`dataselectors`]: docs/configuration.md#dataselectors
+[`data`]: docs/configuration.md#data
 
-[`sitebasepath`]: docs/configuration.md#sitebasepath
+[`base`]: docs/configuration.md#base
 
-[`siteorigin`]: docs/configuration.md#siteorigin
+[`origin`]: docs/configuration.md#origin
 
 [`production`]: docs/configuration.md#production
 
-[`stylesheets`]: docs/configuration.md#stylesheets
+[`styles`]: docs/configuration.md#styles
 
-[`includepromisepolyfill`]: docs/configuration.md#includepromisepolyfill
+[`promisePolyfill`]: docs/configuration.md#promisepolyfill
 
 [`webpack.loaders`]: docs/configuration.md#webpackloaders
 

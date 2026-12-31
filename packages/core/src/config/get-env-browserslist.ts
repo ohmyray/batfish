@@ -1,10 +1,10 @@
 export default function getEnvBrowserslist(
   prodBrowserslist: any,
-  devBrowserslist: any,
+  devBrowsers: any,
   isProduction: any
 ) {
-  if (devBrowserslist === false || isProduction) {
+  if (devBrowsers === false || isProduction) {
     return prodBrowserslist;
   }
-  return devBrowserslist;
+  return devBrowsers;
 }

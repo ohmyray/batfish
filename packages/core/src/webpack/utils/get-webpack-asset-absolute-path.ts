@@ -9,13 +9,13 @@ function getWebpackAssetAbsolutePath(
   assetPath: any
 ) {
   let pathWithoutBase = assetPath;
-  if (batfishConfig.siteBasePath) {
+  if (batfishConfig.base) {
     pathWithoutBase = assetPath.replace(
-      new RegExp(`^${batfishConfig.siteBasePath}`),
+      new RegExp(`^${batfishConfig.base}`),
       ''
     );
   }
-  return path.join(batfishConfig.outputDirectory, pathWithoutBase);
+  return path.join(batfishConfig.outDir, pathWithoutBase);
 }
 
 export default getWebpackAssetAbsolutePath;

@@ -16,7 +16,7 @@ describe('writeDataModules', () => {
   ): Promise<Map<string, any>> => {
     const directory = tempy.directory();
     tmp = directory;
-    batfishConfig.temporaryDirectory = directory;
+    batfishConfig.cacheDir = directory;
     return mkdirp(directory)
       .then(() => writeDataModules(batfishConfig as BatfishConfig, siteData))
       .then(async (filePaths: string[]) => {
@@ -53,7 +53,7 @@ describe('writeDataModules', () => {
     };
     return createAndReadDataModules(
       {
-        dataSelectors: {
+        data: {
           namesOfHorses: (siteData: any) => siteData.horseNames.sort()
         }
       },
@@ -75,7 +75,7 @@ describe('writeDataModules', () => {
     };
     return createAndReadDataModules(
       {
-        dataSelectors: {
+        data: {
           namesOfHorses: (siteData: any) => siteData.horseNames.sort(),
           notFromSiteData: () => ({ one: 1, two: 2 }),
           allNames: (siteData: any) =>

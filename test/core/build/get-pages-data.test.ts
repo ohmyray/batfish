@@ -10,7 +10,7 @@ describe('getPagesData', () => {
   const fixtureDir = path.join(__dirname, '../../fixtures/get-pages-data');
   test('registers home page', () => {
     const config = validateConfig({
-      pagesDirectory: fixtureDir
+      srcDir: fixtureDir
     });
     return getPagesData(config).then((result) => {
       expect(result['/']).not.toBeUndefined();
@@ -20,7 +20,7 @@ describe('getPagesData', () => {
 
   test('registers JS index page', () => {
     const config = validateConfig({
-      pagesDirectory: fixtureDir
+      srcDir: fixtureDir
     });
     return getPagesData(config).then((result) => {
       expect(result['/about/']).not.toBeUndefined();
@@ -32,7 +32,7 @@ describe('getPagesData', () => {
 
   test('registers JS non-index page', () => {
     const config = validateConfig({
-      pagesDirectory: fixtureDir
+      srcDir: fixtureDir
     });
     return getPagesData(config).then((result) => {
       expect(result['/work/animals/horses/ed/']).not.toBeUndefined();
@@ -44,7 +44,7 @@ describe('getPagesData', () => {
 
   test('registers Markdown index page', () => {
     const config = validateConfig({
-      pagesDirectory: fixtureDir
+      srcDir: fixtureDir
     });
     return getPagesData(config).then((result) => {
       expect(result['/about/team/']).not.toBeUndefined();
@@ -56,7 +56,7 @@ describe('getPagesData', () => {
 
   test('registers Markdown non-index page', () => {
     const config = validateConfig({
-      pagesDirectory: fixtureDir
+      srcDir: fixtureDir
     });
     return getPagesData(config).then((result) => {
       expect(result['/about/security/']).not.toBeUndefined();
@@ -68,7 +68,7 @@ describe('getPagesData', () => {
 
   test('registers JSX non-index page', () => {
     const config = validateConfig({
-      pagesDirectory: fixtureDir
+      srcDir: fixtureDir
     });
     return getPagesData(config).then((result) => {
       expect(result['/about/widget/']).not.toBeUndefined();
@@ -83,7 +83,7 @@ describe('getPagesData', () => {
 
   test('registers TypeScript TSX index page', () => {
     const config = validateConfig({
-      pagesDirectory: fixtureDir
+      srcDir: fixtureDir
     });
     return getPagesData(config).then((result) => {
       expect(result['/typescript/']).not.toBeUndefined();
@@ -98,7 +98,7 @@ describe('getPagesData', () => {
 
   test('registers TypeScript non-index page', () => {
     const config = validateConfig({
-      pagesDirectory: fixtureDir
+      srcDir: fixtureDir
     });
     return getPagesData(config).then((result) => {
       expect(result['/typescript/guide/']).not.toBeUndefined();
@@ -111,10 +111,10 @@ describe('getPagesData', () => {
     });
   });
 
-  test('registers JS index page with siteBasePath', () => {
+  test('registers JS index page with base', () => {
     const config = validateConfig({
-      pagesDirectory: fixtureDir,
-      siteBasePath: 'foo'
+      srcDir: fixtureDir,
+      base: 'foo'
     });
     return getPagesData(config).then((result) => {
       expect(result['/foo/about/']).not.toBeUndefined();
@@ -124,10 +124,10 @@ describe('getPagesData', () => {
     });
   });
 
-  test('registers JS non-index page with siteBasePath', () => {
+  test('registers JS non-index page with base', () => {
     const config = validateConfig({
-      pagesDirectory: fixtureDir,
-      siteBasePath: '/foo'
+      srcDir: fixtureDir,
+      base: '/foo'
     });
     return getPagesData(config).then((result) => {
       expect(result['/foo/work/animals/horses/ed/']).not.toBeUndefined();
@@ -137,10 +137,10 @@ describe('getPagesData', () => {
     });
   });
 
-  test('registers Markdown index page with siteBasePath', () => {
+  test('registers Markdown index page with base', () => {
     const config = validateConfig({
-      pagesDirectory: fixtureDir,
-      siteBasePath: '/foo/'
+      srcDir: fixtureDir,
+      base: '/foo/'
     });
     return getPagesData(config).then((result) => {
       expect(result['/foo/about/team/']).not.toBeUndefined();
@@ -150,10 +150,10 @@ describe('getPagesData', () => {
     });
   });
 
-  test('registers Markdown non-index page with siteBasePath', () => {
+  test('registers Markdown non-index page with base', () => {
     const config = validateConfig({
-      pagesDirectory: fixtureDir,
-      siteBasePath: 'foo'
+      srcDir: fixtureDir,
+      base: 'foo'
     });
     return getPagesData(config).then((result) => {
       expect(result['/foo/about/security/']).not.toBeUndefined();
@@ -163,10 +163,10 @@ describe('getPagesData', () => {
     });
   });
 
-  test('does not duplicate slash on homepage when siteBasePath === /', () => {
+  test('does not duplicate slash on homepage when base === /', () => {
     const config = validateConfig({
-      pagesDirectory: fixtureDir,
-      siteBasePath: '/'
+      srcDir: fixtureDir,
+      base: '/'
     });
     return getPagesData(config).then((result) => {
       expect(result['/']).not.toBeUndefined();
@@ -176,20 +176,17 @@ describe('getPagesData', () => {
 
   test('does not register files that are not JS or Markdown', () => {
     const config = validateConfig({
-      pagesDirectory: fixtureDir
+      srcDir: fixtureDir
     });
     return getPagesData(config).then((result) => {
       expect(result['/about/style/']).toBeUndefined();
     });
   });
 
-  test('does not register files that match unprocessedPageFiles', () => {
+  test('does not register files that match pages.copy', () => {
     const config = validateConfig({
-      pagesDirectory: path.join(
-        __dirname,
-        '../../fixtures/get-pages-data-unprocessed'
-      ),
-      unprocessedPageFiles: ['is-not.js', 'maybe/**/*.md']
+      srcDir: path.join(__dirname, '../../fixtures/get-pages-data-unprocessed'),
+      pages: { copy: ['is-not.js', 'maybe/**/*.md'] }
     });
     return getPagesData(config).then((result) => {
       expect(result['/is/']).not.toBeUndefined();
@@ -201,7 +198,7 @@ describe('getPagesData', () => {
 
   test('registers JS front matter', () => {
     const config = validateConfig({
-      pagesDirectory: fixtureDir
+      srcDir: fixtureDir
     });
     return getPagesData(config).then((result) => {
       expect(result['/work/animals/horses/ed/'].frontMatter).toEqual({
@@ -212,7 +209,7 @@ describe('getPagesData', () => {
 
   test('registers Markdown front matter', () => {
     const config = validateConfig({
-      pagesDirectory: fixtureDir
+      srcDir: fixtureDir
     });
     return getPagesData(config).then((result) => {
       expect(result['/about/team/'].frontMatter).toEqual({
@@ -223,7 +220,7 @@ describe('getPagesData', () => {
 
   test('includes draft page in development mode', () => {
     const config = validateConfig({
-      pagesDirectory: fixtureDir,
+      srcDir: fixtureDir,
       production: false
     });
     return getPagesData(config).then((result) => {
@@ -232,16 +229,16 @@ describe('getPagesData', () => {
   });
 
   test('reuses cached page data and refreshes only changed files', async () => {
-    const pagesDirectory = fs.mkdtempSync(
+    const srcDir = fs.mkdtempSync(
       path.join(os.tmpdir(), 'batfish-pages-cache-')
     );
     try {
-      const firstPage = path.join(pagesDirectory, 'first.md');
-      const secondPage = path.join(pagesDirectory, 'second.md');
+      const firstPage = path.join(srcDir, 'first.md');
+      const secondPage = path.join(srcDir, 'second.md');
       fs.writeFileSync(firstPage, '---\ntitle: First\n---\n# First\n');
       fs.writeFileSync(secondPage, '---\ntitle: Second\n---\n# Second\n');
       const config = validateConfig({
-        pagesDirectory,
+        srcDir,
         production: false
       });
       const cache = createPagesDataCache();
@@ -267,22 +264,22 @@ describe('getPagesData', () => {
       expect(fourth['/second/']).toBeUndefined();
       expect(cache.entries.has(secondPage)).toBe(false);
     } finally {
-      fs.rmSync(pagesDirectory, { recursive: true, force: true });
+      fs.rmSync(srcDir, { recursive: true, force: true });
     }
   });
 
   test('refreshes only changed page files when the cache is initialized', async () => {
-    const pagesDirectory = fs.mkdtempSync(
+    const srcDir = fs.mkdtempSync(
       path.join(os.tmpdir(), 'batfish-pages-incremental-')
     );
     try {
-      const firstPage = path.join(pagesDirectory, 'first.md');
-      const secondPage = path.join(pagesDirectory, 'second.md');
-      const addedPage = path.join(pagesDirectory, 'nested', 'added.md');
+      const firstPage = path.join(srcDir, 'first.md');
+      const secondPage = path.join(srcDir, 'second.md');
+      const addedPage = path.join(srcDir, 'nested', 'added.md');
       fs.writeFileSync(firstPage, '---\ntitle: First\n---\n# First\n');
       fs.writeFileSync(secondPage, '---\ntitle: Second\n---\n# Second\n');
       const config = validateConfig({
-        pagesDirectory,
+        srcDir,
         production: false
       });
       const cache = createPagesDataCache();
@@ -317,13 +314,13 @@ describe('getPagesData', () => {
       expect(cache.entries.has(secondPage)).toBe(false);
       expect(fourth['/nested/added/']).toBeDefined();
     } finally {
-      fs.rmSync(pagesDirectory, { recursive: true, force: true });
+      fs.rmSync(srcDir, { recursive: true, force: true });
     }
   });
 
   test('does not include draft page in production mode', () => {
     const config = validateConfig({
-      pagesDirectory: fixtureDir,
+      srcDir: fixtureDir,
       production: true
     });
     return getPagesData(config).then((result) => {
@@ -333,7 +330,7 @@ describe('getPagesData', () => {
 
   test('includes the default 404 page in development mode', () => {
     const config = validateConfig({
-      pagesDirectory: fixtureDir
+      srcDir: fixtureDir
     });
     return getPagesData(config).then((result) => {
       expect(result['/404/']).not.toBeUndefined();
@@ -344,10 +341,10 @@ describe('getPagesData', () => {
     });
   });
 
-  test('with siteBasePath, includes the default 404 page in development mode', () => {
+  test('with base, includes the default 404 page in development mode', () => {
     const config = validateConfig({
-      pagesDirectory: fixtureDir,
-      siteBasePath: 'foo'
+      srcDir: fixtureDir,
+      base: 'foo'
     });
     return getPagesData(config).then((result) => {
       expect(result['/foo/404/']).not.toBeUndefined();
@@ -360,7 +357,7 @@ describe('getPagesData', () => {
 
   test('does not include the default 404 page in production mode', () => {
     const config = validateConfig({
-      pagesDirectory: fixtureDir,
+      srcDir: fixtureDir,
       production: true
     });
     return getPagesData(config).then((result) => {
@@ -370,7 +367,7 @@ describe('getPagesData', () => {
 
   test('does not include the default 404 page in SPA mode', () => {
     const config = validateConfig({
-      pagesDirectory: path.join(__dirname, '../../fixtures/get-pages-data-spa'),
+      srcDir: path.join(__dirname, '../../fixtures/get-pages-data-spa'),
       spa: true,
       production: false
     });
@@ -381,10 +378,7 @@ describe('getPagesData', () => {
 
   test('does not include the default 404 page if there is a custom 404 JS page', () => {
     const config = validateConfig({
-      pagesDirectory: path.join(
-        __dirname,
-        '../../fixtures/get-pages-data-404-js'
-      )
+      srcDir: path.join(__dirname, '../../fixtures/get-pages-data-404-js')
     });
     return getPagesData(config).then((result) => {
       expect(result['/404/']).not.toBeUndefined();
@@ -401,13 +395,10 @@ describe('getPagesData', () => {
     });
   });
 
-  test('with siteBasePath, does not include the default 404 page if there is a custom 404 JS page', () => {
+  test('with base, does not include the default 404 page if there is a custom 404 JS page', () => {
     const config = validateConfig({
-      pagesDirectory: path.join(
-        __dirname,
-        '../../fixtures/get-pages-data-404-js'
-      ),
-      siteBasePath: 'foo/bar'
+      srcDir: path.join(__dirname, '../../fixtures/get-pages-data-404-js'),
+      base: 'foo/bar'
     });
     return getPagesData(config).then((result) => {
       expect(result['/foo/bar/404/']).not.toBeUndefined();
@@ -426,10 +417,7 @@ describe('getPagesData', () => {
 
   test('does not include the default 404 page if there is a custom 404 Markdown page', () => {
     const config = validateConfig({
-      pagesDirectory: path.join(
-        __dirname,
-        '../../fixtures/get-pages-data-404-md'
-      )
+      srcDir: path.join(__dirname, '../../fixtures/get-pages-data-404-md')
     });
     return getPagesData(config).then((result) => {
       expect(result['/404/']).not.toBeUndefined();

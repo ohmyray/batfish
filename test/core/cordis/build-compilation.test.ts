@@ -64,10 +64,10 @@ describe('compileStaticBundle', () => {
 });
 
 describe('compileStylesheets', () => {
-  test('compiles stylesheets into the assets directory inside the css-compile stage', async () => {
+  test('compiles styles into the assets directory inside the css-compile stage', async () => {
     const order: string[] = [];
     const config = { assetsDirectory: '/out/assets' } as any;
-    const stylesheets = {
+    const styles = {
       compile: vi.fn(async (receivedConfig: any, assetsDirectory: string) => {
         order.push('compile-css');
         expect(receivedConfig).toBe(config);
@@ -80,7 +80,7 @@ describe('compileStylesheets', () => {
     const result = await compileStylesheets({
       config,
       assetsDirectory: '/out/assets',
-      stylesheets,
+      styles,
       performance
     });
 
@@ -89,7 +89,7 @@ describe('compileStylesheets', () => {
   });
 
   test('preserves undefined stylesheet results and compilation errors', async () => {
-    const stylesheets = {
+    const styles = {
       compile: vi
         .fn()
         .mockResolvedValueOnce(undefined)
@@ -98,7 +98,7 @@ describe('compileStylesheets', () => {
     const input = {
       config: {} as any,
       assetsDirectory: '/out/assets',
-      stylesheets,
+      styles,
       performance: createPerformance()
     };
 

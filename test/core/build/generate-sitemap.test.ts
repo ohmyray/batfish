@@ -4,43 +4,35 @@ import path from 'path';
 import generateSitemap from '../../../packages/core/src/build/output/generate-sitemap';
 
 describe('generateSitemap', () => {
-  let outputDirectory: string;
+  let outDir: string;
 
   beforeEach(() => {
-    outputDirectory = fs.mkdtempSync(
-      path.join(os.tmpdir(), 'batfish-sitemap-')
-    );
-    fs.mkdirSync(path.join(outputDirectory, 'configuration'));
-    fs.mkdirSync(path.join(outputDirectory, 'api', 'types'), {
+    outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'batfish-sitemap-'));
+    fs.mkdirSync(path.join(outDir, 'configuration'));
+    fs.mkdirSync(path.join(outDir, 'api', 'types'), {
       recursive: true
     });
-    fs.writeFileSync(path.join(outputDirectory, 'index.html'), 'home');
+    fs.writeFileSync(path.join(outDir, 'index.html'), 'home');
     fs.writeFileSync(
-      path.join(outputDirectory, 'configuration', 'index.html'),
+      path.join(outDir, 'configuration', 'index.html'),
       'config'
     );
-    fs.writeFileSync(
-      path.join(outputDirectory, 'api', 'types', 'index.html'),
-      'types'
-    );
-    fs.writeFileSync(path.join(outputDirectory, '404.html'), 'not found');
+    fs.writeFileSync(path.join(outDir, 'api', 'types', 'index.html'), 'types');
+    fs.writeFileSync(path.join(outDir, '404.html'), 'not found');
   });
 
   afterEach(() => {
-    fs.rmSync(outputDirectory, { recursive: true, force: true });
+    fs.rmSync(outDir, { recursive: true, force: true });
   });
 
   test('writes canonical page URLs and skips the 404 page', async () => {
     await generateSitemap({
-      outputDirectory,
-      siteOrigin: 'https://example.com',
-      siteBasePath: '/batfish',
+      outDir,
+      origin: 'https://example.com',
+      base: '/batfish',
       sitemap: true
     } as any);
-    const sitemap = fs.readFileSync(
-      path.join(outputDirectory, 'sitemap.xml'),
-      'utf8'
-    );
+    const sitemap = fs.readFileSync(path.join(outDir, 'sitemap.xml'), 'utf8');
     const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
       (match) => match[1]
     );
@@ -53,13 +45,13 @@ describe('generateSitemap', () => {
   });
 
   test('emits xhtml alternates and escapes XML values', async () => {
-    fs.mkdirSync(path.join(outputDirectory, 'a&b'));
-    fs.writeFileSync(path.join(outputDirectory, 'a&b', 'index.html'), 'amp');
+    fs.mkdirSync(path.join(outDir, 'a&b'));
+    fs.writeFileSync(path.join(outDir, 'a&b', 'index.html'), 'amp');
     const alternatesSeen: string[] = [];
     await generateSitemap({
-      outputDirectory,
-      siteOrigin: 'https://example.com',
-      siteBasePath: '/batfish',
+      outDir,
+      origin: 'https://example.com',
+      base: '/batfish',
       sitemap: {
         alternates: (filepath: string) => {
           alternatesSeen.push(filepath);
@@ -78,10 +70,7 @@ describe('generateSitemap', () => {
         }
       }
     } as any);
-    const sitemap = fs.readFileSync(
-      path.join(outputDirectory, 'sitemap.xml'),
-      'utf8'
-    );
+    const sitemap = fs.readFileSync(path.join(outDir, 'sitemap.xml'), 'utf8');
     expect(sitemap).toContain('xmlns:xhtml="http://www.w3.org/1999/xhtml"');
     expect(sitemap).toContain(
       '<loc>https://example.com/batfish/configuration/</loc>'

@@ -16,9 +16,9 @@ front matter 中带有 `published: false` 的页面会被视为草稿页面。
 
 但是，如果你要处理*大量*数据；这些数据会被多个页面使用；而每个页面又不需要*全部*数据——你可能不希望把*所有*数据都打进 JS bundle，而是希望控制哪些数据进入哪些 bundle。
 
-这可以通过 [`dataSelectors`] 配置项实现。
-将数据存为 JSON 或 JS（放在项目任意位置），然后通过配置中的 [`dataSelectors`] 指定要注入各页面的数据。
-[`dataSelectors`] 也可以访问构建期数据，例如所有待编译页面的 front matter。
+这可以通过 [`data`] 配置项实现。
+将数据存为 JSON 或 JS（放在项目任意位置），然后通过配置中的 [`data`] 指定要注入各页面的数据。
+[`data`] 也可以访问构建期数据，例如所有待编译页面的 front matter。
 
 每个 data selector 都会生成一个模块，可通过 `import` 把返回值注入组件或页面。
 **每个 data selector 的返回值就是 `@israyyo/batfish/data/[selector-name-kebab-cased]` 模块的默认导出。**
@@ -33,7 +33,7 @@ import myBigData from './data/recipes';
 export default function config(): BatfishConfigInput {
   return {
     /* ... */
-    dataSelectors: {
+    data: {
       posts: (data) =>
         data.pages.filter((page) => /\/posts\//.test(page.path)),
       fancyDesserts: () => myBigData.recipes.desserts
@@ -101,7 +101,7 @@ export default function HomePage() {
 - 在页面的 `componentDidMount` 钩子中动态执行 `import(/* webpackMode: "eager" */ '../path/to/app')` 加载主应用组件。
   （`/* webpackMode: "eager" */` 告诉 Webpack 不要为该文件创建独立异步 chunk，而是合并进主客户端 bundle。）
 - 使用 [`webpack.static.ignore`] 阻止 '../path/to/app' 进入静态构建。
-- 将 [`staticHtmlInlineDeferCss`] 设为 `false`，避免出现未样式化内容闪烁。
+- 将 [`inlineCss`] 设为 `false`，避免出现未样式化内容闪烁。
 
 例如：
 
@@ -157,7 +157,7 @@ export default function config(): BatfishConfigInput {
 实现方式：
 
 - 使用 [`webpack.static.stubComponents`] stub 主应用组件。
-- 将 [`staticHtmlInlineDeferCss`] 设为 `false`，避免未样式化内容闪烁。
+- 将 [`inlineCss`] 设为 `false`，避免未样式化内容闪烁。
 
 例如：
 
@@ -245,11 +245,11 @@ Webpack 生态中还有其他类似工具。
 
 ## 页面级 CSS
 
-大多数时候，应通过 [`stylesheets`] 配置项为站点添加 CSS。
+大多数时候，应通过 [`styles`] 配置项为站点添加 CSS。
 但是，如果你添加了大量*并非广泛使用*的 CSS，可以选择按单个页面添加，而不是放进全站样式表。
 Batfish 内置了这种方式。
 
-如果在 [`pagesDirectory`] 中 `import` 一个 `.css` 文件，会得到一个 React 组件（无 props），可以直接在页面中渲染。
+如果在 [`srcDir`] 中 `import` 一个 `.css` 文件，会得到一个 React 组件（无 props），可以直接在页面中渲染。
 组件挂载时，样式表内容（经 PostCSS 与 [`postcss.plugins`] 处理）会插入到文档 `<head>` 的 `<style>` 标签中。
 组件卸载时，该 `<style>` 标签会被移除。
 
@@ -274,7 +274,7 @@ export default function SomePage() {
 ```
 
 **如果对导入 `.css` 文件有自定义处理偏好，可以关闭此行为。**
-将 [`pageSpecificCss`] 选项设为 `false`。
+将 [`pageCss`] 选项设为 `false`。
 
 ## 为 Markdown 页面生成目录
 
@@ -296,15 +296,15 @@ Markdown 页面的 front matter 会自动补充 `headings` 属性，包含 Markd
 
 [babel-plugin-transform-jsxtreme-markdown]: https://github.com/ohmyray/babel-plugin-transform-jsxtreme-markdown
 
-[`stylesheets`]: /zh/configuration/#stylesheets
+[`styles`]: /zh/configuration/#styles
 
-[`pagesdirectory`]: /zh/configuration/#pagesdirectory
+[`srcDir`]: /zh/configuration/#srcdir
 
 [`postcss.plugins`]: /zh/configuration/#postcssplugins
 
 [`production`]: /zh/configuration/#production
 
-[`dataselectors`]: /zh/configuration/#dataselectors
+[`data`]: /zh/configuration/#data
 
 [`spa`]: /zh/configuration/#spa
 
@@ -316,6 +316,6 @@ Markdown 页面的 front matter 会自动补充 `headings` 属性，包含 Markd
 
 [`webpack.static.stubcomponents`]: /zh/configuration/#webpackstaticstubcomponents
 
-[`statichtmlinlinedefercss`]: /zh/configuration/#statichtmlinlinedefercss
+[`inlineCss`]: /zh/configuration/#inlinecss
 
-[`pagespecificcss`]: /zh/configuration/#pagespecificcss
+[`pageCss`]: /zh/configuration/#pagecss

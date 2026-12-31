@@ -5,16 +5,14 @@ import { normalizeSitePlugins } from '../../../packages/core/src/config/site-plu
 import { loadSiteConfig } from '../../../packages/core/src/config/load-site-config';
 import BatfishConfigService from '../../../packages/core/src/cordis/services/config';
 
-const pagesDirectory = path.join(process.cwd(), 'test/core/config');
+const srcDir = path.join(process.cwd(), 'test/core/config');
 
 describe('SiteConfig Zod schema and named plugins', () => {
   test('validates top-level types and rejects unknown keys', () => {
-    expect(siteConfigSchema.safeParse({ siteBasePath: '/docs' }).success).toBe(
-      true
-    );
+    expect(siteConfigSchema.safeParse({ base: '/docs' }).success).toBe(true);
     const unknown = siteConfigSchema.safeParse({ notAConfigKey: true });
     expect(unknown.success).toBe(false);
-    const badType = siteConfigSchema.safeParse({ siteBasePath: 123 });
+    const badType = siteConfigSchema.safeParse({ base: 123 });
     expect(badType.success).toBe(false);
   });
 
@@ -28,7 +26,7 @@ describe('SiteConfig Zod schema and named plugins', () => {
         },
         babel: { plugins: ['/plugin.js'], presetEnv: { modules: false } },
         postcss: { plugins: [] },
-        markdownOptions: { precompile: true }
+        markdown: { precompile: true }
       }).success
     ).toBe(true);
     expect(
@@ -39,6 +37,41 @@ describe('SiteConfig Zod schema and named plugins', () => {
     );
     expect(
       siteConfigSchema.safeParse({ postcss: { plugin: [] } }).success
+    ).toBe(false);
+  });
+
+  test('accepts router, pages, and devtool groups and rejects unknown nested keys', () => {
+    expect(
+      siteConfigSchema.safeParse({
+        router: {
+          links: false,
+          prefetch: true,
+          progress: false,
+          scrollRestoration: true
+        },
+        pages: {
+          include: ['/docs/**'],
+          copy: ['static/**/*.md'],
+          ignore: ['**/*.txt']
+        },
+        devtool: {
+          development: 'cheap-module-source-map',
+          production: false
+        }
+      }).success
+    ).toBe(true);
+
+    expect(
+      siteConfigSchema.safeParse({ router: { hijackLinks: true } }).success
+    ).toBe(false);
+    expect(
+      siteConfigSchema.safeParse({ pages: { exclude: ['*.md'] } }).success
+    ).toBe(false);
+    expect(
+      siteConfigSchema.safeParse({ devtool: { development: true } }).success
+    ).toBe(false);
+    expect(
+      siteConfigSchema.safeParse({ devtool: { dev: 'source-map' } }).success
     ).toBe(false);
   });
 
@@ -65,8 +98,8 @@ describe('SiteConfig Zod schema and named plugins', () => {
   test('loads config through schema and exposes ConfigService contract', () => {
     const config = loadSiteConfig(
       {
-        siteBasePath: '/docs',
-        pagesDirectory,
+        base: '/docs',
+        srcDir,
         plugins: { demo: { plugin: function demo() {} } }
       },
       {
@@ -74,25 +107,25 @@ describe('SiteConfig Zod schema and named plugins', () => {
         validationOptions: { prepareTemporaryDirectory: false }
       }
     );
-    expect(config.siteBasePath).toBe('/docs');
+    expect(config.base).toBe('/docs');
     expect(Array.isArray(config.plugins)).toBe(true);
     const ctx = new Context();
     const service = new BatfishConfigService(ctx, {
       rawConfig: {
-        siteBasePath: '/docs',
-        pagesDirectory,
+        base: '/docs',
+        srcDir,
         plugins: { demo: { plugin: function demo() {} } }
       },
       projectDirectory: process.cwd(),
       validationOptions: { prepareTemporaryDirectory: false }
     });
     expect(service.siteConfig).toBe(service.config);
-    expect(service.get('siteBasePath')).toBe('/docs');
+    expect(service.get('base')).toBe('/docs');
     expect(
       service.load(
-        { siteBasePath: '/api', pagesDirectory },
+        { base: '/api', srcDir },
         { validationOptions: { prepareTemporaryDirectory: false } }
-      ).siteBasePath
+      ).base
     ).toBe('/api');
   });
 
@@ -101,7 +134,7 @@ describe('SiteConfig Zod schema and named plugins', () => {
       '../../../packages/core/src/config/load-site-config'
     );
     const standard = createSiteConfigStandardSchema()['~standard'];
-    const result = standard.validate({ siteBasePath: '/ok', pagesDirectory });
+    const result = standard.validate({ base: '/ok', srcDir });
     expect('value' in result).toBe(true);
   });
 });

@@ -4,12 +4,14 @@ exports[`writeContextModule > with 404 and some config variation 1`] = `
 "
           export const batfishContext = {
             selectedConfig: {
-              siteBasePath: "/different/base/path",
-              siteOrigin: "",
-              hijackLinks: false,
-              prefetchLinks: undefined,
-              routeProgress: undefined,
-              manageScrollRestoration: undefined
+              base: "/different/base/path",
+              origin: "",
+              router: {
+                links: false,
+                prefetch: true,
+                progress: true,
+                scrollRestoration: true
+              }
             },
             routes: [{
             path: "/404/",
@@ -52,12 +54,14 @@ exports[`writeContextModule > without 404 1`] = `
 "
           export const batfishContext = {
             selectedConfig: {
-              siteBasePath: "/fake/site/base/path",
-              siteOrigin: "https://www.fake-origin.com",
-              hijackLinks: true,
-              prefetchLinks: undefined,
-              routeProgress: undefined,
-              manageScrollRestoration: undefined
+              base: "/fake/site/base/path",
+              origin: "https://www.fake-origin.com",
+              router: {
+                links: true,
+                prefetch: true,
+                progress: true,
+                scrollRestoration: true
+              }
             },
             routes: [{
             path: "/one/",

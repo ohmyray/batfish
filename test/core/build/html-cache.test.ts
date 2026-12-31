@@ -23,20 +23,17 @@ import {
 
 describe('incremental HTML cache', () => {
   let root: string;
-  let outputDirectory: string;
-  let temporaryDirectory: string;
+  let outDir: string;
+  let cacheDir: string;
 
   beforeEach(() => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'batfish-html-cache-'));
-    outputDirectory = path.join(root, 'output');
-    temporaryDirectory = path.join(root, 'tmp');
-    fs.mkdirSync(path.join(outputDirectory, 'guide'), { recursive: true });
-    fs.mkdirSync(temporaryDirectory, { recursive: true });
-    fs.writeFileSync(path.join(outputDirectory, 'index.html'), 'index');
-    fs.writeFileSync(
-      path.join(outputDirectory, 'guide', 'index.html'),
-      'guide'
-    );
+    outDir = path.join(root, 'output');
+    cacheDir = path.join(root, 'tmp');
+    fs.mkdirSync(path.join(outDir, 'guide'), { recursive: true });
+    fs.mkdirSync(cacheDir, { recursive: true });
+    fs.writeFileSync(path.join(outDir, 'index.html'), 'index');
+    fs.writeFileSync(path.join(outDir, 'guide', 'index.html'), 'guide');
   });
 
   afterEach(() => {
@@ -45,14 +42,14 @@ describe('incremental HTML cache', () => {
 
   function createConfig(extra: Record<string, any> = {}): any {
     return {
-      outputDirectory,
-      temporaryDirectory,
-      siteBasePath: '/base/',
-      publicAssetsPath: 'assets',
+      outDir,
+      cacheDir,
+      base: '/base/',
+      assetsDir: 'assets',
       production: true,
       spa: false,
-      staticHtmlInlineDeferCss: false,
-      stylesheets: ['styles.css'],
+      inlineCss: false,
+      styles: ['styles.css'],
       inlineJs: [],
       ...extra
     };
@@ -124,15 +121,15 @@ describe('incremental HTML cache', () => {
     const key = computeHtmlCacheKey(config, { clientHash: 'c1' });
     await saveHtmlCache(config, key);
 
-    fs.rmSync(outputDirectory, { recursive: true, force: true });
-    fs.mkdirSync(outputDirectory, { recursive: true });
+    fs.rmSync(outDir, { recursive: true, force: true });
+    fs.mkdirSync(outDir, { recursive: true });
 
     expect(await restoreHtmlCache(config, key)).toBe(true);
+    expect(fs.readFileSync(path.join(outDir, 'index.html'), 'utf8')).toBe(
+      'index'
+    );
     expect(
-      fs.readFileSync(path.join(outputDirectory, 'index.html'), 'utf8')
-    ).toBe('index');
-    expect(
-      fs.readFileSync(path.join(outputDirectory, 'guide', 'index.html'), 'utf8')
+      fs.readFileSync(path.join(outDir, 'guide', 'index.html'), 'utf8')
     ).toBe('guide');
     expect(await restoreHtmlCache(config, 'unknown-key')).toBe(false);
   });
@@ -218,7 +215,7 @@ describe('incremental HTML cache', () => {
     const config = createConfig();
     const cacheDirectory = getPageCacheDirectory(config);
     expect(cacheDirectory).toContain(path.join('html-cache', 'v3', 'pages'));
-    const htmlPath = path.join(outputDirectory, 'index.html');
+    const htmlPath = path.join(outDir, 'index.html');
     fs.writeFileSync(
       htmlPath,
       `<script>${PAGE_CACHE_MANIFEST_PLACEHOLDER}</script><div>page</div>`
@@ -337,10 +334,10 @@ describe('incremental HTML cache', () => {
       true
     );
     expect(getCachedPageOutputFilePath(routes[2], config)).toBe(
-      path.join(outputDirectory, '404.html')
+      path.join(outDir, '404.html')
     );
 
-    fs.rmSync(outputDirectory, { recursive: true, force: true });
+    fs.rmSync(outDir, { recursive: true, force: true });
     const result = await restoreCachedPages({
       batfishConfig: config,
       cacheDirectory,
@@ -355,23 +352,21 @@ describe('incremental HTML cache', () => {
       renderedFiles: [],
       renderedPages: []
     });
-    expect(
-      fs.readFileSync(path.join(outputDirectory, 'index.html'), 'utf8')
-    ).toBe(
+    expect(fs.readFileSync(path.join(outDir, 'index.html'), 'utf8')).toBe(
       '<script>window.__manifest__ = 1;</script><link href="/base/assets/styles-new.css" /><div>home</div>'
     );
     expect(
-      fs.readFileSync(path.join(outputDirectory, 'guide', 'index.html'), 'utf8')
+      fs.readFileSync(path.join(outDir, 'guide', 'index.html'), 'utf8')
     ).toBe('<script>window.__manifest__ = 1;</script><div>guide</div>');
-    expect(
-      fs.readFileSync(path.join(outputDirectory, '404.html'), 'utf8')
-    ).toBe('<div>missing</div>');
+    expect(fs.readFileSync(path.join(outDir, '404.html'), 'utf8')).toBe(
+      '<div>missing</div>'
+    );
   });
 
   test('disables the CSS URL placeholder when CSS is inlined', () => {
     const config = createConfig({
       production: true,
-      staticHtmlInlineDeferCss: true
+      inlineCss: true
     });
     const cssPath = path.join(root, 'batfish-styles-aaa.css');
     fs.writeFileSync(cssPath, '.a { color: red; }');
@@ -398,7 +393,7 @@ describe('incremental HTML cache', () => {
   test('restores pages from the pre-inline CSS template cache', async () => {
     const config = createConfig({
       production: true,
-      staticHtmlInlineDeferCss: true
+      inlineCss: true
     });
     const templateCacheDirectory = getPageTemplateCacheDirectory(config);
     expect(templateCacheDirectory).toContain(
@@ -417,7 +412,7 @@ describe('incremental HTML cache', () => {
       path.join(templateCacheDirectory, 'guide-template.html'),
       `<html><head><link rel='stylesheet' href='${PAGE_CACHE_CSS_URL_PLACEHOLDER}' />${constants.INLINE_CSS_MARKER}</head><body>guide<script>${PAGE_CACHE_MANIFEST_PLACEHOLDER}</script></body></html>`
     );
-    fs.rmSync(outputDirectory, { recursive: true, force: true });
+    fs.rmSync(outDir, { recursive: true, force: true });
     const result = await restoreTemplatePages({
       batfishConfig: config,
       templateCacheDirectory,
@@ -429,13 +424,10 @@ describe('incremental HTML cache', () => {
       routes,
       cssUrl: '/base/assets/styles-new.css'
     });
-    const homeFile = path.join(outputDirectory, 'index.html');
+    const homeFile = path.join(outDir, 'index.html');
     expect(result).toEqual({
       totalPages: 2,
-      renderedFiles: [
-        path.join(outputDirectory, 'guide', 'index.html'),
-        homeFile
-      ],
+      renderedFiles: [path.join(outDir, 'guide', 'index.html'), homeFile],
       renderedPages: [
         {
           routePath: '/base/',
@@ -445,7 +437,7 @@ describe('incremental HTML cache', () => {
         {
           routePath: '/base/guide/',
           cacheKey: 'guide-final',
-          filePath: path.join(outputDirectory, 'guide', 'index.html')
+          filePath: path.join(outDir, 'guide', 'index.html')
         }
       ]
     });
@@ -457,7 +449,7 @@ describe('incremental HTML cache', () => {
   test('backfills missing template cache entries when restoring final pages', async () => {
     const config = createConfig({
       production: true,
-      staticHtmlInlineDeferCss: true
+      inlineCss: true
     });
     const cacheDirectory = getPageCacheDirectory(config);
     const templateCacheDirectory = getPageTemplateCacheDirectory(config);
@@ -466,7 +458,7 @@ describe('incremental HTML cache', () => {
     const finalHtml = `<html><head><link rel='stylesheet' href='${cssUrl}' /><style>.a{color:red}</style></head><body><script>${PAGE_CACHE_MANIFEST_PLACEHOLDER}</script></body></html>`;
     fs.mkdirSync(cacheDirectory, { recursive: true });
     fs.writeFileSync(path.join(cacheDirectory, 'home-final.html'), finalHtml);
-    fs.rmSync(outputDirectory, { recursive: true, force: true });
+    fs.rmSync(outDir, { recursive: true, force: true });
     await restoreCachedPages({
       batfishConfig: config,
       cacheDirectory,
@@ -488,9 +480,7 @@ describe('incremental HTML cache', () => {
     ).toBe(
       `<html><head><link rel='stylesheet' href='${PAGE_CACHE_CSS_URL_PLACEHOLDER}' />${constants.INLINE_CSS_MARKER}</head><body><script>${PAGE_CACHE_MANIFEST_PLACEHOLDER}</script></body></html>`
     );
-    expect(
-      fs.readFileSync(path.join(outputDirectory, 'index.html'), 'utf8')
-    ).toBe(
+    expect(fs.readFileSync(path.join(outDir, 'index.html'), 'utf8')).toBe(
       `<html><head><link rel='stylesheet' href='${cssUrl}' /><style>.a{color:red}</style></head><body><script>window.__manifest__ = 1;</script></body></html>`
     );
 
@@ -522,7 +512,7 @@ describe('incremental HTML cache', () => {
   test('stores CSS URL placeholders in page cache and injects the current CSS URL into final HTML', async () => {
     const config = createConfig();
     const cacheDirectory = getPageCacheDirectory(config);
-    const htmlPath = path.join(outputDirectory, 'index.html');
+    const htmlPath = path.join(outDir, 'index.html');
     fs.writeFileSync(
       htmlPath,
       `<link rel="stylesheet" href="${PAGE_CACHE_CSS_URL_PLACEHOLDER}" /><script>${PAGE_CACHE_MANIFEST_PLACEHOLDER}</script><div>page</div>`

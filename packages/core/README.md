@@ -43,7 +43,7 @@ See [`docs/node-api.md`](../../docs/node-api.md) and
 
 - `src/commands` — `start`, `build`, `serve-static`, and `write-babelrc` entry
   points.
-- `src/config` — configuration validation, Babel/browserslist helpers, and
+- `src/config` — configuration validation, Babel/browsers helpers, and
   `postcss/` plugins used by the stylesheet and HTML pipelines.
 - `src/cordis` — Cordis composition root, split into `plugins/`, `services/`,
   and `helpers/`.

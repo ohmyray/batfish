@@ -70,10 +70,10 @@ vi.mock('../../../packages/core/src/config/validate-config', () => {
   const fn: any = vi.fn(() => fn.mockValidatedConfig);
   fn.mockValidatedConfig = {
     port: 6666,
-    publicAssetsPath: 'assets',
-    outputDirectory: '/mock/output',
-    pagesDirectory: '/mock/pages',
-    stylesheets: [],
+    assetsDir: 'assets',
+    outDir: '/mock/output',
+    srcDir: '/mock/pages',
+    styles: [],
     verbose: false
   };
   return { default: fn };

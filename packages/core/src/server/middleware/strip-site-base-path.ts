@@ -7,9 +7,9 @@ export function stripUrlPrefix(url: string, prefix: string) {
   return url;
 }
 
-export default function stripSiteBasePath(siteBasePath: string) {
+export default function stripSiteBasePath(base: string) {
   return (req: any, res: any, next: any) => {
-    req.url = stripUrlPrefix(req.url, siteBasePath);
+    req.url = stripUrlPrefix(req.url, base);
     next();
   };
 }

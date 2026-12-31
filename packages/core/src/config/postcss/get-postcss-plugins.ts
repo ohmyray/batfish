@@ -29,7 +29,7 @@ function getPostcssPlugins(
   options: { minify?: boolean } = {}
 ) {
   let list: any[] = [
-    // Copy all url-referenced assets to the outputDirectory.
+    // Copy all url-referenced assets to the outDir.
     createLazyPostcssUrlPlugin({
       url: 'copy',
       assetsPath: './',
@@ -48,8 +48,8 @@ function getPostcssPlugins(
           return asset.url;
         }
         return joinUrlParts(
-          batfishConfig.siteBasePath,
-          batfishConfig.publicAssetsPath,
+          batfishConfig.base,
+          batfishConfig.assetsDir,
           decodedUrl
         );
       }

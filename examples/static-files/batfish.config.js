@@ -1,6 +1,8 @@
 module.exports = () => {
   return {
-    unprocessedPageFiles: ['static/**/*.md', 'static/not-page.js'],
-    ignoreWithinPagesDirectory: ['**/*.txt', '*.xyz']
+    pages: {
+      copy: ['static/**/*.md', 'static/not-page.js'],
+      ignore: ['**/*.txt', '*.xyz']
+    }
   };
 };

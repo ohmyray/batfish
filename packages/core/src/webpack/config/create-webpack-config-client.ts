@@ -32,18 +32,15 @@ function createWebpackConfigClient(
   options?: any,
   content?: BatfishContentContract
 ) {
-  // Resolve these peerDependencies from the pagesDirectory so we are sure
+  // Resolve these peerDependencies from the srcDir so we are sure
   // to get the same version that the pages are getting. Alias them below.
-  const reactPath = resolveModuleDirectoryFrom(
-    batfishConfig.pagesDirectory,
-    'react'
-  );
+  const reactPath = resolveModuleDirectoryFrom(batfishConfig.srcDir, 'react');
   const reactDomPath = resolveModuleDirectoryFrom(
-    batfishConfig.pagesDirectory,
+    batfishConfig.srcDir,
     'react-dom'
   );
   const reactHelmetPath = resolveModuleDirectoryFrom(
-    batfishConfig.pagesDirectory,
+    batfishConfig.srcDir,
     'react-helmet'
   );
   const baseOptions = { target: constants.TARGET_BROWSER };
@@ -51,18 +48,18 @@ function createWebpackConfigClient(
     ? createWebpackConfigBase(batfishConfig, baseOptions, content)
     : createWebpackConfigBase(batfishConfig, baseOptions);
   return basePromise.then((baseConfig: any) => {
-    let vendorModules = [reactPath, reactDomPath, reactHelmetPath];
+    let vendor = [reactPath, reactDomPath, reactHelmetPath];
     if (!batfishConfig.spa) {
-      vendorModules.push(
+      vendor.push(
         require.resolve('@mapbox/scroll-restorer'),
         require.resolve('@mapbox/link-hijacker')
       );
     }
-    if (batfishConfig.includePromisePolyfill) {
-      vendorModules.unshift(require.resolve('es6-promise/auto'));
+    if (batfishConfig.promisePolyfill) {
+      vendor.unshift(require.resolve('es6-promise/auto'));
     }
-    if (batfishConfig.vendorModules !== undefined) {
-      vendorModules = vendorModules.concat(batfishConfig.vendorModules);
+    if (batfishConfig.vendor !== undefined) {
+      vendor = vendor.concat(batfishConfig.vendor);
     }
 
     const clientPlugins = [
@@ -70,7 +67,7 @@ function createWebpackConfigClient(
       // This is used in build processes to grab built files, whose names
       // include hashes so cannot be known without this dictionary.
       new AssetsManifestPlugin({
-        path: path.resolve(batfishConfig.outputDirectory),
+        path: path.resolve(batfishConfig.outDir),
         filename: 'assets.json',
         processOutput: (x: any) => JSON.stringify(x, null, 2)
       }),
@@ -83,9 +80,9 @@ function createWebpackConfigClient(
       })
     ].concat(batfishConfig.webpack.plugins || []);
 
-    // Modern browsers in Batfish's default browserslist include Promise and
+    // Modern browsers in Batfish's default browsers include Promise and
     // Array iterator. Legacy Promise support remains controlled explicitly by
-    // includePromisePolyfill instead of shipping duplicate polyfills.
+    // promisePolyfill instead of shipping duplicate polyfills.
     const appEntry: string[] = [];
     if (!batfishConfig.production && batfishConfig.inlineJs) {
       batfishConfig.inlineJs.forEach((jsData: any) => {
@@ -102,7 +99,7 @@ function createWebpackConfigClient(
     const clientConfig = {
       entry: {
         app: appEntry,
-        vendor: vendorModules
+        vendor: vendor
       },
       output: {
         filename: !batfishConfig.production

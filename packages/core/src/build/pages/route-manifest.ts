@@ -12,7 +12,7 @@ export interface BatfishRouteManifestEntry {
 }
 
 export function getRouteManifestPath(batfishConfig: BatfishConfig): string {
-  return path.join(batfishConfig.temporaryDirectory, ROUTE_MANIFEST_FILENAME);
+  return path.join(batfishConfig.cacheDir, ROUTE_MANIFEST_FILENAME);
 }
 
 export async function readRouteManifest(

@@ -10,7 +10,7 @@ export interface BatfishOptions {
   /** Compilation target used when creating Babel/Rspack configuration. */
   target?: BatfishTarget | string;
   /** Destination directory for generated files. */
-  outputDirectory?: string;
+  outDir?: string;
   /** Root directory used to resolve project defaults. */
   projectDirectory?: string;
   /** Whether client routing should push new history entries. */
@@ -57,7 +57,7 @@ export interface BatfishWatcherOptions extends BatfishOptions {
   onReload?: (event: BatfishReloadEvent) => void;
 }
 
-/** A stylesheet entry accepted by `stylesheets`; arrays may be nested. */
+/** A stylesheet entry accepted by `styles`; arrays may be nested. */
 export type BatfishStylesheet = string | BatfishStylesheet[];
 
 /** A Babel plugin or preset entry accepted by Batfish configuration. */
@@ -98,7 +98,7 @@ export interface BatfishSitemapAlternate {
 
 /**
  * Return alternate-language URLs for a site-relative output path.
- * The pathname has no leading slash or `siteBasePath`, e.g. `''`,
+ * The pathname has no leading slash or `base`, e.g. `''`,
  * `'configuration/'`, or `'zh/configuration/'`.
  */
 export type BatfishSitemapAlternateResolver = (
@@ -211,40 +211,55 @@ export interface BatfishPostcssConfig {
   plugins: BatfishPostcssPlugin[];
 }
 
-/**
- * Legacy flat configuration keys accepted for backwards compatibility.
- *
- * Prefer the grouped `webpack`, `babel`, and `postcss` options.
- */
-export interface LegacySiteConfigInput {
-  /** @deprecated Use `webpack.loaders`. */
-  webpackLoaders?: Record<string, any>[];
-  /** @deprecated Use `webpack.plugins`. */
-  webpackPlugins?: any[];
-  /** @deprecated Use `webpack.static.ignore`. */
-  webpackStaticIgnore?: any;
-  /** @deprecated Use `webpack.static.stubComponents`. */
-  webpackStaticStubReactComponent?: string[];
-  /** @deprecated Use `webpack.clientTransform`. */
-  webpackConfigClientTransform?: BatfishWebpackConfigClientTransform;
-  /** @deprecated Use `webpack.staticTransform`. */
-  webpackConfigStaticTransform?: BatfishWebpackConfigStaticTransform;
-  /** @deprecated Use `webpack.stats`. */
-  webpackStats?: boolean;
-  /** @deprecated Use `babel.plugins`. */
-  babelPlugins?: BatfishBabelSetting[];
-  /** @deprecated Use `babel.presets`. */
-  babelPresets?: BatfishBabelSetting[];
-  /** @deprecated Use `babel.presetEnv`. */
-  babelPresetEnvOptions?: Record<string, any>;
-  /** @deprecated Use `babel.exclude`. */
-  babelExclude?: any;
-  /** @deprecated Use `babel.include`. */
-  babelInclude?: any[];
-  /** @deprecated Use `postcss.plugins`. */
-  postcssPlugins?: BatfishPostcssPluginsInput;
-  /** @deprecated Use `markdownOptions`. */
-  jsxtremeMarkdownOptions?: Record<string, any>;
+/** Client-side router behavior accepted under `router`. */
+export interface BatfishRouterConfigInput {
+  /** Whether internal links are intercepted for client-side navigation. */
+  links?: boolean;
+  /** Whether internal links prefetch their page chunk on hover, focus, or touch. */
+  prefetch?: boolean;
+  /** Whether a slim progress bar is shown during slow route transitions. */
+  progress?: boolean;
+  /** Whether Batfish manages browser scroll restoration on navigation. */
+  scrollRestoration?: boolean;
+}
+
+/** Resolved client-side router behavior. */
+export interface BatfishRouterConfig {
+  links: boolean;
+  prefetch: boolean;
+  progress: boolean;
+  scrollRestoration: boolean;
+}
+
+/** Rspack devtool settings accepted under `devtool`. */
+export interface BatfishDevtoolConfigInput {
+  /** Devtool value for development builds; `false` disables source maps. */
+  development?: string | false;
+  /** Devtool value for production builds; `false` disables source maps. */
+  production?: string | false;
+}
+
+/** Resolved Rspack devtool settings. */
+export interface BatfishDevtoolConfig {
+  development: string | false;
+  production: string | false;
+}
+
+/** Files under `srcDir` handled as pages, copied verbatim, or ignored. */
+export interface BatfishPagesConfigInput {
+  /** Page globs to include in the build. */
+  include?: string[];
+  /** Page globs copied to the output verbatim instead of compiled as pages. */
+  copy?: string[];
+  /** Globs for files inside `srcDir` that should not be copied to the output. */
+  ignore?: string[];
+}
+
+/** Resolved page matching and copying options. */
+export interface BatfishPagesConfig {
+  include?: string[];
+  copy?: string[];
+  ignore?: string[];
 }
 
 /**
@@ -254,43 +269,31 @@ export interface LegacySiteConfigInput {
  */
 export interface SiteConfigInput {
   /** Root-relative base path where the site will be deployed. */
-  siteBasePath?: string;
+  base?: string;
   /** Origin where the site will be deployed. */
-  siteOrigin?: string;
+  origin?: string;
   /** Folder name for generated static assets. */
-  publicAssetsPath?: string;
+  assetsDir?: string;
   /** Absolute path to a component wrapping the root application. */
-  applicationWrapperPath?: string;
+  appWrapper?: string;
   /** Stylesheet URLs, absolute paths, or globs, possibly nested arrays. */
-  stylesheets?: BatfishStylesheet[];
+  styles?: BatfishStylesheet[];
   /** Browserslist query or list used for production/client builds. */
-  browserslist?: string | string[];
+  browsers?: string | string[];
   /** Browserslist query, list, or `false` for development builds. */
-  devBrowserslist?: string | string[] | false;
+  devBrowsers?: string | string[] | false;
   /** Absolute path to the pages source directory. */
-  pagesDirectory?: string;
+  srcDir?: string;
   /** Absolute path to the static build output directory. */
-  outputDirectory?: string;
+  outDir?: string;
   /** Absolute path to the temporary working directory. */
-  temporaryDirectory?: string;
+  cacheDir?: string;
   /** Map of data selector ids to functions returning JSON-serializable data. */
-  dataSelectors?: Record<string, (siteData: BatfishSiteData) => unknown>;
+  data?: Record<string, (siteData: BatfishSiteData) => unknown>;
   /** Extra modules to include in the client vendor bundle. */
-  vendorModules?: string[];
-  /** Whether to install link hijacking for client-side navigation. */
-  hijackLinks?: boolean;
-  /**
-   * Whether internal links prefetch their page chunk on hover, focus, or touch
-   * intent. Only active when link hijacking is enabled.
-   */
-  prefetchLinks?: boolean;
-  /**
-   * Whether to show a slim top progress bar during slow client-side route
-   * transitions. Style it with the `--batfish-route-progress-color` CSS variable.
-   */
-  routeProgress?: boolean;
-  /** Whether to manage browser scroll restoration on navigation. */
-  manageScrollRestoration?: boolean;
+  vendor?: string[];
+  /** Client-side router behavior grouped by purpose. */
+  router?: BatfishRouterConfigInput;
   /** Rspack build extensions grouped by purpose. */
   webpack?: BatfishWebpackConfigInput;
   /** Extra Cordis plugins loaded before a Batfish command runs. */
@@ -300,35 +303,31 @@ export interface SiteConfigInput {
   /** PostCSS extensions grouped by purpose. */
   postcss?: BatfishPostcssConfigInput;
   /** File extensions handled by file-loader, or a function transforming defaults. */
-  fileLoaderExtensions?: string[] | ((defaults: string[]) => string[]);
+  assetsInclude?: string[] | ((defaults: string[]) => string[]);
   /** Options for `@mapbox/jsxtreme-markdown-loader`. */
-  markdownOptions?: Record<string, any>;
+  markdown?: Record<string, any>;
   /** Whether CSS imported from pages is handled per-page. */
-  pageSpecificCss?: boolean;
+  pageCss?: boolean;
   /** Whether static HTML inlines required CSS and defers the rest. */
-  staticHtmlInlineDeferCss?: boolean;
+  inlineCss?: boolean;
   /** Whether to include the Promise polyfill in client entries. */
-  includePromisePolyfill?: boolean;
+  promisePolyfill?: boolean;
   /** JavaScript files to inline into generated static HTML. */
   inlineJs?: BatfishInlineJsEntry[];
   /** Whether to build with production optimizations. */
   production?: boolean;
-  /** Devtool setting for development builds; `false` disables source maps. */
-  developmentDevtool?: string | false;
-  /** Devtool setting for production builds; `false` disables source maps. */
-  productionDevtool?: string | false;
-  /** Whether to clear `outputDirectory` before building. */
-  clearOutputDirectory?: boolean;
+  /** Rspack devtool settings grouped by build mode. */
+  devtool?: BatfishDevtoolConfigInput;
+  /** Whether to clear `outDir` before building. */
+  emptyOutDir?: boolean;
   /**
    * Whether to cache rendered static HTML per page and skip completely
    * unchanged builds when compilation, asset, CSS, and configuration inputs
    * are unchanged.
    */
   incremental?: boolean;
-  /** Page globs excluded from page compilation. */
-  unprocessedPageFiles?: string[];
-  /** Globs within pages directory ignored by page discovery. */
-  ignoreWithinPagesDirectory?: string[];
+  /** Page matching and copying options grouped under `pages`. */
+  pages?: BatfishPagesConfigInput;
   /** Preferred development server port. */
   port?: number;
   /** Whether to log extra build diagnostics. */
@@ -337,12 +336,10 @@ export interface SiteConfigInput {
   spa?: boolean;
   /** Sitemap switch or options. */
   sitemap?: boolean | BatfishSitemapOptions;
-  /** Page globs to include in the build. */
-  includePages?: string[];
 }
 
-/** @deprecated Use `SiteConfigInput`. Legacy flat keys remain accepted. */
-export type BatfishConfigInput = SiteConfigInput & LegacySiteConfigInput;
+/** @deprecated Use `SiteConfigInput`. */
+export type BatfishConfigInput = SiteConfigInput;
 
 /**
  * Fully validated Batfish configuration with defaults applied.
@@ -350,44 +347,38 @@ export type BatfishConfigInput = SiteConfigInput & LegacySiteConfigInput;
  * Properties that have no default remain optional.
  */
 export interface SiteConfig {
-  siteBasePath: string;
-  siteOrigin?: string;
-  publicAssetsPath: string;
-  applicationWrapperPath: string;
-  stylesheets: BatfishStylesheet[];
-  browserslist: string | string[];
-  devBrowserslist: string | string[] | false;
-  pagesDirectory: string;
-  outputDirectory: string;
-  temporaryDirectory: string;
-  dataSelectors?: Record<string, (siteData: BatfishSiteData) => unknown>;
-  vendorModules?: string[];
-  hijackLinks: boolean;
-  prefetchLinks: boolean;
-  routeProgress: boolean;
-  manageScrollRestoration: boolean;
+  base: string;
+  origin?: string;
+  assetsDir: string;
+  appWrapper: string;
+  styles: BatfishStylesheet[];
+  browsers: string | string[];
+  devBrowsers: string | string[] | false;
+  srcDir: string;
+  outDir: string;
+  cacheDir: string;
+  data?: Record<string, (siteData: BatfishSiteData) => unknown>;
+  vendor?: string[];
+  router: BatfishRouterConfig;
   webpack: BatfishWebpackConfig;
   plugins?: SiteConfigPlugins;
   babel: BatfishBabelConfig;
   postcss: BatfishPostcssConfig;
-  fileLoaderExtensions: string[];
-  markdownOptions: Record<string, any>;
-  pageSpecificCss: boolean;
-  staticHtmlInlineDeferCss: boolean;
-  includePromisePolyfill: boolean;
+  assetsInclude: string[];
+  markdown: Record<string, any>;
+  pageCss: boolean;
+  inlineCss: boolean;
+  promisePolyfill: boolean;
   inlineJs?: BatfishInlineJsEntry[];
   production: boolean;
-  developmentDevtool: string | false;
-  productionDevtool: string | false;
-  clearOutputDirectory: boolean;
+  devtool: BatfishDevtoolConfig;
+  emptyOutDir: boolean;
   incremental: boolean;
-  unprocessedPageFiles?: string[];
-  ignoreWithinPagesDirectory?: string[];
+  pages: BatfishPagesConfig;
   port: number;
   verbose: boolean;
   spa: boolean;
   sitemap: boolean | BatfishSitemapOptions;
-  includePages?: string[];
 }
 
 /** @deprecated Use `SiteConfig`. */
@@ -410,12 +401,9 @@ export interface BatfishConfigServiceOptions {
 
 /** Resolved settings sent to the client application context module. */
 export interface BatfishSelectedConfig {
-  siteBasePath: string;
-  siteOrigin: string;
-  hijackLinks: boolean;
-  prefetchLinks: boolean;
-  routeProgress: boolean;
-  manageScrollRestoration: boolean;
+  base: string;
+  origin: string;
+  router: BatfishRouterConfig;
 }
 
 /** Options for the `createApp` Cordis application entry point. */
@@ -430,7 +418,7 @@ export interface BatfishAppOptions {
 
 /** Options accepted by `writeBabelrc` and the `batfishBabelrc` service. */
 export interface BatfishWriteBabelrcOptions {
-  outputDirectory?: string;
+  outDir?: string;
   projectDirectory?: string;
   target?: BatfishTarget | string;
 }

@@ -50,12 +50,12 @@ export default class BatfishHtml extends Service {
   }
 
   async inlineCss(
-    outputDirectory: string,
+    outDir: string,
     cssFilename: string,
     options: BatfishOptions
   ): Promise<void> {
     const inlineCss = await loadInlineCss();
-    return inlineCss(outputDirectory, cssFilename, options);
+    return inlineCss(outDir, cssFilename, options);
   }
 
   async generateSitemap(config: BatfishConfig): Promise<void> {

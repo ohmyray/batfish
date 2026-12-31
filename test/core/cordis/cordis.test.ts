@@ -91,12 +91,12 @@ vi.mock('../../../packages/core/src/config/validate-config', () => {
 describe('Cordis runtime', () => {
   beforeEach(() => {
     mockvalidateConfig.mockValidatedConfig = {
-      outputDirectory: '/mock/output',
-      publicAssetsPath: 'assets',
+      outDir: '/mock/output',
+      assetsDir: 'assets',
       production: true,
       verbose: false,
-      staticHtmlInlineDeferCss: false,
-      stylesheets: [],
+      inlineCss: false,
+      styles: [],
       sitemap: false,
       webpack: { stats: false }
     };
@@ -149,7 +149,7 @@ describe('Cordis runtime', () => {
         calls.push('apply');
         ctx.effect(() => () => calls.push('disposed'));
         ctx.on('batfish/build/before', (config: any) => {
-          calls.push(['before', config.outputDirectory]);
+          calls.push(['before', config.outDir]);
         });
         ctx.on('batfish/build/after', () => {
           calls.push('after');

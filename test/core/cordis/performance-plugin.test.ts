@@ -9,7 +9,7 @@ describe('PerformancePlugin', () => {
     return createBatfishApp({
       projectDirectory: process.cwd(),
       rawConfig: {
-        pagesDirectory: path.join(process.cwd(), 'test/core/cordis'),
+        srcDir: path.join(process.cwd(), 'test/core/cordis'),
         verbose
       },
       validationOptions: { prepareTemporaryDirectory: false }

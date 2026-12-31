@@ -16,6 +16,7 @@ import {
   THEME_STORAGE_KEY,
   siteAssetPath
 } from '../site-meta';
+import { GitHubIcon, GlobeIcon, MoonIcon, SunIcon } from './icons';
 import { DocsSearch } from './search-dialog';
 
 type Theme = 'light' | 'dark';
@@ -33,6 +34,15 @@ function getPreferredTheme(): Theme {
     : 'light';
 }
 
+function updateThemeColor(theme: Theme) {
+  const meta = document.querySelector<HTMLMetaElement>(
+    'meta[name="theme-color"]'
+  );
+  if (meta) {
+    meta.content = theme === 'dark' ? '#0b1220' : '#3e6b9c';
+  }
+}
+
 export function ThemeToggle(props: { locale: Locale }) {
   const [theme, setTheme] = useState<Theme | null>(null);
   const strings = getSiteStrings(props.locale);
@@ -40,6 +50,7 @@ export function ThemeToggle(props: { locale: Locale }) {
   useEffect(() => {
     const initialTheme = getPreferredTheme();
     document.documentElement.dataset.theme = initialTheme;
+    updateThemeColor(initialTheme);
     // Sync React state with the theme that the inline head script applied
     // before hydration; server-rendered markup stays theme-neutral.
     // oxlint-disable-next-line react/set-state-in-effect
@@ -50,6 +61,7 @@ export function ThemeToggle(props: { locale: Locale }) {
     const nextTheme: Theme = theme === 'dark' ? 'light' : 'dark';
     setTheme(nextTheme);
     document.documentElement.dataset.theme = nextTheme;
+    updateThemeColor(nextTheme);
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
     } catch {
@@ -69,8 +81,6 @@ export function ThemeToggle(props: { locale: Locale }) {
       : theme === 'light'
       ? strings.theme.switchToDark
       : strings.theme.switchToTheme;
-  const icon = theme === 'dark' ? '\u2600' : '\u263E';
-
   return (
     <button
       type="button"
@@ -80,57 +90,10 @@ export function ThemeToggle(props: { locale: Locale }) {
       title={actionLabel}
     >
       <span className="theme-toggle-icon" aria-hidden="true">
-        {icon}
+        {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
       </span>
       <span className="theme-toggle-label">{label}</span>
     </button>
-  );
-}
-
-function GitHubIcon() {
-  return (
-    <svg
-      className="icon"
-      viewBox="0 0 16 16"
-      width="16"
-      height="16"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path
-        fill="currentColor"
-        d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38v-1.33c-2.23.49-2.7-1.07-2.7-1.07-.36-.93-.89-1.18-.89-1.18-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.34.67.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"
-      />
-    </svg>
-  );
-}
-
-function GlobeIcon() {
-  return (
-    <svg
-      className="icon"
-      viewBox="0 0 16 16"
-      width="15"
-      height="15"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <circle
-        cx="8"
-        cy="8"
-        r="5.8"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.4"
-      />
-      <path
-        d="M2.6 8h10.8M8 2.2c1.8 1.8 2.7 3.7 2.7 5.8S9.8 12 8 13.8C6.2 12 5.3 10.1 5.3 8S6.2 4 8 2.2Z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.3"
-        strokeLinecap="round"
-      />
-    </svg>
   );
 }
 

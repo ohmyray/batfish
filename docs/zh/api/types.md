@@ -134,7 +134,7 @@ Batfish 运行时触发的类型安全 Cordis 事件负载映射，对应 `Batfi
 
 ### `BatfishOptions`
 
-Batfish Node API 接受的共享命令与辅助选项，包含 `target`、`outputDirectory`、`projectDirectory`、`pushState`、`scrollToTop`、`onError`、`onNotification`、`onFirstCompile` 以及字符串索引签名。
+Batfish Node API 接受的共享命令与辅助选项，包含 `target`、`outDir`、`projectDirectory`、`pushState`、`scrollToTop`、`onError`、`onNotification`、`onFirstCompile` 以及字符串索引签名。
 
 ### `BatfishValidationOptions`
 
@@ -146,7 +146,7 @@ Batfish Node API 接受的共享命令与辅助选项，包含 `target`、`outpu
 
 ### `BatfishStylesheet`
 
-`stylesheets` 接受的样式表条目，支持嵌套数组：
+`styles` 接受的样式表条目，支持嵌套数组：
 
 ```ts
 type BatfishStylesheet = string | BatfishStylesheet[];
@@ -189,7 +189,7 @@ sitemap 中一条语言替代链接：`hreflang` 为 BCP 47 语言标签，`href
 
 ### `BatfishSitemapAlternateResolver`
 
-`(pathname: string) => BatfishSitemapAlternate[] | undefined`，`pathname` 不含前导斜杠和 `siteBasePath`。
+`(pathname: string) => BatfishSitemapAlternate[] | undefined`，`pathname` 不含前导斜杠和 `base`。
 
 ### `BatfishWebpackConfigClientTransform`
 
@@ -217,51 +217,45 @@ type BatfishCordisPlugin = Component | BatfishPluginEntry;
 
 | 成员 | 类型 | 说明 |
 | --- | --- | --- |
-| `siteBasePath?` | `string` | 站点部署的根相对基础路径。 |
-| `siteOrigin?` | `string` | 站点部署的源。 |
-| `publicAssetsPath?` | `string` | 生成静态资源的目录名。 |
-| `applicationWrapperPath?` | `string` | 包裹根应用的组件绝对路径。 |
-| `stylesheets?` | `BatfishStylesheet[]` | 样式表 URL、绝对路径或 glob，可嵌套数组。 |
-| `browserslist?` | `string \| string[]` | 生产/客户端构建使用的 Browserslist 查询。 |
-| `devBrowserslist?` | `string \| string[] \| false` | 开发构建使用的 Browserslist 查询或 `false`。 |
-| `pagesDirectory?` | `string` | 页面源码目录绝对路径。 |
-| `outputDirectory?` | `string` | 静态构建输出目录绝对路径。 |
-| `temporaryDirectory?` | `string` | 临时工作目录绝对路径。 |
-| `dataSelectors?` | `Record<string, (siteData: BatfishSiteData) => unknown>` | 数据 selector 函数映射。 |
-| `vendorModules?` | `string[]` | 额外加入客户端 vendor bundle 的模块。 |
-| `hijackLinks?` | `boolean` | 是否启用客户端导航链接劫持。 |
-| `prefetchLinks?` | `boolean` | 内部链接在悬停、聚焦或触摸时是否预取页面 chunk；仅在启用了链接劫持时生效。 |
-| `routeProgress?` | `boolean` | 较慢的客户端路由切换期间是否显示顶部细进度条；可通过 `--batfish-route-progress-color` 定制颜色。 |
-| `manageScrollRestoration?` | `boolean` | 导航时是否管理浏览器滚动恢复。 |
+| `base?` | `string` | 站点部署的根相对基础路径（同 VitePress/Vite 的 `base`）。 |
+| `origin?` | `string` | 站点部署的源。 |
+| `assetsDir?` | `string` | 生成静态资源的目录名。 |
+| `appWrapper?` | `string` | 包裹根应用的组件绝对路径。 |
+| `styles?` | `BatfishStylesheet[]` | 样式表 URL、绝对路径或 glob，可嵌套数组。 |
+| `browsers?` | `string \| string[]` | 生产/客户端构建使用的 Browserslist 查询。 |
+| `devBrowsers?` | `string \| string[] \| false` | 开发构建使用的 Browserslist 查询或 `false`。 |
+| `srcDir?` | `string` | 页面源码目录绝对路径。 |
+| `outDir?` | `string` | 静态构建输出目录绝对路径。 |
+| `cacheDir?` | `string` | 缓存与临时工作目录绝对路径。 |
+| `data?` | `Record<string, (siteData: BatfishSiteData) => unknown>` | 数据 selector 函数映射。 |
+| `vendor?` | `string[]` | 额外加入客户端 vendor bundle 的模块。 |
+| `router?` | `BatfishRouterConfigInput` | 按用途分组的客户端路由行为。 |
 | `webpack?` | `BatfishWebpackConfigInput` | 按用途分组的 Rspack 构建扩展。 |
 | `plugins?` | `SiteConfigPluginsInput` | 命令运行前加载的额外 Cordis 插件。 |
 | `babel?` | `BatfishBabelConfigInput` | 按用途分组的 Babel loader 扩展。 |
 | `postcss?` | `BatfishPostcssConfigInput` | 按用途分组的 PostCSS 扩展。 |
-| `fileLoaderExtensions?` | `string[] \| ((defaults: string[]) => string[])` | file-loader 处理的扩展名或其转换函数。 |
-| `markdownOptions?` | `Record<string, any>` | `@mapbox/jsxtreme-markdown-loader` 的选项。 |
-| `pageSpecificCss?` | `boolean` | 是否按页面处理从页面导入的 CSS。 |
-| `staticHtmlInlineDeferCss?` | `boolean` | 静态 HTML 是否内联所需 CSS 并延迟其余 CSS。 |
-| `includePromisePolyfill?` | `boolean` | 是否在客户端入口包含 Promise polyfill。 |
+| `assetsInclude?` | `string[] \| ((defaults: string[]) => string[])` | file-loader 处理的扩展名或其转换函数。 |
+| `markdown?` | `Record<string, any>` | `@mapbox/jsxtreme-markdown-loader` 的选项。 |
+| `pageCss?` | `boolean` | 是否按页面处理从页面导入的 CSS。 |
+| `inlineCss?` | `boolean` | 静态 HTML 是否内联所需 CSS 并延迟其余 CSS。 |
+| `promisePolyfill?` | `boolean` | 是否在客户端入口包含 Promise polyfill。 |
 | `inlineJs?` | `BatfishInlineJsEntry[]` | 内联进静态 HTML 的 JS 文件。 |
 | `production?` | `boolean` | 是否启用生产优化构建。 |
-| `developmentDevtool?` | `string \| false` | 开发构建的 devtool；`false` 关闭 source map。 |
-| `productionDevtool?` | `string \| false` | 生产构建的 devtool；`false` 关闭 source map。 |
-| `clearOutputDirectory?` | `boolean` | 构建前是否清空 `outputDirectory`。 |
+| `devtool?` | `BatfishDevtoolConfigInput` | 按构建模式分组的 Rspack devtool 设置。 |
+| `emptyOutDir?` | `boolean` | 构建前是否清空 `outDir`。 |
 | `incremental?` | `boolean` | 是否按页面缓存静态 HTML，并在编译、资源、CSS 与配置输入未变化时跳过完全未变化的构建。 |
-| `unprocessedPageFiles?` | `string[]` | 不参与页面编译的页面目录 glob。 |
-| `ignoreWithinPagesDirectory?` | `string[]` | 页面发现时忽略的页面目录内 glob。 |
+| `pages?` | `BatfishPagesConfigInput` | 按用途分组的页面包含、复制与忽略配置。 |
 | `port?` | `number` | 开发服务器首选端口。 |
 | `verbose?` | `boolean` | 是否输出额外构建诊断信息。 |
 | `spa?` | `boolean` | 是否以单页应用模式构建。 |
 | `sitemap?` | `boolean \| BatfishSitemapOptions` | sitemap 开关或选项。 |
-| `includePages?` | `string[]` | 构建时包含的页面 glob。 |
 
 ### `BatfishConfigInput`
 
 > **已废弃：** 请使用 `SiteConfigInput`。旧扁平键仍会被接受。
 
 ```ts
-type BatfishConfigInput = SiteConfigInput & LegacySiteConfigInput;
+type BatfishConfigInput = SiteConfigInput;
 ```
 
 ### `BatfishWebpackStaticConfigInput`
@@ -339,30 +333,69 @@ type BatfishConfigInput = SiteConfigInput & LegacySiteConfigInput;
 | --- | --- | --- |
 | `plugins` | `BatfishPostcssPlugin[]` | 解析后的 PostCSS 插件数组。 |
 
-### `LegacySiteConfigInput`
+### `BatfishRouterConfigInput`
 
-为向后兼容而接受的旧扁平配置键。优先使用分组的 `webpack`、`babel` 与 `postcss` 选项。
+`router` 下接受的客户端路由行为。
 
 | 成员 | 类型 | 说明 |
 | --- | --- | --- |
-| `webpackLoaders?` | `Record<string, any>[]` | 已废弃；请使用 `webpack.loaders`。 |
-| `webpackPlugins?` | `any[]` | 已废弃；请使用 `webpack.plugins`。 |
-| `webpackStaticIgnore?` | `any` | 已废弃；请使用 `webpack.static.ignore`。 |
-| `webpackStaticStubReactComponent?` | `string[]` | 已废弃；请使用 `webpack.static.stubComponents`。 |
-| `webpackConfigClientTransform?` | `BatfishWebpackConfigClientTransform` | 已废弃；请使用 `webpack.clientTransform`。 |
-| `webpackConfigStaticTransform?` | `BatfishWebpackConfigStaticTransform` | 已废弃；请使用 `webpack.staticTransform`。 |
-| `webpackStats?` | `boolean` | 已废弃；请使用 `webpack.stats`。 |
-| `babelPlugins?` | `BatfishBabelSetting[]` | 已废弃；请使用 `babel.plugins`。 |
-| `babelPresets?` | `BatfishBabelSetting[]` | 已废弃；请使用 `babel.presets`。 |
-| `babelPresetEnvOptions?` | `Record<string, any>` | 已废弃；请使用 `babel.presetEnv`。 |
-| `babelExclude?` | `any` | 已废弃；请使用 `babel.exclude`。 |
-| `babelInclude?` | `any[]` | 已废弃；请使用 `babel.include`。 |
-| `postcssPlugins?` | `BatfishPostcssPluginsInput` | 已废弃；请使用 `postcss.plugins`。 |
-| `jsxtremeMarkdownOptions?` | `Record<string, any>` | 已废弃；请使用 `markdownOptions`。 |
+| `links?` | `boolean` | 是否拦截内部链接以进行客户端导航。 |
+| `prefetch?` | `boolean` | 内部链接在悬停、聚焦或触摸时是否预取页面 chunk。 |
+| `progress?` | `boolean` | 较慢的路由切换期间是否显示顶部细进度条。 |
+| `scrollRestoration?` | `boolean` | 导航时是否由 Batfish 管理浏览器滚动恢复。 |
+
+### `BatfishRouterConfig`
+
+解析后的客户端路由行为。
+
+| 成员 | 类型 | 说明 |
+| --- | --- | --- |
+| `links` | `boolean` | 是否拦截内部链接。 |
+| `prefetch` | `boolean` | 是否按意图预取页面 chunk。 |
+| `progress` | `boolean` | 是否显示路由切换进度条。 |
+| `scrollRestoration` | `boolean` | 是否管理滚动恢复。 |
+
+### `BatfishDevtoolConfigInput`
+
+`devtool` 下接受的 Rspack devtool 设置。
+
+| 成员 | 类型 | 说明 |
+| --- | --- | --- |
+| `development?` | `string \| false` | 开发构建的 devtool；`false` 关闭 source map。 |
+| `production?` | `string \| false` | 生产构建的 devtool；`false` 关闭 source map。 |
+
+### `BatfishDevtoolConfig`
+
+解析后的 Rspack devtool 设置。
+
+| 成员 | 类型 | 说明 |
+| --- | --- | --- |
+| `development` | `string \| false` | 开发构建的 devtool。 |
+| `production` | `string \| false` | 生产构建的 devtool。 |
+
+### `BatfishPagesConfigInput`
+
+`srcDir` 下按用途分组的页面包含、复制与忽略配置。
+
+| 成员 | 类型 | 说明 |
+| --- | --- | --- |
+| `include?` | `string[]` | 构建时包含的页面 glob。 |
+| `copy?` | `string[]` | 原样复制到输出、不编译为页面的页面目录 glob。 |
+| `ignore?` | `string[]` | 不复制到输出、也不参与页面发现的页面目录内 glob。 |
+
+### `BatfishPagesConfig`
+
+解析后的页面匹配与复制选项。
+
+| 成员 | 类型 | 说明 |
+| --- | --- | --- |
+| `include?` | `string[]` | 构建时包含的页面 glob。 |
+| `copy?` | `string[]` | 原样复制到输出的页面目录 glob。 |
+| `ignore?` | `string[]` | 忽略的页面目录内 glob。 |
 
 ### `SiteConfig`
 
-应用默认值并完整校验后的 Batfish 配置，没有默认值的属性仍为可选。其字段与 `SiteConfigInput` 对应，必填属性包含 `siteBasePath`、`publicAssetsPath`、`applicationWrapperPath`、`stylesheets`、`browserslist`、`devBrowserslist`、`pagesDirectory`、`outputDirectory`、`temporaryDirectory`、`hijackLinks`、`prefetchLinks`、`routeProgress`、`manageScrollRestoration`、`webpack`、`babel`、`postcss`、`fileLoaderExtensions`、`markdownOptions`、`pageSpecificCss`、`staticHtmlInlineDeferCss`、`includePromisePolyfill`、`production`、`developmentDevtool`、`productionDevtool`、`clearOutputDirectory`、`port`、`verbose`、`spa` 与 `sitemap` 等。
+应用默认值并完整校验后的 Batfish 配置，没有默认值的属性仍为可选。其字段与 `SiteConfigInput` 对应，必填属性包含 `base`、`assetsDir`、`appWrapper`、`styles`、`browsers`、`devBrowsers`、`srcDir`、`outDir`、`cacheDir`、`router`、`webpack`、`babel`、`postcss`、`assetsInclude`、`markdown`、`pageCss`、`inlineCss`、`promisePolyfill`、`production`、`devtool`、`emptyOutDir`、`incremental`、`pages`、`port`、`verbose`、`spa` 与 `sitemap` 等。
 
 ### `BatfishConfig`
 
@@ -382,7 +415,7 @@ type BatfishConfig = SiteConfig;
 
 ### `BatfishSelectedConfig`
 
-发送给客户端应用 context 模块的解析后设置：`siteBasePath`、`siteOrigin`、`hijackLinks`、`prefetchLinks`、`routeProgress` 与 `manageScrollRestoration`。
+发送给客户端应用 context 模块的解析后设置：`base`、`origin` 与 `router`（包含 `links`、`prefetch`、`progress` 与 `scrollRestoration`）。
 
 ### `BatfishAppOptions`
 
@@ -390,7 +423,7 @@ type BatfishConfig = SiteConfig;
 
 ### `BatfishWriteBabelrcOptions`
 
-`writeBabelrc` 与 `batfishBabelrc` 服务接受的选项：`outputDirectory?`、`projectDirectory?`、`target?`。
+`writeBabelrc` 与 `batfishBabelrc` 服务接受的选项：`outDir?`、`projectDirectory?`、`target?`。
 
 ### `BatfishWriteBabelrcCommandOptions`
 
@@ -462,7 +495,7 @@ Cordis context 上暴露的服务契约与应用句柄。
 
 ### `BatfishConfigServiceContract`
 
-校验后的配置服务（`batfishConfig`）契约，暴露 `rawConfig`、`projectDirectory`、`config`、`outputDirectory`、`assetsDirectory`、`assetsConfig`、`stylesheetsIsEmpty`、`shouldInlineCss` 与 `shouldGenerateSitemap`。
+校验后的配置服务（`batfishConfig`）契约，暴露 `rawConfig`、`projectDirectory`、`config`、`outDir`、`assetsDirectory`、`assetsConfig`、`stylesheetsIsEmpty`、`shouldInlineCss` 与 `shouldGenerateSitemap`。
 
 ### `BatfishReporterContract`
 
@@ -478,7 +511,7 @@ Cordis context 上暴露的服务契约与应用句柄。
 
 ### `BatfishStylesheetsContract`
 
-CSS 编译与监听服务（`batfishStylesheets`）契约：`compile(config, outputDirectory?, cache?)` 与 `watch(config, options)`。
+CSS 编译与监听服务（`batfishStylesheets`）契约：`compile(config, outDir?, cache?)` 与 `watch(config, options)`。
 
 ### `BatfishAssetsContract`
 

@@ -71,10 +71,10 @@ describe('watchWebpack', () => {
     mockReadRouteManifest.mockReset();
     mockReadRouteManifest.mockResolvedValue([]);
     batfishConfig = {
-      outputDirectory: '/mock/output/directory/',
-      pagesDirectory: '/mock/pages/directory/',
-      temporaryDirectory: '/mock/temporary/directory/',
-      stylesheets: ['one.css', 'two.css'],
+      outDir: '/mock/output/directory/',
+      srcDir: '/mock/pages/directory/',
+      cacheDir: '/mock/temporary/directory/',
+      styles: ['one.css', 'two.css'],
       verbose: false
     };
   });

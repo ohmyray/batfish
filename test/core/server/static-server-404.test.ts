@@ -28,23 +28,17 @@ function request(
 }
 
 describe('static server middleware', () => {
-  let outputDirectory: string;
+  let outDir: string;
   let server: http.Server;
 
   beforeEach(async () => {
-    outputDirectory = mockfs.mkdtempSync(
-      path.join(os.tmpdir(), 'batfish-static-')
-    );
-    mockfs.writeFileSync(path.join(outputDirectory, 'index.html'), 'home page');
-    mockfs.writeFileSync(
-      path.join(outputDirectory, '404.html'),
-      '<h1>Not found</h1>'
-    );
+    outDir = mockfs.mkdtempSync(path.join(os.tmpdir(), 'batfish-static-'));
+    mockfs.writeFileSync(path.join(outDir, 'index.html'), 'home page');
+    mockfs.writeFileSync(path.join(outDir, '404.html'), '<h1>Not found</h1>');
     const app = connect();
-    mockserverStaticMiddleware(
-      { siteBasePath: '', outputDirectory, spa: false },
-      {}
-    ).forEach((middleware: any) => app.use(middleware));
+    mockserverStaticMiddleware({ base: '', outDir, spa: false }, {}).forEach(
+      (middleware: any) => app.use(middleware)
+    );
     server = mockhttp.createServer(app);
     await new Promise<void>((resolve) =>
       server.listen(0, '127.0.0.1', () => resolve())
@@ -53,7 +47,7 @@ describe('static server middleware', () => {
 
   afterEach(async () => {
     await new Promise<void>((resolve) => server.close(() => resolve()));
-    mockfs.rmSync(outputDirectory, { recursive: true, force: true });
+    mockfs.rmSync(outDir, { recursive: true, force: true });
   });
 
   test('serves existing files', async () => {
@@ -69,7 +63,7 @@ describe('static server middleware', () => {
   });
 
   test('falls through when no 404 page exists', async () => {
-    mockfs.rmSync(path.join(outputDirectory, '404.html'));
+    mockfs.rmSync(path.join(outDir, '404.html'));
     const result = await request((server.address() as any).port, '/missing/');
     expect(result.status).toBe(404);
     expect(result.body).not.toContain('<h1>Not found</h1>');

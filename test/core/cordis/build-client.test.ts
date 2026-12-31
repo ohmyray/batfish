@@ -49,7 +49,7 @@ describe('buildClientBundle', () => {
     const result = await buildClientBundle({
       config: { incremental: false } as any,
       compileConfig: { webpack: { stats: true } } as any,
-      outputDirectory: '/out',
+      outDir: '/out',
       assetsDirectory: '/out/assets',
       webpack,
       buildCache,
@@ -100,7 +100,7 @@ describe('buildClientBundle', () => {
     const result = await buildClientBundle({
       config,
       compileConfig: { webpack: { stats: false } } as any,
-      outputDirectory: '/out',
+      outDir: '/out',
       assetsDirectory: '/out/assets',
       webpack,
       buildCache,
@@ -146,7 +146,7 @@ describe('buildClientBundle', () => {
       buildClientBundle({
         config: { incremental: false } as any,
         compileConfig: {} as any,
-        outputDirectory: '/out',
+        outDir: '/out',
         assetsDirectory: '/out/assets',
         webpack,
         buildCache,

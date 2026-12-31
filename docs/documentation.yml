@@ -47,7 +47,7 @@ toc:
       `BatfishConfigInput` configuration object (see
       [Configuration](./configuration.md)) and an optional absolute
       `projectDirectory` used to resolve project defaults such as
-      [`pagesDirectory`](./configuration.md#pagesdirectory). `writeBabelrc`
+      [`srcDir`](./configuration.md#srcdir). `writeBabelrc`
       accepts its own output options instead of `projectDirectory` as the
       second argument.
     sections:
@@ -88,8 +88,8 @@ toc:
               - routeToPrefixed
       - title: prefix-url
         description: |
-          Use this module to prefix URLs according to the [`siteBasePath`](./configuration.md#sitebasepath)
-          and [`siteOrigin`](./configuration.md#siteorigin) configuration options, ensuring
+          Use this module to prefix URLs according to the [`base`](./configuration.md#base)
+          and [`origin`](./configuration.md#origin) configuration options, ensuring
           that they point to the right place during development and in production.
           Import from `'@israyyo/batfish/modules/prefix-url'`.
         source:

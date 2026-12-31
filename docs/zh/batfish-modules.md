@@ -21,13 +21,13 @@ Batfish 暴露了一些公共模块，用于接入路由系统及其他内部能
 
 `routeToPrefixed(url: string): void`
 
-类似 `routeTo`，但会自动为客户端路由加上 [`siteOrigin`] 配置项前缀。
+类似 `routeTo`，但会自动为客户端路由加上 [`origin`] 配置项前缀。
 
 ### route-to 示例
 
 ```ts
 // Let's imagine:
-// - siteBasePath === '/about/jobs/'
+// - base === '/about/jobs/'
 // - /about/jobs/writer/ is a page you made.
 import { routeTo, routeToPrefixed } from '@israyyo/batfish/modules/route-to';
 
@@ -43,7 +43,7 @@ routeTo('/somewhere/else');
 
 ## prefix-url
 
-根据配置中的 [`siteBasePath`] 与 [`siteOrigin`] 为站点 URL 加前缀，确保在开发与生产环境中都指向正确位置。
+根据配置中的 [`base`] 与 [`origin`] 为站点 URL 加前缀，确保在开发与生产环境中都指向正确位置。
 
 从 `'@israyyo/batfish/modules/prefix-url'` 导入。
 
@@ -55,35 +55,35 @@ routeTo('/somewhere/else');
 
 `prefixUrl(url: string): string`
 
-返回加上 [`siteBasePath`] 前缀后的 URL。
+返回加上 [`base`] 前缀后的 URL。
 
-如果 `url` 是绝对 URL 或已经带上 [`siteBasePath`] 前缀，则原样返回。
+如果 `url` 是绝对 URL 或已经带上 [`base`] 前缀，则原样返回。
 
 #### prefixUrlAbsolute
 
 `prefixUrlAbsolute(url: string): string`
 
-为 URL 添加 [`siteOrigin`] 与 [`siteBasePath`] 前缀，返回绝对 URL。
+为 URL 添加 [`origin`] 与 [`base`] 前缀，返回绝对 URL。
 
 如果 `url` 已经是绝对 URL，则原样返回。
 
-**如果配置中未设置 [`siteOrigin`]，调用此函数会抛出错误。**
+**如果配置中未设置 [`origin`]，调用此函数会抛出错误。**
 
 ### prefix-url 示例
 
 ```ts
 // Let's imagine:
-// - siteBasePath === '/about/jobs/'
-// - siteOrigin === 'https://mydomain.com'
+// - base === '/about/jobs/'
+// - origin === 'https://mydomain.com'
 import {
   prefixUrl,
   prefixUrlAbsolute
 } from '@israyyo/batfish/modules/prefix-url';
 
-// The function prefixes a URL with siteBasePath.
+// The function prefixes a URL with base.
 prefixUrl('engineer'); // -> '/about/jobs/engineer'
 
-// You can also prefix an absolute path, if you've provided siteOrigin.
+// You can also prefix an absolute path, if you've provided origin.
 prefixUrlAbsolute('engineer'); // -> 'https://mydomain.com/about/jobs/engineer'
 ```
 
@@ -205,8 +205,8 @@ class MyPage extends React.Component<{ location: BatfishLocation }> {
 export default withLocation(MyPage);
 ```
 
-[`sitebasepath`]: /zh/configuration/#sitebasepath
-[`siteorigin`]: /zh/configuration/#siteorigin
+[`base`]: /zh/configuration/#base
+[`origin`]: /zh/configuration/#origin
 [`addroutechangestartlistener`]: #addroutechangestartlistener
 [`removeroutechangestartlistener`]: #removeroutechangestartlistener
 [`removeroutechangeendlistener`]: #removeroutechangeendlistener

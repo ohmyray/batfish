@@ -1,6 +1,6 @@
 # Node API
 
-Programmatic Batfish APIs for starting, building, serving, and configuring sites from Node.js. Command helpers accept an optional `BatfishConfigInput` configuration object (see [Configuration](./configuration.md)) and an optional absolute `projectDirectory` used to resolve project defaults such as [`pagesDirectory`](./configuration.md#pagesdirectory). `writeBabelrc` accepts its own output options instead of `projectDirectory` as the second argument.
+Programmatic Batfish APIs for starting, building, serving, and configuring sites from Node.js. Command helpers accept an optional `BatfishConfigInput` configuration object (see [Configuration](./configuration.md)) and an optional absolute `projectDirectory` used to resolve project defaults such as [`srcDir`](./configuration.md#srcdir). `writeBabelrc` accepts its own output options instead of `projectDirectory` as the second argument.
 
 *This page is generated from TypeScript source JSDoc comments by `npm run build-docs`. Do not edit it by hand; update the source comments and regenerate it.*
 
@@ -115,7 +115,7 @@ writeBabelrc(
 
 - `rawConfig` — Batfish configuration input. Defaults to `{}`.
 - `options` — Output and target options merged with `projectDirectory`.
-- `options.outputDirectory` — Directory that receives `.babelrc`. Defaults to the configuration directory.
+- `options.outDir` — Directory that receives `.babelrc`. Defaults to the configuration directory.
 - `options.projectDirectory` — Absolute path to the project root used for config defaults.
 - `options.target` — Compilation target. Defaults to `'node'`.
 
@@ -128,7 +128,7 @@ import batfish from '@israyyo/batfish';
 
 const babelrcPath = await batfish.writeBabelrc(
   { production: false },
-  { outputDirectory: process.cwd(), target: 'node' }
+  { outDir: process.cwd(), target: 'node' }
 );
 console.log(babelrcPath);
 ```
@@ -168,7 +168,7 @@ const app = batfish.createApp({
       name: 'log-config',
       inject: ['batfishConfig'],
       apply(ctx) {
-        console.log(ctx.batfishConfig.outputDirectory);
+        console.log(ctx.batfishConfig.outDir);
       }
     }
   ]

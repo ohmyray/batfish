@@ -40,25 +40,23 @@ function waitFor(predicate: () => boolean, timeout = 2000): Promise<void> {
 }
 
 describe('development server', () => {
-  let outputDirectory: string;
+  let outDir: string;
 
   beforeEach(() => {
-    outputDirectory = fs.mkdtempSync(
-      path.join(os.tmpdir(), 'batfish-dev-server-')
-    );
-    fs.writeFileSync(path.join(outputDirectory, 'index.html'), 'home page');
+    outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'batfish-dev-server-'));
+    fs.writeFileSync(path.join(outDir, 'index.html'), 'home page');
   });
 
   afterEach(() => {
-    fs.rmSync(outputDirectory, { recursive: true, force: true });
+    fs.rmSync(outDir, { recursive: true, force: true });
   });
 
   function createServer() {
     return startServer(
       {
-        siteBasePath: '/site',
-        publicAssetsPath: 'assets',
-        outputDirectory
+        base: '/site',
+        assetsDir: 'assets',
+        outDir
       } as any,
       0
     );

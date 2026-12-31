@@ -13,7 +13,7 @@ describe('BatfishEventBus (batfishEvents)', () => {
     const app = createBatfishApp({
       projectDirectory: process.cwd(),
       rawConfig: {
-        pagesDirectory: path.join(process.cwd(), 'test/core/cordis')
+        srcDir: path.join(process.cwd(), 'test/core/cordis')
       },
       validationOptions: { prepareTemporaryDirectory: false }
     });
@@ -48,7 +48,7 @@ describe('BatfishEventBus (batfishEvents)', () => {
     const app = createBatfishApp({
       projectDirectory: process.cwd(),
       rawConfig: {
-        pagesDirectory: path.join(process.cwd(), 'test/core/cordis')
+        srcDir: path.join(process.cwd(), 'test/core/cordis')
       },
       validationOptions: { prepareTemporaryDirectory: false }
     });
@@ -73,7 +73,7 @@ describe('BatfishEventBus (batfishEvents)', () => {
     const app = createBatfishApp({
       projectDirectory: process.cwd(),
       rawConfig: {
-        pagesDirectory: path.join(process.cwd(), 'test/core/cordis')
+        srcDir: path.join(process.cwd(), 'test/core/cordis')
       },
       validationOptions: { prepareTemporaryDirectory: false }
     });

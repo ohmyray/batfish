@@ -19,7 +19,7 @@ function createInput(overrides: Record<string, any> = {}) {
     config: batfishConfig,
     stylesheetsIsEmpty: false,
     shouldInlineCss: true,
-    outputDirectory: '/out',
+    outDir: '/out',
     assetsDirectory: '/out/assets',
     assetsConfig: { assetsDir: '/out/assets', webpack: { stats: false } },
     projectDirectory: '/project',
@@ -47,7 +47,7 @@ function createInput(overrides: Record<string, any> = {}) {
       order.push('write-stats');
     })
   };
-  const stylesheets: any = {
+  const styles: any = {
     compile: vi.fn(async () => {
       order.push('compile-css');
       return '/out/assets/style.css';
@@ -129,7 +129,7 @@ function createInput(overrides: Record<string, any> = {}) {
     configService,
     workspace,
     webpack,
-    stylesheets,
+    styles,
     assets,
     html,
     buildCache,
@@ -150,7 +150,7 @@ function createInput(overrides: Record<string, any> = {}) {
     configService,
     workspace,
     webpack,
-    stylesheets,
+    styles,
     assets,
     html,
     buildCache,
@@ -185,7 +185,7 @@ describe('runBuildCompilationStages', () => {
     expect(context.webpack.createStaticConfig).toHaveBeenCalledWith(
       context.configService.assetsConfig
     );
-    expect(context.stylesheets.compile).toHaveBeenCalledWith(
+    expect(context.styles.compile).toHaveBeenCalledWith(
       context.configService.config,
       '/out/assets'
     );
@@ -193,7 +193,7 @@ describe('runBuildCompilationStages', () => {
       context.configService.config
     );
     expect(context.assets.registerCompiledAssets).toHaveBeenCalledWith({
-      outputDirectory: '/out',
+      outDir: '/out',
       assetsDirectory: '/out/assets',
       cssFilename: '/out/assets/style.css'
     });
@@ -326,7 +326,7 @@ describe('runBuildCompilationStages', () => {
     expect(context.emitNotification).toHaveBeenCalledWith(
       'Skipped compiling static HTML; all pages reused from cache.'
     );
-    expect(context.stylesheets.compile).not.toHaveBeenCalled();
+    expect(context.styles.compile).not.toHaveBeenCalled();
   });
 
   test('restores reusable client artifacts and skips client compilation', async () => {

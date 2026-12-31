@@ -138,8 +138,8 @@ import type { BatfishConfigInput } from '@israyyo/batfish';
 
 export default function config(): BatfishConfigInput {
   return {
-    siteBasePath: '/my/site/base/path',
-    siteOrigin: 'https://www.mydomain.com'
+    base: '/my/site/base/path',
+    origin: 'https://www.mydomain.com'
     // Add more configuration options here ...
   };
 }
@@ -172,7 +172,7 @@ CLI 提供以下命令：
 
 ## 页面
 
-**站点 URL 由 [`pagesDirectory`] 的结构决定。**
+**站点 URL 由 [`srcDir`] 的结构决定。**
 JavaScript 系列文件（`.js`、`.jsx`、`.ts`、`.tsx`）与 Markdown 文件（`.md`）会直接映射到对应 URL。
 
 因此 `src/pages/industries/real-estate.js` 对应 `/industries/real-estate/`，
@@ -327,7 +327,7 @@ Today is {{myDateFormatter('2015-08-21')}}
 ### pages 目录中的非页面文件
 
 有时需要把资源放到特定 URL，例如根目录的 `favicon.ico`，或用于社交媒体 `<meta>` 标签的特殊图片。
-因此，**在静态构建期间，[`pagesDirectory`] 中的非页面文件会被直接复制到目标位置的相同路径。**
+因此，**在静态构建期间，[`srcDir`] 中的非页面文件会被直接复制到目标位置的相同路径。**
 
 *但在页面中访问这些文件时，需要使用根相对或绝对 URL。*
 也就是说，在 `src/pages/foo/bar.js` 中不能通过 `bar.jpg` 访问 `src/pages/foo/bar.jpg`，而应使用 `/foo/bar.jpg`。
@@ -335,7 +335,7 @@ Today is {{myDateFormatter('2015-08-21')}}
 
 ### 找不到路径：404
 
-在 [`pagesDirectory`] 根目录中添加 `404.js`（或其他支持的扩展名，例如 `404.tsx` 或 `404.md`），即可创建自定义 404 页面。
+在 [`srcDir`] 根目录中添加 `404.js`（或其他支持的扩展名，例如 `404.tsx` 或 `404.md`），即可创建自定义 404 页面。
 
 开发模式访问无效路径时会显示该 404 页面。
 进行[生产构建]时，Batfish 会将 404 页面写入 `404.html`；使用 `serve-static` 在本地托管生产构建时，未知路由会返回该页面与 404 状态码。
@@ -357,7 +357,7 @@ Batfish 会基于 Rspack 的页面拆分构建一个极简客户端路由。
 
 ### 为 URL 加前缀
 
-使用 [`prefix-url`] 模块，根据 [`siteBasePath`] 与 [`siteOrigin`] 配置项为 URL 加前缀。
+使用 [`prefix-url`] 模块，根据 [`base`] 与 [`origin`] 配置项为 URL 加前缀。
 
 ### 以编程方式切换页面
 
@@ -365,7 +365,7 @@ Batfish 会基于 Rspack 的页面拆分构建一个极简客户端路由。
 
 ## CSS
 
-通过 [`stylesheets`] 配置项为站点添加样式表。
+通过 [`styles`] 配置项为站点添加样式表。
 按期望顺序列出所有样式表 URL 或文件路径，Batfish 会将它们拼接并加入构建。
 也可以通过 [`postcss.plugins`] 配置项让它们经过任意 [PostCSS] 插件处理。
 
@@ -373,7 +373,7 @@ Batfish 会基于 Rspack 的页面拆分构建一个极简客户端路由。
 这项优化避免外部样式表阻塞渲染，让页面内容尽快可见。
 （由 [postcss-html-filter] 实现。）
 
-样式表中 `url()` 引用的资源会被哈希并复制到 Batfish 的 [`outputDirectory`]。
+样式表中 `url()` 引用的资源会被哈希并复制到 Batfish 的 [`outDir`]。
 
 如果发现有很多只用于单个页面的 CSS 规则，也可以添加页面级 CSS（经过相同的 PostCSS 管线）。
 详见[“页面级 CSS”](/zh/advanced-usage/#页面级-css)。
@@ -431,21 +431,21 @@ Batfish 还包含一些我们认为重要但类似项目常忽略的能力，例
 
 [为 url 加前缀]: #为-url-加前缀
 
-[`pagesdirectory`]: /zh/configuration/#pagesdirectory
+[`srcDir`]: /zh/configuration/#srcdir
 
-[`outputdirectory`]: /zh/configuration/#outputdirectory
+[`outDir`]: /zh/configuration/#outdir
 
-[`dataselectors`]: /zh/configuration/#dataselectors
+[`data`]: /zh/configuration/#data
 
-[`sitebasepath`]: /zh/configuration/#sitebasepath
+[`base`]: /zh/configuration/#base
 
-[`siteorigin`]: /zh/configuration/#siteorigin
+[`origin`]: /zh/configuration/#origin
 
 [生产构建]: /zh/configuration/#production
 
-[`stylesheets`]: /zh/configuration/#stylesheets
+[`styles`]: /zh/configuration/#styles
 
-[`includepromisepolyfill`]: /zh/configuration/#includepromisepolyfill
+[`promisePolyfill`]: /zh/configuration/#promisepolyfill
 
 [`webpack.loaders`]: /zh/configuration/#webpackloaders
 

@@ -9,12 +9,12 @@ import {
 } from '../../../packages/core/src/cordis/index';
 import { resolveCommand } from '../../../packages/core/src/cordis/command-registry';
 
-const pagesDirectory = path.join(process.cwd(), 'test/core/cordis');
+const srcDir = path.join(process.cwd(), 'test/core/cordis');
 
 describe('BuildOrchestrator built-in plugin', () => {
   test('kernel exposes runtime.start() and mounts the orchestrator only on start', async () => {
     const runtime = createRuntime({
-      rawConfig: { pagesDirectory },
+      rawConfig: { srcDir },
       validationOptions: { prepareTemporaryDirectory: false }
     });
     expect(typeof runtime.start).toBe('function');
@@ -29,7 +29,7 @@ describe('BuildOrchestrator built-in plugin', () => {
 
   test('build command plugin delegates to batfishBuildOrchestrator.run()', async () => {
     const app = createBatfishApp({
-      rawConfig: { pagesDirectory },
+      rawConfig: { srcDir },
       validationOptions: { prepareTemporaryDirectory: false }
     });
     await app.ready;
@@ -45,28 +45,23 @@ describe('BuildOrchestrator built-in plugin', () => {
     const tempDir = fs.mkdtempSync(
       path.join(os.tmpdir(), 'batfish-build-assets-')
     );
-    const outputDirectory = path.join(tempDir, 'out');
-    const assetsDirectory = path.join(outputDirectory, 'assets');
+    const outDir = path.join(tempDir, 'out');
+    const assetsDirectory = path.join(outDir, 'assets');
     fs.mkdirSync(assetsDirectory, { recursive: true });
     fs.writeFileSync(path.join(assetsDirectory, 'app.js'), 'console.log(1);');
     fs.writeFileSync(
       path.join(assetsDirectory, 'batfish-styles.css'),
       'body{}'
     );
-    const pageFile = path.join(outputDirectory, 'guide.html');
+    const pageFile = path.join(outDir, 'guide.html');
     fs.writeFileSync(pageFile, '<html></html>');
     const app = createBatfishApp({
       projectDirectory: tempDir,
       rawConfig: {
-        pagesDirectory: path.join(
-          process.cwd(),
-          'test/fixtures/get-pages-data'
-        ),
-        temporaryDirectory: tempDir,
-        outputDirectory,
-        stylesheets: [
-          path.join(process.cwd(), 'test/fixtures/stylesheets/a.css')
-        ],
+        srcDir: path.join(process.cwd(), 'test/fixtures/get-pages-data'),
+        cacheDir: tempDir,
+        outDir,
+        styles: [path.join(process.cwd(), 'test/fixtures/stylesheets/a.css')],
         production: false
       },
       validationOptions: { prepareTemporaryDirectory: false }

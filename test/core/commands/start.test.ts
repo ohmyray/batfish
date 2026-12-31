@@ -74,9 +74,9 @@ describe('start', () => {
   beforeEach(() => {
     mockvalidateConfig.mockValidatedConfig = {
       port: 6666,
-      publicAssetsPath: 'assets',
-      outputDirectory: '/mock/output',
-      pagesDirectory: '/mock/pages'
+      assetsDir: 'assets',
+      outDir: '/mock/output',
+      srcDir: '/mock/pages'
     };
   });
 
@@ -107,7 +107,7 @@ describe('start', () => {
 
   test('creates a server', () =>
     new Promise((done: (value?: unknown) => void) => {
-      mockvalidateConfig.mockValidatedConfig.siteBasePath = '/walk/';
+      mockvalidateConfig.mockValidatedConfig.base = '/walk/';
       const emitter = start();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
@@ -140,20 +140,20 @@ describe('start', () => {
       return flush().then(() => {
         expect(mockmaybeClearOutputDirectory).toHaveBeenCalledTimes(1);
         expect(mockmaybeClearOutputDirectory.mock.calls[0][0]).toHaveProperty(
-          'outputDirectory',
+          'outDir',
           '/mock/output'
         );
       });
     }));
 
-  test('compiles stylesheets', () =>
+  test('compiles styles', () =>
     new Promise((done: (value?: unknown) => void) => {
       const emitter = start();
       emitter.on(constants.EVENT_ERROR, logEmitterError);
       flush().then(() => {
         expect(mockcompileStylesheets).toHaveBeenCalledTimes(1);
         expect(mockcompileStylesheets.mock.calls[0][0]).toHaveProperty(
-          'outputDirectory',
+          'outDir',
           '/mock/output'
         );
         done();
@@ -178,7 +178,7 @@ describe('start', () => {
       flush().then(() => {
         expect(mockwatchCss).toHaveBeenCalledTimes(1);
         expect(mockwatchCss.mock.calls[0][0]).toHaveProperty(
-          'outputDirectory',
+          'outDir',
           '/mock/output'
         );
         expect(mockwatchCss.mock.calls[0][1].onError).toBeInstanceOf(Function);
@@ -255,7 +255,7 @@ describe('start', () => {
       flush().then(() => {
         expect(mockwatchWebpack).toHaveBeenCalledTimes(1);
         expect(mockwatchWebpack.mock.calls[0][0]).toHaveProperty(
-          'outputDirectory',
+          'outDir',
           '/mock/output'
         );
         expect(mockwatchWebpack.mock.calls[0][1].onError).toBeInstanceOf(
@@ -322,7 +322,7 @@ describe('start', () => {
       flush().then(() => {
         expect(mocknonPageFiles.watch).toHaveBeenCalledTimes(1);
         expect(mocknonPageFiles.watch.mock.calls[0][0]).toHaveProperty(
-          'outputDirectory',
+          'outDir',
           '/mock/output'
         );
         expect(mocknonPageFiles.watch.mock.calls[0][1].onError).toBeInstanceOf(

@@ -23,14 +23,14 @@ describe('css-build-cache', () => {
     fs.writeFileSync(stylesheetPath, '.a { color: red; }');
     config = {
       incremental: true,
-      temporaryDirectory: path.join(root, 'tmp'),
+      cacheDir: path.join(root, 'tmp'),
       production: true,
-      productionDevtool: undefined,
-      siteBasePath: '/',
-      publicAssetsPath: 'assets',
-      browserslist: undefined,
-      devBrowserslist: undefined,
-      stylesheets: [stylesheetPath],
+      devtool: { development: false, production: false },
+      base: '/',
+      assetsDir: 'assets',
+      browsers: undefined,
+      devBrowsers: undefined,
+      styles: [stylesheetPath],
       postcss: { plugins: [{ postcssPlugin: 'autoprefixer' }] }
     };
   });
@@ -49,7 +49,7 @@ describe('css-build-cache', () => {
     ).toBeUndefined();
     expect(resolveCssBuildCacheDirectory(config, new Map())).toBeUndefined();
     expect(
-      resolveCssBuildCacheDirectory({ ...config, stylesheets: ['*.css'] })
+      resolveCssBuildCacheDirectory({ ...config, styles: ['*.css'] })
     ).toBeUndefined();
     expect(
       resolveCssBuildCacheDirectory({
@@ -59,7 +59,7 @@ describe('css-build-cache', () => {
     ).toBeUndefined();
   });
 
-  test('rejects literal stylesheets with url() references', () => {
+  test('rejects literal styles with url() references', () => {
     fs.writeFileSync(stylesheetPath, '.a { background: url(./image.png); }');
     expect(resolveCssBuildCacheDirectory(config)).toBeUndefined();
   });
@@ -77,7 +77,7 @@ describe('css-build-cache', () => {
 
   test('restores cached CSS and source maps into the output directory', async () => {
     const cacheDirectory = createTempDir();
-    const outputDirectory = createTempDir();
+    const outDir = createTempDir();
     fs.writeFileSync(
       path.join(cacheDirectory, 'batfish-styles-abc.css'),
       '.a{}'
@@ -87,20 +87,17 @@ describe('css-build-cache', () => {
       '{}'
     );
 
-    const restored = await restoreCssCache(cacheDirectory, outputDirectory);
+    const restored = await restoreCssCache(cacheDirectory, outDir);
 
-    expect(restored).toBe(path.join(outputDirectory, 'batfish-styles-abc.css'));
+    expect(restored).toBe(path.join(outDir, 'batfish-styles-abc.css'));
     expect(
-      fs.readFileSync(
-        path.join(outputDirectory, 'batfish-styles-abc.css'),
-        'utf8'
-      )
+      fs.readFileSync(path.join(outDir, 'batfish-styles-abc.css'), 'utf8')
     ).toBe('.a{}');
+    expect(fs.existsSync(path.join(outDir, 'batfish-styles-abc.css.map'))).toBe(
+      true
+    );
     expect(
-      fs.existsSync(path.join(outputDirectory, 'batfish-styles-abc.css.map'))
-    ).toBe(true);
-    expect(
-      await restoreCssCache(path.join(root, 'missing'), outputDirectory)
+      await restoreCssCache(path.join(root, 'missing'), outDir)
     ).toBeUndefined();
   });
 

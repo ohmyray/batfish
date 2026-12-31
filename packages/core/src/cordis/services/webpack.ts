@@ -53,8 +53,8 @@ export default class BatfishWebpack extends Service {
     return compile(config);
   }
 
-  async writeStats(outputDirectory: string, stats: any): Promise<void> {
+  async writeStats(outDir: string, stats: any): Promise<void> {
     const writeStats = await loadWriteStats();
-    return writeStats(outputDirectory, stats);
+    return writeStats(outDir, stats);
   }
 }

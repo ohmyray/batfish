@@ -1,6 +1,6 @@
 // **WARNING**
 // This file gets compiled by Webpack before it is executed.
-// So when it is executed, the __dirname will be {outputDirectory}/assets/.
+// So when it is executed, the __dirname will be {outDir}/assets/.
 // For any other fs activity, this file location must be taken into acconut.
 
 import 'source-map-support/register';
@@ -100,17 +100,13 @@ function getOutputFilePath(
   batfishConfig: BatfishConfig
 ): string {
   if (route.is404) {
-    return path.join(batfishConfig.outputDirectory, '404.html');
+    return path.join(batfishConfig.outDir, '404.html');
   }
   const baseRelativePath =
-    route.path === batfishConfig.siteBasePath
+    route.path === batfishConfig.base
       ? '/'
-      : route.path.slice(batfishConfig.siteBasePath.length);
-  return path.join(
-    batfishConfig.outputDirectory,
-    baseRelativePath,
-    'index.html'
-  );
+      : route.path.slice(batfishConfig.base.length);
+  return path.join(batfishConfig.outDir, baseRelativePath, 'index.html');
 }
 
 // Statically render pages as HTML.
@@ -137,7 +133,7 @@ function staticRenderPages(
   // still render quickly because it will have its own CSS injected inline.
   let css = '';
   if (renderedCssUrl) {
-    if (batfishConfig.staticHtmlInlineDeferCss) {
+    if (batfishConfig.inlineCss) {
       const loadCssJs = `document.addEventListener('DOMContentLoaded',function(){var s=document.createElement('link');s.rel='stylesheet';s.href='${renderedCssUrl}';document.head.insertBefore(s, document.getElementById('loadCss'));});`;
       css = `<script id="loadCss">${loadCssJs}</script>`;
     } else {

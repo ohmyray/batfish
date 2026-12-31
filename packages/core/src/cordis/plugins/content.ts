@@ -30,11 +30,7 @@ const loadWatchContext = createLazyModule<any>(
 );
 
 function getContextKey(config: BatfishConfig): string {
-  return [
-    config.pagesDirectory,
-    config.outputDirectory,
-    config.temporaryDirectory
-  ].join('|');
+  return [config.srcDir, config.outDir, config.cacheDir].join('|');
 }
 
 /**

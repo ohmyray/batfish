@@ -23,7 +23,7 @@ describe('prefixUrl', () => {
   });
 });
 
-describe('_configure provides prefixUrl with siteBasePath and siteOrigin', () => {
+describe('_configure provides prefixUrl with base and origin', () => {
   beforeEach(() => {
     prefixUrl._configure('/foo/bar', 'https://www.test.com');
   });

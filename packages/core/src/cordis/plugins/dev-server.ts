@@ -38,7 +38,7 @@ export default class DevServerPlugin
         configService: ctx.batfishConfig,
         reporter: ctx.batfishReporter,
         workspace: ctx.batfishWorkspace,
-        stylesheets: ctx.batfishStylesheets,
+        styles: ctx.batfishStylesheets,
         assets: ctx.batfishAssets,
         server: ctx.batfishServer,
         watcher: ctx.batfishWatcher,

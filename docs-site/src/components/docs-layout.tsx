@@ -22,6 +22,7 @@ import {
   siteAssetPath,
   siteAssetUrl
 } from '../site-meta';
+import { CloseIcon, MenuIcon } from './icons';
 import { SiteFooter, SiteHeader } from './site-chrome';
 
 export interface DocHeading {
@@ -97,6 +98,9 @@ export default function DocsLayout(props: DocsLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeSlug, setActiveSlug] = useState('');
   const articleRef = useRef<HTMLElement | null>(null);
+  const sidebarRef = useRef<HTMLElement | null>(null);
+  const sidebarCloseRef = useRef<HTMLButtonElement | null>(null);
+  const menuToggleRef = useRef<HTMLButtonElement | null>(null);
   const locale = getLocaleFromPath(props.location && props.location.pathname);
   const localeMeta = getLocaleMeta(locale);
   const alternateLocaleMeta = getLocaleMeta(getAlternateLocale(locale));
@@ -140,6 +144,55 @@ export default function DocsLayout(props: DocsLayoutProps) {
     // oxlint-disable-next-line react/set-state-in-effect
     setSidebarOpen(false);
   }, [currentPath]);
+
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const sidebar = sidebarRef.current;
+    const menuToggle = menuToggleRef.current;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const focusTimer = window.setTimeout(() => {
+      sidebarCloseRef.current?.focus({ preventScroll: true });
+    }, 0);
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setSidebarOpen(false);
+        return;
+      }
+      if (event.key !== 'Tab' || !sidebar) return;
+      const focusable = Array.from(
+        sidebar.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')
+      ).filter((element) => element.getClientRects().length > 0);
+      if (focusable.length === 0) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!sidebar.contains(document.activeElement)) {
+        event.preventDefault();
+        first.focus();
+        return;
+      }
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+      if (window.matchMedia('(max-width: 960px)').matches) {
+        menuToggle?.focus({ preventScroll: true });
+      }
+    };
+  }, [sidebarOpen]);
 
   useEffect(() => {
     if (tocHeadings.length === 0) return;
@@ -295,11 +348,12 @@ export default function DocsLayout(props: DocsLayoutProps) {
             type="button"
             className={`sidebar-backdrop${sidebarOpen ? ' is-open' : ''}`}
             aria-label={docsStrings.closeNavigation}
-            tabIndex={sidebarOpen ? 0 : -1}
+            tabIndex={-1}
             onClick={() => setSidebarOpen(false)}
           />
 
           <aside
+            ref={sidebarRef}
             id="docs-sidebar"
             className={`docs-sidebar${sidebarOpen ? ' is-open' : ''}`}
             aria-label={docsStrings.sidebarAria}
@@ -309,12 +363,13 @@ export default function DocsLayout(props: DocsLayoutProps) {
                 {docsStrings.documentation}
               </span>
               <button
+                ref={sidebarCloseRef}
                 type="button"
                 className="sidebar-close"
                 onClick={() => setSidebarOpen(false)}
                 aria-label={docsStrings.closeNavigation}
               >
-                &times;
+                <CloseIcon size={18} />
               </button>
             </div>
 
@@ -348,6 +403,7 @@ export default function DocsLayout(props: DocsLayoutProps) {
           <div className="docs-main-column">
             <div className="docs-mobile-bar">
               <button
+                ref={menuToggleRef}
                 type="button"
                 className="menu-toggle"
                 onClick={() => setSidebarOpen((open) => !open)}
@@ -355,7 +411,7 @@ export default function DocsLayout(props: DocsLayoutProps) {
                 aria-controls="docs-sidebar"
               >
                 <span className="menu-toggle-icon" aria-hidden="true">
-                  {sidebarOpen ? '\u2715' : '\u2630'}
+                  {sidebarOpen ? <CloseIcon /> : <MenuIcon />}
                 </span>
                 <span>{docsStrings.mobileMenu}</span>
               </button>

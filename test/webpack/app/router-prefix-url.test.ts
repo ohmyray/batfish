@@ -12,9 +12,14 @@ vi.mock('batfish-internal/context', () => {
   return {
     batfishContext: {
       selectedConfig: {
-        siteBasePath: 'mockSiteBasePath',
-        siteOrigin: 'mockSiteOrigin',
-        hijackLinks: true
+        base: 'mockSiteBasePath',
+        origin: 'mockSiteOrigin',
+        router: {
+          links: true,
+          prefetch: true,
+          progress: true,
+          scrollRestoration: true
+        }
       }
     }
   };

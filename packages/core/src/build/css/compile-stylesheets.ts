@@ -33,7 +33,7 @@ import { isEmpty } from '../../shared/utils/helpers';
 const require = createRequire(import.meta.url);
 
 // Loading PostCSS and its source-map concatenator costs a noticeable part of
-// a warm incremental build. Only require them when stylesheets actually need
+// a warm incremental build. Only require them when styles actually need
 // to be compiled instead of when restoring a cached CSS artifact.
 function loadPostcss(): any {
   const postcssModule = require('postcss');
@@ -45,33 +45,32 @@ function loadConcatWithSourcemaps(): any {
   return concatModule.default || concatModule;
 }
 
-// Fetch and concatenate stylesheets, with source maps.
+// Fetch and concatenate styles, with source maps.
 // Return Promise resolves with the absolute path to the written file.
 function compileStylesheetsUncached(
   batfishConfig: BatfishConfig,
-  // Defaults to batfishConfig.outputDirectory.
+  // Defaults to batfishConfig.outDir.
   specialCssOutputDirectory?: string,
-  // Optional cache of processed local stylesheets, used by watch mode to skip
+  // Optional cache of processed local styles, used by watch mode to skip
   // recompiling files that have not changed.
   localStylesheetCache?: Map<string, any>
 ) {
-  const cssOutputDirectory =
-    specialCssOutputDirectory || batfishConfig.outputDirectory;
+  const cssOutputDirectory = specialCssOutputDirectory || batfishConfig.outDir;
 
   return pTry(() => {
-    if (isEmpty(batfishConfig.stylesheets)) return;
+    if (isEmpty(batfishConfig.styles)) return;
     const postcss = loadPostcss();
     const Concat = loadConcatWithSourcemaps();
     const cssTarget = path.join(cssOutputDirectory, 'batfish-styles.css');
     const shouldEmitSourceMap =
-      !batfishConfig.production || Boolean(batfishConfig.productionDevtool);
+      !batfishConfig.production || Boolean(batfishConfig.devtool.production);
     // Lightning CSS minifies each source file before concatenation. Source-map
     // builds keep the PostCSS CSSO path so existing map composition is
     // preserved.
     const useLightningCssMinifier =
       Boolean(batfishConfig.production) && !shouldEmitSourceMap;
 
-    // Ensure the stylesheets are concatenated in the order specified.
+    // Ensure the styles are concatenated in the order specified.
     // Each item will be an object with locator, css, and map properties.
     // After all are accumulated, we'll concatenate them together in that order.
     const stylesheetContents: any[] = [];
@@ -195,7 +194,7 @@ function compileStylesheetsUncached(
         path.join(cssOutputDirectory, constants.BATFISH_CSS_BASENAME),
         '\n'
       );
-      // Since items in stylesheets can be an array (fancy glob),
+      // Since items in styles can be an array (fancy glob),
       // we need to be recursive here.
       const addItems = (list: any) => {
         list.forEach((item: any) => {
@@ -212,7 +211,7 @@ function compileStylesheetsUncached(
 
     let cssFilePath: string;
     return Promise.all(
-      batfishConfig.stylesheets.map((locator: any, index: number) => {
+      batfishConfig.styles.map((locator: any, index: number) => {
         if (!Array.isArray(locator) && isAbsoluteUrl(locator)) {
           return getStylesheetFromUrl(locator, index);
         }
@@ -265,35 +264,29 @@ function compileStylesheets(
       localStylesheetCache
     );
   }
-  const outputDirectory =
-    specialCssOutputDirectory || batfishConfig.outputDirectory;
-  return restoreCssCache(cacheDirectory, outputDirectory).then(
-    (restoredCssPath) => {
-      if (restoredCssPath) return restoredCssPath;
-      const stagingDirectory = path.join(
-        batfishConfig.temporaryDirectory,
-        'css-cache-staging'
+  const outDir = specialCssOutputDirectory || batfishConfig.outDir;
+  return restoreCssCache(cacheDirectory, outDir).then((restoredCssPath) => {
+    if (restoredCssPath) return restoredCssPath;
+    const stagingDirectory = path.join(
+      batfishConfig.cacheDir,
+      'css-cache-staging'
+    );
+    const cleanup = () => removePath(stagingDirectory);
+    return cleanup()
+      .then(() => compileStylesheetsUncached(batfishConfig, stagingDirectory))
+      .then((stagingCssPath) => {
+        if (!stagingCssPath) return undefined;
+        return copyDirectoryFiles(stagingDirectory, outDir)
+          .then(() => saveCssCache(stagingDirectory, cacheDirectory))
+          .then(() =>
+            path.join(outDir, path.relative(stagingDirectory, stagingCssPath))
+          );
+      })
+      .then(
+        (result) => cleanup().then(() => result),
+        (error) => cleanup().then(() => Promise.reject(error))
       );
-      const cleanup = () => removePath(stagingDirectory);
-      return cleanup()
-        .then(() => compileStylesheetsUncached(batfishConfig, stagingDirectory))
-        .then((stagingCssPath) => {
-          if (!stagingCssPath) return undefined;
-          return copyDirectoryFiles(stagingDirectory, outputDirectory)
-            .then(() => saveCssCache(stagingDirectory, cacheDirectory))
-            .then(() =>
-              path.join(
-                outputDirectory,
-                path.relative(stagingDirectory, stagingCssPath)
-              )
-            );
-        })
-        .then(
-          (result) => cleanup().then(() => result),
-          (error) => cleanup().then(() => Promise.reject(error))
-        );
-    }
-  );
+  });
 }
 
 compileStylesheets._clearUrlCache = () => {

@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.0.0
+
+- **Breaking:** rename configuration options to shorter, framework-style names (for example `base`, `origin`, `srcDir`, `outDir`, `assetsDir`, `styles`, `appWrapper`, `browsers`, `markdown`, `data`, `assetsInclude`, `pageCss`, `inlineCss`, `promisePolyfill`, and `emptyOutDir`)
+- **Breaking:** group related options under `router`, `pages`, `devtool`, `webpack`, `babel`, and `postcss` namespaces, including `webpack.static` and `babel.include`/`exclude`
+- **Breaking:** remove legacy configuration key aliases and the config normalization layer; unknown old property names are now rejected during validation
+- Update documentation, type declarations, generated API docs, and all examples for the canonical configuration names
+- Add Cordis plugins and services for build orchestration, content rendering, assets, caching, optimization, and performance analysis, with improved HMR cleanup and Windows compatibility
+- Minify stylesheets with Lightning CSS and reduce build overhead across incremental and watch builds
+
 ## 2.4.13
 
 - Reorganize core, webpack, and test sources by functional domain, emit native ESM packages, and keep extensionless relative imports in source

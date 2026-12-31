@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 
-// Loading autoprefixer pulls in browserslist and caniuse-lite data, which
+// Loading autoprefixer pulls in browsers and caniuse-lite data, which
 // costs tens of milliseconds at startup. Keep the same plugin shape so it can
 // be passed to PostCSS and inspected normally, but only load Autoprefixer when
 // PostCSS actually prepares to run it.

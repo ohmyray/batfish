@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { BatfishConfigInput } from '@israyyo/batfish-types';
+import type { SiteConfigInput } from '@israyyo/batfish-types';
 import { docsApiPlugin } from '@israyyo/batfish-plugin-docs-api';
 import { selectHttpSdkApi, selectParsedApi } from './src/data/selectors.ts';
 import { SITE_BASE_PATH, SITE_ORIGIN } from './src/site-config.ts';
@@ -13,16 +13,16 @@ const siteRoot = path.dirname(fileURLToPath(import.meta.url));
  * `docsApiPlugin` Cordis service and written to a Markdown page, while a
  * build-time data selector feeds the same parsed model to an inspector page.
  */
-export default function docsApiExample(): BatfishConfigInput {
+export default function docsApiExample(): SiteConfigInput {
   return {
-    siteOrigin: SITE_ORIGIN,
-    siteBasePath: SITE_BASE_PATH,
-    pagesDirectory: path.join(siteRoot, 'src/pages'),
-    stylesheets: [path.join(siteRoot, 'src/styles.css')],
-    markdownOptions: {
+    origin: SITE_ORIGIN,
+    base: SITE_BASE_PATH,
+    srcDir: path.join(siteRoot, 'src/pages'),
+    styles: [path.join(siteRoot, 'src/styles.css')],
+    markdown: {
       wrapper: path.join(siteRoot, 'src/components/page-shell.tsx')
     },
-    dataSelectors: {
+    data: {
       parsedApi: () => selectParsedApi(siteRoot),
       parsedHttpSdk: () => selectHttpSdkApi(siteRoot)
     },

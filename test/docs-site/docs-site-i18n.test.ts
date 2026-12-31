@@ -244,8 +244,8 @@ describe('localized navigation', () => {
 
 describe('localized docs link rewriting', () => {
   test('localizes Markdown links for Chinese pages', () => {
-    expect(rewriteDocsUrl('./configuration.md#stylesheets', 'zh')).toBe(
-      '/batfish/zh/configuration/#stylesheets'
+    expect(rewriteDocsUrl('./configuration.md#styles', 'zh')).toBe(
+      '/batfish/zh/configuration/#styles'
     );
     expect(rewriteDocsUrl('../README.md#prefixing-urls', 'zh')).toBe(
       '/batfish/zh/overview/#prefixing-urls'
@@ -253,8 +253,8 @@ describe('localized docs link rewriting', () => {
     expect(rewriteDocsUrl('../../docs/api/types.md', 'zh')).toBe(
       '/batfish/zh/api/types/'
     );
-    expect(rewriteDocsUrl('./configuration.md#stylesheets', 'en')).toBe(
-      '/batfish/configuration/#stylesheets'
+    expect(rewriteDocsUrl('./configuration.md#styles', 'en')).toBe(
+      '/batfish/configuration/#styles'
     );
   });
 
@@ -354,7 +354,7 @@ describe('localized search index', () => {
           '',
           '## 进阶用法',
           '',
-          '通过 `routeProgress` 显示进度条。'
+          '通过 `router.progress` 显示进度条。'
         ].join('\n')
       );
 

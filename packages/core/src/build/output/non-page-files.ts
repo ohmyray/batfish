@@ -22,8 +22,8 @@ const PAGE_SOURCE_EXTENSIONS = new Set(['.js', '.jsx', '.ts', '.tsx', '.md']);
 
 async function copyRelativeFiles(
   files: string[],
-  outputDirectory: string,
-  pagesDirectory: string
+  outDir: string,
+  srcDir: string
 ): Promise<string[]> {
   const copyable = files.filter((file) => !JUNK_FILE.test(path.basename(file)));
   if (copyable.length === 0) return [];
@@ -53,8 +53,8 @@ async function copyRelativeFiles(
     copyFlags = undefined;
   }
   await mapWithConcurrency(copyable, concurrency, async (relativePath) => {
-    const sourcePath = path.resolve(pagesDirectory, relativePath);
-    const destinationPath = path.join(outputDirectory, relativePath);
+    const sourcePath = path.resolve(srcDir, relativePath);
+    const destinationPath = path.join(outDir, relativePath);
     await ensureDirectory(path.dirname(destinationPath));
     if (copyFlags === undefined) {
       await fs.promises.copyFile(sourcePath, destinationPath);
@@ -77,48 +77,40 @@ function getNonPageFileGlob(batfishConfig: BatfishConfig) {
     '!**/*.md'
   ];
   // Copy unprocessed page files directly, unless they are ignored.
-  if (batfishConfig.unprocessedPageFiles !== undefined) {
-    glob = glob.concat(batfishConfig.unprocessedPageFiles);
+  if (batfishConfig.pages?.copy !== undefined) {
+    glob = glob.concat(batfishConfig.pages?.copy);
   }
-  const ignoreGlob = !batfishConfig.ignoreWithinPagesDirectory
+  const ignoreGlob = !batfishConfig.pages?.ignore
     ? []
-    : batfishConfig.ignoreWithinPagesDirectory.map((g: any) => `!${g}`);
+    : batfishConfig.pages?.ignore.map((g: any) => `!${g}`);
   glob = glob.concat(ignoreGlob);
   return glob;
 }
 
 async function copy(batfishConfig: BatfishConfig): Promise<string[]> {
-  const ignore = batfishConfig.ignoreWithinPagesDirectory || [];
-  if (!batfishConfig.unprocessedPageFiles && ignore.length === 0) {
-    const files = await walkFiles(batfishConfig.pagesDirectory, {
+  const ignore = batfishConfig.pages?.ignore || [];
+  if (!batfishConfig.pages?.copy && ignore.length === 0) {
+    const files = await walkFiles(batfishConfig.srcDir, {
       filter: ({ entryName }) => {
         if (!entryName.includes('.') || JUNK_FILE.test(entryName)) return false;
         return !PAGE_SOURCE_EXTENSIONS.has(path.extname(entryName));
       }
     });
-    return copyRelativeFiles(
-      files,
-      batfishConfig.outputDirectory,
-      batfishConfig.pagesDirectory
-    );
+    return copyRelativeFiles(files, batfishConfig.outDir, batfishConfig.srcDir);
   }
   const globby = loadGlobby();
   const nonPageFiles = await globby('**/*.*', {
-    cwd: batfishConfig.pagesDirectory,
+    cwd: batfishConfig.srcDir,
     ignore: ['**/*.js', '**/*.jsx', '**/*.ts', '**/*.tsx', '**/*.md', ...ignore]
   });
-  const unprocessedPageFiles = batfishConfig.unprocessedPageFiles
-    ? await globby(batfishConfig.unprocessedPageFiles, {
-        cwd: batfishConfig.pagesDirectory,
+  const unprocessedPageFiles = batfishConfig.pages?.copy
+    ? await globby(batfishConfig.pages?.copy, {
+        cwd: batfishConfig.srcDir,
         ignore
       })
     : [];
   const files = Array.from(new Set([...nonPageFiles, ...unprocessedPageFiles]));
-  return copyRelativeFiles(
-    files,
-    batfishConfig.outputDirectory,
-    batfishConfig.pagesDirectory
-  );
+  return copyRelativeFiles(files, batfishConfig.outDir, batfishConfig.srcDir);
 }
 
 interface NonPageFileWatchHooks {
@@ -139,7 +131,7 @@ function watch(
 
   const watcher = chokidar.watch(nonPageFileGlob, {
     ignoreInitial: true,
-    cwd: batfishConfig.pagesDirectory,
+    cwd: batfishConfig.srcDir,
     awaitWriteFinish: {
       stabilityThreshold: 100,
       pollInterval: 20
@@ -148,21 +140,17 @@ function watch(
 
   const handleChangeAdd = (filename: string) => {
     const startTime = now();
-    const copyPromise = batfishConfig.ignoreWithinPagesDirectory?.length
+    const copyPromise = batfishConfig.pages?.ignore?.length
       ? loadGlobby()([filename], {
-          cwd: batfishConfig.pagesDirectory,
-          ignore: batfishConfig.ignoreWithinPagesDirectory
+          cwd: batfishConfig.srcDir,
+          ignore: batfishConfig.pages?.ignore
         }).then((files) =>
-          copyRelativeFiles(
-            files,
-            batfishConfig.outputDirectory,
-            batfishConfig.pagesDirectory
-          )
+          copyRelativeFiles(files, batfishConfig.outDir, batfishConfig.srcDir)
         )
       : copyRelativeFiles(
           [filename],
-          batfishConfig.outputDirectory,
-          batfishConfig.pagesDirectory
+          batfishConfig.outDir,
+          batfishConfig.srcDir
         );
     copyPromise.then((files) => {
       options.onCopied?.(Array.isArray(files) ? files : [filename]);
@@ -175,7 +163,7 @@ function watch(
 
   const handleUnlink = (filename: string) => {
     const startTime = now();
-    removePath(filename, { cwd: batfishConfig.outputDirectory }).then(() => {
+    removePath(filename, { cwd: batfishConfig.outDir }).then(() => {
       options.onDeleted?.(filename);
       if (onNotification !== undefined) {
         onNotification(appendTaskTime(`${filename} deleted`, startTime));

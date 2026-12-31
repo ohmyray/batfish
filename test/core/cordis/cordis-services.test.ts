@@ -89,12 +89,12 @@ describe('Cordis service integration', () => {
   beforeEach(() => {
     mockvalidateConfig.mockValidatedConfig = {
       port: 8080,
-      outputDirectory: '/mock/output',
-      publicAssetsPath: 'assets',
+      outDir: '/mock/output',
+      assetsDir: 'assets',
       production: false,
       verbose: false,
-      staticHtmlInlineDeferCss: false,
-      stylesheets: [],
+      inlineCss: false,
+      styles: [],
       sitemap: false,
       webpack: { stats: false }
     };
@@ -229,14 +229,14 @@ describe('Cordis service integration', () => {
             ctx.on(
               'batfish/webpack/client-config',
               (config: any, batfishConfig: any) => {
-                seen.push(`client:${batfishConfig.outputDirectory}`);
+                seen.push(`client:${batfishConfig.outDir}`);
                 config.clientTouched = true;
               }
             );
             ctx.on(
               'batfish/webpack/static-config',
               (config: any, batfishConfig: any) => {
-                seen.push(`static:${batfishConfig.outputDirectory}`);
+                seen.push(`static:${batfishConfig.outDir}`);
                 config.staticTouched = true;
               }
             );
@@ -277,22 +277,22 @@ describe('Cordis service integration', () => {
   test('isolates services and disposal between concurrent apps', async () => {
     const appA = createBatfishApp({
       projectDirectory: '/project-a',
-      rawConfig: { outputDirectory: '/output-a' }
+      rawConfig: { outDir: '/output-a' }
     });
     const appB = createBatfishApp({
       projectDirectory: '/project-b',
-      rawConfig: { outputDirectory: '/output-b' }
+      rawConfig: { outDir: '/output-b' }
     });
     await Promise.all([appA.ready, appB.ready]);
     expect(appA.ctx).not.toBe(appB.ctx);
     expect(appA.ctx.batfishConfig).not.toBe(appB.ctx.batfishConfig);
-    expect(appA.ctx.batfishConfig.outputDirectory).toBe('/output-a');
-    expect(appB.ctx.batfishConfig.outputDirectory).toBe('/output-b');
+    expect(appA.ctx.batfishConfig.outDir).toBe('/output-a');
+    expect(appB.ctx.batfishConfig.outDir).toBe('/output-b');
 
     await appA.dispose();
     expect(appA.ctx.get('batfishReporter')).toBeUndefined();
     expect(appB.ctx.batfishReporter).toBeDefined();
-    expect(appB.ctx.batfishConfig.outputDirectory).toBe('/output-b');
+    expect(appB.ctx.batfishConfig.outDir).toBe('/output-b');
     await appB.dispose();
   });
 

@@ -42,7 +42,7 @@ describe('watchContext', () => {
 
   test('creates a watcher', () => {
     watchContext(
-      { pagesDirectory: 'src/pages/' } as BatfishConfig,
+      { srcDir: 'src/pages/' } as BatfishConfig,
       { onError } as unknown as BatfishWatcherOptions
     );
     expect(mockedChokidar.watch).toHaveBeenCalledWith(
@@ -57,14 +57,14 @@ describe('watchContext', () => {
 
   test('handles errors', () => {
     watchContext(
-      { pagesDirectory: 'src/pages/' } as BatfishConfig,
+      { srcDir: 'src/pages/' } as BatfishConfig,
       { onError } as unknown as BatfishWatcherOptions
     );
     expect(mockedChokidar.watcher.on).toHaveBeenCalledWith('error', onError);
   });
 
   test('rebuilds the context module on change events', () => {
-    const batfishConfig = { pagesDirectory: 'src/pages/' } as BatfishConfig;
+    const batfishConfig = { srcDir: 'src/pages/' } as BatfishConfig;
     watchContext(batfishConfig, {
       onError
     } as unknown as BatfishWatcherOptions);
@@ -81,7 +81,7 @@ describe('watchContext', () => {
   });
 
   test('rebuilds the context module on unlink events', () => {
-    const batfishConfig = { pagesDirectory: 'src/pages/' } as BatfishConfig;
+    const batfishConfig = { srcDir: 'src/pages/' } as BatfishConfig;
     watchContext(batfishConfig, {
       onError
     } as unknown as BatfishWatcherOptions);
@@ -98,7 +98,7 @@ describe('watchContext', () => {
   });
 
   test('rebuilds the context module on add events', () => {
-    const batfishConfig = { pagesDirectory: 'src/pages/' } as BatfishConfig;
+    const batfishConfig = { srcDir: 'src/pages/' } as BatfishConfig;
     watchContext(batfishConfig, {
       onError
     } as unknown as BatfishWatcherOptions);
@@ -115,7 +115,7 @@ describe('watchContext', () => {
   });
 
   test('passes changed page files for incremental context rebuilds', () => {
-    const batfishConfig = { pagesDirectory: 'src/pages/' } as BatfishConfig;
+    const batfishConfig = { srcDir: 'src/pages/' } as BatfishConfig;
     mockedWriteContextModule.mockClear();
     watchContext(batfishConfig, {
       onError
@@ -131,7 +131,7 @@ describe('watchContext', () => {
   });
 
   test('handles errors writing the context module', () => {
-    const batfishConfig = { pagesDirectory: 'src/pages/' } as BatfishConfig;
+    const batfishConfig = { srcDir: 'src/pages/' } as BatfishConfig;
     watchContext(batfishConfig, {
       onError
     } as unknown as BatfishWatcherOptions);
@@ -154,7 +154,7 @@ describe('watchContext', () => {
   });
 
   test('delegates to a provided content service without local caches', () => {
-    const batfishConfig = { pagesDirectory: 'src/pages/' } as BatfishConfig;
+    const batfishConfig = { srcDir: 'src/pages/' } as BatfishConfig;
     const content = {
       writeContextModule: vi.fn(() => Promise.resolve('mock/context.js'))
     };

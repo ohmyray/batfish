@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 
-// Most stylesheets don't reference any assets. Detect URL declarations before
+// Most styles don't reference any assets. Detect URL declarations before
 // loading postcss-url so URL-free styles don't pay for its processor modules.
 const urlPresenceCache = new WeakMap<any, boolean>();
 

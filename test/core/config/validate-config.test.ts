@@ -97,49 +97,64 @@ describe('validateConfig', () => {
     expect(config.babel.include).toEqual([]);
     expect(config.babel.exclude).toEqual(/[/\\\\]node_modules[/\\\\]/);
     expect(config.postcss.plugins).toEqual([]);
-    expect(config.markdownOptions).toEqual({});
+    expect(config.markdown).toEqual({});
   });
 
-  test('accepts legacy flat tool options as compatibility aliases', () => {
-    const plugin = () => {};
+  test('resolves router, pages, and devtool groups with group defaults', () => {
     const config = validateConfig(
       {
-        webpackLoaders: [{ test: /\.txt$/ }],
-        webpackStaticStubReactComponent: ['/component.js'],
-        webpackConfigClientTransform: (input: any) => input,
-        webpackStats: true,
-        babelPlugins: [plugin],
-        babelPresetEnvOptions: { modules: false },
-        postcssPlugins: [],
-        jsxtremeMarkdownOptions: { precompile: true }
+        router: {
+          links: false,
+          progress: false
+        },
+        pages: {
+          include: ['docs', '/api'],
+          copy: ['static/**/*.md'],
+          ignore: ['**/*.txt']
+        },
+        devtool: {
+          development: 'inline-source-map'
+        }
       },
       projectDirectory
     );
 
-    expect(config.webpack.loaders).toEqual([{ test: /\.txt$/ }]);
-    expect(config.webpack.static.stubComponents).toEqual(['/component.js']);
-    expect(config.webpack.stats).toBe(true);
-    expect(typeof config.webpack.clientTransform).toBe('function');
-    expect(config.babel.plugins).toEqual([plugin]);
-    expect(config.babel.presetEnv).toEqual({ modules: false });
-    expect(config.postcss.plugins).toEqual([]);
-    expect(config.markdownOptions).toEqual({ precompile: true });
+    expect(config.router).toEqual({
+      links: false,
+      prefetch: true,
+      progress: false,
+      scrollRestoration: true
+    });
+    expect(config.pages).toEqual({
+      include: ['/docs/', '/api/'],
+      copy: ['static/**/*.md'],
+      ignore: ['**/*.txt']
+    });
+    expect(config.devtool).toEqual({
+      development: 'inline-source-map',
+      production: false
+    });
   });
 
-  test('rejects conflicting canonical and legacy tool options', () => {
+  test('rejects removed flat configuration names', () => {
     expect.hasAssertions();
     try {
       validateConfig(
         {
-          webpack: { stats: true },
-          webpackStats: false
-        },
+          siteBasePath: '/old',
+          pagesDirectory: 'src/pages',
+          hijackLinks: false,
+          webpackStats: true
+        } as any,
         projectDirectory
       );
     } catch (error: any) {
       expect(error instanceof errorTypes.ConfigValidationError).toBe(true);
-      expect(error.messages.map(stripAnsi)).toEqual([
-        'Configuration sets both "webpack.stats" and the legacy key "webpackStats". Keep only "webpack.stats".'
+      expect(error.messages.map(stripAnsi).sort()).toEqual([
+        'hijackLinks is not a valid configuration property.',
+        'pagesDirectory is not a valid configuration property.',
+        'siteBasePath is not a valid configuration property.',
+        'webpackStats is not a valid configuration property.'
       ]);
     }
   });
@@ -188,9 +203,9 @@ describe('validateConfig', () => {
     // This is not a comprehensive test of all possible failures.
     // It tests enough of configSchema to verify that it is working as expected.
     const invalidValuesConfig = {
-      siteBasePath: 7,
-      browserslist: ['foo', ['bar', 'baz']],
-      dataSelectors: {
+      base: 7,
+      browsers: ['foo', ['bar', 'baz']],
+      data: {
         high: 'up'
       },
       production: 'please'
@@ -201,15 +216,15 @@ describe('validateConfig', () => {
     } catch (error: any) {
       expect(error instanceof errorTypes.ConfigValidationError).toBe(true);
       expect(error.messages.map(stripAnsi).sort()).toEqual([
-        'browserslist must be a string or array of strings.',
-        'dataSelectors must be an object whose values are functions.',
-        'production must be a boolean.',
-        'siteBasePath must be a string.'
+        'base must be a string.',
+        'browsers must be a string or array of strings.',
+        'data must be an object whose values are functions.',
+        'production must be a boolean.'
       ]);
     }
   });
 
-  test('temporaryDirectory is created and cleared', () => {
+  test('cacheDir is created and cleared', () => {
     const tempProject = mockfs.mkdtempSync(
       path.join(os.tmpdir(), 'batfish-validate-config-')
     );
@@ -217,97 +232,91 @@ describe('validateConfig', () => {
       mockfs.mkdirSync(path.join(tempProject, 'src', 'pages'), {
         recursive: true
       });
-      const temporaryDirectory = path.join(tempProject, '_batfish_tmp');
-      mockfs.mkdirSync(path.join(temporaryDirectory, 'data'), {
+      const cacheDir = path.join(tempProject, '_batfish_tmp');
+      mockfs.mkdirSync(path.join(cacheDir, 'data'), {
         recursive: true
       });
-      mockfs.writeFileSync(path.join(temporaryDirectory, 'stale.js'), 'stale');
-      mockfs.writeFileSync(path.join(temporaryDirectory, '.hidden'), 'hidden');
+      mockfs.writeFileSync(path.join(cacheDir, 'stale.js'), 'stale');
+      mockfs.writeFileSync(path.join(cacheDir, '.hidden'), 'hidden');
 
       const result = validateConfig(undefined as any, tempProject);
-      expect(mockmkdirp.sync).toHaveBeenCalledWith(result.temporaryDirectory);
-      expect(mockfs.existsSync(path.join(temporaryDirectory, 'stale.js'))).toBe(
-        false
-      );
-      expect(mockfs.existsSync(path.join(temporaryDirectory, '.hidden'))).toBe(
-        false
-      );
-      expect(mockfs.existsSync(path.join(temporaryDirectory, 'data'))).toBe(
-        true
-      );
+      expect(mockmkdirp.sync).toHaveBeenCalledWith(result.cacheDir);
+      expect(mockfs.existsSync(path.join(cacheDir, 'stale.js'))).toBe(false);
+      expect(mockfs.existsSync(path.join(cacheDir, '.hidden'))).toBe(false);
+      expect(mockfs.existsSync(path.join(cacheDir, 'data'))).toBe(true);
     } finally {
       mockfs.rmSync(tempProject, { recursive: true, force: true });
     }
   });
 
-  test('skips temporaryDirectory cleanup when requested', () => {
+  test('skips cacheDir cleanup when requested', () => {
     validateConfig(undefined as any, projectDirectory, {
       prepareTemporaryDirectory: false
     });
     expect(mockmkdirp.sync).not.toHaveBeenCalled();
   });
 
-  test('processed siteOrigin does not end with a slash', () => {
+  test('processed origin does not end with a slash', () => {
     expect(
       validateConfig(
         {
-          siteOrigin: 'https://www.mapbox.com/'
+          origin: 'https://www.mapbox.com/'
         },
         projectDirectory
       )
-    ).toHaveProperty('siteOrigin', 'https://www.mapbox.com');
+    ).toHaveProperty('origin', 'https://www.mapbox.com');
 
     expect(
       validateConfig(
         {
-          siteOrigin: 'https://www.mapbox.com'
+          origin: 'https://www.mapbox.com'
         },
         projectDirectory
       )
-    ).toHaveProperty('siteOrigin', 'https://www.mapbox.com');
+    ).toHaveProperty('origin', 'https://www.mapbox.com');
   });
 
-  test('publicAssetsPath should be configurable', () => {
+  test('assetsDir should be configurable', () => {
     expect(validateConfig(undefined as any, projectDirectory)).toHaveProperty(
-      'publicAssetsPath',
+      'assetsDir',
       '/assets'
     );
 
     expect(
       validateConfig(
         {
-          publicAssetsPath: '/site_assets'
+          assetsDir: '/site_assets'
         },
         projectDirectory
       )
-    ).toHaveProperty('publicAssetsPath', '/site_assets');
+    ).toHaveProperty('assetsDir', '/site_assets');
   });
 
-  test('if devBrowserslist is false, even non-production build uses browserslist to configure autoprefixer', () => {
+  test('if devBrowsers is false, even non-production build uses browsers to configure autoprefixer', () => {
     const config = validateConfig(
-      { devBrowserslist: false, production: false },
+      { devBrowsers: false, production: false },
       projectDirectory
     );
     expect(config.postcss.plugins[0]).toMatchObject({
       postcssPlugin: 'autoprefixer',
-      browsers: config.browserslist
+      browsers: config.browsers
     });
   });
 
-  test('if devBrowserslist is not false, it is still ignored in production build when configuring autoprefixer', () => {
+  test('if devBrowsers is not false, it is still ignored in production build when configuring autoprefixer', () => {
     const config = validateConfig(
-      { devBrowserslist: 'Chrome >= 60', production: true },
+      { devBrowsers: 'Chrome >= 60', production: true },
       projectDirectory
     );
     expect(config.postcss.plugins[0]).toMatchObject({
       postcssPlugin: 'autoprefixer',
-      browsers: config.browserslist
+      browsers: config.browsers
     });
   });
 
-  test('if devBrowserslist is not false, it is used in non-production build to configure autoprefixer', () => {
+  test('if devBrowsers is not false, it is used in non-production build to configure autoprefixer', () => {
     const config = validateConfig(
-      { devBrowserslist: 'Chrome >= 60', production: false },
+      { devBrowsers: 'Chrome >= 60', production: false },
       projectDirectory
     );
     expect(config.postcss.plugins[0]).toMatchObject({
@@ -316,73 +325,73 @@ describe('validateConfig', () => {
     });
   });
 
-  test('processed siteBasePath does not end with a slash unless it is only a slash', () => {
+  test('processed base does not end with a slash unless it is only a slash', () => {
     expect(
       validateConfig(
         {
-          siteBasePath: 'about/team/'
+          base: 'about/team/'
         },
         projectDirectory
       )
-    ).toHaveProperty('siteBasePath', '/about/team');
+    ).toHaveProperty('base', '/about/team');
 
     expect(
       validateConfig(
         {
-          siteBasePath: 'about/team'
+          base: 'about/team'
         },
         projectDirectory
       )
-    ).toHaveProperty('siteBasePath', '/about/team');
+    ).toHaveProperty('base', '/about/team');
 
     expect(
       validateConfig(
         {
-          siteBasePath: '/'
+          base: '/'
         },
         projectDirectory
       )
-    ).toHaveProperty('siteBasePath', '/');
+    ).toHaveProperty('base', '/');
   });
 
-  test('processed siteBasePath always starts with a slash', () => {
+  test('processed base always starts with a slash', () => {
     expect(
       validateConfig(
         {
-          siteBasePath: 'about/team/'
+          base: 'about/team/'
         },
         projectDirectory
       )
-    ).toHaveProperty('siteBasePath', '/about/team');
+    ).toHaveProperty('base', '/about/team');
 
     expect(
       validateConfig(
         {
-          siteBasePath: '/about/team'
+          base: '/about/team'
         },
         projectDirectory
       )
-    ).toHaveProperty('siteBasePath', '/about/team');
+    ).toHaveProperty('base', '/about/team');
 
     expect(
       validateConfig(
         {
-          siteBasePath: '/'
+          base: '/'
         },
         projectDirectory
       )
-    ).toHaveProperty('siteBasePath', '/');
+    ).toHaveProperty('base', '/');
   });
 
-  test('fileLoaderExtensions transform function', () => {
+  test('assetsInclude transform function', () => {
     expect(
       validateConfig(
         {
-          fileLoaderExtensions: (defaults) => defaults.concat('svg')
+          assetsInclude: (defaults) => defaults.concat('svg')
         },
         projectDirectory
       )
-    ).toHaveProperty('fileLoaderExtensions', [
+    ).toHaveProperty('assetsInclude', [
       'jpeg',
       'jpg',
       'png',
@@ -396,14 +405,14 @@ describe('validateConfig', () => {
     ]);
   });
 
-  test('stylesheets file paths must exist', () => {
+  test('styles file paths must exist', () => {
     expect.hasAssertions();
     mockpathType.isFileSync.mockImplementation((input: any) => {
       return !/does-not-exist/.test(input);
     });
     try {
       validateConfig({
-        stylesheets: [
+        styles: [
           'https://www.mapbox.com/chunk-lite.css',
           path.join(__dirname, 'src/pages/**/*.css'),
           path.join(__dirname, 'does-not-exist.css')
@@ -418,23 +427,25 @@ describe('validateConfig', () => {
     }
   });
 
-  test('includePages globs ares normalized to match URL paths', () => {
+  test('pages.include globs are normalized to match URL paths', () => {
     const validated = validateConfig(
       {
-        siteBasePath: '/basepath',
-        includePages: [
-          'foo',
-          '/bar',
-          'foo/bar/**',
-          'foo/**/baz/*',
-          'foo/baz',
-          'foo/ba*',
-          '/basepath/foo/bar'
-        ]
+        base: '/basepath',
+        pages: {
+          include: [
+            'foo',
+            '/bar',
+            'foo/bar/**',
+            'foo/**/baz/*',
+            'foo/baz',
+            'foo/ba*',
+            '/basepath/foo/bar'
+          ]
+        }
       },
       projectDirectory
     );
-    expect(validated.includePages).toEqual([
+    expect(validated.pages.include).toEqual([
       '/basepath/foo/',
       '/basepath/bar/',
       '/basepath/foo/bar/**',

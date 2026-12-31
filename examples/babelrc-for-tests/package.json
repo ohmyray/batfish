@@ -7,6 +7,6 @@
   "dependencies": {},
   "devDependencies": {
     "babel-plugin-transform-function-composition": "^1.0.0",
-    "jest": "^22.4.2"
+    "jest": "^29.7.0"
   }
 }

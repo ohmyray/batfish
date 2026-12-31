@@ -78,7 +78,7 @@ export default class BatfishAssets extends Service {
   }
 
   registerCompiledAssets(options: BatfishRegisterCompiledAssetsOptions): void {
-    const { outputDirectory, assetsDirectory, cssFilename } = options;
+    const { outDir, assetsDirectory, cssFilename } = options;
     const files: string[] = [];
     const visit = (directory: string, relativeDirectory: string) => {
       let entries: fs.Dirent[];
@@ -101,11 +101,11 @@ export default class BatfishAssets extends Service {
     visit(assetsDirectory, '');
     files.sort();
     const cssRelative = cssFilename
-      ? toOutputRelativePath(outputDirectory, cssFilename)
+      ? toOutputRelativePath(outDir, cssFilename)
       : undefined;
     for (const relativePath of files) {
       const outputRelative = toOutputRelativePath(
-        outputDirectory,
+        outDir,
         path.join(assetsDirectory, relativePath)
       );
       const isStylesheet = cssRelative === outputRelative;

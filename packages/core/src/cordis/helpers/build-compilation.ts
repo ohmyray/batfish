@@ -29,19 +29,19 @@ export function compileStaticBundle(
 export interface BatfishStylesheetCompileInput {
   config: BatfishConfig;
   assetsDirectory: string;
-  stylesheets: BatfishStylesheetsContract;
+  styles: BatfishStylesheetsContract;
   performance: BatfishPerformanceContract;
 }
 
 /**
- * Compile stylesheets into the assets directory and record the `css-compile`
+ * Compile styles into the assets directory and record the `css-compile`
  * performance stage.
  */
 export function compileStylesheets(
   input: BatfishStylesheetCompileInput
 ): Promise<string | undefined> {
-  const { config, assetsDirectory, stylesheets, performance } = input;
+  const { config, assetsDirectory, styles, performance } = input;
   return performance.measureStage('css-compile', () =>
-    stylesheets.compile(config, assetsDirectory)
+    styles.compile(config, assetsDirectory)
   );
 }

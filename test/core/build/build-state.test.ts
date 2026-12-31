@@ -12,9 +12,9 @@ import {
 describe('incremental build state fast path', () => {
   let root: string;
   let projectDirectory: string;
-  let pagesDirectory: string;
-  let outputDirectory: string;
-  let temporaryDirectory: string;
+  let srcDir: string;
+  let outDir: string;
+  let cacheDir: string;
   let externalDependency: string;
   let batfishConfig: any;
   let rawConfig: any;
@@ -22,27 +22,27 @@ describe('incremental build state fast path', () => {
   beforeEach(() => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'batfish-build-state-'));
     projectDirectory = path.join(root, 'project');
-    pagesDirectory = path.join(projectDirectory, 'src', 'pages');
-    outputDirectory = path.join(projectDirectory, 'dist');
-    temporaryDirectory = path.join(projectDirectory, '.batfish_tmp');
-    fs.mkdirSync(pagesDirectory, { recursive: true });
-    fs.mkdirSync(outputDirectory, { recursive: true });
-    fs.mkdirSync(temporaryDirectory, { recursive: true });
-    fs.writeFileSync(path.join(pagesDirectory, 'index.md'), '# Home');
-    fs.writeFileSync(path.join(outputDirectory, 'index.html'), '<h1>Home</h1>');
+    srcDir = path.join(projectDirectory, 'src', 'pages');
+    outDir = path.join(projectDirectory, 'dist');
+    cacheDir = path.join(projectDirectory, '.batfish_tmp');
+    fs.mkdirSync(srcDir, { recursive: true });
+    fs.mkdirSync(outDir, { recursive: true });
+    fs.mkdirSync(cacheDir, { recursive: true });
+    fs.writeFileSync(path.join(srcDir, 'index.md'), '# Home');
+    fs.writeFileSync(path.join(outDir, 'index.html'), '<h1>Home</h1>');
     externalDependency = path.join(root, 'shared-dep.js');
     fs.writeFileSync(externalDependency, 'export const value = 1;');
     rawConfig = {
       incremental: true,
-      pagesDirectory,
-      outputDirectory,
-      temporaryDirectory,
-      stylesheets: [],
+      srcDir,
+      outDir,
+      cacheDir,
+      styles: [],
       inlineJs: []
     };
     batfishConfig = {
       ...rawConfig,
-      applicationWrapperPath: undefined
+      appWrapper: undefined
     };
   });
 
@@ -78,35 +78,32 @@ describe('incremental build state fast path', () => {
 
   test('invalidates when a source file changes, is added, or is removed', async () => {
     await save();
-    fs.writeFileSync(path.join(pagesDirectory, 'index.md'), '# Home updated');
+    fs.writeFileSync(path.join(srcDir, 'index.md'), '# Home updated');
     expect(await check()).toBe(false);
 
     await save();
     expect(await check()).toBe(true);
-    fs.writeFileSync(path.join(pagesDirectory, 'other.md'), '# Other');
+    fs.writeFileSync(path.join(srcDir, 'other.md'), '# Other');
     expect(await check()).toBe(false);
 
     await save();
-    fs.rmSync(path.join(pagesDirectory, 'other.md'));
+    fs.rmSync(path.join(srcDir, 'other.md'));
     expect(await check()).toBe(false);
   });
 
   test('invalidates when the output is modified or gains an extra file', async () => {
     await save();
-    fs.writeFileSync(
-      path.join(outputDirectory, 'index.html'),
-      '<h1>Home tampered</h1>'
-    );
+    fs.writeFileSync(path.join(outDir, 'index.html'), '<h1>Home tampered</h1>');
     expect(await check()).toBe(false);
 
-    fs.writeFileSync(path.join(outputDirectory, 'index.html'), '<h1>Home</h1>');
+    fs.writeFileSync(path.join(outDir, 'index.html'), '<h1>Home</h1>');
     await save();
-    fs.writeFileSync(path.join(outputDirectory, 'extra.txt'), 'extra');
+    fs.writeFileSync(path.join(outDir, 'extra.txt'), 'extra');
     expect(await check()).toBe(false);
   });
 
   test('tracks external compiler dependencies but ignores temporary inputs', async () => {
-    const tempDependency = path.join(temporaryDirectory, '_batfish.js');
+    const tempDependency = path.join(cacheDir, '_batfish.js');
     fs.writeFileSync(tempDependency, 'temporary');
     await save({ dependencyPaths: [externalDependency, tempDependency] });
     fs.rmSync(tempDependency);
@@ -119,7 +116,7 @@ describe('incremental build state fast path', () => {
   test('invalidates when the raw config changes', async () => {
     await save();
     expect(await check()).toBe(true);
-    rawConfig = { ...rawConfig, siteBasePath: '/other/' };
+    rawConfig = { ...rawConfig, base: '/other/' };
     expect(await check()).toBe(false);
   });
 
@@ -138,7 +135,7 @@ describe('incremental build state fast path', () => {
       initialSnapshot
     );
 
-    fs.writeFileSync(path.join(pagesDirectory, 'index.md'), '# Updated');
+    fs.writeFileSync(path.join(srcDir, 'index.md'), '# Updated');
     expect(
       await computePagesSnapshot(batfishConfig, projectDirectory)
     ).not.toBe(initialSnapshot);
@@ -147,15 +144,15 @@ describe('incremental build state fast path', () => {
   test('defers static compilation only for page-source and non-page asset edits', async () => {
     const stylesheet = path.join(projectDirectory, 'src', 'style.css');
     const component = path.join(projectDirectory, 'src', 'component.jsx');
-    const asset = path.join(pagesDirectory, 'image.png');
+    const asset = path.join(srcDir, 'image.png');
     fs.writeFileSync(stylesheet, 'body { color: red; }');
     fs.writeFileSync(component, 'export default () => null;');
     fs.writeFileSync(asset, 'png');
     const config = {
       ...batfishConfig,
       production: true,
-      staticHtmlInlineDeferCss: false,
-      stylesheets: [stylesheet]
+      inlineCss: false,
+      styles: [stylesheet]
     };
     const configInput = { ...rawConfig, ...config };
     const checkState = async () => {
@@ -195,7 +192,7 @@ describe('incremental build state fast path', () => {
     expect(result.upToDate).toBe(false);
     expect(result.canDeferStatic).toBe(false);
 
-    fs.writeFileSync(path.join(pagesDirectory, 'index.md'), '# Changed');
+    fs.writeFileSync(path.join(srcDir, 'index.md'), '# Changed');
     result = await checkState();
     expect(result.canDeferStatic).toBe(false);
   });
@@ -206,8 +203,8 @@ describe('incremental build state fast path', () => {
     const config = {
       ...batfishConfig,
       production: true,
-      staticHtmlInlineDeferCss: true,
-      stylesheets: [stylesheet]
+      inlineCss: true,
+      styles: [stylesheet]
     };
     const configInput = { ...rawConfig, ...config };
     await saveBuildState({
@@ -240,14 +237,14 @@ describe('incremental build state fast path', () => {
     ).toBe(true);
   });
 
-  test('defers static compilation when an inline stylesheet inside pagesDirectory changes', async () => {
-    const stylesheet = path.join(pagesDirectory, 'style.css');
+  test('defers static compilation when an inline stylesheet inside srcDir changes', async () => {
+    const stylesheet = path.join(srcDir, 'style.css');
     fs.writeFileSync(stylesheet, 'body { color: red; }');
     const config = {
       ...batfishConfig,
       production: true,
-      staticHtmlInlineDeferCss: true,
-      stylesheets: [stylesheet]
+      inlineCss: true,
+      styles: [stylesheet]
     };
     const configInput = { ...rawConfig, ...config };
     await saveBuildState({
@@ -274,8 +271,8 @@ describe('incremental build state fast path', () => {
     const config = {
       ...batfishConfig,
       production: true,
-      staticHtmlInlineDeferCss: true,
-      stylesheets: [stylesheet]
+      inlineCss: true,
+      styles: [stylesheet]
     };
     const configInput = { ...rawConfig, ...config };
     await saveBuildState({
@@ -312,14 +309,14 @@ describe('incremental build state fast path', () => {
 
   test('does not reuse the client bundle when non-page assets or dependencies change', async () => {
     const stylesheet = path.join(projectDirectory, 'src', 'style.css');
-    const asset = path.join(pagesDirectory, 'image.png');
+    const asset = path.join(srcDir, 'image.png');
     fs.writeFileSync(stylesheet, 'body { color: red; }');
     fs.writeFileSync(asset, 'png');
     const config = {
       ...batfishConfig,
       production: true,
-      staticHtmlInlineDeferCss: true,
-      stylesheets: [stylesheet]
+      inlineCss: true,
+      styles: [stylesheet]
     };
     const configInput = { ...rawConfig, ...config };
     await saveBuildState({
@@ -357,8 +354,8 @@ describe('incremental build state fast path', () => {
     const config = {
       ...batfishConfig,
       production: true,
-      staticHtmlInlineDeferCss: true,
-      stylesheets: [stylesheet]
+      inlineCss: true,
+      styles: [stylesheet]
     };
     const configInput = { ...rawConfig, ...config };
     await saveBuildState({
@@ -386,7 +383,7 @@ describe('incremental build state fast path', () => {
       clientCacheKey: 'client-key-v1'
     });
     const keyedState = (await loadBuildState(config as any))!;
-    fs.writeFileSync(path.join(pagesDirectory, 'index.md'), '# Updated');
+    fs.writeFileSync(path.join(srcDir, 'index.md'), '# Updated');
     expect(
       await checkBuildState(keyedState, {
         batfishConfig: config as any,

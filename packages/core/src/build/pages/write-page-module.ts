@@ -23,7 +23,7 @@ function writePageModule(
       pageData.path === '/'
         ? '_.js'
         : pageData.path.slice(0, -1).replace(/\//g, '_') + '.js';
-    const filePath = path.join(batfishConfig.temporaryDirectory, pageFileName);
+    const filePath = path.join(batfishConfig.cacheDir, pageFileName);
 
     const pageFrontMatter = pageData.frontMatter;
     const props = {
