@@ -15,6 +15,29 @@
       "@israyyo/batfish-types": ["./packages/types/src/index.ts"],
       "@israyyo/batfish-types/*": ["./packages/types/src/*"],
       "@israyyo/batfish-core": ["./packages/core/src/index.ts"],
+      "@israyyo/batfish-core/start": ["./packages/core/src/commands/start.ts"],
+      "@israyyo/batfish-core/build": ["./packages/core/src/commands/build.ts"],
+      "@israyyo/batfish-core/serve-static": [
+        "./packages/core/src/commands/serve-static.ts"
+      ],
+      "@israyyo/batfish-core/write-babelrc": [
+        "./packages/core/src/commands/write-babelrc.ts"
+      ],
+      "@israyyo/batfish-core/batfish-log": [
+        "./packages/core/src/shared/logging/batfish-log.ts"
+      ],
+      "@israyyo/batfish-core/progress": [
+        "./packages/core/src/shared/logging/progress.ts"
+      ],
+      "@israyyo/batfish-core/constants": [
+        "./packages/core/src/shared/constants.ts"
+      ],
+      "@israyyo/batfish-core/get-loggable-error-message": [
+        "./packages/core/src/shared/errors/get-loggable-error-message.ts"
+      ],
+      "@israyyo/batfish-core/render-pretty-error-stack": [
+        "./packages/core/src/shared/errors/render-pretty-error-stack.ts"
+      ],
       "@israyyo/batfish-core/*": ["./packages/core/src/*"],
       "@israyyo/batfish-webpack": ["./packages/webpack/src/index.ts"],
       "@israyyo/batfish-webpack/*": ["./packages/webpack/src/*"],
