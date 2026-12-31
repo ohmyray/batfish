@@ -128,6 +128,19 @@ describe('BuildOrchestrator built-in plugin', () => {
           route: '/guide/'
         }
       ]);
+      const performanceReport = app.ctx.batfishPerformance.getReport();
+      expect(performanceReport.completed).toBe(true);
+      expect(performanceReport.stages.map((stage) => stage.name)).toEqual(
+        expect.arrayContaining([
+          'bundle-client',
+          'compile-static',
+          'css-compile',
+          'copy-assets',
+          'render-html',
+          'optimize-html',
+          'cleanup-temp'
+        ])
+      );
     } finally {
       await app.dispose();
       fs.rmSync(tempDir, { recursive: true, force: true });

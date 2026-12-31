@@ -30,6 +30,7 @@ import BatfishOutput from './plugins/output';
 import RenderPlugin from './plugins/render';
 import OptimizePlugin from './plugins/optimize';
 import EcoPlugin from './plugins/eco';
+import PerformancePlugin from './plugins/performance';
 import HMRBridge from './plugins/hmr-bridge';
 import DevServerPlugin from './plugins/dev-server';
 import ContentPlugin from './plugins/content';
@@ -216,6 +217,7 @@ export {
   RenderPlugin,
   OptimizePlugin,
   EcoPlugin,
+  PerformancePlugin,
   HMRBridge,
   DevServerPlugin,
   ContentPlugin,

@@ -414,6 +414,74 @@ export interface BatfishOptimizeContract {
   optimize(options: BatfishOptimizeOptions): Promise<BatfishOptimizeResult>;
 }
 
+/** Outcome recorded for a measured build stage. */
+export type BatfishPerformanceStageStatus =
+  | 'completed'
+  | 'cached'
+  | 'skipped'
+  | 'failed';
+
+/** Build-wide context attached to a performance report. */
+export interface BatfishPerformanceBuildContext {
+  incremental?: boolean;
+  production?: boolean;
+}
+
+/** Input accepted when recording a finished performance stage. */
+export interface BatfishPerformanceStageInput {
+  name: string;
+  durationMs: number;
+  status?: BatfishPerformanceStageStatus;
+  metadata?: Record<string, unknown>;
+}
+
+/** A finished, analyzed stage measurement. */
+export interface BatfishPerformanceStage {
+  name: string;
+  durationMs: number;
+  status: BatfishPerformanceStageStatus;
+  metadata?: Record<string, unknown>;
+}
+
+/** Handle returned by `startStage` for manually closing a timed stage. */
+export interface BatfishPerformanceStageHandle {
+  /** Close the stage with an outcome and optional metadata. */
+  end(
+    status?: BatfishPerformanceStageStatus,
+    metadata?: Record<string, unknown>
+  ): BatfishPerformanceStage;
+}
+
+/** Structured performance analysis for one build run. */
+export interface BatfishPerformanceReport {
+  startedAt: number;
+  finishedAt?: number;
+  durationMs: number;
+  completed: boolean;
+  context?: BatfishPerformanceBuildContext;
+  stages: BatfishPerformanceStage[];
+  slowestStage?: BatfishPerformanceStage;
+  totalStageDurationMs: number;
+}
+
+/** Contract for the built-in performance analysis plugin (`batfishPerformance`). */
+export interface BatfishPerformanceContract {
+  /** Start a fresh performance measurement run. */
+  beginBuild(context?: BatfishPerformanceBuildContext): void;
+  /** Start a named stage manually; call `end` on the returned handle. */
+  startStage(name: string): BatfishPerformanceStageHandle;
+  /** Measure an async or sync task as a stage, recording failures too. */
+  measureStage<T>(name: string, task: () => Promise<T> | T): Promise<T>;
+  /** Record a completed stage measured elsewhere. */
+  recordStage(input: BatfishPerformanceStageInput): BatfishPerformanceStage;
+  /** Finalize the active build report, emit it, and return the result. */
+  finishBuild(): Promise<BatfishPerformanceReport>;
+  /** Read the latest report snapshot without finalizing the build. */
+  getReport(): BatfishPerformanceReport;
+  /** Format a report as a concise human-readable summary. */
+  formatReport(report?: BatfishPerformanceReport): string;
+}
+
 /** Options passed to page discovery strategies. */
 export interface BatfishPageDiscoveryOptions {
   /** Page files added or changed since the previous discovery, when known. */
@@ -529,6 +597,7 @@ export interface BatfishCordisContext extends Context {
   batfishEco: BatfishEcoContract;
   batfishBuildCache: BatfishBuildCacheContract;
   batfishOptimize: BatfishOptimizeContract;
+  batfishPerformance: BatfishPerformanceContract;
   batfishPages: BatfishPageRegistryContract;
   batfishAssetRegistry: BatfishAssetRegistryContract;
   batfishContent: BatfishContentContract;
@@ -581,6 +650,7 @@ declare module 'cordis' {
     batfishEco: BatfishEcoContract;
     batfishBuildCache: BatfishBuildCacheContract;
     batfishOptimize: BatfishOptimizeContract;
+    batfishPerformance: BatfishPerformanceContract;
     batfishPages: BatfishPageRegistryContract;
     batfishAssetRegistry: BatfishAssetRegistryContract;
     batfishContent: BatfishContentContract;

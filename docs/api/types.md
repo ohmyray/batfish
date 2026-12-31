@@ -218,6 +218,7 @@ Signatures for typed Cordis lifecycle events emitted by the Batfish runtime. Thi
 | `'batfish/eco/after'` | `'batfish/eco/after'(batfishConfig: BatfishConfig): void` |  |
 | `'batfish/optimize/before'` | `'batfish/optimize/before'(options: BatfishOptimizeOptions): void` |  |
 | `'batfish/optimize/after'` | `'batfish/optimize/after'( options: BatfishOptimizeOptions, result?: BatfishOptimizeResult ): void` |  |
+| `'batfish/perf/report'` | `'batfish/perf/report'(report: BatfishPerformanceReport): void` |  |
 
 ### `BatfishEventName`
 
@@ -1212,6 +1213,86 @@ Contract for the built-in optimize plugin (`batfishOptimize`).
 | --- | --- | --- |
 | `optimize` | `optimize(options: BatfishOptimizeOptions): Promise<BatfishOptimizeResult>` | Run post-render optimizations for the current build. |
 
+### `BatfishPerformanceStageStatus`
+
+Outcome recorded for a measured build stage.
+
+```ts
+type BatfishPerformanceStageStatus =
+  | 'completed'
+  | 'cached'
+  | 'skipped'
+  | 'failed';
+```
+
+### `BatfishPerformanceBuildContext`
+
+Build-wide context attached to a performance report.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `incremental?` | `boolean` |  |
+| `production?` | `boolean` |  |
+
+### `BatfishPerformanceStageInput`
+
+Input accepted when recording a finished performance stage.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `name` | `string` |  |
+| `durationMs` | `number` |  |
+| `status?` | `BatfishPerformanceStageStatus` |  |
+| `metadata?` | `Record<string, unknown>` |  |
+
+### `BatfishPerformanceStage`
+
+A finished, analyzed stage measurement.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `name` | `string` |  |
+| `durationMs` | `number` |  |
+| `status` | `BatfishPerformanceStageStatus` |  |
+| `metadata?` | `Record<string, unknown>` |  |
+
+### `BatfishPerformanceStageHandle`
+
+Handle returned by `startStage` for manually closing a timed stage.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `end` | `end( status?: BatfishPerformanceStageStatus, metadata?: Record<string, unknown> ): BatfishPerformanceStage` | Close the stage with an outcome and optional metadata. |
+
+### `BatfishPerformanceReport`
+
+Structured performance analysis for one build run.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `startedAt` | `number` |  |
+| `finishedAt?` | `number` |  |
+| `durationMs` | `number` |  |
+| `completed` | `boolean` |  |
+| `context?` | `BatfishPerformanceBuildContext` |  |
+| `stages` | `BatfishPerformanceStage[]` |  |
+| `slowestStage?` | `BatfishPerformanceStage` |  |
+| `totalStageDurationMs` | `number` |  |
+
+### `BatfishPerformanceContract`
+
+Contract for the built-in performance analysis plugin (`batfishPerformance`).
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `beginBuild` | `beginBuild(context?: BatfishPerformanceBuildContext): void` | Start a fresh performance measurement run. |
+| `startStage` | `startStage(name: string): BatfishPerformanceStageHandle` | Start a named stage manually; call `end` on the returned handle. |
+| `measureStage` | `measureStage<T>(name: string, task: () => Promise<T> \| T): Promise<T>` | Measure an async or sync task as a stage, recording failures too. |
+| `recordStage` | `recordStage(input: BatfishPerformanceStageInput): BatfishPerformanceStage` | Record a completed stage measured elsewhere. |
+| `finishBuild` | `finishBuild(): Promise<BatfishPerformanceReport>` | Finalize the active build report, emit it, and return the result. |
+| `getReport` | `getReport(): BatfishPerformanceReport` | Read the latest report snapshot without finalizing the build. |
+| `formatReport` | `formatReport(report?: BatfishPerformanceReport): string` | Format a report as a concise human-readable summary. |
+
 ### `BatfishPageDiscoveryOptions`
 
 Options passed to page discovery strategies.
@@ -1337,6 +1418,7 @@ Extends `Context`.
 | `batfishEco` | `BatfishEcoContract` |  |
 | `batfishBuildCache` | `BatfishBuildCacheContract` |  |
 | `batfishOptimize` | `BatfishOptimizeContract` |  |
+| `batfishPerformance` | `BatfishPerformanceContract` |  |
 | `batfishPages` | `BatfishPageRegistryContract` |  |
 | `batfishAssetRegistry` | `BatfishAssetRegistryContract` |  |
 | `batfishContent` | `BatfishContentContract` |  |

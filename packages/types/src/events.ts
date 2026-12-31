@@ -3,6 +3,7 @@ import type {
   BatfishHtmlBuildResult,
   BatfishOptimizeOptions,
   BatfishOptimizeResult,
+  BatfishPerformanceReport,
   BatfishPluginDescriptor
 } from './services';
 
@@ -88,6 +89,7 @@ export interface BatfishCordisEventSignatures {
     options: BatfishOptimizeOptions,
     result?: BatfishOptimizeResult
   ): void;
+  'batfish/perf/report'(report: BatfishPerformanceReport): void;
 }
 
 /** Event name union for known Batfish lifecycle events. */

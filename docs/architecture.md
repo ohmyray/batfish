@@ -424,3 +424,12 @@ See [ADR 0005](./adr/0005-page-and-asset-registries.md).
   `batfishRender.render`. `BuildOrchestrator` consumes the helper result and
   stays focused on stage execution. See
   [ADR 0017](./adr/0017-build-render-preparation-helper.md).
+
+## Performance analysis plugin (P18)
+
+- `PerformancePlugin` (`batfishPerformance`) records build stages, statuses,
+  and metadata, computes the slowest stage, and emits `batfish/perf/report`.
+  `BuildOrchestrator` reports stage boundaries through the typed service;
+  verbose builds print the formatted performance summary while default output
+  is unchanged. See
+  [ADR 0018](./adr/0018-performance-analysis-plugin.md).

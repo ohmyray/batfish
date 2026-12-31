@@ -33,7 +33,8 @@ export default class BatfishBuildOrchestrator
     'batfishEco',
     'batfishOutput',
     'batfishAssetRegistry',
-    'batfishBuildCache'
+    'batfishBuildCache',
+    'batfishPerformance'
   ];
 
   private readonly serviceContext: Context;
@@ -52,10 +53,15 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
   const configService = ctx.batfishConfig;
   const batfishConfig = configService.config;
   const reporter = ctx.batfishReporter;
+  const performance = ctx.batfishPerformance;
   const emitNotification = (message: string) => reporter.notify(message);
   const emitError = (error: unknown) => reporter.error(error);
 
   try {
+    performance.beginBuild({
+      incremental: Boolean(batfishConfig.incremental),
+      production: Boolean(batfishConfig.production)
+    });
     ctx.emit('batfish/build/before', batfishConfig);
 
     const stylesheetsIsEmpty = configService.stylesheetsIsEmpty;
@@ -104,9 +110,11 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
 
     const buildClient = () => {
       emitNotification('Bundling files for the browser ...');
-      return ctx.batfishWebpack
-        .createClientConfig(tailoredBatfishConfig)
-        .then((config: any) => {
+      return performance
+        .measureStage('bundle-client', async () => {
+          const config = await ctx.batfishWebpack.createClientConfig(
+            tailoredBatfishConfig
+          );
           scheduleStageModulePreload();
           return ctx.batfishWebpack.compile(config);
         })
@@ -124,12 +132,16 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
             await ctx.batfishWebpack.writeStats(outputDirectory, stats);
           }
           if (batfishConfig.incremental) {
-            const savedKey = await ctx.batfishBuildCache.saveClientArtifacts({
-              config: batfishConfig,
-              assetsDirectory,
-              stats,
-              chunkHashes: clientChunkHashes
-            });
+            const savedKey = await performance.measureStage(
+              'save-client-cache',
+              () =>
+                ctx.batfishBuildCache.saveClientArtifacts({
+                  config: batfishConfig,
+                  assetsDirectory,
+                  stats,
+                  chunkHashes: clientChunkHashes
+                })
+            );
             if (savedKey) clientCacheKey = savedKey;
           }
         });
@@ -138,6 +150,7 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
     const buildOrReuseClient = async () => {
       if (reusableClientCacheKey) {
         const startTime = now();
+        const stage = performance.startStage('restore-client-cache');
         try {
           const restored = await ctx.batfishBuildCache.restoreClientArtifacts({
             config: batfishConfig,
@@ -147,12 +160,15 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
           if (restored) {
             clientChunkHashes = restored.chunkHashes;
             clientCacheKey = reusableClientCacheKey;
+            stage.end('cached');
             emitNotification(
               appendTaskTime('Reused cached browser bundle', startTime)
             );
             return;
           }
+          stage.end('skipped', { restored: false });
         } catch (error) {
+          stage.end('failed');
           // Fall back to compiling the client bundle below.
         }
       }
@@ -161,9 +177,13 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
 
     const buildStatic = () => {
       emitNotification('Processing files for static HTML ...');
-      return ctx.batfishWebpack
-        .createStaticConfig(tailoredBatfishConfig)
-        .then((config: any) => ctx.batfishWebpack.compile(config))
+      return performance
+        .measureStage('compile-static', async () => {
+          const config = await ctx.batfishWebpack.createStaticConfig(
+            tailoredBatfishConfig
+          );
+          return ctx.batfishWebpack.compile(config);
+        })
         .then((stats: BatfishCompilerStats) => {
           collectCompilerDependencies(stats, dependencyPaths);
           emitNotification(
@@ -198,11 +218,15 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
 
     let deferStaticCompilation = false;
     if (batfishConfig.incremental) {
-      const stateCheck = await ctx.batfishBuildCache.checkBuildState({
-        config: batfishConfig,
-        projectDirectory: configService.projectDirectory,
-        rawConfig: configService.rawConfig
-      });
+      const stateCheck = await performance.measureStage(
+        'incremental-state-check',
+        () =>
+          ctx.batfishBuildCache.checkBuildState({
+            config: batfishConfig,
+            projectDirectory: configService.projectDirectory,
+            rawConfig: configService.rawConfig
+          })
+      );
       if (stateCheck) {
         const incrementalPlan = createIncrementalBuildPlan(stateCheck, {
           webpackStats: batfishConfig.webpackStats
@@ -214,6 +238,13 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
           dependencyPaths.add(dependency);
         });
         if (incrementalPlan.upToDate) {
+          performance.recordStage({
+            name: 'cache-restore',
+            durationMs: 0,
+            status: 'cached',
+            metadata: { upToDate: true }
+          });
+          await performance.finishBuild();
           ctx.emit('batfish/build/after', batfishConfig);
           emitNotification('Reused cached static HTML.');
           progress.finish('Build complete');
@@ -225,7 +256,9 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
         reusableClientCacheKey = incrementalPlan.reusableClientCacheKey;
       }
     }
-    await ctx.batfishWorkspace.clearOutput(batfishConfig);
+    await performance.measureStage('clear-output', () =>
+      ctx.batfishWorkspace.clearOutput(batfishConfig)
+    );
     progress.complete(progressWeights.prepare, setupLabel);
     const trackSetup = (weight: number, task: () => Promise<any>) => {
       return task().then((result: any) => {
@@ -240,22 +273,28 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
         : [trackSetup(progressWeights.static, buildStatic)]),
       trackSetup(progressWeights.copy, () => {
         return logTask('copying non-page files', () => {
-          return ctx.batfishAssets.copy(batfishConfig);
+          return performance.measureStage('copy-assets', () => {
+            return ctx.batfishAssets.copy(batfishConfig);
+          });
         });
       })
     ];
     if (!stylesheetsIsEmpty) {
       tasks.unshift(
         trackSetup(progressWeights.css, () => {
-          return logTask('compiling css', buildCss);
+          return logTask('compiling css', () => {
+            return performance.measureStage('css-compile', buildCss);
+          });
         })
       );
     }
     await Promise.all(tasks);
-    ctx.batfishAssets.registerCompiledAssets({
-      outputDirectory,
-      assetsDirectory,
-      cssFilename
+    await performance.measureStage('register-assets', () => {
+      ctx.batfishAssets.registerCompiledAssets({
+        outputDirectory,
+        assetsDirectory,
+        cssFilename
+      });
     });
 
     let pageCacheOptions: BatfishPageCacheOptions | undefined;
@@ -263,14 +302,16 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
     let pageCacheComplete = false;
     let templateCacheComplete = false;
     if (batfishConfig.incremental) {
-      const plan = await ctx.batfishRender.planPageCache({
-        config: batfishConfig,
-        cssFilename,
-        clientChunkHashes,
-        assetsDirectory,
-        shouldInlineCss,
-        deferStaticCompilation
-      });
+      const plan = await performance.measureStage('plan-page-cache', () =>
+        ctx.batfishRender.planPageCache({
+          config: batfishConfig,
+          cssFilename,
+          clientChunkHashes,
+          assetsDirectory,
+          shouldInlineCss,
+          deferStaticCompilation
+        })
+      );
       pageCacheOptions = plan.pageCache;
       routeManifestEntries = plan.routes;
       pageCacheComplete = plan.pageCacheComplete;
@@ -287,6 +328,12 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
     const skippedStaticCompilation = renderPreparation.skippedStaticCompilation;
     if (deferStaticCompilation) {
       if (skippedStaticCompilation) {
+        performance.recordStage({
+          name: 'compile-static',
+          durationMs: 0,
+          status: 'skipped',
+          metadata: { reason: 'all-pages-cached' }
+        });
         completeProgress(progressWeights.static, setupLabel);
         emitNotification(
           'Skipped compiling static HTML; all pages reused from cache.'
@@ -308,31 +355,33 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
     let totalPageCount = 0;
 
     reportProgress('Writing static HTML ...');
-    await logTask('writing static HTML', async () => {
-      const result = renderPreparation.buildOptions
-        ? await ctx.batfishRender.render(
-            batfishConfig,
-            cssFilename,
-            renderPreparation.buildOptions
-          )
-        : await ctx.batfishRender.render(batfishConfig, cssFilename);
-      if (result && typeof result === 'object') {
-        totalPageCount =
-          typeof result.totalPages === 'number' ? result.totalPages : 0;
-        if (Array.isArray(result.renderedFiles)) {
-          renderedFiles = result.renderedFiles;
+    await logTask('writing static HTML', () => {
+      return performance.measureStage('render-html', async () => {
+        const result = renderPreparation.buildOptions
+          ? await ctx.batfishRender.render(
+              batfishConfig,
+              cssFilename,
+              renderPreparation.buildOptions
+            )
+          : await ctx.batfishRender.render(batfishConfig, cssFilename);
+        if (result && typeof result === 'object') {
+          totalPageCount =
+            typeof result.totalPages === 'number' ? result.totalPages : 0;
+          if (Array.isArray(result.renderedFiles)) {
+            renderedFiles = result.renderedFiles;
+          }
+          if (Array.isArray(result.renderedPages)) {
+            renderedPages = result.renderedPages;
+          }
+          if (pageCacheOptions) {
+            renderedManifestJs = result.manifestJs;
+            renderedCssUrl =
+              typeof result.cssUrl === 'string' ? result.cssUrl : undefined;
+            renderedCssUrlPlaceholder = Boolean(result.cssUrlPlaceholder);
+            templateInlineCssApplied = Boolean(result.inlineCssApplied);
+          }
         }
-        if (Array.isArray(result.renderedPages)) {
-          renderedPages = result.renderedPages;
-        }
-        if (pageCacheOptions) {
-          renderedManifestJs = result.manifestJs;
-          renderedCssUrl =
-            typeof result.cssUrl === 'string' ? result.cssUrl : undefined;
-          renderedCssUrlPlaceholder = Boolean(result.cssUrlPlaceholder);
-          templateInlineCssApplied = Boolean(result.inlineCssApplied);
-        }
-      }
+      });
     }).then(() => {
       completeProgress(progressWeights.html, 'Writing static HTML ...');
     });
@@ -357,18 +406,20 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
     if (willInlineCss) {
       reportProgress('Inlining CSS in static HTML ...');
     }
-    await ctx.batfishOptimize.optimize({
-      config: batfishConfig,
-      cssFilename,
-      renderedFiles,
-      renderedPages,
-      manifestJs: renderedManifestJs,
-      cssUrl: renderedCssUrl,
-      cssUrlPlaceholder: renderedCssUrlPlaceholder,
-      templateInlineCssApplied,
-      pageCacheDirectory: pageCacheOptions?.cacheDirectory,
-      shouldInlineCss
-    });
+    await performance.measureStage('optimize-html', () =>
+      ctx.batfishOptimize.optimize({
+        config: batfishConfig,
+        cssFilename,
+        renderedFiles,
+        renderedPages,
+        manifestJs: renderedManifestJs,
+        cssUrl: renderedCssUrl,
+        cssUrlPlaceholder: renderedCssUrlPlaceholder,
+        templateInlineCssApplied,
+        pageCacheDirectory: pageCacheOptions?.cacheDirectory,
+        shouldInlineCss
+      })
+    );
     if (willInlineCss) {
       completeProgress(
         progressWeights.inlineCss,
@@ -384,7 +435,9 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
     if (shouldGenerateSitemap) {
       reportProgress('Building sitemap ...');
       await logTask('building sitemap', () => {
-        return ctx.batfishEco.generateSitemap(batfishConfig);
+        return performance.measureStage('generate-sitemap', () => {
+          return ctx.batfishEco.generateSitemap(batfishConfig);
+        });
       }).then(() => {
         completeProgress(progressWeights.sitemap, 'Building sitemap ...');
       });
@@ -392,7 +445,9 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
 
     reportProgress('Cleaning up temporary files ...');
     await logTask('cleaning up temporary files', () => {
-      return ctx.batfishOutput.cleanUpTempFiles(batfishConfig);
+      return performance.measureStage('cleanup-temp', () => {
+        return ctx.batfishOutput.cleanUpTempFiles(batfishConfig);
+      });
     }).then(() => {
       completeProgress(
         progressWeights.cleanup,
@@ -401,20 +456,28 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
     });
 
     if (batfishConfig.incremental) {
-      await ctx.batfishBuildCache.saveBuildState({
-        config: batfishConfig,
-        projectDirectory: configService.projectDirectory,
-        rawConfig: configService.rawConfig,
-        dependencyPaths,
-        ...(clientCacheKey ? { clientCacheKey } : {})
-      });
+      await performance.measureStage('save-build-state', () =>
+        ctx.batfishBuildCache.saveBuildState({
+          config: batfishConfig,
+          projectDirectory: configService.projectDirectory,
+          rawConfig: configService.rawConfig,
+          dependencyPaths,
+          ...(clientCacheKey ? { clientCacheKey } : {})
+        })
+      );
     }
 
+    await performance.finishBuild();
     ctx.emit('batfish/build/after', batfishConfig);
     progress.finish('Build complete');
     emitNotification(appendTaskTime('Finished build', buildStartTime));
     reporter.done();
   } catch (error) {
+    try {
+      await performance.finishBuild();
+    } catch {
+      // Preserve the original build error if report finalization fails.
+    }
     emitError(error);
   }
 }

@@ -6,6 +6,7 @@ import {
   RenderPlugin,
   OptimizePlugin,
   EcoPlugin,
+  PerformancePlugin,
   HMRBridge,
   DevServerPlugin
 } from '../../../packages/core/src/cordis/index';
@@ -19,6 +20,7 @@ describe('P4 plugin composition', () => {
       RenderPlugin,
       OptimizePlugin,
       EcoPlugin,
+      PerformancePlugin,
       BatfishBuildOrchestrator
     ]);
 
@@ -34,6 +36,7 @@ describe('P4 plugin composition', () => {
       RenderPlugin,
       OptimizePlugin,
       EcoPlugin,
+      PerformancePlugin,
       BatfishBuildOrchestrator
     ]);
   });
@@ -60,6 +63,9 @@ describe('P4 plugin composition', () => {
     expect(sitemapSpy).toHaveBeenCalledWith(config);
     expect(cleanupSpy).toHaveBeenCalledWith(config);
     expect((BatfishBuildOrchestrator as any).inject).toContain('batfishOutput');
+    expect((BatfishBuildOrchestrator as any).inject).toContain(
+      'batfishPerformance'
+    );
     await app.dispose();
   });
 });

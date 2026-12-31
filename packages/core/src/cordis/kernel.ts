@@ -31,6 +31,7 @@ import BatfishOutput from './plugins/output';
 import RenderPlugin from './plugins/render';
 import OptimizePlugin from './plugins/optimize';
 import EcoPlugin from './plugins/eco';
+import PerformancePlugin from './plugins/performance';
 import ContentPlugin from './plugins/content';
 
 const coreServices = [
@@ -57,6 +58,7 @@ const defaultBuiltinPlugins = [
   RenderPlugin,
   OptimizePlugin,
   EcoPlugin,
+  PerformancePlugin,
   BatfishBuildOrchestrator
 ];
 

@@ -10,6 +10,7 @@ import OutputPlugin from './plugins/output';
 import RenderPlugin from './plugins/render';
 import OptimizePlugin from './plugins/optimize';
 import EcoPlugin from './plugins/eco';
+import PerformancePlugin from './plugins/performance';
 import HMRBridge from './plugins/hmr-bridge';
 import DevServerPlugin from './plugins/dev-server';
 import startPlugin from './plugins/start';
@@ -28,6 +29,7 @@ const productionPlugins: Component[] = [
   RenderPlugin,
   OptimizePlugin,
   EcoPlugin,
+  PerformancePlugin,
   BuildOrchestrator
 ];
 const developmentPlugins: Component[] = [HMRBridge, DevServerPlugin];

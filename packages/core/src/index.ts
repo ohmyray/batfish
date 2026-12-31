@@ -46,5 +46,6 @@ export { BatfishRspackBridge };
 export {
   BatfishBuildOrchestrator,
   ContentPlugin,
+  PerformancePlugin,
   createRuntime
 } from './cordis/index';
