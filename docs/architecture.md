@@ -359,3 +359,14 @@ See [ADR 0005](./adr/0005-page-and-asset-registries.md).
 - `BuildOrchestrator` no longer imports `html-cache` or reads `assets.json`
   directly; it passes build metadata to `batfishRender.planPageCache` and uses
   the returned plan for static compilation deferral and render options.
+
+## Public asset registration in BatfishAssets (P10)
+
+- `non-page-files.copy` returns the list of copied relative paths (including
+  `unprocessedPageFiles` and excluding junk files).
+- `BatfishAssets.copy` registers those files in `batfishAssetRegistry` with
+  `kind: 'public'` and `source: 'batfishAssets'`; `BatfishAssets.watch`
+  registers files copied during development and removes entries when files are
+  deleted. Registrations are cleared on `batfish/build/before` and when the
+  service or watcher is disposed. See
+  [ADR 0010](./adr/0010-public-asset-registration.md).

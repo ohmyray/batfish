@@ -1110,7 +1110,7 @@ Contract for the built-in render plugin (`batfishRender`).
 
 | Member | Type / Signature | Description |
 | --- | --- | --- |
-| `planPageCache` | `planPageCache(input: BatfishPageCachePlanInput): Promise<BatfishPageCachePlan>` | Plan incremental page-cache keys and restoration readiness before rendering. |
+| `planPageCache` | `planPageCache( input: BatfishPageCachePlanInput ): Promise<BatfishPageCachePlan>` | Plan incremental page-cache keys and restoration readiness before rendering. |
 | `render` | `render( config: BatfishConfig, cssFilename?: string, options?: BatfishRenderOptions ): Promise<BatfishHtmlBuildResult \| undefined>` | Render static HTML and register the resulting page assets. |
 
 ### `BatfishEcoContract`

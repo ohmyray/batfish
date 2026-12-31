@@ -33,7 +33,13 @@ describe('nonPageFiles.copy', () => {
   });
 
   test('copies files that are not page source files', async () => {
-    await nonPageFiles.copy(fixture as unknown as BatfishConfig);
+    const copied = await nonPageFiles.copy(fixture as unknown as BatfishConfig);
+    expect(copied.sort()).toEqual([
+      'ignored.xyz',
+      'image.png',
+      'nested/asset.svg',
+      'notes.txt'
+    ]);
     expect(
       fs.readFileSync(path.join(fixture.outputDirectory, 'image.png'), 'utf8')
     ).toBe('png');
@@ -67,7 +73,7 @@ describe('nonPageFiles.copy', () => {
   });
 
   test('copies files designated by unprocessedPageFiles option', async () => {
-    await nonPageFiles.copy({
+    const copied = await nonPageFiles.copy({
       ...fixture,
       unprocessedPageFiles: ['**/home.js', '**/horse.md', '**/page.tsx']
     } as unknown as BatfishConfig);
@@ -80,6 +86,15 @@ describe('nonPageFiles.copy', () => {
     expect(
       fs.readFileSync(path.join(fixture.outputDirectory, 'page.tsx'), 'utf8')
     ).toBe('tsx');
+    expect(copied.sort()).toEqual([
+      'home.js',
+      'horse.md',
+      'ignored.xyz',
+      'image.png',
+      'nested/asset.svg',
+      'notes.txt',
+      'page.tsx'
+    ]);
   });
 
   test('ignores files designated by ignoreWithinPagesDirectory option', async () => {

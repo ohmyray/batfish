@@ -24,9 +24,9 @@ async function copyRelativeFiles(
   files: string[],
   outputDirectory: string,
   pagesDirectory: string
-): Promise<void> {
+): Promise<string[]> {
   const copyable = files.filter((file) => !JUNK_FILE.test(path.basename(file)));
-  if (copyable.length === 0) return;
+  if (copyable.length === 0) return [];
 
   const concurrency = Math.max(2, Math.min(32, (os.cpus().length || 1) * 2));
   // Many assets often share one directory; create each destination directory
@@ -62,6 +62,7 @@ async function copyRelativeFiles(
       await fs.promises.copyFile(sourcePath, destinationPath, copyFlags);
     }
   });
+  return copyable;
 }
 
 function getNonPageFileGlob(batfishConfig: BatfishConfig) {
@@ -86,7 +87,7 @@ function getNonPageFileGlob(batfishConfig: BatfishConfig) {
   return glob;
 }
 
-async function copy(batfishConfig: BatfishConfig) {
+async function copy(batfishConfig: BatfishConfig): Promise<string[]> {
   const ignore = batfishConfig.ignoreWithinPagesDirectory || [];
   if (!batfishConfig.unprocessedPageFiles && ignore.length === 0) {
     const files = await walkFiles(batfishConfig.pagesDirectory, {
@@ -95,12 +96,11 @@ async function copy(batfishConfig: BatfishConfig) {
         return !PAGE_SOURCE_EXTENSIONS.has(path.extname(entryName));
       }
     });
-    await copyRelativeFiles(
+    return copyRelativeFiles(
       files,
       batfishConfig.outputDirectory,
       batfishConfig.pagesDirectory
     );
-    return;
   }
   const globby = loadGlobby();
   const nonPageFiles = await globby('**/*.*', {
@@ -114,14 +114,22 @@ async function copy(batfishConfig: BatfishConfig) {
       })
     : [];
   const files = Array.from(new Set([...nonPageFiles, ...unprocessedPageFiles]));
-  await copyRelativeFiles(
+  return copyRelativeFiles(
     files,
     batfishConfig.outputDirectory,
     batfishConfig.pagesDirectory
   );
 }
 
-function watch(batfishConfig: BatfishConfig, options: BatfishWatcherOptions) {
+interface NonPageFileWatchHooks {
+  onCopied?: (files: string[]) => void;
+  onDeleted?: (filename: string) => void;
+}
+
+function watch(
+  batfishConfig: BatfishConfig,
+  options: BatfishWatcherOptions & NonPageFileWatchHooks
+) {
   // Watchers only run in development, so keep their dependencies out of the
   // startup path for builds and one-shot commands.
   const chokidar = require('chokidar');
@@ -156,7 +164,8 @@ function watch(batfishConfig: BatfishConfig, options: BatfishWatcherOptions) {
           batfishConfig.outputDirectory,
           batfishConfig.pagesDirectory
         );
-    copyPromise.then(() => {
+    copyPromise.then((files) => {
+      options.onCopied?.(Array.isArray(files) ? files : [filename]);
       if (onNotification !== undefined) {
         onNotification(appendTaskTime(`${filename} copied`, startTime));
       }
@@ -167,6 +176,7 @@ function watch(batfishConfig: BatfishConfig, options: BatfishWatcherOptions) {
   const handleUnlink = (filename: string) => {
     const startTime = now();
     removePath(filename, { cwd: batfishConfig.outputDirectory }).then(() => {
+      options.onDeleted?.(filename);
       if (onNotification !== undefined) {
         onNotification(appendTaskTime(`${filename} deleted`, startTime));
       }
