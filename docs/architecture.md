@@ -457,3 +457,11 @@ See [ADR 0005](./adr/0005-page-and-asset-registries.md).
   CSS-inline eligibility. `BuildOrchestrator` consumes this outcome after the
   measured `render-html` task. See
   [ADR 0021](./adr/0021-render-outcome-helper.md).
+
+## Post-compilation output stages helper (P22)
+
+- `cordis/helpers/build-output-stages.ts` now executes the ordered render,
+  optimize/CSS-inline, optional sitemap, temp cleanup, and incremental
+  build-state persistence stages, preserving their progress and performance
+  boundaries. `BuildOrchestrator` delegates this block after compilation. See
+  [ADR 0022](./adr/0022-build-output-stages-helper.md).

@@ -20,10 +20,8 @@ import {
   createIncrementalBuildPlan
 } from '../helpers/build-incremental';
 import { createBuildProgressTracker } from '../helpers/build-progress';
-import {
-  createRenderOutcome,
-  createRenderPreparation
-} from '../helpers/build-render';
+import { createRenderPreparation } from '../helpers/build-render';
+import { runBuildOutputStages } from '../helpers/build-output-stages';
 
 export default class BatfishBuildOrchestrator
   extends Service
@@ -328,103 +326,24 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
       }
     }
 
-    reportProgress('Writing static HTML ...');
-    const renderResult = await logTask('writing static HTML', () => {
-      return performance.measureStage('render-html', () =>
-        renderPreparation.buildOptions
-          ? ctx.batfishRender.render(
-              batfishConfig,
-              cssFilename,
-              renderPreparation.buildOptions
-            )
-          : ctx.batfishRender.render(batfishConfig, cssFilename)
-      );
+    await runBuildOutputStages({
+      configService,
+      render: ctx.batfishRender,
+      optimize: ctx.batfishOptimize,
+      eco: ctx.batfishEco,
+      output: ctx.batfishOutput,
+      buildCache: ctx.batfishBuildCache,
+      performance,
+      progress,
+      renderPreparation,
+      pageCacheOptions,
+      cssFilename,
+      dependencyPaths,
+      clientCacheKey,
+      shouldInlineCss,
+      shouldGenerateSitemap,
+      emitNotification
     });
-    completeProgress(progressWeights.html, 'Writing static HTML ...');
-
-    const renderOutcome = createRenderOutcome({
-      result: renderResult,
-      hasPageCache: Boolean(pageCacheOptions),
-      shouldInlineCss
-    });
-    const {
-      renderedFiles,
-      renderedPages,
-      manifestJs: renderedManifestJs,
-      cssUrl: renderedCssUrl,
-      cssUrlPlaceholder: renderedCssUrlPlaceholder,
-      templateInlineCssApplied,
-      reusedPagesMessage,
-      hasRenderedPages,
-      willInlineCss
-    } = renderOutcome;
-    if (reusedPagesMessage) {
-      emitNotification(reusedPagesMessage);
-    }
-
-    if (willInlineCss) {
-      reportProgress('Inlining CSS in static HTML ...');
-    }
-    await performance.measureStage('optimize-html', () =>
-      ctx.batfishOptimize.optimize({
-        config: batfishConfig,
-        cssFilename,
-        renderedFiles,
-        renderedPages,
-        manifestJs: renderedManifestJs,
-        cssUrl: renderedCssUrl,
-        cssUrlPlaceholder: renderedCssUrlPlaceholder,
-        templateInlineCssApplied,
-        pageCacheDirectory: pageCacheOptions?.cacheDirectory,
-        shouldInlineCss
-      })
-    );
-    if (willInlineCss) {
-      completeProgress(
-        progressWeights.inlineCss,
-        'Inlining CSS in static HTML ...'
-      );
-    } else if (!hasRenderedPages || templateInlineCssApplied) {
-      completeProgress(
-        progressWeights.inlineCss,
-        'Inlining CSS in static HTML ...'
-      );
-    }
-
-    if (shouldGenerateSitemap) {
-      reportProgress('Building sitemap ...');
-      await logTask('building sitemap', () => {
-        return performance.measureStage('generate-sitemap', () => {
-          return ctx.batfishEco.generateSitemap(batfishConfig);
-        });
-      }).then(() => {
-        completeProgress(progressWeights.sitemap, 'Building sitemap ...');
-      });
-    }
-
-    reportProgress('Cleaning up temporary files ...');
-    await logTask('cleaning up temporary files', () => {
-      return performance.measureStage('cleanup-temp', () => {
-        return ctx.batfishOutput.cleanUpTempFiles(batfishConfig);
-      });
-    }).then(() => {
-      completeProgress(
-        progressWeights.cleanup,
-        'Cleaning up temporary files ...'
-      );
-    });
-
-    if (batfishConfig.incremental) {
-      await performance.measureStage('save-build-state', () =>
-        ctx.batfishBuildCache.saveBuildState({
-          config: batfishConfig,
-          projectDirectory: configService.projectDirectory,
-          rawConfig: configService.rawConfig,
-          dependencyPaths,
-          ...(clientCacheKey ? { clientCacheKey } : {})
-        })
-      );
-    }
 
     await performance.finishBuild();
     ctx.emit('batfish/build/after', batfishConfig);
