@@ -392,3 +392,10 @@ See [ADR 0005](./adr/0005-page-and-asset-registries.md).
 - `BatfishCordisEventMap` is now derived from
   `BatfishCordisEventSignatures` as a mapped type over all event names. See
   [ADR 0013](./adr/0013-derived-cordis-event-payload-map.md).
+
+## Extracted build progress tracker (P14)
+
+- `cordis/helpers/build-progress.ts` now owns weighted progress weights,
+  percentage clamping, completion reporting, and `logTask` start/finish timing
+  notifications used by `BuildOrchestrator`. See
+  [ADR 0014](./adr/0014-build-progress-tracker-helper.md).

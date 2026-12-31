@@ -1,7 +1,6 @@
 import type {
   BatfishBuildOrchestratorContract,
-  BatfishCompilerStats,
-  BatfishProgress
+  BatfishCompilerStats
 } from '@israyyo/batfish-types';
 
 import { Service } from 'cordis';
@@ -9,9 +8,9 @@ import type { Context } from 'cordis';
 import fs from 'fs';
 import path from 'path';
 import appendTaskTime from '../../shared/time/append-task-time';
-import { capitalize } from '../../shared/utils/helpers';
 import now from '../../shared/time/now';
 import getChunkHashes from '../../shared/utils/get-chunk-hashes';
+import { createBuildProgressTracker } from '../helpers/build-progress';
 import toOutputRelativePath from '../helpers/output-path';
 
 function collectCompilerDependencies(
@@ -126,7 +125,6 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
   const batfishConfig = configService.config;
   const reporter = ctx.batfishReporter;
   const emitNotification = (message: string) => reporter.notify(message);
-  const emitProgress = (update: BatfishProgress) => reporter.progress(update);
   const emitError = (error: unknown) => reporter.error(error);
 
   try {
@@ -135,41 +133,17 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
     const stylesheetsIsEmpty = configService.stylesheetsIsEmpty;
     const shouldInlineCss = configService.shouldInlineCss;
     const shouldGenerateSitemap = configService.shouldGenerateSitemap;
-    const progressWeights = {
-      prepare: 3,
-      client: 27,
-      static: 18,
-      css: stylesheetsIsEmpty ? 0 : 12,
-      copy: 6,
-      html: 17,
-      inlineCss: shouldInlineCss ? 8 : 0,
-      sitemap: shouldGenerateSitemap ? 5 : 0,
-      cleanup: 4
-    };
-    const totalProgressWeight =
-      progressWeights.prepare +
-      progressWeights.client +
-      progressWeights.static +
-      progressWeights.css +
-      progressWeights.copy +
-      progressWeights.html +
-      progressWeights.inlineCss +
-      progressWeights.sitemap +
-      progressWeights.cleanup;
-    let completedProgressWeight = 0;
-    const reportProgress = (label: string, done = false) => {
-      const percent = done
-        ? 100
-        : Math.min(
-            99,
-            Math.round((completedProgressWeight / totalProgressWeight) * 100)
-          );
-      emitProgress({ percent, label, done });
-    };
-    const completeProgress = (weight: number, label: string) => {
-      completedProgressWeight += weight;
-      reportProgress(label);
-    };
+    const progress = createBuildProgressTracker({
+      stylesheetsIsEmpty,
+      shouldInlineCss,
+      shouldGenerateSitemap,
+      emitProgress: (update) => reporter.progress(update),
+      emitNotification
+    });
+    const progressWeights = progress.weights;
+    const reportProgress = progress.report;
+    const completeProgress = progress.complete;
+    const logTask = progress.logTask;
 
     const outputDirectory = configService.outputDirectory;
     const assetsDirectory = configService.assetsDirectory;
@@ -276,14 +250,6 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
 
     let cssFilename: string | undefined;
 
-    const logTask = (description: any, task: () => Promise<any>) => {
-      emitNotification(`${capitalize(description)} ...`);
-      const startTime = now();
-      return task().then(() => {
-        emitNotification(appendTaskTime(`Finished ${description}`, startTime));
-      });
-    };
-
     const buildCss = () => {
       return ctx.batfishStylesheets
         .compile(batfishConfig, assetsDirectory)
@@ -317,10 +283,9 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
           dependencyPaths.add(dependency);
         });
         if (stateCheck.upToDate) {
-          completedProgressWeight = totalProgressWeight;
           ctx.emit('batfish/build/after', batfishConfig);
           emitNotification('Reused cached static HTML.');
-          reportProgress('Build complete', true);
+          progress.finish('Build complete');
           emitNotification(appendTaskTime('Finished build', buildStartTime));
           reporter.done();
           return;
@@ -336,8 +301,7 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
       }
     }
     await ctx.batfishWorkspace.clearOutput(batfishConfig);
-    completedProgressWeight += progressWeights.prepare;
-    reportProgress(setupLabel);
+    progress.complete(progressWeights.prepare, setupLabel);
     const trackSetup = (weight: number, task: () => Promise<any>) => {
       return task().then((result: any) => {
         completeProgress(weight, setupLabel);
@@ -538,9 +502,8 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
       });
     }
 
-    completedProgressWeight = totalProgressWeight;
     ctx.emit('batfish/build/after', batfishConfig);
-    reportProgress('Build complete', true);
+    progress.finish('Build complete');
     emitNotification(appendTaskTime('Finished build', buildStartTime));
     reporter.done();
   } catch (error) {
