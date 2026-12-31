@@ -1,4 +1,7 @@
-import { createBatfishApp } from '../../../packages/core/src/cordis/index';
+import {
+  createBatfishApp,
+  DevServerPlugin
+} from '../../../packages/core/src/cordis/index';
 import compileStylesheets from '../../../packages/core/src/build/css/compile-stylesheets';
 import watchCss from '../../../packages/core/src/watch/watch-css';
 import watchWebpack from '../../../packages/core/src/watch/watch-webpack';
@@ -148,5 +151,33 @@ describe('Cordis start lifecycle', () => {
     expect(reload).toHaveBeenCalledWith({ type: 'css' });
 
     await app.dispose();
+  });
+
+  test('stops dev resources and detaches HMR when DevServerPlugin unmounts', async () => {
+    const app = createBatfishApp({
+      command: 'start',
+      rawConfig: {},
+      projectDirectory: '/mock/project'
+    });
+    await app.ready;
+    const descriptor = app.ctx.batfishPlugins
+      .list()
+      .find((plugin) => plugin.component === DevServerPlugin);
+    expect(descriptor).toBeDefined();
+    expect((app.ctx.batfishHmr as any).attachedServer).toBeDefined();
+
+    await app.ctx.batfishPlugins.dispose(descriptor!.id);
+    expect(stops.devServer).toHaveBeenCalledTimes(1);
+    expect(stops.css).toHaveBeenCalledTimes(1);
+    expect(stops.assets).toHaveBeenCalledTimes(1);
+    expect(stops.webpack).toHaveBeenCalledTimes(1);
+    expect((app.ctx.batfishHmr as any).attachedServer).toBeUndefined();
+    expect(app.ctx.get('batfishHmr')).toBeDefined();
+
+    await app.dispose();
+    expect(stops.devServer).toHaveBeenCalledTimes(1);
+    expect(stops.css).toHaveBeenCalledTimes(1);
+    expect(stops.assets).toHaveBeenCalledTimes(1);
+    expect(stops.webpack).toHaveBeenCalledTimes(1);
   });
 });

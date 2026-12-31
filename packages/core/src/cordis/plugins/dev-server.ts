@@ -51,6 +51,33 @@ async function runDevServerStart(ctx: Context): Promise<void> {
   const emitNotification = (...messages: string[]) =>
     reporter.notifyAll(...messages);
 
+  let server: BatfishDevServer | undefined;
+  const stops: Array<() => void> = [];
+  let stopped = false;
+  const trackStop = (stop: unknown) => {
+    if (typeof stop !== 'function') return;
+    if (stopped) {
+      stop();
+      return;
+    }
+    stops.push(stop as () => void);
+  };
+  const stopAll = () => {
+    if (stopped) return;
+    stopped = true;
+    stops.forEach((stop) => {
+      try {
+        stop();
+      } catch {
+        // Continue stopping the remaining dev resources.
+      }
+    });
+    if (server) {
+      ctx.batfishServer.stopDevServer(server);
+    }
+  };
+  ctx.effect(() => stopAll);
+
   try {
     const checkPort = ctx.batfishServer.checkPort(batfishConfig.port);
 
@@ -70,7 +97,6 @@ async function runDevServerStart(ctx: Context): Promise<void> {
       });
     };
 
-    let server: BatfishDevServer | undefined;
     let actualPort: number | undefined;
     let firstCompileDone = false;
     let devServerReady = false;
@@ -98,8 +124,12 @@ async function runDevServerStart(ctx: Context): Promise<void> {
     // Start lazy-loading and launching the Webpack watcher immediately so
     // its first compilation overlaps CSS compilation, asset copying, and
     // dev server setup.
-    const webpackWatcherPromise =
-      ctx.batfishWatcher.watchWebpack(batfishConfig);
+    const webpackWatcherPromise = ctx.batfishWatcher
+      .watchWebpack(batfishConfig)
+      .then((stop) => {
+        trackStop(stop);
+        return stop;
+      });
 
     const [actualPortResult] = (await Promise.all([
       trackSetup(checkPort),
@@ -110,15 +140,19 @@ async function runDevServerStart(ctx: Context): Promise<void> {
       webpackWatcherPromise
     ])) as [number, unknown, unknown, unknown];
     actualPort = actualPortResult;
+    if (stopped) return;
 
     reporter.progressAt(55, 'Starting dev server ...');
     server = await ctx.batfishServer.startDevServer(batfishConfig, actualPort);
-    const detachHmr = ctx.batfishHmr.attach(server);
-    ctx.effect(() => () => detachHmr());
+    if (stopped) {
+      ctx.batfishServer.stopDevServer(server);
+      return;
+    }
+    trackStop(ctx.batfishHmr.attach(server));
     devServerReady = true;
 
-    await ctx.batfishStylesheets.watch(batfishConfig);
-    await ctx.batfishAssets.watch(batfishConfig);
+    trackStop(await ctx.batfishStylesheets.watch(batfishConfig));
+    trackStop(await ctx.batfishAssets.watch(batfishConfig));
 
     reporter.progressAt(70, 'Compiling browser bundle ...');
     announceReady();

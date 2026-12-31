@@ -35,8 +35,13 @@ export function registerWatcherCleanup(
   ctx: Context,
   stop: (() => void) | undefined
 ): (() => void) | undefined {
-  if (typeof stop === 'function') {
-    ctx.effect(() => stop);
-  }
-  return stop;
+  if (typeof stop !== 'function') return undefined;
+  let stopped = false;
+  const stopOnce = () => {
+    if (stopped) return;
+    stopped = true;
+    stop();
+  };
+  ctx.effect(() => stopOnce);
+  return stopOnce;
 }

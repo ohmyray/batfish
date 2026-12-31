@@ -59,4 +59,9 @@ verified against SSE live reload: editing `src/pages/index.tsx` emitted
 `{"type":"reload","routes":["/docs-api/api/notifications/"]}` after the
 `ContentPlugin` context watcher rewrote the context module. Editing
 `src/styles.css` emitted `{"type":"css"}` and recompiled CSS in 18ms. Stopping
-the app closes the dev server, watchers, and HMR listeners.
+the app closes the dev server, watchers, and HMR listeners. `DevServerPlugin`
+also owns the returned watcher/HMR cleanup handles: unmounting that plugin
+alone stops the dev server, closes all watchers, and detaches `HMRBridge`
+without waiting for full-app disposal. Watcher stop handles are once-guarded
+and dev-server shutdown is idempotent, so later service-fiber disposal does
+not stop resources twice.

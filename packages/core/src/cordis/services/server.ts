@@ -19,6 +19,7 @@ const loadStaticMiddleware = createLazyModule<any>(
 export default class BatfishServer extends Service {
   static inject = ['batfishReporter', 'batfishContent'];
   private readonly serviceContext: Context;
+  private readonly stoppedDevServers = new WeakSet<object>();
 
   constructor(ctx: Context) {
     super(ctx, 'batfishServer');
@@ -56,9 +57,12 @@ export default class BatfishServer extends Service {
   }
 
   stopDevServer(server: BatfishDevServer | null | undefined): void {
-    if (server && typeof server.exit === 'function') {
-      server.exit();
+    if (!server || typeof server.exit !== 'function') return;
+    if (typeof server === 'object') {
+      if (this.stoppedDevServers.has(server)) return;
+      this.stoppedDevServers.add(server);
     }
+    server.exit();
   }
 
   async getPagesData(
