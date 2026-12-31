@@ -54,7 +54,7 @@
       "oxlint",
       "prettier --write"
     ],
-    "{docs/*.md,docs/zh/*.md,docs/zh/api/*.md,docs/zh/packages/*.md,README.md,CHANGELOG.md,packages/*/README.md}": [
+    "{docs/*.md,docs/zh/*.md,docs/zh/api/*.md,docs/zh/packages/*.md,README.md,README.zh.md,CHANGELOG.md,packages/*/README.md}": [
       "remark"
     ],
     "{packages/cli/src/bin.ts,packages/cli/src/cli-parser.ts}": [

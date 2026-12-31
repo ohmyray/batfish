@@ -48,6 +48,9 @@ export function rewriteDocsUrl(input: string, locale: Locale = 'en'): string {
     if (slug === 'readme') {
       return `${localizePath('/overview/', locale)}${suffix}`;
     }
+    if (slug === 'readme.zh' || slug === 'readme.zh-cn') {
+      return `${localizePath('/overview/', 'zh')}${suffix}`;
+    }
     if (normalizedPathname.endsWith('api/types.md')) {
       return `${localizePath('/api/types/', locale)}${suffix}`;
     }

@@ -1,5 +1,7 @@
 # Batfish
 
+English | [简体中文](./README.zh.md)
+
 A static-site generator powered by React and Rspack.
 
 ![](./batfish-dark.png)

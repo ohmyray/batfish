@@ -19,6 +19,10 @@ describe('rewriteDocsUrl', () => {
     expect(rewriteDocsUrl('../README.md#prefixing-urls')).toBe(
       '/batfish/overview/#prefixing-urls'
     );
+    expect(rewriteDocsUrl('./README.zh.md#配置')).toBe(
+      '/batfish/zh/overview/#配置'
+    );
+    expect(rewriteDocsUrl('./README.zh-CN.md')).toBe('/batfish/zh/overview/');
   });
 
   test('moves relative image paths to copied site assets', () => {
