@@ -8,38 +8,11 @@ import type { Context } from 'cordis';
 import appendTaskTime from '../../shared/time/append-task-time';
 import now from '../../shared/time/now';
 import getChunkHashes from '../../shared/utils/get-chunk-hashes';
+import {
+  collectCompilerDependencies,
+  createIncrementalBuildPlan
+} from '../helpers/build-incremental';
 import { createBuildProgressTracker } from '../helpers/build-progress';
-
-function collectCompilerDependencies(
-  stats: BatfishCompilerStats,
-  target: Set<string>
-): void {
-  try {
-    const compilation: any = (stats as any).compilation;
-    if (!compilation) return;
-    const keys = [
-      'fileDependencies',
-      'buildDependencies',
-      'contextDependencies'
-    ];
-    keys.forEach((key) => {
-      const dependencies = compilation[key];
-      if (
-        !dependencies ||
-        typeof dependencies[Symbol.iterator] !== 'function'
-      ) {
-        return;
-      }
-      for (const dependency of dependencies) {
-        if (typeof dependency === 'string' && dependency) {
-          target.add(dependency);
-        }
-      }
-    });
-  } catch (error) {
-    // Dependency snapshots are only used by the opt-in no-change fast path.
-  }
-}
 
 export default class BatfishBuildOrchestrator
   extends Service
@@ -229,13 +202,16 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
         rawConfig: configService.rawConfig
       });
       if (stateCheck) {
+        const incrementalPlan = createIncrementalBuildPlan(stateCheck, {
+          webpackStats: batfishConfig.webpackStats
+        });
         // Keep compiler dependencies from the previous full build when the
         // static bundle is skipped below, so the no-change fast path still
         // notices changes to static-only inputs.
-        stateCheck.dependencies.forEach((dependency) => {
+        incrementalPlan.dependencies.forEach((dependency) => {
           dependencyPaths.add(dependency);
         });
-        if (stateCheck.upToDate) {
+        if (incrementalPlan.upToDate) {
           ctx.emit('batfish/build/after', batfishConfig);
           emitNotification('Reused cached static HTML.');
           progress.finish('Build complete');
@@ -243,14 +219,8 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
           reporter.done();
           return;
         }
-        deferStaticCompilation = stateCheck.canDeferStatic;
-        if (
-          stateCheck.canReuseClient &&
-          stateCheck.clientCacheKey &&
-          !batfishConfig.webpackStats
-        ) {
-          reusableClientCacheKey = stateCheck.clientCacheKey;
-        }
+        deferStaticCompilation = incrementalPlan.canDeferStatic;
+        reusableClientCacheKey = incrementalPlan.reusableClientCacheKey;
       }
     }
     await ctx.batfishWorkspace.clearOutput(batfishConfig);

@@ -407,3 +407,12 @@ See [ADR 0005](./adr/0005-page-and-asset-registries.md).
   `batfishAssetRegistry`. `BuildOrchestrator` no longer imports `fs`/`path` or
   scans output files directly. See
   [ADR 0015](./adr/0015-compiled-asset-registration-in-assets-service.md).
+
+## Incremental build plan and dependency helpers (P16)
+
+- `cordis/helpers/build-incremental.ts` now houses incremental state
+  normalization (`createIncrementalBuildPlan`) and compiler dependency
+  collection (`collectCompilerDependencies`). `BuildOrchestrator` delegates the
+  incremental fast-path flags and client artifact cache key selection to the
+  helper. See
+  [ADR 0016](./adr/0016-build-incremental-helpers.md).
