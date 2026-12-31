@@ -35,6 +35,8 @@ You can specify an alternate location with `--config` / `-c`.
   - [origin](#origin)
   - [assetsDir](#assetsdir)
   - [appWrapper](#appwrapper)
+  - [framework](#framework)
+  - [vue.islands](#vueislands)
   - [styles](#styles)
   - [browsers](#browsers)
   - [devBrowsers](#devbrowsers)
@@ -119,6 +121,62 @@ Absolute path to a module exporting a React component that will wrap your React 
 The component must be the module's default export (`export default YourWrapperComponent`).
 
 This component will mount only once, wrapping Batfish's `Router` component, which in turn wraps your pages.
+
+### framework
+
+Type: `'react' | 'vue'`.
+Default: `'react'`.
+
+Selects the rendering framework. With `framework: 'vue'`, Batfish compiles Vue
+single-file components, renders Markdown pages with Vue (using `markdown.wrapper` as
+the page layout), outputs Vue SSR HTML, and hydrates the page in the browser with the
+Vue renderer. `.vue` files under `srcDir` are discovered as pages; their front matter is
+written in a leading HTML comment:
+
+```vue
+<!--
+---
+title: Vue page
+---
+-->
+<script setup>
+import { prefixUrl } from '@israyyo/batfish/modules/prefix-url';
+import { useBatfishHead } from '@israyyo/batfish/modules/vue-head';
+
+useBatfishHead(() => ({ title: 'Vue page' }));
+</script>
+
+<template>
+  <main>Hello from Vue</main>
+</template>
+```
+
+Vue projects need `vue`, `@vue/server-renderer`, `vue-loader`, and `@vue/compiler-sfc`
+installed. React sites do not need any Vue packages. In Vue mode, `pageCss` is not used
+for SFC styles; component `<style>` blocks are handled by `vue-loader` and emitted as
+scoped styles. Refer to the generated Vue template README for details.
+
+### vue.islands
+
+Type: `{ islands?: boolean }`.
+Default: `{ islands: false }`.
+
+Allows React sites to embed Vue single-file component islands. When `vue.islands` is
+`true`, Batfish adds Vue compilation for `.vue` files while keeping React as the page
+renderer, and exposes `VueIsland` from `@israyyo/batfish/modules/vue-island`:
+
+```tsx
+import { VueIsland } from '@israyyo/batfish/modules/vue-island';
+import Counter from './counter.vue';
+
+export default function Home() {
+  return <VueIsland component={Counter} props={{ initialCount: 3 }} />;
+}
+```
+
+Vue islands are rendered on the server as a container and mounted with `createApp` on
+the client. Install `vue`, `@vue/server-renderer`, `vue-loader`, and
+`@vue/compiler-sfc` in the project.
 
 ### styles
 

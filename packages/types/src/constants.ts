@@ -10,6 +10,11 @@ export const STATS_BASENAME = 'stats.json';
 export const DATA_DIRECTORY = 'data';
 /** Glob fragment matching all page source extensions. */
 export const PAGE_EXT_GLOB = '{js,jsx,ts,tsx,md}';
+/** Page source extensions enabled when Vue is the renderer. */
+export const VUE_PAGE_EXT_GLOB = '{js,jsx,ts,tsx,md,vue}';
+export function getPageExtGlob(framework?: string): string {
+  return framework === 'vue' ? VUE_PAGE_EXT_GLOB : PAGE_EXT_GLOB;
+}
 
 /**
  * Frozen collection of Batfish constants kept for backwards compatibility.

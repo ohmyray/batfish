@@ -12,7 +12,9 @@ export {
   BATFISH_CSS_BASENAME,
   STATS_BASENAME,
   DATA_DIRECTORY,
-  PAGE_EXT_GLOB
+  PAGE_EXT_GLOB,
+  VUE_PAGE_EXT_GLOB,
+  getPageExtGlob
 } from './constants';
 export type { BatfishConstants } from './constants';
 export type {
@@ -53,6 +55,9 @@ export type {
   BatfishBabelConfig,
   BatfishPostcssConfigInput,
   BatfishPostcssConfig,
+  BatfishFramework,
+  BatfishVueConfigInput,
+  BatfishVueConfig,
   BatfishRouterConfigInput,
   BatfishRouterConfig,
   BatfishDevtoolConfigInput,

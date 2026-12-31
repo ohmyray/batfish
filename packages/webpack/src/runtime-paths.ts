@@ -32,6 +32,16 @@ export const webpackRuntimePaths = Object.freeze({
   htmlTemplatePath: path.join(currentDirectory, 'templates/html-page.ejs'),
   /** Entry that statically renders all pages to HTML during builds. */
   staticRenderPagesPath: runtimeEntry('entries/static-render-pages'),
+  /** Entry that statically renders Vue pages to HTML during builds. */
+  vueStaticRenderPagesPath: runtimeEntry('entries/static-render-pages-vue'),
+  /** Client entry for the Vue renderer. */
+  vueClientEntryPath: runtimeEntry('entries/render-batfish-app-vue'),
+  /** Client entry for Vue SPA mode. */
+  vueSpaClientEntryPath: runtimeEntry('entries/render-batfish-spa-app-vue'),
+  /** Default Vue application wrapper used when `appWrapper` is not configured. */
+  vueEmptyApplicationWrapperPath: runtimeEntry('vue/empty-application-wrapper'),
+  /** Built-in Vue 404 page used when no custom 404 page exists. */
+  vueDefaultNotFoundPath: runtimeEntry('vue/default-not-found'),
   /** Client entry for the standard multi-page application. */
   clientEntryPath: runtimeEntry('entries/render-batfish-app'),
   /** Client entry for SPA mode. */

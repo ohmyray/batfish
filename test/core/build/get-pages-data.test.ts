@@ -8,6 +8,56 @@ import validateConfig from '../../../packages/core/src/config/validate-config';
 
 describe('getPagesData', () => {
   const fixtureDir = path.join(__dirname, '../../fixtures/get-pages-data');
+  test('discovers Vue SFC pages only when framework is vue', async () => {
+    const tempDir = fs.mkdtempSync(
+      path.join(os.tmpdir(), 'batfish-vue-pages-')
+    );
+    try {
+      fs.writeFileSync(
+        path.join(tempDir, 'index.vue'),
+        `<!--
+---
+title: Vue home
+description: Vue page description
+---
+-->
+<template><main>Home</main></template>
+`
+      );
+      fs.mkdirSync(path.join(tempDir, 'guide'));
+      fs.writeFileSync(
+        path.join(tempDir, 'guide/index.vue'),
+        `<!--
+---
+title: Guide
+---
+-->
+<template><main>Guide</main></template>
+`
+      );
+
+      const reactPages = await getPagesData(
+        validateConfig({ srcDir: tempDir })
+      );
+      expect(reactPages['/']).toBeUndefined();
+      expect(reactPages['/guide/']).toBeUndefined();
+
+      const vuePages = await getPagesData(
+        validateConfig({ srcDir: tempDir, framework: 'vue' })
+      );
+      expect(vuePages['/'].frontMatter).toEqual({
+        title: 'Vue home',
+        description: 'Vue page description'
+      });
+      expect(vuePages['/guide/'].frontMatter).toEqual({ title: 'Guide' });
+      expect(vuePages['/404/'].filePath).toMatch(
+        /vue[/\\]default-not-found\.[jt]s$/
+      );
+    } finally {
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
   test('registers home page', () => {
     const config = validateConfig({
       srcDir: fixtureDir

@@ -176,6 +176,75 @@ describe('create-batfish', () => {
     expect(layout).toContain('const SITE_TITLE = "CLI Docs";');
   });
 
+  test('scaffolds a Vue docs project with SFC layout and example page', () => {
+    const targetDir = path.join(tempRoot, 'my-vue-docs');
+    const result = scaffoldDocsProject({
+      targetDir,
+      siteTitle: 'Vue Docs',
+      framework: 'vue'
+    });
+
+    expect(result.framework).toBe('vue');
+    expect(result.files).toContain('src/components/docs-layout.vue');
+    expect(result.files).toContain('src/pages/examples/vue-page.vue');
+    expect(result.files).toContain('src/pages/index.md');
+    expect(result.files).not.toContain('src/components/docs-layout.jsx');
+
+    const config = fs.readFileSync(
+      path.join(targetDir, 'batfish.config.mjs'),
+      'utf8'
+    );
+    expect(config).toContain("framework: 'vue'");
+    expect(config).toContain('docs-layout.vue');
+
+    const packageJson = JSON.parse(
+      fs.readFileSync(path.join(targetDir, 'package.json'), 'utf8')
+    );
+    expect(packageJson.dependencies.vue).toBeDefined();
+    expect(packageJson.dependencies['@vue/server-renderer']).toBeDefined();
+    expect(packageJson.devDependencies['vue-loader']).toBeDefined();
+    expect(packageJson.devDependencies['@vue/compiler-sfc']).toBeDefined();
+    expect(packageJson.dependencies.react).toBeUndefined();
+
+    const layout = fs.readFileSync(
+      path.join(targetDir, 'src/components/docs-layout.vue'),
+      'utf8'
+    );
+    expect(layout).toContain('const SITE_TITLE = "Vue Docs";');
+    expect(layout).not.toContain('{{siteTitle');
+    expect(layout).toContain('useBatfishHead');
+  });
+
+  test('parses Vue CLI framework flags', () => {
+    expect(parseArgs(['docs', '--vue']).framework).toBe('vue');
+    expect(parseArgs(['docs', '--framework', 'vue']).framework).toBe('vue');
+    expect(parseArgs(['docs', '--framework=react']).framework).toBe('react');
+    expect(parseArgs(['docs', '--framework=bad']).error).toMatch(
+      /invalid value/i
+    );
+  });
+
+  test('scaffolds a Vue project from the CLI', () => {
+    const output: string[] = [];
+    const errors: string[] = [];
+    const code = runCli(['vue-docs', '--vue', '--title', 'Vue Docs'], {
+      cwd: tempRoot,
+      stdout: (text: string) => output.push(text),
+      stderr: (text: string) => errors.push(text)
+    });
+
+    expect(code).toBe(0);
+    expect(errors).toHaveLength(0);
+    expect(output.join('\n')).toContain(
+      'Created a Batfish Vue docs site in vue-docs'
+    );
+    expect(
+      fs.existsSync(
+        path.join(tempRoot, 'vue-docs/src/pages/examples/vue-page.vue')
+      )
+    ).toBe(true);
+  });
+
   test('runs dependency installation when --install is provided', () => {
     let installedTarget = '';
     const output: string[] = [];

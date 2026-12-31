@@ -211,6 +211,20 @@ export interface BatfishPostcssConfig {
   plugins: BatfishPostcssPlugin[];
 }
 
+/** UI framework used to render pages. */
+export type BatfishFramework = 'react' | 'vue';
+
+/** Vue-specific extensions accepted under `vue`. */
+export interface BatfishVueConfigInput {
+  /** Compile `.vue` SFCs for use as Vue islands inside React pages. */
+  islands?: boolean;
+}
+
+/** Resolved Vue-specific extension settings. */
+export interface BatfishVueConfig {
+  islands: boolean;
+}
+
 /** Client-side router behavior accepted under `router`. */
 export interface BatfishRouterConfigInput {
   /** Whether internal links are intercepted for client-side navigation. */
@@ -292,6 +306,10 @@ export interface SiteConfigInput {
   data?: Record<string, (siteData: BatfishSiteData) => unknown>;
   /** Extra modules to include in the client vendor bundle. */
   vendor?: string[];
+  /** UI framework used to render pages. Defaults to `react`. */
+  framework?: BatfishFramework;
+  /** Vue-specific options such as React-page Vue islands. */
+  vue?: BatfishVueConfigInput;
   /** Client-side router behavior grouped by purpose. */
   router?: BatfishRouterConfigInput;
   /** Rspack build extensions grouped by purpose. */
@@ -359,6 +377,8 @@ export interface SiteConfig {
   cacheDir: string;
   data?: Record<string, (siteData: BatfishSiteData) => unknown>;
   vendor?: string[];
+  framework: BatfishFramework;
+  vue: BatfishVueConfig;
   router: BatfishRouterConfig;
   webpack: BatfishWebpackConfig;
   plugins?: SiteConfigPlugins;
@@ -403,6 +423,7 @@ export interface BatfishConfigServiceOptions {
 export interface BatfishSelectedConfig {
   base: string;
   origin: string;
+  framework: BatfishFramework;
   router: BatfishRouterConfig;
 }
 

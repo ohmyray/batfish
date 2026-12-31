@@ -106,6 +106,18 @@ Glob fragment matching all page source extensions.
 
 Value: `'{js,jsx,ts,tsx,md}'`
 
+### `VUE_PAGE_EXT_GLOB`
+
+Page source extensions enabled when Vue is the renderer.
+
+Value: `'{js,jsx,ts,tsx,md,vue}'`
+
+### `getPageExtGlob`
+
+```ts
+getPageExtGlob(framework?: string): string
+```
+
 ### `constants`
 
 Frozen collection of Batfish constants kept for backwards compatibility.
@@ -535,6 +547,30 @@ Resolved PostCSS extensions.
 | --- | --- | --- |
 | `plugins` | `BatfishPostcssPlugin[]` |  |
 
+### `BatfishFramework`
+
+UI framework used to render pages.
+
+```ts
+type BatfishFramework = 'react' | 'vue';
+```
+
+### `BatfishVueConfigInput`
+
+Vue-specific extensions accepted under `vue`.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `islands?` | `boolean` | Compile `.vue` SFCs for use as Vue islands inside React pages. |
+
+### `BatfishVueConfig`
+
+Resolved Vue-specific extension settings.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `islands` | `boolean` |  |
+
 ### `BatfishRouterConfigInput`
 
 Client-side router behavior accepted under `router`.
@@ -615,6 +651,8 @@ Every property is optional; `validateConfig` applies defaults and validates it.
 | `cacheDir?` | `string` | Absolute path to the temporary working directory. |
 | `data?` | `Record<string, (siteData: BatfishSiteData) => unknown>` | Map of data selector ids to functions returning JSON-serializable data. |
 | `vendor?` | `string[]` | Extra modules to include in the client vendor bundle. |
+| `framework?` | `BatfishFramework` | UI framework used to render pages. Defaults to `react`. |
+| `vue?` | `BatfishVueConfigInput` | Vue-specific options such as React-page Vue islands. |
 | `router?` | `BatfishRouterConfigInput` | Client-side router behavior grouped by purpose. |
 | `webpack?` | `BatfishWebpackConfigInput` | Rspack build extensions grouped by purpose. |
 | `plugins?` | `SiteConfigPluginsInput` | Extra Cordis plugins loaded before a Batfish command runs. |
@@ -664,6 +702,8 @@ Properties that have no default remain optional.
 | `cacheDir` | `string` |  |
 | `data?` | `Record<string, (siteData: BatfishSiteData) => unknown>` |  |
 | `vendor?` | `string[]` |  |
+| `framework` | `BatfishFramework` |  |
+| `vue` | `BatfishVueConfig` |  |
 | `router` | `BatfishRouterConfig` |  |
 | `webpack` | `BatfishWebpackConfig` |  |
 | `plugins?` | `SiteConfigPlugins` |  |
@@ -720,6 +760,7 @@ Resolved settings sent to the client application context module.
 | --- | --- | --- |
 | `base` | `string` |  |
 | `origin` | `string` |  |
+| `framework` | `BatfishFramework` |  |
 | `router` | `BatfishRouterConfig` |  |
 
 ### `BatfishAppOptions`

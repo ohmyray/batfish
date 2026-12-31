@@ -10,7 +10,7 @@ import { createPagesDataCache } from '../build/pages/get-pages-data';
 import type { PageModuleContentCache } from '../build/pages/write-page-module';
 import writeContextModule from '../build/pages/write-context-module';
 import type { WriteContextModuleOptions } from '../build/pages/write-context-module';
-import constants from '../shared/constants';
+import { getPageExtGlob } from '@israyyo/batfish-types';
 
 export interface WatchContextContentProvider {
   writeContextModule(
@@ -30,11 +30,14 @@ function watchContext(
   options: BatfishOptions & { onError: BatfishErrorHandler },
   content?: WatchContextContentProvider
 ) {
-  const pageWatcher = chokidar.watch(`**/*.${constants.PAGE_EXT_GLOB}`, {
-    ignoreInitial: true,
-    cwd: batfishConfig.srcDir,
-    awaitWriteFinish: AWAIT_WRITE_FINISH
-  });
+  const pageWatcher = chokidar.watch(
+    `**/*.${getPageExtGlob(batfishConfig.framework)}`,
+    {
+      ignoreInitial: true,
+      cwd: batfishConfig.srcDir,
+      awaitWriteFinish: AWAIT_WRITE_FINISH
+    }
+  );
   // Reuse per-file page metadata and generated page modules between watch
   // rebuilds, so changing one page doesn't re-read and re-parse every page.
   const pagesDataCache = content ? undefined : createPagesDataCache();

@@ -5,8 +5,14 @@
 function joinUrlParts(...parts: any[]) {
   let result = '';
   parts.forEach((part: any, index: number) => {
-    if (index !== 0 && !/\/$/.test(result) && !/^\//.test(part)) {
-      result += '/';
+    if (index !== 0) {
+      const resultEndsWithSlash = /\/$/.test(result);
+      const partStartsWithSlash = /^\//.test(part);
+      if (resultEndsWithSlash && partStartsWithSlash) {
+        result = result.replace(/\/$/, '');
+      } else if (!resultEndsWithSlash && !partStartsWithSlash) {
+        result += '/';
+      }
     }
     result += part;
   });

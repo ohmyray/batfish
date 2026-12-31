@@ -75,6 +75,24 @@ describe('SiteConfig Zod schema and named plugins', () => {
     ).toBe(false);
   });
 
+  test('accepts Vue framework settings and rejects invalid values', () => {
+    expect(
+      siteConfigSchema.safeParse({
+        framework: 'vue',
+        vue: { islands: true }
+      }).success
+    ).toBe(true);
+    expect(siteConfigSchema.safeParse({ framework: 'react' }).success).toBe(
+      true
+    );
+    expect(siteConfigSchema.safeParse({ framework: 'svelte' }).success).toBe(
+      false
+    );
+    expect(siteConfigSchema.safeParse({ vue: { unknown: true } }).success).toBe(
+      false
+    );
+  });
+
   test('normalizes array and name-keyed plugins', () => {
     const component = function demo() {};
     const arrayEntries = normalizeSitePlugins([

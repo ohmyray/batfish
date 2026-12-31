@@ -290,6 +290,11 @@ Absolute paths to the client/runtime assets owned by the webpack package.
 | `publicDirectory` | `path.join(currentDirectory, 'public')` | Directory containing the public `@israyyo/batfish/modules/*` helpers. |
 | `htmlTemplatePath` | `path.join(currentDirectory, 'templates/html-page.ejs')` | EJS template used by HtmlWebpackPlugin for development. |
 | `staticRenderPagesPath` | `runtimeEntry('entries/static-render-pages')` | Entry that statically renders all pages to HTML during builds. |
+| `vueStaticRenderPagesPath` | `runtimeEntry('entries/static-render-pages-vue')` | Entry that statically renders Vue pages to HTML during builds. |
+| `vueClientEntryPath` | `runtimeEntry('entries/render-batfish-app-vue')` | Client entry for the Vue renderer. |
+| `vueSpaClientEntryPath` | `runtimeEntry('entries/render-batfish-spa-app-vue')` | Client entry for Vue SPA mode. |
+| `vueEmptyApplicationWrapperPath` | `runtimeEntry('vue/empty-application-wrapper')` | Default Vue application wrapper used when `appWrapper` is not configured. |
+| `vueDefaultNotFoundPath` | `runtimeEntry('vue/default-not-found')` | Built-in Vue 404 page used when no custom 404 page exists. |
 | `clientEntryPath` | `runtimeEntry('entries/render-batfish-app')` | Client entry for the standard multi-page application. |
 | `spaClientEntryPath` | `runtimeEntry('entries/render-batfish-spa-app')` | Client entry for SPA mode. |
 | `emptyApplicationWrapperPath` | `runtimeEntry( 'app/components/empty-application-wrapper' )` | Default wrapper used when `appWrapper` is not configured. |

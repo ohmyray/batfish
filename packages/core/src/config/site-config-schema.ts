@@ -34,6 +34,12 @@ const postcssConfigSchema = z
   })
   .strict();
 
+const vueConfigSchema = z
+  .object({
+    islands: z.boolean().optional()
+  })
+  .strict();
+
 const routerConfigSchema = z
   .object({
     links: z.boolean().optional(),
@@ -81,6 +87,8 @@ export const siteConfigSchema = z
     cacheDir: z.string().optional(),
     data: z.record(z.string(), z.unknown()).optional(),
     vendor: z.array(z.string()).optional(),
+    framework: z.enum(['react', 'vue']).optional(),
+    vue: vueConfigSchema.optional(),
     router: routerConfigSchema.optional(),
     webpack: webpackConfigSchema.optional(),
     plugins: z

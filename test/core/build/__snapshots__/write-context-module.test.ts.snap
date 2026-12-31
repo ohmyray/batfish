@@ -6,6 +6,7 @@ exports[`writeContextModule > with 404 and some config variation 1`] = `
             selectedConfig: {
               base: "/different/base/path",
               origin: "",
+              framework: "react",
               router: {
                 links: false,
                 prefetch: true,
@@ -56,6 +57,7 @@ exports[`writeContextModule > without 404 1`] = `
             selectedConfig: {
               base: "/fake/site/base/path",
               origin: "https://www.fake-origin.com",
+              framework: "react",
               router: {
                 links: true,
                 prefetch: true,

@@ -50,6 +50,34 @@ const loaderSearchDirectories = Array.from(
   )
 ).concat('node_modules');
 
+function resolveVueLoader(batfishConfig: BatfishConfig): string {
+  const searchPaths = [batfishConfig.srcDir, process.cwd()];
+  try {
+    return require.resolve('vue-loader', { paths: searchPaths });
+  } catch (error) {
+    throw new Error(
+      'Batfish Vue support requires `vue-loader` and `@vue/compiler-sfc`. Install them with `npm install -D vue-loader @vue/compiler-sfc` and install `vue` plus `@vue/server-renderer` in your project.'
+    );
+  }
+}
+
+function hasVueCompiler(batfishConfig: BatfishConfig): boolean {
+  return (
+    batfishConfig.framework === 'vue' || Boolean(batfishConfig.vue?.islands)
+  );
+}
+
+function loadVueLoaderPlugin(vueLoaderPath: string): any {
+  const vueLoaderModule = require(vueLoaderPath);
+  const plugin =
+    vueLoaderModule.VueLoaderPlugin ||
+    (vueLoaderModule.default && vueLoaderModule.default.VueLoaderPlugin);
+  if (typeof plugin !== 'function') {
+    throw new Error('Could not load VueLoaderPlugin from vue-loader.');
+  }
+  return plugin;
+}
+
 // Cache per configuration identity so client and static targets don't share Babel settings.
 const cachedConfigs = new Map<string, Promise<any>>();
 const contextModulePromises = new Map<string, Promise<any>>();
@@ -64,7 +92,11 @@ function getContextModule(
   const key = [
     batfishConfig.srcDir,
     batfishConfig.outDir,
-    batfishConfig.cacheDir
+    batfishConfig.cacheDir,
+    batfishConfig.base || '',
+    batfishConfig.origin || '',
+    batfishConfig.framework || 'react',
+    String(Boolean(batfishConfig.vue?.islands))
   ].join('|');
   let promise = contextModulePromises.get(key);
   if (!promise) {
@@ -88,6 +120,8 @@ function createWebpackConfigBase(
     batfishConfig.outDir,
     batfishConfig.cacheDir,
     String(batfishConfig.production),
+    batfishConfig.framework || 'react',
+    String(Boolean(batfishConfig.vue?.islands)),
     options.target || ''
   ].join('|');
   const cached = cachedConfigs.get(cacheKey);
@@ -95,13 +129,25 @@ function createWebpackConfigBase(
 
   const configPromise = getContextModule(batfishConfig, content)
     .then((batfishContextPath: any) => {
+      const vueFramework = batfishConfig.framework === 'vue';
+      const usesVueCompiler = hasVueCompiler(batfishConfig);
+      let vueLoaderPath: string | undefined;
+      let VueLoaderPlugin: any;
+      if (usesVueCompiler) {
+        vueLoaderPath = resolveVueLoader(batfishConfig);
+        VueLoaderPlugin = loadVueLoaderPlugin(vueLoaderPath);
+      }
+
       const jsxtremeMarkdownOptions = cloneDeep(batfishConfig.markdown);
       // Rspack treats Windows drive prefixes in generated import strings as URI schemes.
       if (typeof jsxtremeMarkdownOptions.wrapper === 'string') {
         jsxtremeMarkdownOptions.wrapper =
           jsxtremeMarkdownOptions.wrapper.replace(/\\/g, '/');
       }
-      if (typeof jsxtremeMarkdownOptions.getWrapper === 'function') {
+      if (
+        typeof jsxtremeMarkdownOptions.getWrapper === 'function' &&
+        !vueFramework
+      ) {
         const getWrapper = jsxtremeMarkdownOptions.getWrapper;
         jsxtremeMarkdownOptions.getWrapper = (resource: any) => {
           const wrapper = getWrapper(resource);
@@ -126,6 +172,13 @@ function createWebpackConfigBase(
       if (jsxtremeMarkdownOptions.precompile === undefined) {
         jsxtremeMarkdownOptions.precompile = false;
       }
+      const vueMarkdownOptions = {
+        wrapper:
+          typeof batfishConfig.markdown.wrapper === 'string'
+            ? batfishConfig.markdown.wrapper.replace(/\\/g, '/')
+            : undefined,
+        headings: batfishConfig.markdown.headings !== false
+      };
 
       const fileLoaderTest = new RegExp(
         `\\.(${batfishConfig.assetsInclude.join('|')})$`
@@ -256,21 +309,41 @@ function createWebpackConfigBase(
       // checkouts, workspace examples, and published installs behave alike.
       aliases['@israyyo/batfish/modules'] = webpackRuntimePaths.publicDirectory;
 
-      let moduleRules: any[] = [
-        {
-          resource: babelResource,
-          use: codeLoaderUse
-        },
-        {
-          test: new RegExp(escapeRegExp(batfishConfig.srcDir) + '.*\\.md$'),
-          use: [
-            markdownCodeLoader,
+      const codeRules: any[] = usesVueCompiler
+        ? [
+            // VueLoaderPlugin clones JS rules for SFC script blocks and
+            // expects plain `test`/`exclude` conditions rather than a custom
+            // nested `resource` condition.
             {
-              loader: '@mapbox/jsxtreme-markdown-loader',
-              options: jsxtremeMarkdownOptions
+              test: /\.[jt]sx?$/,
+              exclude: batfishConfig.babel.exclude,
+              use: codeLoaderUse
             }
           ]
-        },
+        : [
+            {
+              resource: babelResource,
+              use: codeLoaderUse
+            }
+          ];
+      let moduleRules: any[] = [
+        ...codeRules,
+        vueFramework
+          ? {
+              test: new RegExp(escapeRegExp(batfishConfig.srcDir) + '.*\\.md$'),
+              loader: 'vue-markdown-loader',
+              options: vueMarkdownOptions
+            }
+          : {
+              test: new RegExp(escapeRegExp(batfishConfig.srcDir) + '.*\\.md$'),
+              use: [
+                markdownCodeLoader,
+                {
+                  loader: '@mapbox/jsxtreme-markdown-loader',
+                  options: jsxtremeMarkdownOptions
+                }
+              ]
+            },
         // Static assets are copied into assets/ with an added hash,
         // and when you require() them you'll get the proper
         // filename (with hash).
@@ -286,7 +359,34 @@ function createWebpackConfigBase(
           }
         }
       ];
-      if (batfishConfig.pageCss) {
+      if (usesVueCompiler) {
+        moduleRules.unshift({
+          test: /\.vue$/,
+          loader: vueLoaderPath
+        });
+        // Vue SFC <style> blocks are injected by vue-style-loader in the
+        // browser. During static rendering styles are ignored because the
+        // server renderer only needs the component render functions.
+        moduleRules.push(
+          options.target === BatfishTarget.Node
+            ? {
+                test: /\.css$/,
+                loader: 'ignore-loader'
+              }
+            : {
+                test: /\.css$/,
+                use: [
+                  {
+                    loader: require.resolve('vue-style-loader')
+                  },
+                  {
+                    loader: require.resolve('css-loader'),
+                    options: { esModule: false }
+                  }
+                ]
+              }
+        );
+      } else if (batfishConfig.pageCss) {
         moduleRules.push({
           test: new RegExp(escapeRegExp(batfishConfig.srcDir) + '.*\\.css$'),
           use: [
@@ -323,6 +423,10 @@ function createWebpackConfigBase(
             'react-helmet-postcss-loader': path.join(
               currentDirectory,
               '../loaders/react-helmet-postcss-loader.js'
+            ),
+            'vue-markdown-loader': path.join(
+              currentDirectory,
+              '../loaders/vue-markdown-loader.js'
             )
           },
           // Loader names need to be strings, and to allow them to be looked
@@ -331,13 +435,15 @@ function createWebpackConfigBase(
           modules: loaderSearchDirectories
         },
         resolve: {
-          extensions: ['.js', '.jsx', '.ts', '.tsx', '.json'],
+          extensions: usesVueCompiler
+            ? ['.js', '.jsx', '.ts', '.tsx', '.vue', '.json']
+            : ['.js', '.jsx', '.ts', '.tsx', '.json'],
           alias: aliases
         },
         module: {
           rules: moduleRules
         },
-        plugins: [],
+        plugins: usesVueCompiler ? [new VueLoaderPlugin()] : [],
         // Designate sourcemap type.
         devtool: !batfishConfig.production
           ? batfishConfig.devtool.development

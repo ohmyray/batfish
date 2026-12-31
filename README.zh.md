@@ -124,6 +124,13 @@ npm run dev
 该模板包含响应式文档布局、侧边栏导航、目录、Markdown 示例页面以及精简的 `batfish.config.mjs`。
 `--title` 和 `--install` 等选项请查看 [`packages/create-batfish`](packages/create-batfish)。
 
+传入 `--vue`（或 `--framework vue`）可以生成 Vue 文档模板：使用 `framework: 'vue'`，
+并用 Vue 单文件组件编写 Markdown 布局和示例页面：
+
+```bash
+npm create @israyyo/batfish@latest my-vue-docs --vue
+```
+
 **开始使用 Batfish 的最低配置。**
 
 - 安装 Batfish 及其 peer 依赖。
@@ -190,6 +197,22 @@ export default function config(): SiteConfigInput {
 ```
 
 查看 [`docs/zh/configuration.md`](docs/zh/configuration.md) 了解所有配置 Batfish 的方式。
+
+Batfish 默认使用 React。设置 `framework: 'vue'` 后，可以用 Vue 单文件组件编写页面，
+Markdown 页面也会通过 Vue SSR 与客户端 hydration 渲染。React 站点还可以通过
+`vue: { islands: true }` 和 `@israyyo/batfish/modules/vue-island` 导出的 `VueIsland`
+组件嵌入 Vue SFC 岛屿：
+
+```ts
+export default function config() {
+  return {
+    framework: 'vue' // 或者：vue: { islands: true }
+  };
+}
+```
+
+Vue 模式下，`srcDir` 下可以是 `.vue` 页面文件，front matter 写在文件开头的 HTML
+注释中；Markdown 页面通过 `markdown.wrapper` 使用 Vue 组件作为布局。
 
 ### CLI
 

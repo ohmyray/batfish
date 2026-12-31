@@ -3,11 +3,11 @@ import path from 'path';
 import walkFiles from '../../shared/fs/walk-files';
 import loadGlobby from '../../shared/fs/load-globby';
 import joinUrlParts from '../../shared/utils/join-url-parts';
-import constants from '../../shared/constants';
 import errorTypes from '../../shared/errors/error-types';
 import wrapError from '../../shared/errors/wrap-error';
 import parseFrontMatter from '../../shared/utils/parse-front-matter';
 import { webpackRuntimePaths } from '@israyyo/batfish-webpack';
+import { getPageExtGlob } from '@israyyo/batfish-types';
 import type { BatfishConfig, BatfishPageData } from '@israyyo/batfish-types';
 
 export interface PagesDataCacheEntry {
@@ -35,6 +35,22 @@ export function createPagesDataCache(): PagesDataCache {
   return { entries: new Map() };
 }
 
+// Vue SFC pages can carry YAML front matter in a leading HTML comment:
+// <!--
+// ---
+// title: Home
+// ---
+// -->
+function parseVueFrontMatter(content: string): Record<string, any> {
+  let source = content;
+  if (source.charCodeAt(0) === 0xfeff) source = source.slice(1);
+  const match = /^\s*<!--([\s\S]*?)-->/.exec(source);
+  if (!match) return {};
+  const comment = match[1].replace(/\r\n/g, '\n').trim();
+  if (!comment.startsWith('---')) return {};
+  return parseFrontMatter(comment, ['---', '---']);
+}
+
 // Get data about pages. Reads the srcDir, figures out URL paths, parses
 // front matter.
 // Return Promise resolves with an object whose keys are page paths and values
@@ -45,10 +61,8 @@ function getPagesData(
 ) {
   const base = batfishConfig.base;
   const notFoundPath = joinUrlParts(base, '404', '');
-  const pageExtensionPattern = constants.PAGE_EXT_GLOB.slice(1, -1).replace(
-    /,/g,
-    '|'
-  );
+  const pageExtGlob = getPageExtGlob(batfishConfig.framework);
+  const pageExtensionPattern = pageExtGlob.slice(1, -1).replace(/,/g, '|');
   const pageExtensionRegex = new RegExp(`\\.(?:${pageExtensionPattern})$`);
   const indexPageRegex = new RegExp(`^index\\.(?:${pageExtensionPattern})$`);
   const nestedIndexPageRegex = new RegExp(
@@ -83,13 +97,18 @@ function getPagesData(
     filePath: string
   ): Promise<{ pageData?: BatfishPageData }> => {
     return fs.promises.readFile(filePath, 'utf8').then((content: string) => {
-      const isMarkdown = path.extname(filePath) === '.md';
-      const delims: [string, string] = isMarkdown
-        ? ['---', '---']
-        : ['/*---', '---*/'];
+      const extension = path.extname(filePath);
       let frontMatter: Record<string, any>;
       try {
-        frontMatter = parseFrontMatter(content, delims);
+        if (extension === '.vue') {
+          frontMatter = parseVueFrontMatter(content);
+        } else {
+          const isMarkdown = extension === '.md';
+          const delims: [string, string] = isMarkdown
+            ? ['---', '---']
+            : ['/*---', '---*/'];
+          frontMatter = parseFrontMatter(content, delims);
+        }
       } catch (parseError) {
         throw wrapError(parseError, errorTypes.FrontMatterError, {
           filePath
@@ -179,7 +198,10 @@ function getPagesData(
       !batfishConfig.spa
     ) {
       pagesData[notFoundPath] = {
-        filePath: webpackRuntimePaths.defaultNotFoundPath,
+        filePath:
+          batfishConfig.framework === 'vue'
+            ? webpackRuntimePaths.vueDefaultNotFoundPath
+            : webpackRuntimePaths.defaultNotFoundPath,
         path: notFoundPath,
         is404: true,
         frontMatter: {}
@@ -217,7 +239,7 @@ function getPagesData(
     });
   }
 
-  const pagesGlob = [`**/*.${constants.PAGE_EXT_GLOB}`];
+  const pagesGlob = [`**/*.${pageExtGlob}`];
   if (batfishConfig.pages?.copy) {
     pagesGlob.push(...batfishConfig.pages?.copy.map((g: any) => `!${g}`));
   }

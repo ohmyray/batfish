@@ -161,6 +161,7 @@ function writeContextModule(
             selectedConfig: {
               base: ${JSON.stringify(batfishConfig.base || '')},
               origin: ${JSON.stringify(batfishConfig.origin || '')},
+              framework: ${JSON.stringify(batfishConfig.framework || 'react')},
               router: {
                 links: ${String(batfishConfig.router.links)},
                 prefetch: ${String(batfishConfig.router.prefetch)},

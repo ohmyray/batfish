@@ -68,6 +68,59 @@ _需要生成 sitemap 时也必填_（参见 [`sitemap`] 选项）。
 
 该组件只会挂载一次，包裹 Batfish 的 `Router` 组件，而 `Router` 再包裹页面。
 
+### framework
+
+类型：`'react' | 'vue'`。
+默认值：`'react'`。
+
+选择渲染框架。设置为 `framework: 'vue'` 后，Batfish 会编译 Vue 单文件组件，使用 Vue
+渲染 Markdown 页面（通过 `markdown.wrapper` 指定 Vue 布局）、输出 Vue SSR HTML，
+并在浏览器端用 Vue hydration。`srcDir` 下的 `.vue` 文件会被识别为页面，front matter
+写在文件开头的 HTML 注释中：
+
+```vue
+<!--
+---
+title: Vue 页面
+---
+-->
+<script setup>
+import { prefixUrl } from '@israyyo/batfish/modules/prefix-url';
+import { useBatfishHead } from '@israyyo/batfish/modules/vue-head';
+
+useBatfishHead(() => ({ title: 'Vue 页面' }));
+</script>
+
+<template>
+  <main>Hello from Vue</main>
+</template>
+```
+
+Vue 项目需要安装 `vue`、`@vue/server-renderer`、`vue-loader` 与 `@vue/compiler-sfc`；
+React 站点不需要安装任何 Vue 包。Vue 模式下 `pageCss` 不用于 SFC 样式，组件的
+`<style>` 块由 `vue-loader` 处理并生成 scoped 样式。
+
+### vue.islands
+
+类型：`{ islands?: boolean }`。
+默认值：`{ islands: false }`。
+
+允许 React 站点嵌入 Vue 单文件组件岛屿。设置 `vue.islands: true` 后，Batfish 会
+在保留 React 作为页面渲染器的同时启用 `.vue` 文件编译，并暴露
+`@israyyo/batfish/modules/vue-island` 的 `VueIsland`：
+
+```tsx
+import { VueIsland } from '@israyyo/batfish/modules/vue-island';
+import Counter from './counter.vue';
+
+export default function Home() {
+  return <VueIsland component={Counter} props={{ initialCount: 3 }} />;
+}
+```
+
+Vue 岛屿会在服务端渲染为容器，在客户端通过 `createApp` 挂载。项目需要安装 `vue`、
+`@vue/server-renderer`、`vue-loader` 与 `@vue/compiler-sfc`。
+
 ### styles
 
 类型：`Array<string>`。

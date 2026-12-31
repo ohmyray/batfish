@@ -18,6 +18,7 @@ function createFixture() {
   fs.writeFileSync(path.join(srcDir, 'component.jsx'), 'jsx');
   fs.writeFileSync(path.join(srcDir, 'script.ts'), 'ts');
   fs.writeFileSync(path.join(srcDir, 'page.tsx'), 'tsx');
+  fs.writeFileSync(path.join(srcDir, 'counter.vue'), '<template />');
   fs.writeFileSync(path.join(srcDir, 'ignored.xyz'), 'xyz');
   fs.writeFileSync(path.join(srcDir, 'Thumbs.db'), 'junk');
   return { root, srcDir, outDir };
@@ -35,6 +36,7 @@ describe('nonPageFiles.copy', () => {
   test('copies files that are not page source files', async () => {
     const copied = await nonPageFiles.copy(fixture as unknown as BatfishConfig);
     expect(copied.sort()).toEqual([
+      'counter.vue',
       'ignored.xyz',
       'image.png',
       'nested/asset.svg',
@@ -59,6 +61,25 @@ describe('nonPageFiles.copy', () => {
     expect(fs.existsSync(path.join(fixture.outDir, 'Thumbs.db'))).toBe(false);
   });
 
+  test('does not copy Vue source files when Vue islands are enabled', async () => {
+    const copied = await nonPageFiles.copy({
+      ...fixture,
+      framework: 'react',
+      vue: { islands: true }
+    } as unknown as BatfishConfig);
+    expect(copied).not.toContain('counter.vue');
+    expect(fs.existsSync(path.join(fixture.outDir, 'counter.vue'))).toBe(false);
+  });
+
+  test('does not copy Vue source files in Vue framework mode', async () => {
+    const copied = await nonPageFiles.copy({
+      ...fixture,
+      framework: 'vue'
+    } as unknown as BatfishConfig);
+    expect(copied).not.toContain('counter.vue');
+    expect(fs.existsSync(path.join(fixture.outDir, 'counter.vue'))).toBe(false);
+  });
+
   test('copies files designated by pages.copy option', async () => {
     const copied = await nonPageFiles.copy({
       ...fixture,
@@ -74,6 +95,7 @@ describe('nonPageFiles.copy', () => {
       'tsx'
     );
     expect(copied.sort()).toEqual([
+      'counter.vue',
       'home.js',
       'horse.md',
       'ignored.xyz',

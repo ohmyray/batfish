@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Add optional Vue renderer support with `framework: 'vue'`: Vue single-file component pages with HTML-comment front matter, Vue SSR and client-side hydration, Vue Markdown layout via `markdown.wrapper`, and `useBatfishHead` for document head management
+- Add the Vue docs starter to `create-batfish` via `--vue` / `--framework vue`, including a Vue SFC docs layout and an example `.vue` page
+- Add Vue SFC islands for React sites via `vue: { islands: true }` and `VueIsland` from `@israyyo/batfish/modules/vue-island`
+- Keep React as the default renderer and mark Vue peer dependencies optional so React projects do not install Vue
+- Fix URL joining so root-relative bases and assets directories do not produce protocol-relative `//assets/...` stylesheet and live-reload URLs
+
 ## 3.1.0
 
 - Add `@israyyo/create-batfish` and the `npm create @israyyo/batfish@latest` docs starter with a responsive documentation layout, sidebar navigation, table of contents, styles, and example Markdown pages

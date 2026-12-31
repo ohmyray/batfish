@@ -124,6 +124,14 @@ npm run dev
 The starter includes a responsive documentation layout with sidebar navigation, a table of contents, Markdown pages, and a minimal `batfish.config.mjs`.
 See [`packages/create-batfish`](packages/create-batfish) for the `--title` and `--install` options.
 
+Pass `--vue` (or `--framework vue`) to scaffold the Vue docs template instead. It uses
+`framework: 'vue'` and Vue single-file components for the Markdown layout and example
+pages:
+
+```bash
+npm create @israyyo/batfish@latest my-vue-docs --vue
+```
+
 **The bare minimum to get started with Batfish.**
 
 - Install Batfish and its peer dependencies.
@@ -190,6 +198,22 @@ export default function config(): SiteConfigInput {
 ```
 
 See [`docs/configuration.md`](docs/configuration.md) to learn about all the ways you can configure Batfish.
+
+Batfish uses React by default. Set `framework: 'vue'` to render Vue single-file
+components and Markdown pages with Vue SSR and client-side hydration. React sites can
+also embed Vue SFC islands with `vue: { islands: true }` and the `VueIsland` component
+from `@israyyo/batfish/modules/vue-island`:
+
+```ts
+export default function config() {
+  return {
+    framework: 'vue' // or: vue: { islands: true }
+  };
+}
+```
+
+In Vue mode, pages under `srcDir` can be `.vue` files with front matter written in a
+leading HTML comment, and Markdown pages use `markdown.wrapper` with a Vue component.
 
 ### CLI
 

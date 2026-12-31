@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { scaffoldDocsProject } from './index';
+import { scaffoldDocsProject, type DocsFramework } from './index';
 
 export interface CliIo {
   cwd?: string;
@@ -14,6 +14,7 @@ export interface CliIo {
 interface ParsedCliArgs {
   directory?: string;
   title?: string;
+  framework?: DocsFramework;
   install: boolean;
   help: boolean;
   version: boolean;
@@ -37,6 +38,8 @@ Usage
 
 Options
   --title <title>   Site title shown in the header and document title
+  --vue             Create a Vue documentation starter (default: React)
+  --framework <name>  Framework to use: react or vue
   --install         Install dependencies after creating the project
   -h, --help        Show this help message
   -v, --version     Show the create-batfish version
@@ -44,6 +47,7 @@ Options
 Examples
   npm create @israyyo/batfish@latest my-docs
   npm create @israyyo/batfish@latest my-docs --title "Acme Docs"
+  npm create @israyyo/batfish@latest my-vue-docs --vue
   npm create @israyyo/batfish@latest my-docs --install
 `;
 }
@@ -63,6 +67,17 @@ export function parseArgs(args: string[]): ParsedCliArgs {
       parsed.version = true;
     } else if (arg === '--install') {
       parsed.install = true;
+    } else if (arg === '--vue') {
+      parsed.framework = 'vue';
+    } else if (arg === '--framework') {
+      const value = args[index + 1];
+      if (value !== 'react' && value !== 'vue') {
+        parsed.error =
+          'Missing or invalid value for --framework. Use react or vue.';
+        return parsed;
+      }
+      parsed.framework = value;
+      index++;
     } else if (arg === '--title') {
       const value = args[index + 1];
       if (!value || value.startsWith('-')) {
@@ -78,6 +93,13 @@ export function parseArgs(args: string[]): ParsedCliArgs {
         return parsed;
       }
       parsed.title = value;
+    } else if (arg.startsWith('--framework=')) {
+      const value = arg.slice('--framework='.length);
+      if (value !== 'react' && value !== 'vue') {
+        parsed.error = 'Invalid value for --framework. Use react or vue.';
+        return parsed;
+      }
+      parsed.framework = value;
     } else if (arg === '--') {
       continue;
     } else if (arg.startsWith('-')) {
@@ -150,7 +172,8 @@ export function runCli(args: string[], io: CliIo = {}): number {
   try {
     result = scaffoldDocsProject({
       targetDir,
-      siteTitle: parsed.title
+      siteTitle: parsed.title,
+      framework: parsed.framework
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -159,7 +182,11 @@ export function runCli(args: string[], io: CliIo = {}): number {
   }
 
   const displayDirectory = formatDirectory(cwd, result.targetDir);
-  stdout(`Created a Batfish docs site in ${displayDirectory}`);
+  stdout(
+    `Created a Batfish ${
+      result.framework === 'vue' ? 'Vue ' : ''
+    }docs site in ${displayDirectory}`
+  );
 
   if (parsed.install) {
     stdout('');

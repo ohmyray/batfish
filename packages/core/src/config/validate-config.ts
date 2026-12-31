@@ -99,6 +99,13 @@ const postcssConfigSchema = {
   }
 };
 
+const vueConfigSchema = {
+  islands: {
+    validator: isBoolean,
+    description: 'boolean'
+  }
+};
+
 const routerConfigSchema = {
   links: {
     validator: isBoolean,
@@ -197,6 +204,14 @@ const configSchema: Record<string, any> = {
   vendor: {
     validator: isArrayOf(isString),
     description: 'array of strings'
+  },
+  framework: {
+    validator: (x: any) => x === 'react' || x === 'vue',
+    description: "'react' or 'vue'"
+  },
+  vue: {
+    nested: vueConfigSchema,
+    description: 'object'
   },
   router: {
     nested: routerConfigSchema,
@@ -316,7 +331,12 @@ function validateConfig(
   // !!!
   // Any changes to these defaults require corresponding
   // changes to the documentation.
+  const framework = rawConfig.framework || 'react';
   const defaults = {
+    framework,
+    vue: {
+      islands: false
+    },
     production: false,
     verbose: false,
     port: 8080,
@@ -324,7 +344,10 @@ function validateConfig(
     srcDir: path.join(projectDirectory, 'src/pages'),
     outDir: path.join(projectDirectory, '_batfish_site'),
     cacheDir: path.join(projectDirectory, '_batfish_tmp'),
-    appWrapper: webpackRuntimePaths.emptyApplicationWrapperPath,
+    appWrapper:
+      framework === 'vue'
+        ? webpackRuntimePaths.vueEmptyApplicationWrapperPath
+        : webpackRuntimePaths.emptyApplicationWrapperPath,
     styles: [],
     router: {
       links: true,
@@ -403,6 +426,11 @@ function validateConfig(
     config.babel = rawConfig.babel;
   } else {
     config.babel = { ...defaults.babel, ...(rawConfig.babel || {}) };
+  }
+  if (rawConfig.vue !== undefined && !isPlainObject(rawConfig.vue)) {
+    config.vue = rawConfig.vue;
+  } else {
+    config.vue = { ...defaults.vue, ...(rawConfig.vue || {}) };
   }
   if (rawConfig.router !== undefined && !isPlainObject(rawConfig.router)) {
     config.router = rawConfig.router;

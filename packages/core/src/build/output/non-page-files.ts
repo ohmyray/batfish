@@ -20,6 +20,18 @@ const require = createRequire(import.meta.url);
 const JUNK_FILE = /^(?:\.DS_Store|Thumbs\.db|ehthumbs\.db|Desktop\.ini)$/i;
 const PAGE_SOURCE_EXTENSIONS = new Set(['.js', '.jsx', '.ts', '.tsx', '.md']);
 
+function compilesVue(batfishConfig: BatfishConfig): boolean {
+  return (
+    batfishConfig.framework === 'vue' || Boolean(batfishConfig.vue?.islands)
+  );
+}
+
+function getPageSourceExtensions(batfishConfig: BatfishConfig): Set<string> {
+  const extensions = new Set(PAGE_SOURCE_EXTENSIONS);
+  if (compilesVue(batfishConfig)) extensions.add('.vue');
+  return extensions;
+}
+
 async function copyRelativeFiles(
   files: string[],
   outDir: string,
@@ -76,6 +88,7 @@ function getNonPageFileGlob(batfishConfig: BatfishConfig) {
     '!**/*.tsx',
     '!**/*.md'
   ];
+  if (compilesVue(batfishConfig)) glob.push('!**/*.vue');
   // Copy unprocessed page files directly, unless they are ignored.
   if (batfishConfig.pages?.copy !== undefined) {
     glob = glob.concat(batfishConfig.pages?.copy);
@@ -89,11 +102,12 @@ function getNonPageFileGlob(batfishConfig: BatfishConfig) {
 
 async function copy(batfishConfig: BatfishConfig): Promise<string[]> {
   const ignore = batfishConfig.pages?.ignore || [];
+  const pageSourceExtensions = getPageSourceExtensions(batfishConfig);
   if (!batfishConfig.pages?.copy && ignore.length === 0) {
     const files = await walkFiles(batfishConfig.srcDir, {
       filter: ({ entryName }) => {
         if (!entryName.includes('.') || JUNK_FILE.test(entryName)) return false;
-        return !PAGE_SOURCE_EXTENSIONS.has(path.extname(entryName));
+        return !pageSourceExtensions.has(path.extname(entryName));
       }
     });
     return copyRelativeFiles(files, batfishConfig.outDir, batfishConfig.srcDir);
@@ -101,7 +115,15 @@ async function copy(batfishConfig: BatfishConfig): Promise<string[]> {
   const globby = loadGlobby();
   const nonPageFiles = await globby('**/*.*', {
     cwd: batfishConfig.srcDir,
-    ignore: ['**/*.js', '**/*.jsx', '**/*.ts', '**/*.tsx', '**/*.md', ...ignore]
+    ignore: [
+      '**/*.js',
+      '**/*.jsx',
+      '**/*.ts',
+      '**/*.tsx',
+      '**/*.md',
+      ...(compilesVue(batfishConfig) ? ['**/*.vue'] : []),
+      ...ignore
+    ]
   });
   const unprocessedPageFiles = batfishConfig.pages?.copy
     ? await globby(batfishConfig.pages?.copy, {

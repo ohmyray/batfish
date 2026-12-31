@@ -282,7 +282,11 @@ async function computeSourceSnapshots(
     const isStylesheet = stylesheetPaths.has(path.resolve(file.path));
     if (!isStylesheet) clientSourceFiles.push(file);
     if (inPagesDirectory) {
-      if (PAGE_SOURCE_EXTENSIONS.has(path.extname(file.path))) {
+      const extension = path.extname(file.path);
+      if (
+        PAGE_SOURCE_EXTENSIONS.has(extension) ||
+        (extension === '.vue' && batfishConfig.framework === 'vue')
+      ) {
         pageSourceFiles.push(file);
       }
       // Non-page files in srcDir are copied as static assets, and

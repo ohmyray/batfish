@@ -31,10 +31,15 @@ function createWebpackConfigStatic(
   const basePromise = content
     ? createWebpackConfigBase(batfishConfig, baseOptions, content)
     : createWebpackConfigBase(batfishConfig, baseOptions);
+  const vueFramework = batfishConfig.framework === 'vue';
+  const vueCompilerEnabled =
+    vueFramework || Boolean(batfishConfig.vue?.islands);
   return basePromise.then((baseConfig: any) => {
     const staticConfig = {
       entry: {
-        static: webpackRuntimePaths.staticRenderPagesPath
+        static: vueFramework
+          ? webpackRuntimePaths.vueStaticRenderPagesPath
+          : webpackRuntimePaths.staticRenderPagesPath
       },
       output: {
         filename: './static-render-pages.mjs',
@@ -51,10 +56,20 @@ function createWebpackConfigStatic(
         // nice when Webpack tries to compile them, or we know they can be
         // loaded in Node. They are require.resolved when they are direct
         // dependencies of Batfish, and not when they are peer dependencies.
-        react: 'react',
-        'react-dom': 'react-dom',
-        'react-dom/server': 'react-dom/server',
-        'react-helmet': 'react-helmet',
+        ...(vueFramework
+          ? {}
+          : {
+              react: 'react',
+              'react-dom': 'react-dom',
+              'react-dom/server': 'react-dom/server',
+              'react-helmet': 'react-helmet'
+            }),
+        ...(vueCompilerEnabled
+          ? {
+              vue: 'vue',
+              '@vue/server-renderer': '@vue/server-renderer'
+            }
+          : {}),
         'uglify-js': externalPath('uglify-js'),
         mkdirp: externalPath('mkdirp'),
         'source-map-support/register': externalPath(
@@ -73,7 +88,18 @@ function createWebpackConfigStatic(
         // even if they would otherwise be split into separate chunks.
         // Separate chunks serve no purpose in the static build: we need all
         // the information at once.
-        BatfishRspackBridge.limitChunkCountPlugin({ maxChunks: 1 })
+        BatfishRspackBridge.limitChunkCountPlugin({ maxChunks: 1 }),
+        ...(vueCompilerEnabled
+          ? [
+              BatfishRspackBridge.definePlugin({
+                __VUE_OPTIONS_API__: true,
+                __VUE_PROD_DEVTOOLS__: false,
+                __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: String(
+                  !batfishConfig.production
+                )
+              })
+            ]
+          : [])
       ].concat(batfishConfig.webpack.plugins || []) as any[],
       // Don't hijack Node's globals: this code will execute in Node.
       node: {

@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+export type DocsFramework = 'react' | 'vue';
+
 export interface ScaffoldDocsOptions {
   /** Directory where the documentation site will be created. */
   targetDir: string;
@@ -11,17 +13,23 @@ export interface ScaffoldDocsOptions {
   siteTitle?: string;
   /** Batfish version range written to package.json. Defaults to the current version. */
   batfishVersion?: string;
+  /** UI framework used by the generated docs starter. Defaults to `react`. */
+  framework?: DocsFramework;
 }
 
 export interface ScaffoldDocsResult {
   targetDir: string;
+  framework: DocsFramework;
   projectName: string;
   siteTitle: string;
   files: string[];
 }
 
 const packageRoot = fileURLToPath(new URL('..', import.meta.url));
-const templateDir = path.join(packageRoot, 'template', 'docs');
+const templateDirs: Record<DocsFramework, string> = {
+  react: path.join(packageRoot, 'template', 'docs'),
+  vue: path.join(packageRoot, 'template', 'vue-docs')
+};
 
 const GITIGNORE_CONTENT = [
   'node_modules',
@@ -89,8 +97,12 @@ export function scaffoldDocsProject(
   options: ScaffoldDocsOptions
 ): ScaffoldDocsResult {
   const targetDir = path.resolve(options.targetDir);
-  if (!fs.existsSync(templateDir)) {
-    throw new Error(`Template directory not found: ${templateDir}`);
+  const framework = options.framework || 'react';
+  const templateDir = templateDirs[framework];
+  if (!templateDir || !fs.existsSync(templateDir)) {
+    throw new Error(
+      `Template directory not found for framework: ${String(framework)}`
+    );
   }
 
   if (fs.existsSync(targetDir)) {
@@ -138,5 +150,5 @@ export function scaffoldDocsProject(
     'utf8'
   );
 
-  return { targetDir, projectName, siteTitle, files };
+  return { targetDir, framework, projectName, siteTitle, files };
 }

@@ -39,6 +39,7 @@ exports[`validateConfig > defaults 1`] = `
     "production": false,
   },
   "emptyOutDir": true,
+  "framework": "react",
   "incremental": false,
   "inlineCss": true,
   "markdown": {},
@@ -84,6 +85,9 @@ exports[`validateConfig > defaults 1`] = `
   "srcDir": "/my-project/src/pages",
   "styles": [],
   "verbose": false,
+  "vue": {
+    "islands": false,
+  },
   "webpack": {
     "static": {
       "stubComponents": [],

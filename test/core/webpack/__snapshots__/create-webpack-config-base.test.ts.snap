@@ -191,6 +191,7 @@ exports[`createWebpackConfigBase > default Webpack config 1`] = `
   "resolveLoader": {
     "alias": {
       "react-helmet-postcss-loader": "<PROJECT_ROOT>/packages/core/src/webpack/loaders/react-helmet-postcss-loader.js",
+      "vue-markdown-loader": "<PROJECT_ROOT>/packages/core/src/webpack/loaders/vue-markdown-loader.js",
     },
     "modules": [
       "<PROJECT_ROOT>/node_modules",
@@ -389,6 +390,7 @@ exports[`createWebpackConfigBase > default production Webpack config 1`] = `
   "resolveLoader": {
     "alias": {
       "react-helmet-postcss-loader": "<PROJECT_ROOT>/packages/core/src/webpack/loaders/react-helmet-postcss-loader.js",
+      "vue-markdown-loader": "<PROJECT_ROOT>/packages/core/src/webpack/loaders/vue-markdown-loader.js",
     },
     "modules": [
       "<PROJECT_ROOT>/node_modules",
@@ -588,6 +590,7 @@ exports[`createWebpackConfigBase > with all Batfish config options that make a d
   "resolveLoader": {
     "alias": {
       "react-helmet-postcss-loader": "<PROJECT_ROOT>/packages/core/src/webpack/loaders/react-helmet-postcss-loader.js",
+      "vue-markdown-loader": "<PROJECT_ROOT>/packages/core/src/webpack/loaders/vue-markdown-loader.js",
     },
     "modules": [
       "<PROJECT_ROOT>/node_modules",

@@ -11,6 +11,7 @@ const HASHED_EXTENSIONS = new Set([
   '.ts',
   '.tsx',
   '.jsx',
+  '.vue',
   '.json',
   '.ejs'
 ]);

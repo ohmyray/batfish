@@ -26,29 +26,65 @@ function resolveModuleDirectoryFrom(src: any, name: any) {
   return parts.slice(0, end).join(path.sep);
 }
 
+function hasVueCompiler(batfishConfig: BatfishConfig): boolean {
+  return (
+    batfishConfig.framework === 'vue' || Boolean(batfishConfig.vue?.islands)
+  );
+}
+
+function resolveVueRuntimeDirectory(batfishConfig: BatfishConfig): string {
+  try {
+    return resolveModuleDirectoryFrom(batfishConfig.srcDir, 'vue');
+  } catch (error) {
+    throw new Error(
+      'Batfish Vue support requires the `vue` package. Install `vue` and `@vue/server-renderer` in your project.'
+    );
+  }
+}
+
 // Create a Webpack configuration for all the assets that will be loaded by the client.
 function createWebpackConfigClient(
   batfishConfig: BatfishConfig,
   options?: any,
   content?: BatfishContentContract
 ) {
-  // Resolve these peerDependencies from the srcDir so we are sure
-  // to get the same version that the pages are getting. Alias them below.
-  const reactPath = resolveModuleDirectoryFrom(batfishConfig.srcDir, 'react');
-  const reactDomPath = resolveModuleDirectoryFrom(
-    batfishConfig.srcDir,
-    'react-dom'
-  );
-  const reactHelmetPath = resolveModuleDirectoryFrom(
-    batfishConfig.srcDir,
-    'react-helmet'
-  );
+  const vueFramework = batfishConfig.framework === 'vue';
+  const vueEnabled = hasVueCompiler(batfishConfig);
+  // Resolve peerDependencies from the srcDir so we are sure to get the same
+  // version that the pages are getting. Alias them below.
+  let reactPath: string | undefined;
+  let reactDomPath: string | undefined;
+  let reactHelmetPath: string | undefined;
+  let vuePath: string | undefined;
+  if (vueEnabled) {
+    vuePath = resolveVueRuntimeDirectory(batfishConfig);
+  }
+  if (!vueFramework) {
+    reactPath = resolveModuleDirectoryFrom(batfishConfig.srcDir, 'react');
+    reactDomPath = resolveModuleDirectoryFrom(
+      batfishConfig.srcDir,
+      'react-dom'
+    );
+    reactHelmetPath = resolveModuleDirectoryFrom(
+      batfishConfig.srcDir,
+      'react-helmet'
+    );
+  }
   const baseOptions = { target: constants.TARGET_BROWSER };
   const basePromise = content
     ? createWebpackConfigBase(batfishConfig, baseOptions, content)
     : createWebpackConfigBase(batfishConfig, baseOptions);
   return basePromise.then((baseConfig: any) => {
-    let vendor = [reactPath, reactDomPath, reactHelmetPath];
+    let vendor: string[] = [];
+    if (vueFramework) {
+      vendor = [vuePath as string];
+    } else {
+      vendor = [
+        reactPath as string,
+        reactDomPath as string,
+        reactHelmetPath as string
+      ];
+    }
     if (!batfishConfig.spa) {
       vendor.push(
         require.resolve('@mapbox/scroll-restorer'),
@@ -62,6 +98,21 @@ function createWebpackConfigClient(
       vendor = vendor.concat(batfishConfig.vendor);
     }
 
+    const defineValues: Record<string, any> = {
+      'process.env.DEV_SERVER': (options && options.devServer) || false,
+      'process.env.BATFISH_SPA': String(Boolean(batfishConfig.spa)),
+      'process.env.BATFISH_STATIC_STUB': String(
+        batfishConfig.webpack.static.stubComponents.length > 0
+      )
+    };
+    if (vueEnabled) {
+      defineValues.__VUE_OPTIONS_API__ = true;
+      defineValues.__VUE_PROD_DEVTOOLS__ = false;
+      defineValues.__VUE_PROD_HYDRATION_MISMATCH_DETAILS__ = String(
+        !batfishConfig.production
+      );
+    }
+
     const clientPlugins = [
       // Emit a file with assets' paths.
       // This is used in build processes to grab built files, whose names
@@ -71,13 +122,7 @@ function createWebpackConfigClient(
         filename: 'assets.json',
         processOutput: (x: any) => JSON.stringify(x, null, 2)
       }),
-      BatfishRspackBridge.definePlugin({
-        'process.env.DEV_SERVER': (options && options.devServer) || false,
-        'process.env.BATFISH_SPA': String(Boolean(batfishConfig.spa)),
-        'process.env.BATFISH_STATIC_STUB': String(
-          batfishConfig.webpack.static.stubComponents.length > 0
-        )
-      })
+      BatfishRspackBridge.definePlugin(defineValues)
     ].concat(batfishConfig.webpack.plugins || []);
 
     // Modern browsers in Batfish's default browsers include Promise and
@@ -90,10 +135,25 @@ function createWebpackConfigClient(
       });
     }
 
-    if (batfishConfig.spa) {
+    if (vueFramework) {
+      appEntry.push(
+        batfishConfig.spa
+          ? webpackRuntimePaths.vueSpaClientEntryPath
+          : webpackRuntimePaths.vueClientEntryPath
+      );
+    } else if (batfishConfig.spa) {
       appEntry.push(webpackRuntimePaths.spaClientEntryPath);
     } else {
       appEntry.push(webpackRuntimePaths.clientEntryPath);
+    }
+
+    const alias: Record<string, string> = {};
+    if (vueFramework) {
+      alias.vue = vuePath as string;
+    } else {
+      alias.react = reactPath as string;
+      alias['react-dom'] = reactDomPath as string;
+      alias['react-helmet'] = reactHelmetPath as string;
     }
 
     const clientConfig = {
@@ -113,11 +173,7 @@ function createWebpackConfigClient(
         alias: Object.assign(
           {},
           baseConfig.resolve && baseConfig.resolve.alias,
-          {
-            react: reactPath,
-            'react-dom': reactDomPath,
-            'react-helmet': reactHelmetPath
-          }
+          alias
         ),
         // Rspack 2 ignores Webpack 4's `node: { ...: 'empty' }` keys.
         fallback: {
