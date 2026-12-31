@@ -531,3 +531,12 @@ OptimizePlugin, EcoPlugin, BatfishBuildOrchestrator]`; the development
   reporting; `compile-stylesheets.ts` keeps compilation and concatenation and
   delegates remote fetching. See
   [ADR 0030](./adr/0030-remote-stylesheet-module.md).
+
+## PostCSS HTML selector module (P31)
+
+- `config/postcss/postcss-html-selector.ts` owns page class/id/tag collection,
+  selector descriptor classification and caching, pseudo stripping, and
+  simple/compound/complex selector matching; `postcss-html-filter.ts` keeps
+  PostCSS plugin integration, direct serialization, discard semantics, and
+  source-map annotation handling. See
+  [ADR 0031](./adr/0031-postcss-html-selector-module.md).
