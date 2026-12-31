@@ -864,14 +864,23 @@ Contract for CSS compilation and watching (`batfishStylesheets`).
 | `compile` | `compile( config: BatfishConfig, outputDirectory?: string, cache?: Map<string, any> ): Promise<string \| undefined>` |  |
 | `watch` | `watch( config: BatfishConfig, options?: Partial<BatfishWatcherOptions> ): Promise<(() => void) \| undefined>` |  |
 
-### `BatfishAssetsContract`
+### `BatfishRegisterCompiledAssetsOptions`
 
 Contract for copying and watching non-page files (`batfishAssets`).
 
 | Member | Type / Signature | Description |
 | --- | --- | --- |
+| `outputDirectory` | `string` |  |
+| `assetsDirectory` | `string` |  |
+| `cssFilename?` | `string` |  |
+
+### `BatfishAssetsContract`
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
 | `copy` | `copy(config: BatfishConfig): Promise<void>` |  |
 | `watch` | `watch( config: BatfishConfig, options?: Partial<BatfishWatcherOptions> ): Promise<(() => void) \| undefined>` |  |
+| `registerCompiledAssets` | `registerCompiledAssets(options: BatfishRegisterCompiledAssetsOptions): void` | Scan compiled asset files and register them as client/stylesheet assets. |
 
 ### `BatfishRenderedPage`
 

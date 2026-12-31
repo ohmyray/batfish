@@ -5,13 +5,10 @@ import type {
 
 import { Service } from 'cordis';
 import type { Context } from 'cordis';
-import fs from 'fs';
-import path from 'path';
 import appendTaskTime from '../../shared/time/append-task-time';
 import now from '../../shared/time/now';
 import getChunkHashes from '../../shared/utils/get-chunk-hashes';
 import { createBuildProgressTracker } from '../helpers/build-progress';
-import toOutputRelativePath from '../helpers/output-path';
 
 function collectCompilerDependencies(
   stats: BatfishCompilerStats,
@@ -73,50 +70,6 @@ export default class BatfishBuildOrchestrator
 
   run(): Promise<void> {
     return runBuildOrchestration(this.serviceContext);
-  }
-}
-
-function registerAssetDirectory(
-  ctx: Context,
-  outputDirectory: string,
-  assetsDirectory: string,
-  cssFilename?: string
-): void {
-  const files: string[] = [];
-  const visit = (directory: string, relativeDirectory: string) => {
-    let entries: fs.Dirent[];
-    try {
-      entries = fs.readdirSync(directory, { withFileTypes: true });
-    } catch (error) {
-      return;
-    }
-    for (const entry of entries) {
-      const relativePath = relativeDirectory
-        ? `${relativeDirectory}/${entry.name}`
-        : entry.name;
-      if (entry.isDirectory()) {
-        visit(path.join(directory, entry.name), relativePath);
-      } else if (entry.isFile()) {
-        files.push(relativePath);
-      }
-    }
-  };
-  visit(assetsDirectory, '');
-  files.sort();
-  const cssRelative = cssFilename
-    ? toOutputRelativePath(outputDirectory, cssFilename)
-    : undefined;
-  for (const relativePath of files) {
-    const outputRelative = toOutputRelativePath(
-      outputDirectory,
-      path.join(assetsDirectory, relativePath)
-    );
-    const isStylesheet = cssRelative === outputRelative;
-    ctx.batfishAssetRegistry.register({
-      kind: isStylesheet ? 'stylesheet' : 'client',
-      source: isStylesheet ? 'batfishStylesheets' : 'batfishWebpack',
-      path: outputRelative
-    });
   }
 }
 
@@ -327,7 +280,11 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
       );
     }
     await Promise.all(tasks);
-    registerAssetDirectory(ctx, outputDirectory, assetsDirectory, cssFilename);
+    ctx.batfishAssets.registerCompiledAssets({
+      outputDirectory,
+      assetsDirectory,
+      cssFilename
+    });
 
     let pageCacheOptions:
       | {

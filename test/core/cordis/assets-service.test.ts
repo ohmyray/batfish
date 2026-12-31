@@ -84,4 +84,46 @@ describe('BatfishAssets public asset registration', () => {
     expect(app.ctx.batfishAssetRegistry.list('public')).toEqual([]);
     await app.dispose();
   });
+
+  test('scans compiled asset directories and marks the stylesheet entry', async () => {
+    const app = await createApp();
+    const assetsDirectory = path.join(outputDirectory, 'assets');
+    fs.mkdirSync(path.join(assetsDirectory, 'nested'), { recursive: true });
+    fs.writeFileSync(path.join(assetsDirectory, 'app.js'), 'js');
+    fs.writeFileSync(path.join(assetsDirectory, 'nested', 'chunk.js'), 'chunk');
+    fs.writeFileSync(path.join(assetsDirectory, 'style.css'), 'css');
+
+    app.ctx.batfishAssets.registerCompiledAssets({
+      outputDirectory,
+      assetsDirectory,
+      cssFilename: path.join(assetsDirectory, 'style.css')
+    });
+
+    expect(app.ctx.batfishAssetRegistry.list('client')).toEqual([
+      { kind: 'client', source: 'batfishWebpack', path: 'assets/app.js' },
+      {
+        kind: 'client',
+        source: 'batfishWebpack',
+        path: 'assets/nested/chunk.js'
+      }
+    ]);
+    expect(app.ctx.batfishAssetRegistry.list('stylesheet')).toEqual([
+      {
+        kind: 'stylesheet',
+        source: 'batfishStylesheets',
+        path: 'assets/style.css'
+      }
+    ]);
+    await app.dispose();
+  });
+
+  test('ignores a missing compiled assets directory', async () => {
+    const app = await createApp();
+    app.ctx.batfishAssets.registerCompiledAssets({
+      outputDirectory,
+      assetsDirectory: path.join(outputDirectory, 'missing')
+    });
+    expect(app.ctx.batfishAssetRegistry.list()).toEqual([]);
+    await app.dispose();
+  });
 });

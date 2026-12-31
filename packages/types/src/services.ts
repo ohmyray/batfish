@@ -94,12 +94,20 @@ export interface BatfishStylesheetsContract {
 }
 
 /** Contract for copying and watching non-page files (`batfishAssets`). */
+export interface BatfishRegisterCompiledAssetsOptions {
+  outputDirectory: string;
+  assetsDirectory: string;
+  cssFilename?: string;
+}
+
 export interface BatfishAssetsContract {
   copy(config: BatfishConfig): Promise<void>;
   watch(
     config: BatfishConfig,
     options?: Partial<BatfishWatcherOptions>
   ): Promise<(() => void) | undefined>;
+  /** Scan compiled asset files and register them as client/stylesheet assets. */
+  registerCompiledAssets(options: BatfishRegisterCompiledAssetsOptions): void;
 }
 
 /** A rendered page recorded by the static HTML build. */

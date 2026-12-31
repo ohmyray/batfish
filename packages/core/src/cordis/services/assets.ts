@@ -1,11 +1,15 @@
 import { Context, Service } from 'cordis';
+import fs from 'fs';
+import path from 'path';
 import { createLazyModule } from '../helpers/lazy';
+import toOutputRelativePath from '../helpers/output-path';
 import {
   createWatcherOptions,
   registerWatcherCleanup
 } from '../helpers/watch-events';
 import type {
   BatfishConfig,
+  BatfishRegisterCompiledAssetsOptions,
   BatfishWatcherOptions
 } from '@israyyo/batfish-types';
 
@@ -70,6 +74,46 @@ export default class BatfishAssets extends Service {
     const copied = await nonPageFiles.copy(config);
     if (Array.isArray(copied)) {
       this.registerPublicAssets(copied);
+    }
+  }
+
+  registerCompiledAssets(options: BatfishRegisterCompiledAssetsOptions): void {
+    const { outputDirectory, assetsDirectory, cssFilename } = options;
+    const files: string[] = [];
+    const visit = (directory: string, relativeDirectory: string) => {
+      let entries: fs.Dirent[];
+      try {
+        entries = fs.readdirSync(directory, { withFileTypes: true });
+      } catch (error) {
+        return;
+      }
+      for (const entry of entries) {
+        const relativePath = relativeDirectory
+          ? `${relativeDirectory}/${entry.name}`
+          : entry.name;
+        if (entry.isDirectory()) {
+          visit(path.join(directory, entry.name), relativePath);
+        } else if (entry.isFile()) {
+          files.push(relativePath);
+        }
+      }
+    };
+    visit(assetsDirectory, '');
+    files.sort();
+    const cssRelative = cssFilename
+      ? toOutputRelativePath(outputDirectory, cssFilename)
+      : undefined;
+    for (const relativePath of files) {
+      const outputRelative = toOutputRelativePath(
+        outputDirectory,
+        path.join(assetsDirectory, relativePath)
+      );
+      const isStylesheet = cssRelative === outputRelative;
+      this.serviceContext.batfishAssetRegistry.register({
+        kind: isStylesheet ? 'stylesheet' : 'client',
+        source: isStylesheet ? 'batfishStylesheets' : 'batfishWebpack',
+        path: outputRelative
+      });
     }
   }
 

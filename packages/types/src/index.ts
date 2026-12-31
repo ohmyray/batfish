@@ -100,6 +100,7 @@ export type {
   BatfishPageRegistryContract,
   BatfishOutputAssetKind,
   BatfishOutputAsset,
+  BatfishRegisterCompiledAssetsOptions,
   BatfishAssetRegistryContract,
   BatfishContentContract,
   BatfishHmrContract,

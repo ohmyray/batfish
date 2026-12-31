@@ -399,3 +399,11 @@ See [ADR 0005](./adr/0005-page-and-asset-registries.md).
   percentage clamping, completion reporting, and `logTask` start/finish timing
   notifications used by `BuildOrchestrator`. See
   [ADR 0014](./adr/0014-build-progress-tracker-helper.md).
+
+## Compiled asset registration in BatfishAssets (P15)
+
+- `BatfishAssets.registerCompiledAssets` owns scanning the compiled assets
+  directory and registering client bundles and the stylesheet entry in
+  `batfishAssetRegistry`. `BuildOrchestrator` no longer imports `fs`/`path` or
+  scans output files directly. See
+  [ADR 0015](./adr/0015-compiled-asset-registration-in-assets-service.md).
