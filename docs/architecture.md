@@ -416,3 +416,11 @@ See [ADR 0005](./adr/0005-page-and-asset-registries.md).
   incremental fast-path flags and client artifact cache key selection to the
   helper. See
   [ADR 0016](./adr/0016-build-incremental-helpers.md).
+
+## Render preparation helper (P17)
+
+- `cordis/helpers/build-render.ts` owns deciding whether static compilation
+  can be skipped and assembling the page-cache restore options passed to
+  `batfishRender.render`. `BuildOrchestrator` consumes the helper result and
+  stays focused on stage execution. See
+  [ADR 0017](./adr/0017-build-render-preparation-helper.md).

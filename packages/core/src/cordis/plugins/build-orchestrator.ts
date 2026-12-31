@@ -1,6 +1,7 @@
 import type {
   BatfishBuildOrchestratorContract,
-  BatfishCompilerStats
+  BatfishCompilerStats,
+  BatfishPageCacheOptions
 } from '@israyyo/batfish-types';
 
 import { Service } from 'cordis';
@@ -13,6 +14,7 @@ import {
   createIncrementalBuildPlan
 } from '../helpers/build-incremental';
 import { createBuildProgressTracker } from '../helpers/build-progress';
+import { createRenderPreparation } from '../helpers/build-render';
 
 export default class BatfishBuildOrchestrator
   extends Service
@@ -256,15 +258,7 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
       cssFilename
     });
 
-    let pageCacheOptions:
-      | {
-          cacheDirectory: string;
-          routeKeys: Record<string, string>;
-          templateCacheDirectory?: string;
-          templateRouteKeys?: Record<string, string>;
-          inlineCssTemplate?: boolean;
-        }
-      | undefined;
+    let pageCacheOptions: BatfishPageCacheOptions | undefined;
     let routeManifestEntries: any[] | undefined;
     let pageCacheComplete = false;
     let templateCacheComplete = false;
@@ -282,18 +276,17 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
       pageCacheComplete = plan.pageCacheComplete;
       templateCacheComplete = plan.templateCacheComplete;
     }
-    let skippedStaticCompilation = false;
-    let restoreTemplateCache = false;
+    const renderPreparation = createRenderPreparation({
+      pageCacheOptions,
+      routeManifestEntries,
+      pageCacheComplete,
+      templateCacheComplete,
+      shouldInlineCss,
+      deferStaticCompilation
+    });
+    const skippedStaticCompilation = renderPreparation.skippedStaticCompilation;
     if (deferStaticCompilation) {
-      if (pageCacheOptions && pageCacheComplete) {
-        skippedStaticCompilation = true;
-        completeProgress(progressWeights.static, setupLabel);
-        emitNotification(
-          'Skipped compiling static HTML; all pages reused from cache.'
-        );
-      } else if (pageCacheOptions?.inlineCssTemplate && templateCacheComplete) {
-        skippedStaticCompilation = true;
-        restoreTemplateCache = true;
+      if (skippedStaticCompilation) {
         completeProgress(progressWeights.static, setupLabel);
         emitNotification(
           'Skipped compiling static HTML; all pages reused from cache.'
@@ -316,23 +309,11 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
 
     reportProgress('Writing static HTML ...');
     await logTask('writing static HTML', async () => {
-      const buildOptions: any = {};
-      if (pageCacheOptions) {
-        buildOptions.pageCache = pageCacheOptions;
-        if (restoreTemplateCache) {
-          buildOptions.restoreTemplatePagesOnly = true;
-          if (shouldInlineCss) buildOptions.inlineTemplatePages = true;
-          buildOptions.routes = routeManifestEntries || [];
-        } else if (skippedStaticCompilation) {
-          buildOptions.restoreCachedPagesOnly = true;
-          buildOptions.routes = routeManifestEntries || [];
-        }
-      }
-      const result = pageCacheOptions
+      const result = renderPreparation.buildOptions
         ? await ctx.batfishRender.render(
             batfishConfig,
             cssFilename,
-            buildOptions
+            renderPreparation.buildOptions
           )
         : await ctx.batfishRender.render(batfishConfig, cssFilename);
       if (result && typeof result === 'object') {
