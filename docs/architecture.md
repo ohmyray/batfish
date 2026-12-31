@@ -492,3 +492,11 @@ OptimizePlugin, EcoPlugin, BatfishBuildOrchestrator]`; the development
   path, stage-helper invocation, and final event/notification/error handling.
   `BuildOrchestrator` is now a thin Cordis service adapter. See
   [ADR 0025](./adr/0025-build-lifecycle-helper.md).
+
+## Cordis built-in component manifest (P26)
+
+- `cordis/components.ts` is the single manifest for core service classes,
+  shared/development/production plugin profiles, command entry plugins, and the
+  public class re-export surface. `kernel.ts`, `command-registry.ts`, and
+  `cordis/index.ts` consume it instead of duplicating composition lists. See
+  [ADR 0026](./adr/0026-cordis-component-manifest.md).

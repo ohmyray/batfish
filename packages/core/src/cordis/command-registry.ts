@@ -4,35 +4,18 @@ import type {
   BatfishConfigInput,
   BatfishValidationOptions
 } from '@israyyo/batfish-types';
-import buildPlugin from './plugins/build';
-import BuildOrchestrator from './plugins/build-orchestrator';
-import OutputPlugin from './plugins/output';
-import RenderPlugin from './plugins/render';
-import OptimizePlugin from './plugins/optimize';
-import EcoPlugin from './plugins/eco';
-import PerformancePlugin from './plugins/performance';
-import HMRBridge from './plugins/hmr-bridge';
-import DevServerPlugin from './plugins/dev-server';
-import startPlugin from './plugins/start';
-import serveStaticPlugin from './plugins/serve-static';
-import writeBabelrcPlugin from './plugins/write-babelrc';
+import {
+  commandPlugins,
+  developmentPlugins,
+  productionPlugins
+} from './components';
 
-const commandPlugins: Record<BatfishCommand, Component> = {
-  [BatfishCommand.Build]: buildPlugin,
-  [BatfishCommand.Start]: startPlugin,
-  [BatfishCommand.ServeStatic]: serveStaticPlugin,
-  [BatfishCommand.WriteBabelrc]: writeBabelrcPlugin
+const commandPluginMap: Record<BatfishCommand, Component> = {
+  [BatfishCommand.Build]: commandPlugins.build,
+  [BatfishCommand.Start]: commandPlugins.start,
+  [BatfishCommand.ServeStatic]: commandPlugins['serve-static'],
+  [BatfishCommand.WriteBabelrc]: commandPlugins['write-babelrc']
 };
-
-const productionPlugins: Component[] = [
-  OutputPlugin,
-  RenderPlugin,
-  OptimizePlugin,
-  EcoPlugin,
-  PerformancePlugin,
-  BuildOrchestrator
-];
-const developmentPlugins: Component[] = [HMRBridge, DevServerPlugin];
 
 const commandBuiltinPlugins: Partial<Record<BatfishCommand, Component[]>> = {
   [BatfishCommand.Build]: productionPlugins,
@@ -73,7 +56,7 @@ export function resolveCommand(
     rawConfig: preparedRawConfig,
     validationOptions: preparedValidationOptions,
     commandPlugin: command
-      ? commandPlugins[command as BatfishCommand]
+      ? commandPluginMap[command as BatfishCommand]
       : undefined,
     builtinPlugins: command
       ? commandBuiltinPlugins[command as BatfishCommand] || productionPlugins

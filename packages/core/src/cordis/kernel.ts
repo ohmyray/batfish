@@ -11,56 +11,7 @@ import {
   normalizeSitePlugins
 } from '../config/site-plugins';
 import BatfishConfigService from './services/config';
-import BatfishPlugins from './services/plugins';
-import BatfishReporter from './services/reporter';
-import BatfishWorkspace from './services/workspace';
-import BatfishRspackBridge from './services/rspack';
-import BatfishWebpack from './services/webpack';
-import BatfishStylesheets from './services/stylesheets';
-import BatfishAssets from './services/assets';
-import BatfishHtml from './services/html';
-import BatfishServer from './services/server';
-import BatfishWatcher from './services/watcher';
-import BatfishBabelrc from './services/babelrc';
-import BatfishPageRegistry from './services/page-registry';
-import BatfishAssetRegistry from './services/asset-registry';
-import BatfishEventBus from './services/event-bus';
-import BatfishBuildCache from './services/build-cache';
-import BatfishBuildOrchestrator from './plugins/build-orchestrator';
-import BatfishOutput from './plugins/output';
-import RenderPlugin from './plugins/render';
-import OptimizePlugin from './plugins/optimize';
-import EcoPlugin from './plugins/eco';
-import PerformancePlugin from './plugins/performance';
-import ContentPlugin from './plugins/content';
-
-const coreServices = [
-  BatfishReporter,
-  BatfishPlugins,
-  BatfishWorkspace,
-  BatfishRspackBridge,
-  BatfishWebpack,
-  BatfishStylesheets,
-  BatfishAssets,
-  BatfishHtml,
-  BatfishServer,
-  BatfishWatcher,
-  BatfishBabelrc,
-  BatfishPageRegistry,
-  BatfishAssetRegistry,
-  BatfishEventBus,
-  BatfishBuildCache
-];
-
-const commonPlugins = [ContentPlugin];
-const defaultBuiltinPlugins = [
-  BatfishOutput,
-  RenderPlugin,
-  OptimizePlugin,
-  EcoPlugin,
-  PerformancePlugin,
-  BatfishBuildOrchestrator
-];
+import { commonPlugins, coreServices, productionPlugins } from './components';
 
 export interface BatfishRuntimeOptions {
   rawConfig?: BatfishConfigInput;
@@ -126,7 +77,7 @@ export function createRuntime(options: BatfishRuntimeOptions): BatfishRuntime {
   const start = async () => {
     const builtinPlugins = [
       ...commonPlugins,
-      ...(options.builtinPlugins ?? defaultBuiltinPlugins)
+      ...(options.builtinPlugins ?? productionPlugins)
     ];
     await loadComponentsByDependency(
       ctx,
