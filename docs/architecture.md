@@ -500,3 +500,11 @@ OptimizePlugin, EcoPlugin, BatfishBuildOrchestrator]`; the development
   public class re-export surface. `kernel.ts`, `command-registry.ts`, and
   `cordis/index.ts` consume it instead of duplicating composition lists. See
   [ADR 0026](./adr/0026-cordis-component-manifest.md).
+
+## Dev server lifecycle helper (P27)
+
+- `cordis/helpers/dev-server-lifecycle.ts` owns the development startup
+  lifecycle: parallel port check/CSS/assets/webpack startup, dev server and HMR
+  attachment, watcher registration, first-compile readiness gating, and
+  idempotent cleanup. `DevServerPlugin` is reduced to a Cordis service adapter.
+  See [ADR 0027](./adr/0027-dev-server-lifecycle-helper.md).
