@@ -46,7 +46,7 @@ export default class ContentPlugin
   extends Service
   implements BatfishContentContract
 {
-  static inject = ['batfishReporter'];
+  static inject = ['batfishReporter', 'batfishPages'];
 
   private readonly serviceContext: Context;
   private pagesDataCache: PagesDataCache | undefined;
@@ -66,6 +66,20 @@ export default class ContentPlugin
         this.resetBuildCache();
         this.disposed = true;
       };
+    });
+    ctx.effect(() => {
+      const unregister = ctx.batfishPages.registerStrategy(
+        'filesystem',
+        async (config, options) => {
+          const getPagesData = await loadGetPagesData();
+          const pagesDataCache = await this.ensurePagesDataCache();
+          return getPagesData(config, {
+            cache: pagesDataCache,
+            changedPageFiles: options.changedPageFiles
+          });
+        }
+      );
+      return unregister;
     });
   }
 
@@ -111,7 +125,13 @@ export default class ContentPlugin
         pagesDataCache,
         pageModuleCache: this.pageModuleCache
       },
-      options || {}
+      options || {},
+      {
+        discoverPages: () =>
+          this.serviceContext.batfishPages.discover(config, {
+            changedPageFiles: options?.changedPageFiles
+          })
+      }
     );
     const promise = writeContextModule(config, writeOptions);
     if (!options) {
@@ -137,9 +157,9 @@ export default class ContentPlugin
     config: BatfishConfig,
     options?: GetPagesDataOptions
   ): Promise<Record<string, BatfishPageData>> {
-    const getPagesData = await loadGetPagesData();
-    const cache = await this.ensurePagesDataCache();
-    return getPagesData(config, Object.assign({ cache }, options || {}));
+    return this.serviceContext.batfishPages.discover(config, {
+      changedPageFiles: options?.changedPageFiles
+    });
   }
 
   async watchContext(

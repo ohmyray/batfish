@@ -7,6 +7,7 @@ import type {
 import { Service } from 'cordis';
 import type { Context } from 'cordis';
 import fs from 'fs';
+import path from 'path';
 import appendTaskTime from '../../shared/time/append-task-time';
 import { capitalize } from '../../shared/utils/helpers';
 import now from '../../shared/time/now';
@@ -15,6 +16,15 @@ const loadHtmlCache = () => import('../../build/cache/html-cache');
 const loadBuildState = () => import('../../build/cache/build-state');
 const loadClientArtifactCache = () =>
   import('../../build/cache/client-artifact-cache');
+
+function toOutputRelativePath(
+  outputDirectory: string,
+  filePath: string
+): string {
+  return path
+    .relative(outputDirectory, path.resolve(outputDirectory, filePath))
+    .replace(/\\/g, '/');
+}
 
 function collectCompilerDependencies(
   stats: BatfishCompilerStats,
@@ -59,7 +69,8 @@ export default class BatfishBuildOrchestrator
     'batfishStylesheets',
     'batfishAssets',
     'batfishHtml',
-    'batfishOutput'
+    'batfishOutput',
+    'batfishAssetRegistry'
   ];
 
   private readonly serviceContext: Context;
@@ -71,6 +82,50 @@ export default class BatfishBuildOrchestrator
 
   run(): Promise<void> {
     return runBuildOrchestration(this.serviceContext);
+  }
+}
+
+function registerAssetDirectory(
+  ctx: Context,
+  outputDirectory: string,
+  assetsDirectory: string,
+  cssFilename?: string
+): void {
+  const files: string[] = [];
+  const visit = (directory: string, relativeDirectory: string) => {
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(directory, { withFileTypes: true });
+    } catch (error) {
+      return;
+    }
+    for (const entry of entries) {
+      const relativePath = relativeDirectory
+        ? `${relativeDirectory}/${entry.name}`
+        : entry.name;
+      if (entry.isDirectory()) {
+        visit(path.join(directory, entry.name), relativePath);
+      } else if (entry.isFile()) {
+        files.push(relativePath);
+      }
+    }
+  };
+  visit(assetsDirectory, '');
+  files.sort();
+  const cssRelative = cssFilename
+    ? toOutputRelativePath(outputDirectory, cssFilename)
+    : undefined;
+  for (const relativePath of files) {
+    const outputRelative = toOutputRelativePath(
+      outputDirectory,
+      path.join(assetsDirectory, relativePath)
+    );
+    const isStylesheet = cssRelative === outputRelative;
+    ctx.batfishAssetRegistry.register({
+      kind: isStylesheet ? 'stylesheet' : 'client',
+      source: isStylesheet ? 'batfishStylesheets' : 'batfishWebpack',
+      path: outputRelative
+    });
   }
 }
 
@@ -337,6 +392,7 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
       );
     }
     await Promise.all(tasks);
+    registerAssetDirectory(ctx, outputDirectory, assetsDirectory, cssFilename);
 
     let pageCacheOptions:
       | {
@@ -472,26 +528,41 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
           )(batfishConfig, cssFilename, buildOptions)
         : ctx.batfishHtml.build(batfishConfig, cssFilename);
       return buildPromise.then((result: any) => {
-        if (pageCacheOptions && result && typeof result === 'object') {
+        if (result && typeof result === 'object') {
           totalPageCount =
             typeof result.totalPages === 'number' ? result.totalPages : 0;
-          renderedFiles = Array.isArray(result.renderedFiles)
-            ? result.renderedFiles
-            : [];
-          renderedPages = Array.isArray(result.renderedPages)
-            ? result.renderedPages
-            : [];
-          renderedManifestJs = result.manifestJs;
-          renderedCssUrl =
-            typeof result.cssUrl === 'string' ? result.cssUrl : undefined;
-          renderedCssUrlPlaceholder = Boolean(result.cssUrlPlaceholder);
-          templateInlineCssApplied = Boolean(result.inlineCssApplied);
-          reusedPageCount = Math.max(0, totalPageCount - renderedFiles!.length);
+          if (Array.isArray(result.renderedFiles)) {
+            renderedFiles = result.renderedFiles;
+          }
+          if (Array.isArray(result.renderedPages)) {
+            renderedPages = result.renderedPages;
+          }
+          if (pageCacheOptions) {
+            renderedManifestJs = result.manifestJs;
+            renderedCssUrl =
+              typeof result.cssUrl === 'string' ? result.cssUrl : undefined;
+            renderedCssUrlPlaceholder = Boolean(result.cssUrlPlaceholder);
+            templateInlineCssApplied = Boolean(result.inlineCssApplied);
+          }
         }
       });
     }).then(() => {
       completeProgress(progressWeights.html, 'Writing static HTML ...');
     });
+
+    if (renderedPages) {
+      for (const page of renderedPages) {
+        ctx.batfishAssetRegistry.register({
+          kind: 'html',
+          source: 'batfishHtml',
+          path: toOutputRelativePath(outputDirectory, page.filePath),
+          route: page.routePath
+        });
+      }
+    }
+    if (totalPageCount > 0 && renderedFiles) {
+      reusedPageCount = Math.max(0, totalPageCount - renderedFiles.length);
+    }
 
     if (totalPageCount > 0 && renderedFiles && renderedFiles.length === 0) {
       emitNotification('Reused cached static HTML.');
@@ -543,6 +614,11 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
       await logTask('building sitemap', () => {
         return ctx.batfishOutput.generateSitemap(batfishConfig);
       }).then(() => {
+        ctx.batfishAssetRegistry.register({
+          kind: 'sitemap',
+          source: 'batfishOutput',
+          path: 'sitemap.xml'
+        });
         completeProgress(progressWeights.sitemap, 'Building sitemap ...');
       });
     }

@@ -957,6 +957,72 @@ Contract for the built-in build coordination plugin (`batfishBuildOrchestrator`)
 | --- | --- | --- |
 | `run` | `run(): Promise<void>` | Run the build pipeline and resolve when the build has finished. |
 
+### `BatfishPageDiscoveryOptions`
+
+Options passed to page discovery strategies.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `changedPageFiles?` | `Iterable<string>` | Page files added or changed since the previous discovery, when known. |
+
+### `BatfishPageDiscoveryStrategy`
+
+A page discovery strategy registered in `batfishPages`.
+
+```ts
+type BatfishPageDiscoveryStrategy = (
+  config: BatfishConfig,
+  options: BatfishPageDiscoveryOptions
+) =>
+  | Promise<Record<string, BatfishPageData>>
+  | Record<string, BatfishPageData>;
+```
+
+### `BatfishPageRegistryContract`
+
+Contract for the page discovery registry (`batfishPages`).
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `registerStrategy` | `registerStrategy( name: string, strategy: BatfishPageDiscoveryStrategy ): () => void` | Register a discovery strategy in merge order; returns an idempotent disposer. |
+| `listStrategies` | `listStrategies(): string[]` | List registered strategy names in discovery order. |
+| `discover` | `discover( config: BatfishConfig, options?: BatfishPageDiscoveryOptions ): Promise<Record<string, BatfishPageData>>` | Run all registered strategies and merge their pages (later strategies win). |
+
+### `BatfishOutputAssetKind`
+
+Kinds of output assets tracked by `batfishAssetRegistry`.
+
+```ts
+type BatfishOutputAssetKind =
+  | 'client'
+  | 'stylesheet'
+  | 'html'
+  | 'sitemap'
+  | 'public'
+  | 'other';
+```
+
+### `BatfishOutputAsset`
+
+An asset produced in the build output directory.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `path` | `string` | Asset path relative to the output directory, using forward slashes. |
+| `kind` | `BatfishOutputAssetKind` | Output role used by plugins to query related assets. |
+| `source?` | `string` | Service or plugin that produced the asset. |
+| `route?` | `string` | Route path for rendered HTML pages. |
+
+### `BatfishAssetRegistryContract`
+
+Contract for the build output asset registry (`batfishAssetRegistry`).
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `register` | `register(asset: BatfishOutputAsset): () => void` | Register an output asset; returns an idempotent disposer. |
+| `list` | `list(kind?: BatfishOutputAssetKind): BatfishOutputAsset[]` | List registered assets, optionally filtered by kind. |
+| `clear` | `clear(): void` | Remove all registered assets. |
+
 ### `BatfishContentContract`
 
 Contract for the content pipeline plugin (`batfishContent`).
@@ -1013,6 +1079,8 @@ Extends `Context`.
 | `batfishPlugins` | `BatfishPluginsContract` |  |
 | `batfishConfig` | `BatfishConfigServiceContract` |  |
 | `batfishBuildOrchestrator` | `BatfishBuildOrchestratorContract` |  |
+| `batfishPages` | `BatfishPageRegistryContract` |  |
+| `batfishAssetRegistry` | `BatfishAssetRegistryContract` |  |
 | `batfishContent` | `BatfishContentContract` |  |
 | `batfishHmr` | `BatfishHmrContract` |  |
 | `batfishDevServer` | `BatfishDevServerPluginContract` |  |

@@ -248,6 +248,7 @@ the dependency packages before the root facade.
 - [ADR 0002: BuildOrchestrator as a built-in plugin](./adr/0002-build-orchestrator-builtin-plugin.md)
 - [ADR 0003: ContentPlugin as the first migrated business service](./adr/0003-content-plugin.md)
 - [ADR 0004: Dev/Prod plugin composition with HMRBridge](./adr/0004-dev-prod-plugin-composition-and-hmr-bridge.md)
+- [ADR 0005: PageRegistry and AssetRegistry services](./adr/0005-page-and-asset-registries.md)
 
 ## Kernel and BuildOrchestrator (P2)
 
@@ -282,3 +283,21 @@ serializes compilation notifications, computes targeted reload events, forwards
 `BatfishWatcher` passes `batfishWebpack`, `batfishRspack`, and `batfishContent`
 into the watcher so development uses the same content and Rspack contracts as
 production. See [ADR 0004](./adr/0004-dev-prod-plugin-composition-and-hmr-bridge.md).
+
+## Registry services (P5)
+
+Two core services provide return-value extension points without adding
+business logic to the kernel:
+
+- `batfishPages` (`BatfishPageRegistry`) stores page discovery strategies.
+  `ContentPlugin` registers the built-in `filesystem` strategy inside its
+  Cordis effect; plugins can register additional strategies in registration
+  order to add or override pages, and `ContentPlugin` resolves context modules
+  and `getPagesData` through the registry.
+- `batfishAssetRegistry` (`BatfishAssetRegistry`) records build outputs by
+  kind (`client`, `stylesheet`, `html`, `sitemap`, and future kinds). The
+  production `BatfishBuildOrchestrator` registers scanned asset-directory
+  files, rendered HTML pages with routes, and the generated sitemap; the
+  registry clears on `batfish/build/before` and on disposal.
+
+See [ADR 0005](./adr/0005-page-and-asset-registries.md).

@@ -230,6 +230,65 @@ export interface BatfishBuildOrchestratorContract {
   run(): Promise<void>;
 }
 
+/** Options passed to page discovery strategies. */
+export interface BatfishPageDiscoveryOptions {
+  /** Page files added or changed since the previous discovery, when known. */
+  changedPageFiles?: Iterable<string>;
+}
+
+/** A page discovery strategy registered in `batfishPages`. */
+export type BatfishPageDiscoveryStrategy = (
+  config: BatfishConfig,
+  options: BatfishPageDiscoveryOptions
+) => Promise<Record<string, BatfishPageData>> | Record<string, BatfishPageData>;
+
+/** Contract for the page discovery registry (`batfishPages`). */
+export interface BatfishPageRegistryContract {
+  /** Register a discovery strategy in merge order; returns an idempotent disposer. */
+  registerStrategy(
+    name: string,
+    strategy: BatfishPageDiscoveryStrategy
+  ): () => void;
+  /** List registered strategy names in discovery order. */
+  listStrategies(): string[];
+  /** Run all registered strategies and merge their pages (later strategies win). */
+  discover(
+    config: BatfishConfig,
+    options?: BatfishPageDiscoveryOptions
+  ): Promise<Record<string, BatfishPageData>>;
+}
+
+/** Kinds of output assets tracked by `batfishAssetRegistry`. */
+export type BatfishOutputAssetKind =
+  | 'client'
+  | 'stylesheet'
+  | 'html'
+  | 'sitemap'
+  | 'public'
+  | 'other';
+
+/** An asset produced in the build output directory. */
+export interface BatfishOutputAsset {
+  /** Asset path relative to the output directory, using forward slashes. */
+  path: string;
+  /** Output role used by plugins to query related assets. */
+  kind: BatfishOutputAssetKind;
+  /** Service or plugin that produced the asset. */
+  source?: string;
+  /** Route path for rendered HTML pages. */
+  route?: string;
+}
+
+/** Contract for the build output asset registry (`batfishAssetRegistry`). */
+export interface BatfishAssetRegistryContract {
+  /** Register an output asset; returns an idempotent disposer. */
+  register(asset: BatfishOutputAsset): () => void;
+  /** List registered assets, optionally filtered by kind. */
+  list(kind?: BatfishOutputAssetKind): BatfishOutputAsset[];
+  /** Remove all registered assets. */
+  clear(): void;
+}
+
 /** Contract for the content pipeline plugin (`batfishContent`). */
 export interface BatfishContentContract {
   /** Generate the Rspack context module from discovered pages. */
@@ -278,6 +337,8 @@ export interface BatfishCordisContext extends Context {
   batfishPlugins: BatfishPluginsContract;
   batfishConfig: BatfishConfigServiceContract;
   batfishBuildOrchestrator: BatfishBuildOrchestratorContract;
+  batfishPages: BatfishPageRegistryContract;
+  batfishAssetRegistry: BatfishAssetRegistryContract;
   batfishContent: BatfishContentContract;
   batfishHmr: BatfishHmrContract;
   batfishDevServer: BatfishDevServerPluginContract;
@@ -323,6 +384,8 @@ declare module 'cordis' {
   interface Context {
     batfishConfig: BatfishConfigServiceContract;
     batfishBuildOrchestrator: BatfishBuildOrchestratorContract;
+    batfishPages: BatfishPageRegistryContract;
+    batfishAssetRegistry: BatfishAssetRegistryContract;
     batfishContent: BatfishContentContract;
     batfishHmr: BatfishHmrContract;
     batfishDevServer: BatfishDevServerPluginContract;

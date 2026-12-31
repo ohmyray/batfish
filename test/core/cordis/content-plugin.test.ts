@@ -38,7 +38,10 @@ describe('ContentPlugin (batfishContent)', () => {
     await app.ready;
     const content = app.ctx.batfishContent as ContentPlugin;
     expect(content).toBeInstanceOf(ContentPlugin);
-    expect((ContentPlugin as any).inject).toEqual(['batfishReporter']);
+    expect((ContentPlugin as any).inject).toEqual([
+      'batfishReporter',
+      'batfishPages'
+    ]);
     expect((BatfishWebpack as any).inject).toContain('batfishContent');
     expect((BatfishServer as any).inject).toContain('batfishContent');
     expect(

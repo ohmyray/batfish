@@ -21,6 +21,8 @@ import BatfishHtml from './services/html';
 import BatfishServer from './services/server';
 import BatfishWatcher from './services/watcher';
 import BatfishBabelrc from './services/babelrc';
+import BatfishPageRegistry from './services/page-registry';
+import BatfishAssetRegistry from './services/asset-registry';
 import BatfishBuildOrchestrator from './plugins/build-orchestrator';
 import BatfishOutput from './plugins/output';
 import HMRBridge from './plugins/hmr-bridge';
@@ -200,6 +202,8 @@ export {
   BatfishServer,
   BatfishWatcher,
   BatfishBabelrc,
+  BatfishPageRegistry,
+  BatfishAssetRegistry,
   BatfishBuildOrchestrator,
   BatfishOutput,
   HMRBridge,

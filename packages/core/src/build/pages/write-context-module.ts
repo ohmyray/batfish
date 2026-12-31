@@ -16,6 +16,8 @@ export interface WriteContextModuleOptions {
   pagesDataCache?: PagesDataCache;
   pageModuleCache?: PageModuleContentCache;
   changedPageFiles?: Iterable<string>;
+  /** When provided, resolve pages through this function instead of direct filesystem discovery. */
+  discoverPages?: () => Promise<Record<string, BatfishPageData>>;
 }
 
 // Create a JS module that can be used during Webpack compilation,
@@ -34,7 +36,9 @@ function writeContextModule(
     'batfish-context.js'
   );
 
-  const pagesDataPromise = options.pagesDataCache
+  const pagesDataPromise = options.discoverPages
+    ? options.discoverPages()
+    : options.pagesDataCache
     ? getPagesData(batfishConfig, {
         cache: options.pagesDataCache,
         changedPageFiles: options.changedPageFiles
