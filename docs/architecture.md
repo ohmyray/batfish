@@ -441,3 +441,11 @@ See [ADR 0005](./adr/0005-page-and-asset-registries.md).
   and cached client artifact restore fallback with performance stage statuses.
   `BuildOrchestrator` delegates both paths to these helpers. See
   [ADR 0019](./adr/0019-build-client-helpers.md).
+
+## Build compilation helpers (P20)
+
+- `cordis/helpers/build-compilation.ts` owns static bundle and stylesheet
+  compilation with their `compile-static` / `css-compile` performance stages.
+  `BuildOrchestrator` now keeps only notifications, dependency collection, and
+  progress coordination around those tasks. See
+  [ADR 0020](./adr/0020-build-compilation-helpers.md).

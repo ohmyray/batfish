@@ -1,6 +1,5 @@
 import type {
   BatfishBuildOrchestratorContract,
-  BatfishCompilerStats,
   BatfishPageCacheOptions
 } from '@israyyo/batfish-types';
 
@@ -12,6 +11,10 @@ import {
   buildClientBundle,
   restoreClientBundle
 } from '../helpers/build-client';
+import {
+  compileStaticBundle,
+  compileStylesheets
+} from '../helpers/build-compilation';
 import {
   collectCompilerDependencies,
   createIncrementalBuildPlan
@@ -159,35 +162,32 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
       return buildClient();
     };
 
-    const buildStatic = () => {
+    const buildStatic = async () => {
       emitNotification('Processing files for static HTML ...');
-      return performance
-        .measureStage('compile-static', async () => {
-          const config = await ctx.batfishWebpack.createStaticConfig(
-            tailoredBatfishConfig
-          );
-          return ctx.batfishWebpack.compile(config);
-        })
-        .then((stats: BatfishCompilerStats) => {
-          collectCompilerDependencies(stats, dependencyPaths);
-          emitNotification(
-            appendTaskTime(
-              'Finished processing files for static HTML',
-              stats.startTime,
-              stats.endTime
-            )
-          );
-        });
+      const stats = await compileStaticBundle({
+        compileConfig: tailoredBatfishConfig,
+        webpack: ctx.batfishWebpack,
+        performance
+      });
+      collectCompilerDependencies(stats, dependencyPaths);
+      emitNotification(
+        appendTaskTime(
+          'Finished processing files for static HTML',
+          stats.startTime,
+          stats.endTime
+        )
+      );
     };
 
     let cssFilename: string | undefined;
 
-    const buildCss = () => {
-      return ctx.batfishStylesheets
-        .compile(batfishConfig, assetsDirectory)
-        .then((filename: string | undefined) => {
-          cssFilename = filename;
-        });
+    const buildCss = async () => {
+      cssFilename = await compileStylesheets({
+        config: batfishConfig,
+        assetsDirectory,
+        stylesheets: ctx.batfishStylesheets,
+        performance
+      });
     };
 
     const buildStartTime = now();
@@ -266,9 +266,7 @@ async function runBuildOrchestration(ctx: Context): Promise<void> {
     if (!stylesheetsIsEmpty) {
       tasks.unshift(
         trackSetup(progressWeights.css, () => {
-          return logTask('compiling css', () => {
-            return performance.measureStage('css-compile', buildCss);
-          });
+          return logTask('compiling css', buildCss);
         })
       );
     }
