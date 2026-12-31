@@ -1,0 +1,116 @@
+import React, { useState } from 'react';
+import { Helmet } from 'react-helmet';
+import { VueIsland } from '@israyyo/batfish/modules/vue-island';
+import VueCounter from '../components/vue-counter.vue';
+
+export default function Home() {
+  const [reactCount, setReactCount] = useState(0);
+  const [step, setStep] = useState(1);
+
+  return (
+    <div className="page">
+      <Helmet>
+        <title>Batfish × Vue Islands</title>
+        <meta
+          name="description"
+          content="Embed interactive Vue single-file components inside a React Batfish site."
+        />
+      </Helmet>
+      <header className="topbar">
+        <a className="brand" href="/">
+          <span className="brand-mark" aria-hidden="true" />
+          <span>Batfish × Vue Islands</span>
+        </a>
+        <nav className="topnav" aria-label="Primary">
+          <a className="topnav-link is-active" href="/">
+            Home
+          </a>
+          <a className="topnav-link" href="/about/">
+            About
+          </a>
+        </nav>
+      </header>
+
+      <main className="main">
+        <section className="hero">
+          <p className="eyebrow">React pages + Vue single-file components</p>
+          <h1>Drop Vue islands into a React site</h1>
+          <p className="lede">
+            This page is rendered by React, while the interactive green card is
+            a Vue single-file component mounted with <code>VueIsland</code>.
+            Both runtimes share the same page and stay independently reactive.
+          </p>
+        </section>
+
+        <section className="panel-grid" aria-label="Runtime examples">
+          <article className="panel panel--react">
+            <div className="panel-header">
+              <span className="badge badge--react">React</span>
+              <span className="panel-hint">native page state</span>
+            </div>
+            <p className="panel-text">
+              This counter updates React state. It also controls the{' '}
+              <code>step</code> prop passed down to the Vue island.
+            </p>
+            <p className="panel-value" data-testid="react-count">
+              React count: {reactCount}
+            </p>
+            <div className="actions">
+              <button
+                className="button"
+                type="button"
+                data-testid="react-increment"
+                onClick={() => setReactCount((value) => value + 1)}
+              >
+                Increment React count
+              </button>
+            </div>
+            <div className="step-picker" role="group" aria-label="Vue step">
+              <span className="step-label">Vue step prop:</span>
+              {[1, 2, 5].map((value) => (
+                <button
+                  key={value}
+                  className={value === step ? 'chip chip--active' : 'chip'}
+                  type="button"
+                  data-testid={`step-${value}`}
+                  onClick={() => setStep(value)}
+                >
+                  {value}
+                </button>
+              ))}
+            </div>
+          </article>
+
+          <article className="panel panel--vue">
+            <VueIsland
+              component={VueCounter}
+              props={{ initialCount: 3, step }}
+              className="island-slot"
+            />
+          </article>
+        </section>
+
+        <section className="note">
+          <h2>How the island is wired</h2>
+          <pre className="code-block">
+            <code>{`import { VueIsland } from '@israyyo/batfish/modules/vue-island';
+import VueCounter from '../components/vue-counter.vue';
+
+<VueIsland component={VueCounter} props={{ initialCount: 3, step }} />`}</code>
+          </pre>
+          <p>
+            React renders the empty mount container during the static build. On
+            the client, <code>VueIsland</code> creates a Vue app inside that
+            container and syncs prop updates without remounting — change{' '}
+            <strong>Vue step prop</strong> above and then click{' '}
+            <strong>Add in Vue</strong> to see it in action.
+          </p>
+          <p>
+            Continue to <a href="/about/">About</a> to see another React route
+            in the same site.
+          </p>
+        </section>
+      </main>
+    </div>
+  );
+}

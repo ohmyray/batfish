@@ -1,0 +1,44 @@
+# Batfish Vue islands example
+
+A React site that embeds an interactive Vue single-file component using Batfish's
+`VueIsland` bridge and `vue: { islands: true }`.
+
+## What it demonstrates
+
+- `vue: { islands: true }` keeps React as the page framework while enabling Vue
+  compilation for `.vue` files
+- `VueIsland` from `@israyyo/batfish/modules/vue-island` mounts a Vue SFC inside a
+  React page
+- Vue local state and scoped `<style>` blocks work alongside React state
+- Changing props in React (the step picker) updates the mounted Vue component
+  without remounting it
+- Static SSR output for the React page and client-side hydration for both runtimes
+
+## Run it
+
+```bash
+cd examples/vue-islands
+npm run batfish -- start
+```
+
+Build the static site:
+
+```bash
+npm run batfish -- build
+```
+
+Or use the repository CLI directly:
+
+```bash
+node ../../bin/example-batfish.js build
+```
+
+The production output is written to `examples/vue-islands/_batfish_site/`.
+
+## Files
+
+- `batfish.config.js` — enables `vue.islands` and includes the stylesheet
+- `src/pages/index.jsx` — React page hosting the Vue island and its `step` state
+- `src/pages/about.jsx` — second React route showing client-side navigation
+- `src/components/vue-counter.vue` — reactive Vue single-file component island
+- `src/style.css` — responsive light/dark styles for the React page and host shell

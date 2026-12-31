@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "name": "batfish-example-vue",
+  "scripts": {
+    "batfish": "node ../../bin/example-batfish.js"
+  }
+}

@@ -6,6 +6,8 @@ Each subdirectory in `examples/` is an example site, illustrating some subset of
 
 - [`mapbox-gl-js-docs`](./mapbox-gl-js-docs/): a full documentation site modeled after the downstream `mapbox-gl-js-docs` project, with navigation and filter data selectors, downstream-style `?code` and `?iframe` example loaders, a rehype links plugin, a responsive docs shell, and an interactive examples gallery.
 - [`docs-api`](./docs-api/): a compact JSDoc comment-parsing example that generates an API reference page with `@israyyo/batfish-plugin-docs-api` and renders a build-time parser inspector from a custom data selector.
+- [`vue`](./vue/): a documentation site rendered with `framework: 'vue'`, with a Vue single-file Markdown layout, a `.vue` page with local state and scoped styles, and client-side navigation between Markdown and Vue routes.
+- [`vue-islands`](./vue-islands/): a React site that mounts interactive Vue single-file component islands with `vue: { islands: true }` and `VueIsland`, including prop updates from React to Vue and scoped styles.
 
 ### Running examples
 

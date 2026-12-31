@@ -172,6 +172,7 @@ npm create @israyyo/batfish@latest my-vue-docs --vue
 
 一个简单的示例项目可查看 [`examples/basic/`](examples/basic)。
 没有配置的项目可查看 [`examples/no-config/`](examples/no-config)。
+Vue 渲染的文档站可查看 [`examples/vue/`](examples/vue)，React 站点中嵌入 Vue 岛屿可查看 [`examples/vue-islands/`](examples/vue-islands)。
 更进阶的示例项目可查看 [`examples/miscellany/`](examples/miscellany)。
 
 ## API

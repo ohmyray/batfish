@@ -91,7 +91,12 @@ function vueMarkdownLoader(this: any, source: string) {
 
     export default defineComponent({
       name: 'BatfishVueMarkdownPage',
+      inheritAttrs: false,
       props: {
+        frontMatter: {
+          type: Object,
+          default: () => ({})
+        },
         location: {
           type: Object,
           default: () => ({ pathname: '/' })

@@ -173,7 +173,7 @@ See ["Configuration"](#configuration).
 
 Look at [`examples/basic/`](examples/basic) for a simple example project.
 Look at [`examples/no-config/`](examples/no-config) for a project with no configuration.
-Or [`examples/miscellany/`](examples/miscellany), for a more advanced example project.
+Or [`examples/vue/`](examples/vue) for a Vue-rendered documentation site, [`examples/vue-islands/`](examples/vue-islands) for Vue islands inside a React site, and [`examples/miscellany/`](examples/miscellany) for a more advanced example project.
 
 ## API
 

@@ -47,3 +47,13 @@ jobs:
             echo "react-dom is duplicated in the app chunk" >&2
             exit 1
           fi
+      - name: Smoke build Vue examples
+        shell: bash
+        run: |
+          cd examples/vue
+          node ../../bin/batfish.js build
+          cd ../vue-islands
+          node ../../bin/batfish.js build
+          cd ../..
+          grep -q 'data-testid="count"' examples/vue/_batfish_site/interactive/index.html
+          grep -q 'data-batfish-vue-island="true"' examples/vue-islands/_batfish_site/index.html

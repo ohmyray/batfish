@@ -6,6 +6,8 @@
 - Add the Vue docs starter to `create-batfish` via `--vue` / `--framework vue`, including a Vue SFC docs layout and an example `.vue` page
 - Add Vue SFC islands for React sites via `vue: { islands: true }` and `VueIsland` from `@israyyo/batfish/modules/vue-island`
 - Keep React as the default renderer and mark Vue peer dependencies optional so React projects do not install Vue
+- Add runnable `examples/vue` and `examples/vue-islands` examples and smoke-build them in CI
+- Fix Vue Markdown layouts receiving `frontMatter.headings` when rendered by the page module
 - Fix URL joining so root-relative bases and assets directories do not produce protocol-relative `//assets/...` stylesheet and live-reload URLs
 
 ## 3.1.0
