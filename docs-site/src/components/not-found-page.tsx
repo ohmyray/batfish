@@ -56,7 +56,7 @@ export default function NotFoundPage() {
       <div className="site-shell">
         <SiteHeader location={location} />
 
-        <main id="main-content" className="not-found">
+        <main id="main-content" className="not-found" tabIndex={-1}>
           <div className="not-found-card">
             <div className="not-found-code">404</div>
             <h1>{notFound.heading}</h1>

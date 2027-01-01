@@ -4,7 +4,7 @@
 
 由 React 与 Rspack 驱动的静态站点生成器。
 
-![](./batfish-dark.png)
+![Batfish 标志](./batfish-dark.png)
 
 ## 目录
 

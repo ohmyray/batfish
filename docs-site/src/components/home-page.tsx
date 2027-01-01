@@ -119,7 +119,7 @@ export default function HomePage(props: HomePageProps) {
       <div className="site-shell home-shell">
         <SiteHeader location={props.location} />
 
-        <main id="main-content">
+        <main id="main-content" tabIndex={-1}>
           <section className="hero">
             <div className="hero-glow hero-glow--one" aria-hidden="true" />
             <div className="hero-glow hero-glow--two" aria-hidden="true" />

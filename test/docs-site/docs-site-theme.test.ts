@@ -52,4 +52,16 @@ describe('docs-site theme metadata', () => {
     expect(chrome).toContain("addEventListener('change'");
     expect(chrome).toContain('manualPreferenceRef');
   });
+
+  test('makes the skip-link target programmatically focusable on every layout', () => {
+    for (const file of [
+      'src/components/docs-layout.tsx',
+      'src/components/home-page.tsx',
+      'src/components/not-found-page.tsx'
+    ]) {
+      expect(readDocsSiteFile(file)).toMatch(
+        /<main[^>]*id="main-content"[^>]*tabIndex=\{-1\}/
+      );
+    }
+  });
 });

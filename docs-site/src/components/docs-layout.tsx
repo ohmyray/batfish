@@ -417,7 +417,7 @@ export default function DocsLayout(props: DocsLayoutProps) {
               <span className="docs-mobile-title">{title}</span>
             </div>
 
-            <main id="main-content" className="docs-main">
+            <main id="main-content" className="docs-main" tabIndex={-1}>
               <div className="docs-article-column">
                 <nav
                   className="docs-breadcrumb"

@@ -1,6 +1,6 @@
 # 进阶用法
 
-![](../../batfish-ultra.png)
+![Batfish 标志](../../batfish-ultra.png)
 
 ## 草稿页面
 
