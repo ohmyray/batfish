@@ -259,8 +259,10 @@ export function DocsSearch(props: { locale?: Locale }) {
                   onKeyDown={handleInputKeyDown}
                   role="combobox"
                   aria-label={searchStrings.inputAria}
-                  aria-expanded="true"
-                  aria-controls="docs-search-results"
+                  aria-expanded={results.length > 0}
+                  aria-controls={
+                    results.length > 0 ? 'docs-search-results' : undefined
+                  }
                   aria-autocomplete="list"
                   aria-activedescendant={
                     results.length > 0

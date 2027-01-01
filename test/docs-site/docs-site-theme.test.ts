@@ -60,6 +60,14 @@ describe('docs-site theme metadata', () => {
     );
   });
 
+  test('keeps search combobox ARIA state aligned with rendered results', () => {
+    const searchDialog = readDocsSiteFile('src/components/search-dialog.tsx');
+    expect(searchDialog).toContain('aria-expanded={results.length > 0}');
+    expect(searchDialog).toContain(
+      "results.length > 0 ? 'docs-search-results' : undefined"
+    );
+  });
+
   test('follows live system color-scheme changes without overriding manual choices', () => {
     const chrome = readDocsSiteFile('src/components/site-chrome.tsx');
     expect(chrome).toContain("matchMedia('(prefers-color-scheme: dark)')");
