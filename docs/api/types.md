@@ -312,7 +312,26 @@ type BatfishReloadEvent =
       /** Page paths that should refresh. Omit to reload all open pages. */
       routes?: string[];
     }
-  | { type: 'css'; path?: string };
+  | { type: 'css'; path?: string }
+  | {
+      type: 'hmr';
+      /** Compilation hash associated with the hot update. */
+      hash: string;
+      /** Page paths to reload if the client cannot apply the hot update. */
+      routes?: string[];
+    };
+```
+
+### `BatfishDevServerMiddleware`
+
+Connect-style middleware accepted by the development server.
+
+```ts
+type BatfishDevServerMiddleware = (
+  req: any,
+  res: any,
+  next: (error?: any) => void
+) => void;
 ```
 
 ### `BatfishDevServer`
@@ -323,6 +342,7 @@ Handle for the lightweight development server with live reload.
 | --- | --- | --- |
 | `port` | `number` |  |
 | `reload` | `reload(event: BatfishReloadEvent): void` |  |
+| `use?` | `use?( middleware: BatfishDevServerMiddleware ): (() => void) \| void` | Register middleware ahead of the built-in static handlers. |
 | `exit` | `exit(): void` |  |
 
 ### `BatfishWatcherOptions`
@@ -1547,7 +1567,8 @@ Contract for live reload coordination (`batfishHmr`).
 | Member | Type / Signature | Description |
 | --- | --- | --- |
 | `attach` | `attach(server: BatfishDevServer): () => void` | Bind the dev server that receives live reload events. |
-| `handleCompilation` | `handleCompilation( config: BatfishConfig, stats: any, shouldNotify: boolean ): Promise<void>` | Queue a compilation result and emit targeted reload events when due. |
+| `attachCompiler` | `attachCompiler(compiler: any): void` | Bind the compiler so lazy-compilation requests can be served. |
+| `handleCompilation` | `handleCompilation( config: BatfishConfig, stats: any, shouldNotify: boolean ): Promise<void>` | Queue a compilation result and emit targeted reload/HMR events when due. |
 | `emitReload` | `emitReload(event: BatfishReloadEvent): void` | Broadcast a reload event through `batfish/reload`. |
 
 ### `BatfishDevServerPluginContract`

@@ -70,3 +70,7 @@ alone stops the dev server, closes all watchers, and detaches `HMRBridge`
 without waiting for full-app disposal. Watcher stop handles are once-guarded
 and dev-server shutdown is idempotent, so later service-fiber disposal does
 not stop resources twice.
+
+## Update
+
+Page-source watching, `?batfish-watch` module queries, and reload-only live updates described above were superseded by [ADR 0034](./0034-real-hmr-and-lazy-compilation.md), which adds Rspack HMR and lazy compilation while keeping `HMRBridge` as the dev-server/lazy-middleware coordinator.

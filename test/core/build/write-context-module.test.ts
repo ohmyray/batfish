@@ -63,7 +63,7 @@ describe('writeContextModule', () => {
     }
   });
 
-  test('versions only changed page modules for watch rebuilds', async () => {
+  test('keeps page module identities stable for watch rebuilds', async () => {
     const pagesData = {
       '/one/': {
         filePath: '/fake/pages/directory/one.js',
@@ -100,8 +100,7 @@ describe('writeContextModule', () => {
     expect(mockwritePageModule).toHaveBeenCalledWith(
       config,
       pagesData['/one/'],
-      cache,
-      expect.any(String)
+      cache
     );
     expect(mockwritePageModule).toHaveBeenCalledWith(
       config,

@@ -60,6 +60,8 @@ export interface CreateBatfishVueRootOptions {
 export interface BatfishVueRootInstance {
   component: any;
   headState: BatfishVueHeadState;
+  /** Swap the active page module in place for development HMR. */
+  updatePageModule(pageModule: any): boolean;
 }
 
 function withFrontMatterFallback(
@@ -110,6 +112,7 @@ export function createBatfishVueRoot(
   let progressController: RouteProgressController | null = null;
   let scrollRestorerStarted = false;
   const prefetchedPaths = new Set<string>();
+  let applyHotUpdate: ((pageModule: any) => boolean) | null = null;
 
   const component = defineComponent({
     name: 'BatfishVueRoot',
@@ -127,6 +130,36 @@ export function createBatfishVueRoot(
         applyHeadToDocument(
           withFrontMatterFallback(headState, state.value.pageProps)
         );
+      };
+
+      applyHotUpdate = (pageModule: any) => {
+        const nextComponent = pageModule && pageModule.component;
+        if (!nextComponent) return false;
+        const nextProps = pageModule.props || {};
+        const current = state.value;
+        const sameComponent = current.component === nextComponent;
+        const sameProps =
+          JSON.stringify(current.pageProps || {}) === JSON.stringify(nextProps);
+        if (sameComponent && sameProps) return false;
+        if (
+          !sameComponent &&
+          current.component &&
+          nextComponent.__hmrId &&
+          current.component.__hmrId === nextComponent.__hmrId
+        ) {
+          // Vue's SFC HMR runtime patches instances in place; keep the
+          // original component reference so local state is preserved.
+          state.value = { ...current, pageProps: nextProps };
+          nextTick(applyCurrentHead);
+          return true;
+        }
+        state.value = {
+          ...current,
+          component: markRaw(nextComponent),
+          pageProps: nextProps
+        };
+        nextTick(applyCurrentHead);
+        return true;
       };
 
       if (typeof window !== 'undefined') {
@@ -295,6 +328,7 @@ export function createBatfishVueRoot(
       });
 
       onBeforeUnmount(() => {
+        applyHotUpdate = null;
         if (typeof window === 'undefined') return;
         const win = getWindow();
         if (popstateHandler) {
@@ -335,5 +369,11 @@ export function createBatfishVueRoot(
     }
   });
 
-  return { component, headState };
+  return {
+    component,
+    headState,
+    updatePageModule(pageModule: any) {
+      return applyHotUpdate ? applyHotUpdate(pageModule) : false;
+    }
+  };
 }

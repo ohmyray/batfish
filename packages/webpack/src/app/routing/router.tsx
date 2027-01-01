@@ -54,8 +54,26 @@ class Router extends React.PureComponent<any, any> {
       path: this.props.startingPath,
       PageComponent: this.props.startingComponent,
       pageProps: this.props.startingProps,
-      location
+      location,
+      _startingComponent: this.props.startingComponent,
+      _startingProps: this.props.startingProps
     };
+  }
+
+  static getDerivedStateFromProps(nextProps: Record<string, any>, state: any) {
+    // HMR can replace the page module without remounting the application.
+    if (
+      nextProps.startingComponent !== state._startingComponent ||
+      nextProps.startingProps !== state._startingProps
+    ) {
+      return {
+        PageComponent: nextProps.startingComponent,
+        pageProps: nextProps.startingProps,
+        _startingComponent: nextProps.startingComponent,
+        _startingProps: nextProps.startingProps
+      };
+    }
+    return null;
   }
 
   getChildContext() {

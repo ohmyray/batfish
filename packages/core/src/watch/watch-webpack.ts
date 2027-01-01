@@ -20,7 +20,6 @@ import {
 import type { DevReloadState } from './targeted-reload';
 import { isEmpty } from '../shared/utils/helpers';
 import joinUrlParts from '../shared/utils/join-url-parts';
-import { slash } from '../shared/utils/normalize-path';
 
 export interface WatchWebpackDependencies {
   createClientConfig?: (config: BatfishConfig, options: any) => Promise<any>;
@@ -32,12 +31,7 @@ export interface WatchWebpackDependencies {
     stats: any,
     shouldNotify: boolean
   ) => Promise<void> | void;
-}
-
-function createPagesWatchIgnore(srcDir: string): RegExp {
-  const normalized = slash(srcDir).replace(/\/+$/, '');
-  const escaped = normalized.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(`^${escaped}[\\\\/]`);
+  onCompiler?: (compiler: any) => void;
 }
 
 function watchWebpack(
@@ -59,7 +53,7 @@ function watchWebpack(
     : (pluginOptions: any) => BatfishRspackBridge.htmlPlugin(pluginOptions);
   const startContextWatcher = dependencies?.watchContext
     ? dependencies.watchContext
-    : (config: BatfishConfig, contextOptions: { onError: any }) =>
+    : (config: BatfishConfig, contextOptions: any) =>
         watchContext(config, contextOptions);
 
   const cssBasename = isEmpty(batfishConfig.styles)
@@ -170,10 +164,11 @@ function watchWebpack(
         watching = watchCompiler(
           config,
           {
-            ignored: [
-              /node_modules/,
-              createPagesWatchIgnore(batfishConfig.srcDir)
-            ]
+            // Let Rspack watch page sources natively as well as shared source
+            // files. Native watching preserves module-level dependency
+            // invalidation (important for Vue SFC template HMR) while the
+            // separate context watcher refreshes generated route modules.
+            ignored: [/node_modules/]
           },
           onCompilation
         );
@@ -185,9 +180,13 @@ function watchWebpack(
         watching.close();
         return;
       }
+      if (watching && watching.compiler && dependencies?.onCompiler) {
+        dependencies.onCompiler(watching.compiler);
+      }
 
       // Watch pages separately, so we can rewrite the context module, which
       // will capture changes to front matter, page additions and deletions.
+      // Rspack's own watcher handles source invalidation for HMR.
       const contextResult: any = startContextWatcher(batfishConfig, {
         onError
       });

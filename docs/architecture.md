@@ -583,3 +583,18 @@ OptimizePlugin, EcoPlugin, BatfishBuildOrchestrator]`; the development
   layer are removed; configuration is validated only against the canonical
   key set, so unknown old keys fail fast. See
   [ADR 0033](./adr/0033-short-canonical-config-names.md).
+
+## Real HMR and lazy compilation (P34)
+
+- Development client builds enable Rspack `HotModuleReplacementPlugin` and
+  top-level `lazyCompilation` (imports only, base-aware trigger prefix).
+  `HMRBridge.attachCompiler(compiler)` installs the lazy middleware on the dev
+  server through `use(middleware)` before SSE/base/static handling, and compares
+  route signatures to emit `hmr` or `reload` SSE events.
+- Generated page modules and all four client entries use
+  `import.meta.webpackHot` self-acceptance (strict ESM safe), with
+  `setupBatfishHmr()` exposing `window.__batfishHmrHandler` for SSE-driven
+  `hot.check(true)` and current-route refresh. React and Vue roots are reused
+  across refreshes, while syntax errors keep the last good UI via
+  `optimization.emitOnErrors: false`. See
+  [ADR 0034](./adr/0034-real-hmr-and-lazy-compilation.md).

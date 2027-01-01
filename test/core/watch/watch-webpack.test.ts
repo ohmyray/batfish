@@ -124,12 +124,7 @@ describe('watchWebpack', () => {
       process.nextTick(() => {
         expect(mockrspack.compiler.watch).toHaveBeenCalledTimes(1);
         const ignored = mockrspack.compiler.watch.mock.calls[0][0].ignored;
-        expect(ignored[0]).toEqual(/node_modules/);
-        expect(ignored[1]).toBeInstanceOf(RegExp);
-        expect(ignored[1].test('/mock/pages/directory/guide.md')).toBe(true);
-        expect(ignored[1].test('/mock/pages/directory-extra/guide.md')).toBe(
-          false
-        );
+        expect(ignored).toEqual([/node_modules/]);
         expect(mockrspack.compiler.watch.mock.calls[0][1]).toBeInstanceOf(
           Function
         );
@@ -315,5 +310,32 @@ describe('watchWebpack', () => {
     expect(stopWatching).toHaveBeenCalledTimes(1);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(stopContext).toHaveBeenCalledTimes(1);
+  });
+
+  test('binds the compiler to the injected bridge when provided', async () => {
+    const stopWatching = vi.fn();
+    const stopContext = vi.fn();
+    const compiler = { options: { lazyCompilation: true } };
+    const watching = { compiler, close: stopWatching };
+    const dependencies: any = {
+      createClientConfig: vi.fn(() =>
+        Promise.resolve({ injectedClientConfig: true })
+      ),
+      htmlPlugin: vi.fn(() => 'injected-html-plugin'),
+      watch: vi.fn(() => watching),
+      watchContext: vi.fn(() => Promise.resolve(stopContext)),
+      handleCompilation: vi.fn(() => Promise.resolve()),
+      onCompiler: vi.fn()
+    };
+    const stop = watchWebpack(
+      batfishConfig,
+      { onError, onNotification, onFirstCompile },
+      dependencies
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(dependencies.onCompiler).toHaveBeenCalledWith(compiler);
+    stop();
+    expect(stopWatching).toHaveBeenCalledTimes(1);
   });
 });

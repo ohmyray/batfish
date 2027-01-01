@@ -40,12 +40,28 @@ export type BatfishReloadEvent =
       /** Page paths that should refresh. Omit to reload all open pages. */
       routes?: string[];
     }
-  | { type: 'css'; path?: string };
+  | { type: 'css'; path?: string }
+  | {
+      type: 'hmr';
+      /** Compilation hash associated with the hot update. */
+      hash: string;
+      /** Page paths to reload if the client cannot apply the hot update. */
+      routes?: string[];
+    };
+
+/** Connect-style middleware accepted by the development server. */
+export type BatfishDevServerMiddleware = (
+  req: any,
+  res: any,
+  next: (error?: any) => void
+) => void;
 
 /** Handle for the lightweight development server with live reload. */
 export interface BatfishDevServer {
   port: number;
   reload(event: BatfishReloadEvent): void;
+  /** Register middleware ahead of the built-in static handlers. */
+  use?(middleware: BatfishDevServerMiddleware): (() => void) | void;
   exit(): void;
 }
 

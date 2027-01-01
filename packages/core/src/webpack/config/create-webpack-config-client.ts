@@ -7,6 +7,7 @@ import resolveFrom from 'resolve-from';
 import { createFrameworkCompiler } from '../../config/framework-compiler';
 import createWebpackConfigBase from './create-webpack-config-base';
 import constants from '../../shared/constants';
+import joinUrlParts from '../../shared/utils/join-url-parts';
 import { webpackRuntimePaths } from '@israyyo/batfish-webpack';
 import type {
   BatfishConfig,
@@ -113,7 +114,10 @@ function createWebpackConfigClient(
       );
     }
 
-    const clientPlugins = [
+    const isDevServer = Boolean(
+      options && options.devServer && !batfishConfig.production
+    );
+    const clientPlugins: any[] = [
       // Emit a file with assets' paths.
       // This is used in build processes to grab built files, whose names
       // include hashes so cannot be known without this dictionary.
@@ -123,7 +127,11 @@ function createWebpackConfigClient(
         processOutput: (x: any) => JSON.stringify(x, null, 2)
       }),
       BatfishRspackBridge.definePlugin(defineValues)
-    ].concat(batfishConfig.webpack.plugins || []);
+    ];
+    if (isDevServer) {
+      clientPlugins.push(BatfishRspackBridge.hotModuleReplacementPlugin());
+    }
+    clientPlugins.push(...(batfishConfig.webpack.plugins || []));
 
     // Modern browsers in Batfish's default browsers include Promise and
     // Array iterator. Legacy Promise support remains controlled explicitly by
@@ -156,7 +164,7 @@ function createWebpackConfigClient(
       alias['react-helmet'] = reactHelmetPath as string;
     }
 
-    const clientConfig = {
+    const clientConfig: any = {
       entry: {
         app: appEntry,
         vendor: vendor
@@ -188,6 +196,10 @@ function createWebpackConfigClient(
       plugins: clientPlugins,
       optimization: {
         moduleIds: 'hashed',
+        // Keep the last successful dev assets when a rebuild fails so fixing
+        // a syntax error can still apply through HMR instead of forcing a
+        // full reload through a half-written hot-update chain.
+        ...(isDevServer ? { emitOnErrors: false } : {}),
         runtimeChunk: {
           name: 'manifest'
         },
@@ -206,6 +218,20 @@ function createWebpackConfigClient(
         }
       }
     };
+    if (isDevServer) {
+      // Compile only the app shell up front. Page chunks and other dynamic
+      // imports are built on demand when the browser requests them, and
+      // delivered through the HMR runtime once ready.
+      clientConfig.lazyCompilation = {
+        entries: false,
+        imports: true,
+        prefix: joinUrlParts(
+          batfishConfig.base || '/',
+          batfishConfig.assetsDir || 'assets',
+          '_rspack/lazy/trigger'
+        )
+      };
+    }
 
     let config = merge(baseConfig, clientConfig);
     if (batfishConfig.webpack.clientTransform) {

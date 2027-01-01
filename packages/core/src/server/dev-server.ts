@@ -29,7 +29,33 @@ export default function startServer(
       LIVE_RELOAD_PATH
     ).replace(/\/+/g, '/');
     const clients = new Set<http.ServerResponse>();
+    const extraMiddleware: Array<
+      (req: any, res: any, next: (error?: any) => void) => void
+    > = [];
     const app = connect();
+
+    // Registered middleware (such as Rspack lazy compilation) runs before the
+    // static and history-fallback handlers so it can inspect the full URL.
+    app.use((req: any, res: any, next: any) => {
+      let index = 0;
+      const run = (error?: any) => {
+        if (error) {
+          next(error);
+          return;
+        }
+        const middleware = extraMiddleware[index++];
+        if (!middleware) {
+          next();
+          return;
+        }
+        try {
+          middleware(req, res, run);
+        } catch (middlewareError) {
+          next(middlewareError);
+        }
+      };
+      run();
+    });
 
     app.use(
       (
@@ -95,6 +121,14 @@ export default function startServer(
           clients.forEach((client) => {
             if (!client.writableEnded) client.write(payload);
           });
+        },
+        use(middleware: any) {
+          if (typeof middleware !== 'function') return () => {};
+          extraMiddleware.push(middleware);
+          return () => {
+            const index = extraMiddleware.indexOf(middleware);
+            if (index !== -1) extraMiddleware.splice(index, 1);
+          };
         },
         exit: close
       });

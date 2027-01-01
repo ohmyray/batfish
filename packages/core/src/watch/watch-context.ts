@@ -24,10 +24,14 @@ const AWAIT_WRITE_FINISH = {
   pollInterval: 20
 };
 
+export interface WatchContextOptions extends BatfishOptions {
+  onError: BatfishErrorHandler;
+}
+
 // Rebuild the context module when there are changes that would require that.
 function watchContext(
   batfishConfig: BatfishConfig,
-  options: BatfishOptions & { onError: BatfishErrorHandler },
+  options: WatchContextOptions,
   content?: WatchContextContentProvider
 ) {
   const pageWatcher = chokidar.watch(
@@ -79,9 +83,15 @@ function watchContext(
       }
     });
   };
-  pageWatcher.on('change', rebuildPages);
-  pageWatcher.on('unlink', rebuildPages);
-  pageWatcher.on('add', rebuildPages);
+  pageWatcher.on('change', (filename: string) => {
+    rebuildPages(filename);
+  });
+  pageWatcher.on('unlink', (filename: string) => {
+    rebuildPages(filename);
+  });
+  pageWatcher.on('add', (filename: string) => {
+    rebuildPages(filename);
+  });
   pageWatcher.on('error', options.onError);
 
   return () => {

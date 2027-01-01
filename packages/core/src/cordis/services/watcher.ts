@@ -40,6 +40,7 @@ export default class BatfishWatcher extends Service {
   ): Promise<(() => void) | undefined> {
     const ctx = this.serviceContext;
     const watch = await loadWatchWebpack();
+    const hmr = ctx.get('batfishHmr') as BatfishHmrContract | undefined;
     const dependencies: any = {
       createClientConfig: (cfg: BatfishConfig, configOptions: any) =>
         ctx.batfishWebpack.createClientConfig(cfg, configOptions),
@@ -48,9 +49,13 @@ export default class BatfishWatcher extends Service {
       htmlPlugin: (pluginOptions: any) =>
         ctx.batfishRspack.htmlPlugin(pluginOptions),
       watchContext: (cfg: BatfishConfig, contextOptions: any) =>
-        ctx.batfishContent.watchContext(cfg, contextOptions)
+        ctx.batfishContent.watchContext(cfg, contextOptions),
+      onCompiler: (compiler: any) => {
+        if (hmr && typeof hmr.attachCompiler === 'function') {
+          hmr.attachCompiler(compiler);
+        }
+      }
     };
-    const hmr = ctx.get('batfishHmr') as BatfishHmrContract | undefined;
     if (hmr) {
       dependencies.handleCompilation = (
         cfg: BatfishConfig,

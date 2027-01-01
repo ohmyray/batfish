@@ -77,7 +77,7 @@ describe('writePageModule', () => {
     expect(fs.existsSync(filePath)).toBe(true);
   });
 
-  test('adds a watch version query when requested', async () => {
+  test('keeps a stable import path and enables HMR acceptance in development', async () => {
     tmp = fs.realpathSync.native(tempy.directory());
     const config = { cacheDir: tmp } as BatfishConfig;
     const pageData = {
@@ -85,20 +85,28 @@ describe('writePageModule', () => {
       filePath: pageComponentPath,
       frontMatter: {}
     } as BatfishPageData;
-    const filePath = await writePageModule(
-      config,
-      pageData,
-      undefined,
-      'version-1'
-    );
+    const filePath = await writePageModule(config, pageData);
     const content = fs.readFileSync(filePath, 'utf8');
-    expect(content).toContain(
-      `${normalizePath(pageComponentPath)}?batfish-watch=version-1`
-    );
+    expect(content).toContain(JSON.stringify(normalizePath(pageComponentPath)));
+    expect(content).not.toContain('batfish-watch=');
+    expect(content).toContain('import.meta.webpackHot.accept()');
     const url = pathToFileURL(filePath);
     url.searchParams.set('t', `${Date.now()}-${Math.random()}`);
     const result = await import(url.href);
     expect(result.component).toEqual({ pageComponent: true });
+  });
+
+  test('omits HMR acceptance from production page modules', async () => {
+    tmp = fs.realpathSync.native(tempy.directory());
+    const config = { cacheDir: tmp, production: true } as BatfishConfig;
+    const pageData = {
+      path: '/watch/',
+      filePath: pageComponentPath,
+      frontMatter: {}
+    } as BatfishPageData;
+    const filePath = await writePageModule(config, pageData);
+    const content = fs.readFileSync(filePath, 'utf8');
+    expect(content).not.toContain('webpackHot');
   });
 
   test('non-home with front matter', () => {

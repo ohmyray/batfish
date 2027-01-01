@@ -609,7 +609,9 @@ export interface BatfishWatchContextOptions {
 export interface BatfishHmrContract {
   /** Bind the dev server that receives live reload events. */
   attach(server: BatfishDevServer): () => void;
-  /** Queue a compilation result and emit targeted reload events when due. */
+  /** Bind the compiler so lazy-compilation requests can be served. */
+  attachCompiler(compiler: any): void;
+  /** Queue a compilation result and emit targeted reload/HMR events when due. */
   handleCompilation(
     config: BatfishConfig,
     stats: any,

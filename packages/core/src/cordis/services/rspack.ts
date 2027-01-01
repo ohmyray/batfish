@@ -1,5 +1,9 @@
 import { Context, Service } from 'cordis';
-import { rspack, HtmlRspackPlugin } from '@rspack/core';
+import {
+  rspack,
+  HtmlRspackPlugin,
+  lazyCompilationMiddleware as rspackLazyCompilationMiddleware
+} from '@rspack/core';
 import type {
   BatfishCompilerStats,
   BatfishRspackContract,
@@ -261,6 +265,22 @@ export default class BatfishRspackBridge
 
   htmlPlugin(options: any): any {
     return BatfishRspackBridge.htmlPlugin(options);
+  }
+
+  static hotModuleReplacementPlugin(): any {
+    return new rspack.HotModuleReplacementPlugin();
+  }
+
+  hotModuleReplacementPlugin(): any {
+    return BatfishRspackBridge.hotModuleReplacementPlugin();
+  }
+
+  static lazyCompilationMiddleware(compiler: any): any {
+    return rspackLazyCompilationMiddleware(compiler);
+  }
+
+  lazyCompilationMiddleware(compiler: any): any {
+    return BatfishRspackBridge.lazyCompilationMiddleware(compiler);
   }
 
   static tapCompilerHookWithOwner(

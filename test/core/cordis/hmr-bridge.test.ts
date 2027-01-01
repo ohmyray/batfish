@@ -3,6 +3,7 @@ import {
   createBatfishApp,
   HMRBridge
 } from '../../../packages/core/src/cordis/index';
+import BatfishRspackBridge from '../../../packages/core/src/cordis/services/rspack';
 
 const { mockReadDevReloadState, mockCreateTargetedReloadEvent } = vi.hoisted(
   () => ({
@@ -76,12 +77,12 @@ describe('HMRBridge', () => {
     const stateA = {
       chunkHashes: { app: 'a' },
       routes: [],
-      routeSignature: 'a'
+      routeSignature: 'same-routes'
     };
     const stateB = {
       chunkHashes: { app: 'b' },
       routes: [],
-      routeSignature: 'b'
+      routeSignature: 'same-routes'
     };
     mockReadDevReloadState
       .mockResolvedValueOnce(stateA)
@@ -91,15 +92,24 @@ describe('HMRBridge', () => {
       routes: ['/guide/']
     });
 
-    await hmr.handleCompilation(config, { name: 'first' }, false);
+    await hmr.handleCompilation(
+      config,
+      { name: 'first', hash: 'hash-a' },
+      false
+    );
     expect(mockCreateTargetedReloadEvent).not.toHaveBeenCalled();
     expect(reload).not.toHaveBeenCalled();
 
-    await hmr.handleCompilation(config, { name: 'second' }, true);
+    await hmr.handleCompilation(
+      config,
+      { name: 'second', hash: 'hash-b' },
+      true
+    );
     expect(mockCreateTargetedReloadEvent).toHaveBeenCalledWith(stateA, stateB);
     expect(reload).toHaveBeenCalledTimes(1);
     expect(reload).toHaveBeenCalledWith({
-      type: 'reload',
+      type: 'hmr',
+      hash: 'hash-b',
       routes: ['/guide/']
     });
 
@@ -143,6 +153,42 @@ describe('HMRBridge', () => {
     const { app, hmr, descriptor } = await mountHmr();
     const config = app.ctx.batfishConfig.config;
     mockReadDevReloadState
+      .mockResolvedValueOnce({ routeSignature: 'same-routes' })
+      .mockResolvedValueOnce({ routeSignature: 'same-routes' });
+    mockCreateTargetedReloadEvent.mockReturnValue({
+      type: 'reload',
+      routes: ['/guide/']
+    });
+
+    await hmr.handleCompilation(
+      config,
+      { name: 'before-attach', hash: 'hash-a' },
+      false
+    );
+    const reload = vi.fn();
+    hmr.attach({ port: 4321, reload, exit: vi.fn() });
+    await hmr.handleCompilation(
+      config,
+      { name: 'after-attach', hash: 'hash-b' },
+      true
+    );
+    expect(mockCreateTargetedReloadEvent).toHaveBeenCalledTimes(1);
+    expect(reload).toHaveBeenCalledWith({
+      type: 'hmr',
+      hash: 'hash-b',
+      routes: ['/guide/']
+    });
+
+    await app.ctx.batfishPlugins.dispose(descriptor.id);
+    await app.dispose();
+  });
+
+  test('falls back to a full reload when the route manifest changes', async () => {
+    const { app, hmr, descriptor } = await mountHmr();
+    const reload = vi.fn();
+    hmr.attach({ port: 4321, reload, exit: vi.fn() });
+    const config = app.ctx.batfishConfig.config;
+    mockReadDevReloadState
       .mockResolvedValueOnce({ routeSignature: 'a' })
       .mockResolvedValueOnce({ routeSignature: 'b' });
     mockCreateTargetedReloadEvent.mockReturnValue({
@@ -150,16 +196,48 @@ describe('HMRBridge', () => {
       routes: ['/guide/']
     });
 
-    await hmr.handleCompilation(config, { name: 'before-attach' }, false);
-    const reload = vi.fn();
-    hmr.attach({ port: 4321, reload, exit: vi.fn() });
-    await hmr.handleCompilation(config, { name: 'after-attach' }, true);
-    expect(mockCreateTargetedReloadEvent).toHaveBeenCalledTimes(1);
-    expect(reload).toHaveBeenCalledWith({
-      type: 'reload',
-      routes: ['/guide/']
-    });
+    await hmr.handleCompilation(
+      config,
+      { name: 'first', hash: 'hash-a' },
+      false
+    );
+    await hmr.handleCompilation(
+      config,
+      { name: 'second', hash: 'hash-b' },
+      true
+    );
+    expect(reload).toHaveBeenCalledWith({ type: 'reload' });
 
+    await app.ctx.batfishPlugins.dispose(descriptor.id);
+    await app.dispose();
+  });
+
+  test('registers and removes lazy compilation middleware with the compiler', async () => {
+    const { app, hmr, descriptor } = await mountHmr();
+    const remove = vi.fn();
+    const use = vi.fn().mockReturnValue(remove);
+    const middleware = vi.fn();
+    const factory = vi
+      .spyOn(BatfishRspackBridge, 'lazyCompilationMiddleware')
+      .mockReturnValue(middleware);
+    hmr.attach({
+      port: 4321,
+      reload: vi.fn(),
+      exit: vi.fn(),
+      use
+    });
+    const compiler = { options: { lazyCompilation: { imports: true } } };
+    hmr.attachCompiler(compiler);
+    expect(factory).toHaveBeenCalledWith(compiler);
+    expect(use).toHaveBeenCalledTimes(1);
+    expect(typeof use.mock.calls[0][0]).toBe('function');
+
+    hmr.attachCompiler({ options: {} });
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(use).toHaveBeenCalledTimes(1);
+    expect(factory).toHaveBeenCalledTimes(1);
+
+    factory.mockRestore();
     await app.ctx.batfishPlugins.dispose(descriptor.id);
     await app.dispose();
   });

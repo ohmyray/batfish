@@ -1,0 +1,73 @@
+# ADR 0034: Real HMR and lazy compilation in development
+
+## Context
+
+Development mode originally relied on a custom SSE live-reload channel: page
+sources were watched outside Rspack by `watchContext`, changed page modules
+were imported with a `?batfish-watch=<version>` cache-busting query, and every
+compilation ended in a targeted or full `window.location.reload()`. That
+approach was reliable but could not preserve client state, forced Rspack to
+rebuild whole page modules eagerly, and did not match the hot-update experience
+of VitePress or Rspress. Batfish's client runtime package is strict ESM
+(`"type": "module"`), which also exposed an Rspack HMR pitfall: the stock
+`HotModuleReplacementPlugin` only rewrites `module.hot` in CommonJS or auto
+modules, so strict ESM entries must use `import.meta.webpackHot` instead.
+
+## Decision
+
+- Enable Rspack's `HotModuleReplacementPlugin` in development and disable
+  emitting errored compilations (`optimization.emitOnErrors: false`) so a syntax
+  error keeps the last good UI and a subsequent fix can still be applied by
+  HMR instead of leaving a half-written hot update that forces a full reload.
+- Turn on Rspack top-level `lazyCompilation` for client compilation with
+  `entries: false`, `imports: true`, and a base-aware trigger prefix
+  (`<base><assetsDir>/_rspack/lazy/trigger`). Request initial and navigated page
+  chunks on demand. `HMRBridge.attachCompiler(compiler)` installs
+  `BatfishRspackBridge.lazyCompilationMiddleware(compiler)` on the dev server
+  through the new `use(middleware)` hook, which runs middleware before SSE
+  handling, base-path stripping, and static file serving.
+- Let Rspack watch page sources directly (`ignored: [/node_modules/]`) and
+  remove the `?batfish-watch` version query from generated page modules so
+  edits resolve to the same module identity. `watchContext` now only updates
+  route metadata and rewrites the context/page modules when the page set or
+  page modules change.
+- Make every generated page module and every client entry self-accepting with
+  `import.meta.webpackHot`. The four entries (`render-batfish-app`,
+  `render-batfish-app-vue`, `render-batfish-spa-app`,
+  `render-batfish-spa-app-vue`) register `setupBatfishHmr({ hot, refresh })`.
+  `hmr-client.ts` exposes `window.__batfishHmrHandler`, called by the inline
+  HTML SSE client on the new `hmr` event. The handler runs
+  `hot.check(true)`, queues concurrent events, and refreshes the current route
+  page module on success. If `check` returns no update, throws, or the hot
+  runtime is not idle, it falls back to a route-scoped or full reload.
+- `HMRBridge` compares route signatures per compilation. When routes are
+  unchanged it emits `{ type: 'hmr', hash, routes }` so the client applies the
+  hot update (and can fall back to reloading only matching routes). When the
+  route set, 404 route, or shared chunk changes, it emits a `reload` event as
+  before. CSS keeps using the existing `css` event with `?t=` cache busting.
+- Preserve framework roots across HMR refreshes:
+  - React caches the root on the container (`__batfishReactRoot`);
+    `BatfishApp` and `BatfishSpaApp` re-render when `pageModule` changes, and
+    `Router.getDerivedStateFromProps` adopts a new
+    `startingComponent`/`startingProps`.
+  - Vue caches the root instance on the container (`__batfishVueApp` /
+    `__batfishVueRoot`); `createBatfishVueRoot` exposes `updatePageModule` and
+    `applyHotUpdate`, retaining a component when its `__hmrId` is unchanged so
+    vue-loader's own template/CSS hot update stays in place, and unmounting the
+    previous app before mounting a replacement root when necessary.
+
+## Consequences
+
+- Editing React or Vue pages, shared components, and CSS in `batfish start`
+  applies in the browser without a full page load, and lazy compilation
+  defers compiling pages or imports that have not been requested yet.
+- Browser syntax errors preserve the last good page and recover through HMR
+  after fixing the source.
+- Adding/removing pages or changing the route set still reloads (or
+  route-targetedly reloads) because context modules and the route table changed.
+- Hot replacement remounts edited React function components and Vue SFC
+  components when their `__hmrId` or module identity changes, so component
+  local state may reset; CSS updates and unchanged sibling components retain
+  their state. Fast Refresh-style state preservation remains out of scope.
+- Inline HTML fallback clients still reload when no HMR handler is present
+  (`__batfishHmrHandler` missing) or when the server emits `reload`.

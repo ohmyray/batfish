@@ -767,8 +767,8 @@ async function main() {
       throw new Error(`Stylesheet URL was not cache-busted: ${cssState.href}`);
     }
 
-    // 4. Editing a page triggers a targeted reload with updated content,
-    // leaving other open routes untouched.
+    // 4. Editing a page hot-replaces the page module with updated content,
+    // preserving the window and leaving other open routes untouched.
     await aboutCdp.evaluate(`window.__E2E_MARKER__ = 'about-still-here'`);
     fs.writeFileSync(
       path.join(projectDirectory, 'src', 'pages', 'index.js'),
@@ -782,14 +782,14 @@ export default class Page extends React.Component {
     );
     await cdp.waitFor(
       `document.querySelector('#app')?.textContent?.includes('E2E updated content') && window.__BATFISH_E2E_INLINE__ === 'inline-ok'`,
-      'page live reload with updated content',
+      'page HMR with updated content',
       30000
     );
     const reloadedMarker = await cdp.evaluate<string | undefined>(
       `window.__E2E_MARKER__`
     );
-    if (reloadedMarker !== undefined) {
-      throw new Error('Page reload did not reset the window marker');
+    if (reloadedMarker !== 'still-here') {
+      throw new Error('Page HMR unexpectedly reloaded the page');
     }
     await new Promise((resolve) => setTimeout(resolve, 800));
     const aboutMarker = await aboutCdp.evaluate<string | undefined>(
@@ -954,7 +954,7 @@ export default class Page extends React.Component {
     );
 
     console.log(
-      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, CSS live reload, targeted page reload, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
+      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, CSS live reload, page HMR without full reload, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
     );
   } finally {
     try {

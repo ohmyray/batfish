@@ -114,3 +114,90 @@ describe('development server', () => {
     }
   });
 });
+
+describe('development server middleware and HMR events', () => {
+  let outDir: string;
+
+  beforeEach(() => {
+    outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'batfish-dev-server-'));
+    fs.writeFileSync(path.join(outDir, 'index.html'), 'home page');
+  });
+
+  afterEach(() => {
+    fs.rmSync(outDir, { recursive: true, force: true });
+  });
+
+  test('runs registered middleware before static files and can be removed', async () => {
+    const server = await startServer(
+      { base: '/site', assetsDir: 'assets', outDir } as any,
+      0
+    );
+    const calls: string[] = [];
+    try {
+      const remove = server.use!((req: any, res: any, next: any) => {
+        calls.push(req.url);
+        if (req.url === '/site/assets/trigger') {
+          res.statusCode = 200;
+          res.end('triggered');
+          return;
+        }
+        next();
+      });
+      const handled = await httpGet(
+        `http://127.0.0.1:${server.port}/site/assets/trigger`
+      );
+      expect(handled).toEqual({ status: 200, body: 'triggered' });
+      const staticPage = await httpGet(`http://127.0.0.1:${server.port}/site/`);
+      expect(staticPage).toEqual({ status: 200, body: 'home page' });
+      expect(calls).toContain('/site/assets/trigger');
+      expect(calls).toContain('/site/');
+      if (typeof remove !== 'function') {
+        throw new Error(
+          'Expected middleware registration to return a disposer'
+        );
+      }
+
+      remove();
+      const afterRemove = await httpGet(
+        `http://127.0.0.1:${server.port}/site/assets/trigger`
+      );
+      expect(afterRemove.status).toBe(404);
+    } finally {
+      server.exit();
+    }
+  });
+
+  test('streams hmr events with payload data', async () => {
+    const server = await startServer(
+      { base: '/site', assetsDir: 'assets', outDir } as any,
+      0
+    );
+    let received = '';
+    let response: http.IncomingMessage | undefined;
+    const request = http.get(
+      `http://127.0.0.1:${server.port}/site/assets/_batfish/live-reload`,
+      (res) => {
+        response = res;
+        res.setEncoding('utf8');
+        res.on('data', (chunk: string) => {
+          received += chunk;
+        });
+      }
+    );
+    try {
+      await waitFor(() => received.includes('retry: 500'));
+      server.reload({ type: 'hmr', hash: 'abc123' });
+      await waitFor(() => received.includes('event: hmr'));
+      expect(received).toContain('data: {"type":"hmr","hash":"abc123"}');
+      server.reload({ type: 'hmr', hash: 'def456', routes: ['/site/guide/'] });
+      await waitFor(() => received.includes('def456'));
+      expect(received).toContain(
+        'data: {"type":"hmr","hash":"def456","routes":["/site/guide/"]}'
+      );
+    } finally {
+      response?.destroy();
+      request.destroy();
+      server.exit();
+    }
+  });
+});

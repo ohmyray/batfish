@@ -16,8 +16,7 @@ export type PageModuleContentCache = Map<string, string>;
 function writePageModule(
   batfishConfig: BatfishConfig,
   pageData: BatfishPageData,
-  contentCache?: PageModuleContentCache,
-  version?: string
+  contentCache?: PageModuleContentCache
 ) {
   return pTry(() => {
     const pageFileName =
@@ -31,15 +30,19 @@ function writePageModule(
       frontMatter: pageFrontMatter
     };
 
+    // Keep the import path stable across rebuilds so Rspack can replace the
+    // page module in place through HMR instead of busting the specifier with a
+    // query string.
     const modulePath = normalizePath(pageData.filePath);
-    const importPath = version
-      ? `${modulePath}?batfish-watch=${encodeURIComponent(version)}`
-      : modulePath;
+    const hmrAccept = batfishConfig.production
+      ? ''
+      : 'if (import.meta.webpackHot) { import.meta.webpackHot.accept(); }';
     const content = `
-      import PageModule from ${JSON.stringify(importPath)};
+      import PageModule from ${JSON.stringify(modulePath)};
       const Page = PageModule.default || PageModule;
       export const component = Page;
       export const props = ${JSON.stringify(props, null, 2)};
+      ${hmrAccept}
     `;
 
     // The temporary directory may have been cleared while the cache survived.

@@ -3,8 +3,11 @@ import { Router } from '../routing/router';
 import ApplicationWrapper from 'batfish-internal/application-wrapper';
 
 export class BatfishApp extends React.Component<any, any> {
-  shouldComponentUpdate() {
-    return false;
+  shouldComponentUpdate(nextProps: any) {
+    return (
+      nextProps.pageModule !== this.props.pageModule ||
+      nextProps.startingPath !== this.props.startingPath
+    );
   }
 
   render() {
