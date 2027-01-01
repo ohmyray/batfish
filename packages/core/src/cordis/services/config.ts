@@ -3,6 +3,7 @@ import path from 'path';
 import { Context, Service } from 'cordis';
 import { loadSiteConfig } from '../../config/load-site-config';
 import { isEmpty } from '../../shared/utils/helpers';
+import { hasVueSfcStylesheets } from '../../build/css/vue-sfc-styles';
 import type {
   BatfishCommand,
   BatfishConfig,
@@ -101,7 +102,7 @@ export default class BatfishConfigService extends Service {
   }
 
   get stylesheetsIsEmpty(): boolean {
-    return isEmpty(this.config.styles);
+    return isEmpty(this.config.styles) && !hasVueSfcStylesheets(this.config);
   }
 
   get shouldInlineCss(): boolean {

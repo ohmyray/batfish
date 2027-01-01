@@ -29,6 +29,10 @@ import {
   saveCssCache
 } from './css-build-cache';
 import { isEmpty } from '../../shared/utils/helpers';
+import {
+  collectVueSfcStylesheets,
+  type VueSfcStylesheet
+} from './vue-sfc-styles';
 
 const require = createRequire(import.meta.url);
 
@@ -58,7 +62,8 @@ function compileStylesheetsUncached(
   const cssOutputDirectory = specialCssOutputDirectory || batfishConfig.outDir;
 
   return pTry(() => {
-    if (isEmpty(batfishConfig.styles)) return;
+    const vueStylesheets = collectVueSfcStylesheets(batfishConfig);
+    if (isEmpty(batfishConfig.styles) && vueStylesheets.length === 0) return;
     const postcss = loadPostcss();
     const Concat = loadConcatWithSourcemaps();
     const cssTarget = path.join(cssOutputDirectory, 'batfish-styles.css');
@@ -209,15 +214,49 @@ function compileStylesheetsUncached(
       };
     };
 
+    const processVueStylesheet = (stylesheet: VueSfcStylesheet) => {
+      return postcss(
+        getPostcssPlugins(batfishConfig, {
+          minify: !useLightningCssMinifier
+        })
+      )
+        .process(stylesheet.css, {
+          from: stylesheet.from,
+          to: cssTarget,
+          map: shouldEmitSourceMap
+            ? {
+                inline: false,
+                sourcesContent: true,
+                annotation: false
+              }
+            : false
+        })
+        .catch(rethrowPostcssError)
+        .then(async (result: any) => ({
+          locator: stylesheet.locator,
+          css: useLightningCssMinifier
+            ? await minifyCss(result.css, stylesheet.from)
+            : result.css,
+          map: result.map ? result.map.toString() : undefined
+        }));
+    };
+
     let cssFilePath: string;
     return Promise.all(
-      batfishConfig.styles.map((locator: any, index: number) => {
+      (batfishConfig.styles || []).map((locator: any, index: number) => {
         if (!Array.isArray(locator) && isAbsoluteUrl(locator)) {
           return getStylesheetFromUrl(locator, index);
         }
         return getStylesheetFromFs(locator, index);
       })
     )
+      .then(() =>
+        Promise.all(vueStylesheets.map(processVueStylesheet)).then(
+          (processedVueStyles) => {
+            stylesheetContents.push(...processedVueStyles);
+          }
+        )
+      )
       .then(() => mkdirp(cssOutputDirectory))
       .then(() => {
         const concatenated = concatStylesheetContents();

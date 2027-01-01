@@ -101,7 +101,8 @@ plugin and strips TypeScript types during compilation, so it does not run a type
 
 ## Styling Vue pages
 
-Rules in `src/styles.css` are compiled into the static HTML, so layout-critical styles for
-Markdown and Vue pages should live there. `<style scoped>` blocks inside `.vue` pages are
-injected by the browser bundle after hydration; use them for progressive enhancement or
-component-local styles that are not needed before JavaScript loads.
+Rules in `src/styles.css` and, in production builds, `<style>` blocks (including scoped
+styles) inside `.vue` components are compiled into the static HTML, so server-rendered
+markup is styled before JavaScript loads and when JavaScript is disabled. During
+development, component styles are injected by the browser bundle for hot reload; use
+`src/styles.css` for shared tokens and global layout.

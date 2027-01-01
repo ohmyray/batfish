@@ -5,6 +5,7 @@ import path from 'path';
 import { fileURLToPath } from 'node:url';
 import { hashStable } from '../../shared/utils/stable-hash';
 import { getFrameworkCompilerFingerprint } from '../../config/framework-compiler';
+import { hasVueSfcStylesheets } from '../css/vue-sfc-styles';
 import { getWebpackPersistentCacheFingerprint } from '../../webpack/cache/persistent-cache-fingerprint';
 import type { BatfishRouteManifestEntry } from '../pages/route-manifest';
 
@@ -30,11 +31,13 @@ export function shouldUsePageCacheCssUrlPlaceholder(
 ): boolean {
   if (!cssFilename) return false;
   const styles = batfishConfig.styles;
+  const hasStyles =
+    (Array.isArray(styles) && styles.length > 0) ||
+    hasVueSfcStylesheets(batfishConfig);
   const shouldInlineCss =
     Boolean(batfishConfig.production) &&
     Boolean(batfishConfig.inlineCss) &&
-    Array.isArray(styles) &&
-    styles.length > 0;
+    hasStyles;
   return !shouldInlineCss;
 }
 

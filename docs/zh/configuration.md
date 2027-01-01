@@ -130,9 +130,11 @@ Vue 项目需要安装 `vue`、`@vue/server-renderer`、`vue-loader`、`@vue/com
 `vue-style-loader`、`css-loader`、`@vue/babel-plugin-jsx` 与 `markdown-it`；
 Vue 脚手架已内置这些依赖。React 站点不需要安装任何 Vue 包。框架专属的编译依赖都是
 Batfish 的可选 peer 依赖，会按项目按需解析；缺少依赖时会提示准确的安装命令。
-Vue 模式下 `pageCss` 不用于 SFC 样式，组件的 `<style>` 块由 `vue-loader` 处理并生成
-scoped 样式。这些样式块会在 hydration 后由浏览器
-包注入，因此首屏渲染关键样式应放在 `src/styles.css` 等 `styles` 文件中。
+Vue 模式下 `pageCss` 不用于 SFC 样式，组件的 `<style>` 块由 `vue-loader` 编译。
+生产构建会将这些样式（包括 scoped 样式）提取到站点样式表（`batfish-styles`）中，
+因此服务端渲染的标记在 JavaScript 加载前以及禁用 JavaScript 时也能获得样式；
+开发构建仍由浏览器包注入以支持热更新。共享的全局样式仍可放在 `src/styles.css`
+等 `styles` 文件中。
 
 客户端路由切换移除原先聚焦的链接后，Vue 运行时会把焦点移到 `#main-content`，或页面
 的 `main` / `[role="main"]` 地标，同时保持当前滚动位置。这样键盘用户会直接进入新页面，
@@ -165,9 +167,11 @@ export default function Home() {
 ```
 
 Vue 岛屿会在静态构建时通过 Vue SSR 渲染，初始 HTML 直接包含在生成的页面中，无需等待
-JavaScript 加载即可显示。客户端会 hydration 已渲染的标记，并在后续 React 属性更新时同步到
-已挂载的 Vue 组件而不重新挂载。项目需要安装 `vue`、`@vue/server-renderer`、`vue-loader`、
-`@vue/compiler-sfc`、`vue-style-loader` 与 `css-loader`。
+JavaScript 加载即可显示。生产构建还会把 `.vue` 组件的 `<style>` 块提取到站点样式表，
+因此服务端渲染的岛屿在 hydration 前以及禁用 JavaScript 时也具有完整样式。客户端会
+hydration 已渲染的标记，并在后续 React 属性更新时同步到已挂载的 Vue 组件而不重新挂载。
+项目需要安装 `vue`、`@vue/server-renderer`、`vue-loader`、`@vue/compiler-sfc`、
+`vue-style-loader` 与 `css-loader`。
 
 ### styles
 

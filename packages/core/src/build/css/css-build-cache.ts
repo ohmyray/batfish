@@ -8,6 +8,7 @@ import mapWithConcurrency, {
   DEFAULT_IO_CONCURRENCY
 } from '../../shared/utils/map-with-concurrency';
 import { isEmpty } from '../../shared/utils/helpers';
+import { extractsVueSfcStyles } from './vue-sfc-styles';
 
 export const CSS_CACHE_VERSION = 'v2';
 const CSS_OUTPUT_BASENAME_PATTERN = /^batfish-styles(?:-[a-f0-9]+)?\.css$/;
@@ -41,7 +42,8 @@ export function canUseCssBuildCache(
     !batfishConfig.incremental ||
     !batfishConfig.cacheDir ||
     localStylesheetCache ||
-    isEmpty(batfishConfig.styles)
+    isEmpty(batfishConfig.styles) ||
+    extractsVueSfcStyles(batfishConfig)
   ) {
     return false;
   }

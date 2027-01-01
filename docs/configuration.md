@@ -188,10 +188,12 @@ Vue projects need `vue`, `@vue/server-renderer`, `vue-loader`, `@vue/compiler-sf
 The generated Vue starter includes all of them. React sites do not need any Vue
 packages; framework compiler dependencies are optional peers of Batfish, resolved from
 the project on demand, and missing packages report the exact install command. In Vue
-mode, `pageCss` is not used for SFC styles; component `<style>` blocks are handled by
-`vue-loader` and emitted as scoped styles. Those style blocks are injected by the browser bundle after hydration, so
-put initial-paint-critical styles in `styles` files such as `src/styles.css`. Refer to the
-generated Vue template README for details.
+mode, `pageCss` is not used for SFC styles; component `<style>` blocks are compiled by
+`vue-loader`. During production builds they are extracted into the site stylesheet
+(`batfish-styles`) so server-rendered markup is styled before JavaScript loads and when
+JavaScript is disabled; development builds inject them through the browser bundle for hot
+reload. Shared global styles can still live in `styles` files such as `src/styles.css`.
+Refer to the generated Vue template README for details.
 
 When a client-side navigation removes the previously focused link, the Vue runtime moves
 focus to `#main-content`, or to the page's `main` / `[role="main"]` landmark, without
@@ -227,10 +229,13 @@ export default function Home() {
 ```
 
 Vue islands are rendered with Vue SSR during the static build, so their markup is
-included in the generated HTML before JavaScript loads. On the client, `VueIsland`
-hydrates the server-rendered markup and syncs subsequent React prop updates into the
-mounted Vue component without remounting it. Install `vue`, `@vue/server-renderer`,
-`vue-loader`, `@vue/compiler-sfc`, `vue-style-loader`, and `css-loader` in the project.
+included in the generated HTML before JavaScript loads. In production builds, `<style>`
+blocks from `.vue` components are also extracted into the site stylesheet, so
+server-rendered islands are styled before hydration and when JavaScript is disabled. On
+the client, `VueIsland` hydrates the server-rendered markup and syncs subsequent React
+prop updates into the mounted Vue component without remounting it. Install `vue`,
+`@vue/server-renderer`, `vue-loader`, `@vue/compiler-sfc`, `vue-style-loader`, and
+`css-loader` in the project.
 
 ### styles
 

@@ -581,6 +581,11 @@ async function main() {
   ) {
     throw new Error('VueIsland was not server-rendered into static HTML.');
   }
+  if (!/\.vue-counter\[data-v-[0-9a-f]{8}\]/.test(vueIslandsHtml)) {
+    throw new Error(
+      'Vue island scoped styles were not extracted into the static HTML.'
+    );
+  }
   const outDir = path.join(projectDirectory, 'dist');
   const indexHtmlPath = path.join(outDir, 'index.html');
   const firstCssHref = extractStylesheetHref(

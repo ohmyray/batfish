@@ -13,7 +13,6 @@ import {
   shouldUsePageCacheCssUrlPlaceholder
 } from '../cache/html-cache';
 import type { BatfishRouteManifestEntry } from '../pages/route-manifest';
-import { isEmpty } from '../../shared/utils/helpers';
 import loadStaticRenderPages from './load-static-render-pages';
 
 export interface BuildHtmlOptions {
@@ -64,7 +63,7 @@ function buildHtml(
       const cleanManifestJs = uglifiedManifestJs.replace(/\/\/#.*?map$/, '');
 
       let cssUrl: string | undefined;
-      if (!isEmpty(batfishConfig.styles) && cssFilename) {
+      if (cssFilename) {
         cssUrl = joinUrlParts(
           batfishConfig.base,
           batfishConfig.assetsDir,

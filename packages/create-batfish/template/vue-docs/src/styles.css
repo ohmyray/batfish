@@ -482,9 +482,9 @@ a:hover {
   }
 }
 
-/* Styles for the Vue SFC example pages. These live in the global stylesheet
-   because component <style> blocks are injected by the client bundle after
-   hydration, while rules here are included in the initial static HTML. */
+/* Shared styles for the Vue SFC example pages. Component <style> blocks are
+   also extracted into the production stylesheet; keep shared tokens and
+   layout rules here. */
 .vue-page-note {
   padding: 0.9rem 1rem;
   border-left: 3px solid var(--accent);
