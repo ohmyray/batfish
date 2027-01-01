@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fix the documentation site keeping the dark browser theme color after initial hydration and navigation, remove the duplicated sticky-header anchor offset that kept the previous table-of-contents entry active, and give the mobile search input a 44px touch target
 - Align the React docs starter with the Vue starter: add a styled 404 page and favicon, a skip link and focusable main landmark, mobile-scrollable active navigation, 44px touch targets, reduced-motion support, and consistent keyboard focus styles
 
 - Server-render `VueIsland` components during React static builds and hydrate the captured markup on the client instead of rendering an empty container

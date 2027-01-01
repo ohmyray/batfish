@@ -7,6 +7,13 @@ export const SITE_DESCRIPTION =
 export const GITHUB_URL = 'https://github.com/ohmyray/batfish';
 export const NPM_URL = 'https://www.npmjs.com/package/@israyyo/batfish';
 export const THEME_STORAGE_KEY = 'batfish-docs-theme';
+export const THEME_COLOR_LIGHT = '#3e6b9c';
+export const THEME_COLOR_DARK = '#0b1220';
+
+/** Browser UI color matching the active light or dark theme. */
+export function themeColorFor(theme: 'light' | 'dark' | null): string {
+  return theme === 'dark' ? THEME_COLOR_DARK : THEME_COLOR_LIGHT;
+}
 
 /** Prefix a public file path with the GitHub Pages project base path. */
 export function siteAssetPath(pathname: string): string {

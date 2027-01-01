@@ -328,7 +328,6 @@ export default function DocsLayout(props: DocsLayoutProps) {
         <link rel="alternate" hrefLang="en" href={englishUrl} />
         <link rel="alternate" hrefLang="zh-CN" href={chineseUrl} />
         <link rel="alternate" hrefLang="x-default" href={englishUrl} />
-        <meta name="theme-color" content="#3e6b9c" />
         <link
           rel="icon"
           type="image/png"

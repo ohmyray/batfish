@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Helmet } from 'react-helmet';
 import type { BatfishLocation } from '@israyyo/batfish-types';
 import {
   getLocaleFromPath,
@@ -14,7 +15,8 @@ import {
   GITHUB_URL,
   NPM_URL,
   THEME_STORAGE_KEY,
-  siteAssetPath
+  siteAssetPath,
+  themeColorFor
 } from '../site-meta';
 import { GitHubIcon, GlobeIcon, MoonIcon, SunIcon } from './icons';
 import { DocsSearch } from './search-dialog';
@@ -34,15 +36,6 @@ function getPreferredTheme(): Theme {
     : 'light';
 }
 
-function updateThemeColor(theme: Theme) {
-  const meta = document.querySelector<HTMLMetaElement>(
-    'meta[name="theme-color"]'
-  );
-  if (meta) {
-    meta.content = theme === 'dark' ? '#0b1220' : '#3e6b9c';
-  }
-}
-
 export function ThemeToggle(props: { locale: Locale }) {
   const [theme, setTheme] = useState<Theme | null>(null);
   const strings = getSiteStrings(props.locale);
@@ -50,7 +43,6 @@ export function ThemeToggle(props: { locale: Locale }) {
   useEffect(() => {
     const initialTheme = getPreferredTheme();
     document.documentElement.dataset.theme = initialTheme;
-    updateThemeColor(initialTheme);
     // Sync React state with the theme that the inline head script applied
     // before hydration; server-rendered markup stays theme-neutral.
     // oxlint-disable-next-line react/set-state-in-effect
@@ -61,7 +53,6 @@ export function ThemeToggle(props: { locale: Locale }) {
     const nextTheme: Theme = theme === 'dark' ? 'light' : 'dark';
     setTheme(nextTheme);
     document.documentElement.dataset.theme = nextTheme;
-    updateThemeColor(nextTheme);
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
     } catch {
@@ -82,18 +73,23 @@ export function ThemeToggle(props: { locale: Locale }) {
       ? strings.theme.switchToDark
       : strings.theme.switchToTheme;
   return (
-    <button
-      type="button"
-      className="theme-toggle"
-      onClick={handleToggle}
-      aria-label={actionLabel}
-      title={actionLabel}
-    >
-      <span className="theme-toggle-icon" aria-hidden="true">
-        {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
-      </span>
-      <span className="theme-toggle-label">{label}</span>
-    </button>
+    <>
+      <Helmet>
+        <meta name="theme-color" content={themeColorFor(theme)} />
+      </Helmet>
+      <button
+        type="button"
+        className="theme-toggle"
+        onClick={handleToggle}
+        aria-label={actionLabel}
+        title={actionLabel}
+      >
+        <span className="theme-toggle-icon" aria-hidden="true">
+          {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+        </span>
+        <span className="theme-toggle-label">{label}</span>
+      </button>
+    </>
   );
 }
 

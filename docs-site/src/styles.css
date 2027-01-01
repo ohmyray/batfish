@@ -682,7 +682,6 @@ img {
   font-weight: 720;
   line-height: 1.25;
   letter-spacing: -0.025em;
-  scroll-margin-top: calc(var(--header-height) + 26px);
 }
 
 .markdown-content h1 {
@@ -2360,6 +2359,10 @@ img {
 
   .site-footer-column a {
     min-width: 44px;
+  }
+
+  .search-input {
+    min-height: 44px;
   }
 
   .search-clear-button,
