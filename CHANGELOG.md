@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Align the React docs starter with the Vue starter: add a styled 404 page and favicon, a skip link and focusable main landmark, mobile-scrollable active navigation, 44px touch targets, reduced-motion support, and consistent keyboard focus styles
+
 - Server-render `VueIsland` components during React static builds and hydrate the captured markup on the client instead of rendering an empty container
 - Show an accurate ready message and built-files path when previewing production output with `batfish serve-static`
 - Fix documentation site links: prefix root-relative links with the deployment base, point repository-only docs and package paths to GitHub, and make the localized 404 language switch target a valid route

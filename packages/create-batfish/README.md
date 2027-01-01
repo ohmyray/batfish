@@ -21,6 +21,7 @@ The generated project includes:
 - A Markdown documentation layout with sidebar navigation and a table of contents
 - Responsive light and dark styles
 - Example guide and reference pages
+- A styled 404 page and favicon
 - A minimal `batfish.config.mjs` and npm scripts for development, building, and preview
 
 ## Options

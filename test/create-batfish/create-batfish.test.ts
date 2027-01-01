@@ -44,6 +44,9 @@ describe('create-batfish', () => {
     expect(result.files).toContain('package.json');
     expect(result.files).toContain('batfish.config.mjs');
     expect(result.files).toContain('src/components/docs-layout.jsx');
+    expect(result.files).toContain('src/pages/404.jsx');
+    expect(result.files).toContain('src/pages/favicon.svg');
+    expect(result.files).toContain('src/pages/favicon.ico');
     expect(result.files).toContain('src/pages/index.md');
     expect(result.files).toContain('src/pages/guide/getting-started.md');
     expect(result.files).toContain('src/styles.css');
@@ -92,6 +95,48 @@ describe('create-batfish', () => {
     );
     expect(layout).toContain('const SITE_TITLE = "My Docs";');
     expect(layout).not.toContain('{{');
+    expect(layout).toContain('rel="icon"');
+    expect(layout).toContain("prefixUrl('/favicon.svg')");
+    expect(layout).toContain('className="skip-link"');
+    expect(layout).toContain('id="main-content"');
+    expect(layout).toContain('tabIndex={-1}');
+    expect(layout).toContain('revealActiveNavItem');
+    expect(layout).toContain('navListRef');
+
+    const notFound = fs.readFileSync(
+      path.join(targetDir, 'src/pages/404.jsx'),
+      'utf8'
+    );
+    expect(notFound).toContain('title: Page not found');
+    expect(notFound).toContain('DocsLayout');
+    expect(notFound).toContain("prefixUrl('/')");
+    expect(notFound).toContain('not-found-action');
+
+    const faviconIco = fs.readFileSync(
+      path.join(targetDir, 'src/pages/favicon.ico')
+    );
+    const templateFaviconIco = fs.readFileSync(
+      path.join(
+        process.cwd(),
+        'packages/create-batfish/template/vue-docs/src/pages/favicon.ico'
+      )
+    );
+    expect(faviconIco.equals(templateFaviconIco)).toBe(true);
+
+    const styles = fs.readFileSync(
+      path.join(targetDir, 'src/styles.css'),
+      'utf8'
+    );
+    expect(styles).toContain(
+      'scroll-padding-top: calc(var(--header-height) + 16px)'
+    );
+    expect(styles).toContain('.skip-link');
+    expect(styles).toContain('min-height: 44px');
+    expect(styles).toContain('.docs-nav-link:focus-visible');
+    expect(styles).toContain('outline-offset: -2px');
+    expect(styles).toContain('prefers-reduced-motion: no-preference');
+    expect(styles).toContain('.not-found-action');
+    expect(styles).not.toContain('.vue-page-note');
 
     const indexPage = fs.readFileSync(
       path.join(targetDir, 'src/pages/index.md'),

@@ -33,6 +33,9 @@ npm run preview
 ├── src
 │   ├── components/docs-layout.jsx
 │   ├── pages
+│   │   ├── 404.jsx
+│   │   ├── favicon.svg
+│   │   ├── favicon.ico
 │   │   ├── index.md
 │   │   ├── guide
 │   │   │   ├── getting-started.md
@@ -45,4 +48,6 @@ npm run preview
 ```
 
 Edit `src/components/docs-layout.jsx` to update the sidebar navigation or layout,
-and add Markdown files under `src/pages` to create new pages.
+and add Markdown files under `src/pages` to create new pages. The
+`src/pages/404.jsx` page is used for unknown routes in development and is also
+emitted as `404.html` for production preview and static hosting.

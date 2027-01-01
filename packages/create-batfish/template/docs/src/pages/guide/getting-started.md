@@ -40,6 +40,9 @@ Deploy the contents of `_batfish_site/` to any static hosting provider.
     ├── components
     │   └── docs-layout.jsx
     ├── pages
+    │   ├── 404.jsx
+    │   ├── favicon.svg
+    │   ├── favicon.ico
     │   ├── index.md
     │   ├── guide
     │   └── reference
@@ -51,5 +54,7 @@ Every `.md` file under `src/pages/` becomes a page:
 - `src/pages/index.md` → `/`
 - `src/pages/guide/getting-started.md` → `/guide/getting-started/`
 - `src/pages/reference/cli.md` → `/reference/cli/`
+
+Unknown routes render `src/pages/404.jsx` in development and in production.
 
 See [Writing Markdown](/guide/markdown/) for details.

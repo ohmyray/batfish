@@ -13,6 +13,7 @@ This starter includes a responsive sidebar, a table of contents generated from y
 - Styles in `src/styles.css`
 - Batfish configuration in `batfish.config.mjs`
 - Example pages under `src/pages`
+- A custom 404 page and favicon under `src/pages`
 
 ## Next steps
 

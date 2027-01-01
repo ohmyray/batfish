@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Helmet } from 'react-helmet';
 import { prefixUrl } from '@israyyo/batfish/modules/prefix-url';
 
+// Keep double quotes so site titles containing apostrophes stay valid.
+// prettier-ignore
 const SITE_TITLE = "{{siteTitleJs}}";
 
 const NAV_ITEMS = [
@@ -18,6 +20,18 @@ function normalizePath(pathname) {
   return path;
 }
 
+function revealActiveNavItem(nav) {
+  if (!nav || nav.scrollWidth <= nav.clientWidth) return;
+  const active = nav.querySelector('.docs-nav-link.is-active');
+  if (!active) return;
+  const navRect = nav.getBoundingClientRect();
+  const activeRect = active.getBoundingClientRect();
+  if (activeRect.left < navRect.left || activeRect.right > navRect.right) {
+    nav.scrollLeft +=
+      activeRect.left - navRect.left - (navRect.width - activeRect.width) / 2;
+  }
+}
+
 export default function DocsLayout(props) {
   const frontMatter = props.frontMatter || {};
   const headings = Array.isArray(frontMatter.headings)
@@ -29,6 +43,11 @@ export default function DocsLayout(props) {
   const currentPath = normalizePath(props.location && props.location.pathname);
   const pageLabel =
     pageTitle === 'Introduction' ? SITE_TITLE : `${pageTitle} · ${SITE_TITLE}`;
+  const navListRef = useRef(null);
+
+  useEffect(() => {
+    revealActiveNavItem(navListRef.current);
+  }, [currentPath]);
 
   return (
     <>
@@ -37,8 +56,16 @@ export default function DocsLayout(props) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>{pageLabel}</title>
         <meta name="description" content={description} />
+        <link
+          rel="icon"
+          type="image/svg+xml"
+          href={prefixUrl('/favicon.svg')}
+        />
       </Helmet>
       <div className="site-frame">
+        <a className="skip-link" href="#main-content">
+          Skip to content
+        </a>
         <header className="site-header">
           <div className="site-header-inner">
             <a className="site-brand" href={prefixUrl('/')}>
@@ -56,11 +83,10 @@ export default function DocsLayout(props) {
           <aside className="docs-sidebar" aria-label="Documentation">
             <p className="docs-sidebar-title">Documentation</p>
             <nav>
-              <ul className="docs-nav">
+              <ul ref={navListRef} className="docs-nav">
                 {NAV_ITEMS.map((item) => {
                   const href = prefixUrl(item.href);
-                  const isActive =
-                    currentPath === normalizePath(href);
+                  const isActive = currentPath === normalizePath(href);
                   return (
                     <li key={item.href}>
                       <a
@@ -79,7 +105,7 @@ export default function DocsLayout(props) {
             </nav>
           </aside>
 
-          <main className="docs-main">
+          <main id="main-content" className="docs-main" tabIndex={-1}>
             <article className="docs-article">
               <header className="docs-article-header">
                 <p className="docs-eyebrow">Documentation</p>
