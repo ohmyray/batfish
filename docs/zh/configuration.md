@@ -96,9 +96,51 @@ useBatfishHead(() => ({ title: 'Vue 页面' }));
 </template>
 ```
 
+Vue 模式同样支持 `.tsx` 与 `.jsx` 页面和组件，由 `@vue/babel-plugin-jsx` 编译为
+Vue JSX。它们的 front matter 写在文件开头的块注释中：
+
+```tsx
+/*---
+title: TSX 页面
+---*/
+import { defineComponent, ref } from 'vue';
+import { useBatfishHead } from '@israyyo/batfish/modules/vue-head';
+
+export default defineComponent({
+  setup() {
+    useBatfishHead(() => ({ title: 'TSX 页面' }));
+    const count = ref(0);
+    return () => (
+      <button type="button" onClick={() => count.value++}>
+        Count: {count.value}
+      </button>
+    );
+  }
+});
+```
+
+Vue 框架模式下，`.js`、`.jsx`、`.ts`、`.tsx` 模块以及 SFC 脚本块均通过 Babel 和
+Vue JSX 插件编译，支持组件插槽、`v-show`、`v-model` 等 Vue JSX 特性；它们同样使用
+Vue SSR 渲染、在浏览器中 hydrate 响应式状态，并像 `.vue` 页面一样参与客户端导航。
+Batfish 在编译时去除 TypeScript 类型，不会单独运行类型检查器；如需编辑器类型检查，
+可在 `tsconfig.json` 中配置 `"jsx": "react-jsx"` 与 `"jsxImportSource": "vue"`。
+
 Vue 项目需要安装 `vue`、`@vue/server-renderer`、`vue-loader` 与 `@vue/compiler-sfc`；
 React 站点不需要安装任何 Vue 包。Vue 模式下 `pageCss` 不用于 SFC 样式，组件的
-`<style>` 块由 `vue-loader` 处理并生成 scoped 样式。
+`<style>` 块由 `vue-loader` 处理并生成 scoped 样式。这些样式块会在 hydration 后由浏览器
+包注入，因此首屏渲染关键样式应放在 `src/styles.css` 等 `styles` 文件中。
+
+客户端路由切换移除原先聚焦的链接后，Vue 运行时会把焦点移到 `#main-content`，或页面
+的 `main` / `[role="main"]` 地标，同时保持当前滚动位置。这样键盘用户会直接进入新页面，
+而不是重新从跳过导航链接开始；如果该地标不可聚焦，运行时会为其补上 `tabindex="-1"`。
+
+`useBatfishHead` 可以在页面组件或布局组件中调用。两者同时调用时，页面组件优先，
+因此布局可以提供默认的标题与元数据，由具体页面覆盖。
+
+Vue 单文件组件可以使用 TypeScript（`<script setup lang="ts">` 或 `<script lang="ts">`）。
+Batfish 在编译时去除类型，不会单独运行类型检查器。生成的 Vue 脚手架还会把 `svg`
+加入 `assetsInclude`，以便在 SFC 中导入 SVG 文件；参见 [`assetsInclude`](#assetsinclude)，
+并同时包含 `.vue` 与 `.tsx` 示例页面。
 
 ### vue.islands
 
@@ -187,6 +229,8 @@ Batfish 无法保证 glob 匹配文件的拼接顺序。
 Batfish 写入临时文件的目录绝对路径。
 必须位于项目目录内。
 **建议将该目录加入 `.gitignore`。**
+
+当 `outDir` 使用默认值时，`batfish start` 会把开发输出写入缓存目录下的 `dev/` 子目录（`cacheDir` 为默认值时即 `_batfish_tmp/dev/site`）。当 `cacheDir` 也使用默认值时，开发缓存位于 `_batfish_tmp/dev/cache`。这样可以在开发服务器运行时，在同一项目中执行 `batfish build` 生成生产构建。显式配置的路径会按配置使用。
 
 ## 进阶选项
 
@@ -455,7 +499,7 @@ Batfish 不再把 CSS 内联进 HTML（也会加快构建），也不会延迟�
 **应对插件使用 `require.resolve()`。**
 否则 Babel 可能会在错误位置查找 npm 包。
 
-默认情况下 Batfish 使用 Rspack 内置 SWC loader 转换页面；当自定义 `babel.plugins`、`babel.presets` 或 `babel.presetEnv` 中的任意一项时，会自动改用 Babel。JS/TS 页面中的 `md` 标签模板仍会自动编译。
+默认情况下 Batfish 在 React 模式下使用 Rspack 内置 SWC loader 转换页面；当自定义 `babel.plugins`、`babel.presets` 或 `babel.presetEnv` 中的任意一项时，会自动改用 Babel。Vue 框架模式下，`.js`/`.jsx`/`.ts`/`.tsx` 文件与 SFC 脚本始终通过 Babel 和 Vue JSX 插件编译。JS/TS 页面中的 `md` 标签模板仍会自动编译。
 
 _（之前推荐 `require` 插件的做法已废弃，应使用 `require.resolve`。）_
 
@@ -532,7 +576,7 @@ export default function config(): SiteConfigInput {
 
 可以通过该选项传入其他 [@babel/preset-env 选项](https://babeljs.io/docs/plugins/preset-env/#options) 进一步定制构建。
 传入的对象会与默认值合并——只有明确覆盖时默认值才会改变。
-在这里提供选项也会把 JS/TS 页面转换从 SWC 切换为 Babel，以保留自定义 preset-env 行为。
+在这里提供选项也会在 React 模式下把 JS/TS 页面转换从 SWC 切换为 Babel，以保留自定义 preset-env 行为。
 
 ### babel.exclude
 

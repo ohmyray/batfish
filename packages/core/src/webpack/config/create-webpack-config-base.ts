@@ -309,23 +309,28 @@ function createWebpackConfigBase(
       // checkouts, workspace examples, and published installs behave alike.
       aliases['@israyyo/batfish/modules'] = webpackRuntimePaths.publicDirectory;
 
-      const codeRules: any[] = usesVueCompiler
-        ? [
-            // VueLoaderPlugin clones JS rules for SFC script blocks and
-            // expects plain `test`/`exclude` conditions rather than a custom
-            // nested `resource` condition.
-            {
-              test: /\.[jt]sx?$/,
-              exclude: batfishConfig.babel.exclude,
-              use: codeLoaderUse
-            }
-          ]
-        : [
-            {
-              resource: babelResource,
-              use: codeLoaderUse
-            }
-          ];
+      let codeRules: any[];
+      if (usesVueCompiler) {
+        // VueLoaderPlugin clones JS rules for SFC script blocks and expects
+        // plain `test`/`exclude` conditions rather than a custom nested
+        // `resource` condition. Vue framework mode always uses Babel with
+        // @vue/babel-plugin-jsx so .js/.jsx/.ts/.tsx and SFC scripts all share
+        // the Vue JSX transform.
+        codeRules = [
+          {
+            test: /\.[jt]sx?$/,
+            exclude: batfishConfig.babel.exclude,
+            use: vueFramework ? [babelLoaderConfig] : codeLoaderUse
+          }
+        ];
+      } else {
+        codeRules = [
+          {
+            resource: babelResource,
+            use: codeLoaderUse
+          }
+        ];
+      }
       let moduleRules: any[] = [
         ...codeRules,
         vueFramework
@@ -458,7 +463,11 @@ function createWebpackConfigBase(
           version: `${packageVersion}-${
             batfishConfig.production ? 'production' : 'development'
           }-${getWebpackPersistentCacheFingerprint()}`,
-          buildDependencies: [currentFilePath]
+          buildDependencies: [currentFilePath],
+          storage: {
+            type: 'filesystem',
+            directory: path.join(batfishConfig.cacheDir, 'rspack')
+          }
         },
         // Don't attempt to continue if there are any errors during
         // production build.

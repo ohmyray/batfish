@@ -27,6 +27,7 @@ export function VueIsland(props: VueIslandProps) {
   const { component, props: vueProps, className, as, ...rest } = props;
   const containerRef = useRef<HTMLElement | null>(null);
   const stateRef = useRef<Record<string, any> | null>(null);
+  const Tag = (as || 'div') as any;
 
   useEffect(() => {
     const container = containerRef.current;
@@ -43,17 +44,25 @@ export function VueIsland(props: VueIslandProps) {
       stateRef.current = null;
     };
     // Props updates are synced by the effect below without remounting Vue.
+    // Re-mount only when the Vue component or wrapper element changes.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [component]);
+  }, [component, Tag]);
 
   useEffect(() => {
-    if (!stateRef.current || !vueProps) return;
-    Object.keys(vueProps).forEach((key) => {
-      stateRef.current![key] = vueProps[key];
+    const state = stateRef.current;
+    if (!state) return;
+    const nextProps = vueProps || {};
+    Object.keys(nextProps).forEach((key) => {
+      state[key] = nextProps[key];
+    });
+    Object.keys(state).forEach((key) => {
+      if (!(key in nextProps)) {
+        // Reset removed props so Vue falls back to the prop default instead of
+        // keeping a stale value from an earlier render.
+        state[key] = undefined;
+      }
     });
   }, [vueProps]);
-
-  const Tag = (as || 'div') as any;
   return React.createElement(
     Tag,
     {

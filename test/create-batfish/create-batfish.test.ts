@@ -102,6 +102,29 @@ describe('create-batfish', () => {
     expect(layout).toContain(`const SITE_TITLE = "Ray's Docs";`);
   });
 
+  test('escapes closing script tags and quotes in custom titles', () => {
+    const siteTitle = 'Docs </script> "Q" & A';
+    for (const framework of ['react', 'vue'] as const) {
+      const result = scaffoldDocsProject({
+        targetDir: path.join(tempRoot, `special-title-${framework}`),
+        siteTitle,
+        framework
+      });
+      const layoutPath =
+        framework === 'vue'
+          ? 'src/components/docs-layout.vue'
+          : 'src/components/docs-layout.jsx';
+      const layout = fs.readFileSync(
+        path.join(result.targetDir, layoutPath),
+        'utf8'
+      );
+      expect(layout).toContain(
+        'const SITE_TITLE = "Docs \\u003c/script> \\"Q\\" & A";'
+      );
+      expect(layout).not.toContain('const SITE_TITLE = "Docs </script>');
+    }
+  });
+
   test('refuses to overwrite a non-empty directory', () => {
     const targetDir = path.join(tempRoot, 'existing');
     fs.mkdirSync(targetDir);
@@ -187,14 +210,31 @@ describe('create-batfish', () => {
     expect(result.framework).toBe('vue');
     expect(result.files).toContain('src/components/docs-layout.vue');
     expect(result.files).toContain('src/pages/examples/vue-page.vue');
+    expect(result.files).toContain('src/pages/examples/tsx-page.tsx');
+    expect(result.files).toContain('src/pages/404.vue');
     expect(result.files).toContain('src/pages/index.md');
+    expect(result.files).toContain('src/pages/favicon.svg');
+    expect(result.files).toContain('src/pages/favicon.ico');
     expect(result.files).not.toContain('src/components/docs-layout.jsx');
+
+    const faviconIco = fs.readFileSync(
+      path.join(targetDir, 'src/pages/favicon.ico')
+    );
+    const templateFaviconIco = fs.readFileSync(
+      path.join(
+        process.cwd(),
+        'packages/create-batfish/template/vue-docs/src/pages/favicon.ico'
+      )
+    );
+    expect(faviconIco.equals(templateFaviconIco)).toBe(true);
 
     const config = fs.readFileSync(
       path.join(targetDir, 'batfish.config.mjs'),
       'utf8'
     );
     expect(config).toContain("framework: 'vue'");
+    expect(config).toContain('assetsInclude');
+    expect(config).toContain("'svg'");
     expect(config).toContain('docs-layout.vue');
 
     const packageJson = JSON.parse(
@@ -213,6 +253,47 @@ describe('create-batfish', () => {
     expect(layout).toContain('const SITE_TITLE = "Vue Docs";');
     expect(layout).not.toContain('{{siteTitle');
     expect(layout).toContain('useBatfishHead');
+    expect(layout).toContain('revealActiveNavItem');
+    expect(layout).toContain('ref="navList"');
+    expect(layout).toContain("rel: 'icon'");
+    expect(layout).toContain("prefixUrl('/favicon.svg')");
+    expect(layout).toContain('class="skip-link"');
+    expect(layout).toContain('id="main-content"');
+    expect(layout).toContain('tabindex="-1"');
+    expect(layout).toContain("href: '/examples/tsx-page/'");
+
+    const tsxPage = fs.readFileSync(
+      path.join(targetDir, 'src/pages/examples/tsx-page.tsx'),
+      'utf8'
+    );
+    expect(tsxPage).toContain('title: TSX page');
+    expect(tsxPage).toContain('DocsLayout');
+    expect(tsxPage).toContain("prefixUrl('/')");
+
+    const notFound = fs.readFileSync(
+      path.join(targetDir, 'src/pages/404.vue'),
+      'utf8'
+    );
+    expect(notFound).toContain('title: Page not found');
+    expect(notFound).toContain('DocsLayout');
+    expect(notFound).toContain("prefixUrl('/')");
+    expect(notFound).toContain('not-found-action');
+
+    const styles = fs.readFileSync(
+      path.join(targetDir, 'src/styles.css'),
+      'utf8'
+    );
+    expect(styles).toContain(
+      'scroll-padding-top: calc(var(--header-height) + 16px)'
+    );
+    expect(styles).toContain('.skip-link');
+    expect(styles).toContain('min-height: 44px');
+    expect(styles).toContain('.docs-nav-link:focus-visible');
+    expect(styles).toContain('outline-offset: -2px');
+    expect(styles).toContain('prefers-reduced-motion: no-preference');
+    expect(styles).toContain('.vue-page-note');
+    expect(styles).toContain('.not-found-action');
+    expect(styles).toContain('min-height: 44px');
   });
 
   test('parses Vue CLI framework flags', () => {
@@ -241,6 +322,11 @@ describe('create-batfish', () => {
     expect(
       fs.existsSync(
         path.join(tempRoot, 'vue-docs/src/pages/examples/vue-page.vue')
+      )
+    ).toBe(true);
+    expect(
+      fs.existsSync(
+        path.join(tempRoot, 'vue-docs/src/pages/examples/tsx-page.tsx')
       )
     ).toBe(true);
   });

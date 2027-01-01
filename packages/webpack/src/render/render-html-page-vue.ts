@@ -64,11 +64,23 @@ export async function renderHtmlPageVue(
   if (title) {
     headParts.push(`<title>${escapeHtml(title)}</title>`);
   }
+  // Mark rendered head tags so client-side `useBatfishHead` updates replace
+  // the SSR tags instead of appending duplicate meta/link elements.
   metaAttributes.forEach((attributes) => {
-    headParts.push(serializeTag('meta', attributes));
+    headParts.push(
+      serializeTag('meta', {
+        ...attributes,
+        'data-batfish-vue-head': ''
+      })
+    );
   });
   (headState.link || []).forEach((attributes) => {
-    headParts.push(`${serializeTag('link', attributes)}`);
+    headParts.push(
+      serializeTag('link', {
+        ...attributes,
+        'data-batfish-vue-head': ''
+      })
+    );
   });
   if (options.inlineJsScripts) {
     headParts.push(options.inlineJsScripts);

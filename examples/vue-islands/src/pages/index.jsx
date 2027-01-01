@@ -9,12 +9,17 @@ export default function Home() {
 
   return (
     <div className="page">
+      <a className="skip-link" href="#main-content">
+        Skip to content
+      </a>
       <Helmet>
         <title>Batfish × Vue Islands</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta
           name="description"
           content="Embed interactive Vue single-file components inside a React Batfish site."
         />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
       </Helmet>
       <header className="topbar">
         <a className="brand" href="/">
@@ -31,7 +36,7 @@ export default function Home() {
         </nav>
       </header>
 
-      <main className="main">
+      <main id="main-content" tabIndex={-1} className="main">
         <section className="hero">
           <p className="eyebrow">React pages + Vue single-file components</p>
           <h1>Drop Vue islands into a React site</h1>
@@ -52,7 +57,11 @@ export default function Home() {
               This counter updates React state. It also controls the{' '}
               <code>step</code> prop passed down to the Vue island.
             </p>
-            <p className="panel-value" data-testid="react-count">
+            <p
+              className="panel-value"
+              data-testid="react-count"
+              aria-live="polite"
+            >
               React count: {reactCount}
             </p>
             <div className="actions">
@@ -73,6 +82,7 @@ export default function Home() {
                   className={value === step ? 'chip chip--active' : 'chip'}
                   type="button"
                   data-testid={`step-${value}`}
+                  aria-pressed={value === step}
                   onClick={() => setStep(value)}
                 >
                   {value}

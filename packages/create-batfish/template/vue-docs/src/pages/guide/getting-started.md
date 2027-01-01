@@ -40,16 +40,25 @@ Deploy the contents of `_batfish_site/` to any static hosting provider.
     ├── components
     │   └── docs-layout.vue
     ├── pages
+    │   ├── 404.vue
+    │   ├── examples
+    │   │   ├── tsx-page.tsx
+    │   │   └── vue-page.vue
+    │   ├── favicon.svg
+    │   ├── favicon.ico
     │   ├── index.md
     │   ├── guide
     │   └── reference
     └── styles.css
 ```
 
-Every `.md` file under `src/pages/` becomes a page:
+Every `.md` file under `src/pages/` becomes a page, as do Vue SFC (`.vue`) and Vue
+JSX (`.tsx`, `.jsx`) components with a default export:
 
 - `src/pages/index.md` → `/`
 - `src/pages/guide/getting-started.md` → `/guide/getting-started/`
+- `src/pages/examples/vue-page.vue` → `/examples/vue-page/`
+- `src/pages/examples/tsx-page.tsx` → `/examples/tsx-page/`
 - `src/pages/reference/cli.md` → `/reference/cli/`
 
 See [Writing Markdown](/guide/markdown/) for details.

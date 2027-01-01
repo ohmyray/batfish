@@ -46,11 +46,11 @@ function reset() {
       <div class="demo-grid">
         <div class="demo-card">
           <p class="demo-card-label">Count</p>
-          <p class="demo-card-value" data-testid="count">{{ count }}</p>
+          <p class="demo-card-value" data-testid="count" aria-live="polite">{{ count }}</p>
         </div>
         <div class="demo-card">
           <p class="demo-card-label">Doubled</p>
-          <p class="demo-card-value" data-testid="doubled">{{ doubled }}</p>
+          <p class="demo-card-value" data-testid="doubled" aria-live="polite">{{ doubled }}</p>
         </div>
         <div class="demo-card">
           <p class="demo-card-label">Step</p>
@@ -68,17 +68,19 @@ function reset() {
           Add {{ step }}
         </button>
         <button
-          class="demo-button"
+          :class="['demo-button', { 'demo-button--selected': step === 2 }]"
           type="button"
           data-testid="step-2"
+          :aria-pressed="step === 2"
           @click="step = 2"
         >
           Step = 2
         </button>
         <button
-          class="demo-button"
+          :class="['demo-button', { 'demo-button--selected': step === 5 }]"
           type="button"
           data-testid="step-5"
+          :aria-pressed="step === 5"
           @click="step = 5"
         >
           Step = 5

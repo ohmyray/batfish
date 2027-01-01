@@ -40,5 +40,7 @@ The production output is written to `examples/vue-islands/_batfish_site/`.
 - `batfish.config.js` — enables `vue.islands` and includes the stylesheet
 - `src/pages/index.jsx` — React page hosting the Vue island and its `step` state
 - `src/pages/about.jsx` — second React route showing client-side navigation
+- `src/pages/404.jsx` — styled not-found page emitted as `404.html`
+- `src/pages/favicon.svg`, `src/pages/favicon.ico` — site icons copied to the build output
 - `src/components/vue-counter.vue` — reactive Vue single-file component island
 - `src/style.css` — responsive light/dark styles for the React page and host shell

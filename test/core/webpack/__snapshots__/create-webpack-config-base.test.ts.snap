@@ -8,6 +8,10 @@ exports[`createWebpackConfigBase > default Webpack config 1`] = `
       "<PROJECT_ROOT>/packages/core/src/webpack/config/create-webpack-config-base.ts",
     ],
     "name": "default",
+    "storage": {
+      "directory": "<PROJECT_ROOT>/_batfish_tmp/rspack",
+      "type": "filesystem",
+    },
     "type": "persistent",
     "version": "<cache-version>",
   },
@@ -209,6 +213,10 @@ exports[`createWebpackConfigBase > default production Webpack config 1`] = `
       "<PROJECT_ROOT>/packages/core/src/webpack/config/create-webpack-config-base.ts",
     ],
     "name": "default",
+    "storage": {
+      "directory": "<PROJECT_ROOT>/_batfish_tmp/rspack",
+      "type": "filesystem",
+    },
     "type": "persistent",
     "version": "<cache-version>",
   },
@@ -408,6 +416,10 @@ exports[`createWebpackConfigBase > with all Batfish config options that make a d
       "<PROJECT_ROOT>/packages/core/src/webpack/config/create-webpack-config-base.ts",
     ],
     "name": "default",
+    "storage": {
+      "directory": "<PROJECT_ROOT>/test/fake/temporary/directory/rspack",
+      "type": "filesystem",
+    },
     "type": "persistent",
     "version": "<cache-version>",
   },

@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { prefixUrl } from '@israyyo/batfish/modules/prefix-url';
 import { useBatfishHead } from '@israyyo/batfish/modules/vue-head';
 
@@ -9,7 +9,8 @@ const NAV_ITEMS = [
   { label: 'Overview', href: '/' },
   { label: 'How it works', href: '/guide/' },
   { label: 'Markdown in Vue', href: '/markdown/' },
-  { label: 'Interactive SFC', href: '/interactive/' }
+  { label: 'Interactive SFC', href: '/interactive/' },
+  { label: 'Vue TSX', href: '/tsx-page/' }
 ];
 
 const props = defineProps({
@@ -53,6 +54,30 @@ function isActive(item) {
   return currentPath.value === normalizePath(prefixUrl(item.href));
 }
 
+const navList = ref(null);
+
+function revealActiveNavItem() {
+  if (typeof window === 'undefined') return;
+  const nav = navList.value;
+  if (!nav || nav.scrollWidth <= nav.clientWidth) return;
+  const active = nav.querySelector('.docs-nav-link.is-active');
+  if (!active) return;
+  const navRect = nav.getBoundingClientRect();
+  const activeRect = active.getBoundingClientRect();
+  if (activeRect.left < navRect.left || activeRect.right > navRect.right) {
+    nav.scrollLeft +=
+      activeRect.left - navRect.left - (navRect.width - activeRect.width) / 2;
+  }
+}
+
+onMounted(() => {
+  nextTick(revealActiveNavItem);
+});
+
+watch(currentPath, () => {
+  nextTick(revealActiveNavItem);
+});
+
 useBatfishHead(() => ({
   title: pageLabel.value,
   htmlAttributes: { lang: 'en' },
@@ -61,12 +86,20 @@ useBatfishHead(() => ({
     ...(description.value
       ? [{ name: 'description', content: description.value }]
       : [])
+  ],
+  link: [
+    {
+      rel: 'icon',
+      type: 'image/svg+xml',
+      href: prefixUrl('/favicon.svg')
+    }
   ]
 }));
 </script>
 
 <template>
   <div class="site-frame">
+    <a class="skip-link" href="#main-content">Skip to content</a>
     <header class="site-header">
       <div class="site-header-inner">
         <a class="site-brand" :href="prefixUrl('/')">
@@ -76,6 +109,7 @@ useBatfishHead(() => ({
         <nav class="site-top-nav" aria-label="Primary">
           <a :href="prefixUrl('/guide/')">Guide</a>
           <a :href="prefixUrl('/interactive/')">Interactive</a>
+          <a :href="prefixUrl('/tsx-page/')">TSX</a>
         </nav>
       </div>
     </header>
@@ -84,7 +118,7 @@ useBatfishHead(() => ({
       <aside class="docs-sidebar" aria-label="Documentation">
         <p class="docs-sidebar-title">Explore</p>
         <nav>
-          <ul class="docs-nav">
+          <ul ref="navList" class="docs-nav">
             <li v-for="item in NAV_ITEMS" :key="item.href">
               <a
                 class="docs-nav-link"
@@ -99,7 +133,7 @@ useBatfishHead(() => ({
         </nav>
       </aside>
 
-      <main class="docs-main">
+      <main id="main-content" class="docs-main" tabindex="-1">
         <article class="docs-article">
           <header class="docs-article-header">
             <p class="docs-eyebrow">framework: 'vue'</p>

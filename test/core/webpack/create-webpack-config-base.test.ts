@@ -81,13 +81,14 @@ describe('createWebpackConfigBase', () => {
   });
 
   test('persists development builds with a mode-isolated cache', async () => {
-    const devConfig = await mockcreateWebpackConfigBase(createBatfishConfig(), {
+    const devBatfishConfig = createBatfishConfig();
+    const prodBatfishConfig = createBatfishConfig({ production: true });
+    const devConfig = await mockcreateWebpackConfigBase(devBatfishConfig, {
       target: 'browser'
     });
-    const prodConfig = await mockcreateWebpackConfigBase(
-      createBatfishConfig({ production: true }),
-      { target: 'browser' }
-    );
+    const prodConfig = await mockcreateWebpackConfigBase(prodBatfishConfig, {
+      target: 'browser'
+    });
     expect(devConfig.cache).toMatchObject({
       type: 'persistent',
       name: 'browser'
@@ -96,8 +97,78 @@ describe('createWebpackConfigBase', () => {
     expect(devConfig.cache.version).toMatch(/-development-[0-9a-f]{64}$/);
     expect(prodConfig.cache.version).toMatch(/-production-[0-9a-f]{64}$/);
     expect(devConfig.cache.buildDependencies).toHaveLength(1);
+    expect(devConfig.cache.storage).toEqual({
+      type: 'filesystem',
+      directory: path.join(devBatfishConfig.cacheDir, 'rspack')
+    });
+    expect(prodConfig.cache.storage).toEqual({
+      type: 'filesystem',
+      directory: path.join(prodBatfishConfig.cacheDir, 'rspack')
+    });
     expect(devConfig.devtool).toBe('cheap-module-source-map');
     expect(devConfig.output.pathinfo).toBe(false);
+  });
+
+  test('uses Vue JSX Babel loader for JS/TS/JSX/TSX in Vue mode', async () => {
+    const vueConfig = createBatfishConfig({ framework: 'vue' });
+    const webpackConfig = await mockcreateWebpackConfigBase(vueConfig);
+    const rules = webpackConfig.module.rules;
+
+    const vueJsxRule = rules.find(
+      (rule: any) =>
+        rule.test instanceof RegExp &&
+        rule.test.test('page.tsx') &&
+        Array.isArray(rule.use)
+    );
+    expect(vueJsxRule.test.test('page.jsx')).toBe(true);
+    expect(vueJsxRule.test.test('page.ts')).toBe(true);
+    expect(vueJsxRule.test.test('page.js')).toBe(true);
+    expect(vueJsxRule.use).toHaveLength(1);
+    expect(vueJsxRule.use[0].loader).toBe('babel-loader');
+    expect(vueJsxRule.use[0].options.presets).toBe('mock-babel-presets');
+    expect(vueJsxRule.use[0].options.plugins).toBe('mock-babe-plugins');
+    expect(
+      rules.some(
+        (rule: any) =>
+          rule.test instanceof RegExp &&
+          rule.test.test('page.tsx') &&
+          Array.isArray(rule.use) &&
+          rule.use.some((loader: any) => loader.loader === 'builtin:swc-loader')
+      )
+    ).toBe(false);
+    expect(webpackConfig.resolve.extensions).toEqual([
+      '.js',
+      '.jsx',
+      '.ts',
+      '.tsx',
+      '.vue',
+      '.json'
+    ]);
+  });
+
+  test('keeps React JSX transform for JSX/TSX when Vue islands are enabled', async () => {
+    const webpackConfig = await mockcreateWebpackConfigBase(
+      createBatfishConfig({
+        vue: { islands: true },
+        production: true
+      })
+    );
+    const codeRule = webpackConfig.module.rules.find(
+      (rule: any) =>
+        rule.test instanceof RegExp &&
+        rule.test.test('page.tsx') &&
+        Array.isArray(rule.use) &&
+        rule.use.some((loader: any) => loader.loader === 'builtin:swc-loader')
+    );
+    expect(codeRule.test.test('page.jsx')).toBe(true);
+    const swcLoader = codeRule.use.find(
+      (loader: any) => loader.loader === 'builtin:swc-loader'
+    );
+    expect(swcLoader.options.jsc.transform.react).toEqual({
+      runtime: 'classic',
+      development: false
+    });
+    expect(webpackConfig.resolve.extensions).toContain('.vue');
   });
 
   test('writes a context module and adds it to the config', () => {

@@ -60,6 +60,63 @@ describe('createBabelConfig', () => {
     expect(actual.plugins.map(relativizeBabelSetting)).toMatchSnapshot();
   });
 
+  test('uses Vue JSX plugin instead of React transforms in Vue framework mode', () => {
+    for (const production of [true, false]) {
+      const actual = createBabelConfig(
+        Object.assign(defaultBatfishConfig(), {
+          framework: 'vue',
+          production,
+          babel: {
+            plugins: [abs('custom/vue-plugin')],
+            presets: [abs('custom/vue-preset')]
+          }
+        })
+      );
+      const presets = actual.presets.map(relativizeBabelSetting);
+      const typescriptPreset = presets.find(
+        (preset: any) =>
+          Array.isArray(preset) &&
+          typeof preset[0] === 'string' &&
+          preset[0].includes('preset-typescript')
+      );
+      expect(typescriptPreset).toEqual([
+        './../node_modules/@babel/preset-typescript/lib/index.js',
+        { allExtensions: true, isTSX: true }
+      ]);
+      expect(presets).toContain('./custom/vue-preset');
+      expect(
+        presets.some(
+          (preset: any) =>
+            typeof preset === 'string' && preset.includes('preset-react')
+        )
+      ).toBe(false);
+
+      expect(
+        actual.plugins.some(
+          (plugin: any) =>
+            typeof plugin === 'string' &&
+            plugin.includes('@vue/babel-plugin-jsx')
+        )
+      ).toBe(true);
+      expect(
+        actual.plugins.some(
+          (plugin: any) =>
+            typeof plugin === 'string' && plugin.endsWith('/custom/vue-plugin')
+        )
+      ).toBe(true);
+      expect(
+        actual.plugins.some(
+          (plugin: any) =>
+            typeof plugin === 'string' &&
+            (plugin.includes('jsxtreme-markdown') ||
+              plugin.includes('remove-prop-types') ||
+              plugin.includes('jsx-source') ||
+              plugin.includes('jsx-self'))
+        )
+      ).toBe(false);
+    }
+  });
+
   test('non-false devBrowsers is used in non-production', () => {
     const actual = createBabelConfig(
       Object.assign(defaultBatfishConfig(), {

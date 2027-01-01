@@ -17,6 +17,8 @@ import querySelectorContainsNode from '@mapbox/query-selector-contains-node';
 import ApplicationWrapper from 'batfish-internal/application-wrapper';
 import { batfishContext } from 'batfish-internal/context';
 import { routeTo } from '@israyyo/batfish/modules/route-to';
+import { applyHeadToDocument } from '../public/vue-head';
+import { focusRouteDestination } from './route-focus';
 import { prefixUrl } from '@israyyo/batfish/modules/prefix-url';
 import { findMatchingRoute } from '../app/routing/find-matching-route';
 import { scrollToFragment } from '../app/routing/scroll-to-fragment';
@@ -60,37 +62,28 @@ export interface BatfishVueRootInstance {
   headState: BatfishVueHeadState;
 }
 
-function applyHeadToDocument(state: BatfishVueHeadState) {
-  if (typeof document === 'undefined') return;
-  document.title = state.title || '';
-  const html = document.documentElement;
-  Object.keys(state.htmlAttributes || {}).forEach((key) => {
-    html.setAttribute(key, state.htmlAttributes[key]);
-  });
-  if (state.bodyAttributes) {
-    Object.keys(state.bodyAttributes).forEach((key) => {
-      document.body?.setAttribute(key, state.bodyAttributes[key]);
+function withFrontMatterFallback(
+  headState: BatfishVueHeadState,
+  pageProps: any
+): BatfishVueHeadState {
+  const frontMatter = pageProps?.frontMatter || {};
+  const meta = (headState.meta || []).map((item) => ({ ...item }));
+  const hasDescription = meta.some(
+    (item) => String(item.name || '').toLowerCase() === 'description'
+  );
+  if (!hasDescription && frontMatter.description) {
+    meta.push({
+      name: 'description',
+      content: String(frontMatter.description)
     });
   }
-  document
-    .querySelectorAll('[data-batfish-vue-head]')
-    .forEach((element) => element.remove());
-  (state.meta || []).forEach((attributes) => {
-    const element = document.createElement('meta');
-    element.setAttribute('data-batfish-vue-head', '');
-    Object.keys(attributes).forEach((key) => {
-      element.setAttribute(key, attributes[key]);
-    });
-    document.head.appendChild(element);
-  });
-  (state.link || []).forEach((attributes) => {
-    const element = document.createElement('link');
-    element.setAttribute('data-batfish-vue-head', '');
-    Object.keys(attributes).forEach((key) => {
-      element.setAttribute(key, attributes[key]);
-    });
-    document.head.appendChild(element);
-  });
+  return {
+    title: headState.title || frontMatter.title || '',
+    htmlAttributes: headState.htmlAttributes || {},
+    bodyAttributes: headState.bodyAttributes || {},
+    meta,
+    link: headState.link || []
+  };
 }
 
 function createStartingLocation(pathname: string): BatfishLocation {
@@ -130,18 +123,24 @@ export function createBatfishVueRoot(
         location: startingLocation
       });
 
+      const applyCurrentHead = () => {
+        applyHeadToDocument(
+          withFrontMatterFallback(headState, state.value.pageProps)
+        );
+      };
+
       if (typeof window !== 'undefined') {
         watch(
           headState,
           () => {
-            applyHeadToDocument(headState);
+            applyCurrentHead();
           },
           { deep: true }
         );
         watch(
           () => state.value,
           () => {
-            nextTick(() => applyHeadToDocument(headState));
+            nextTick(applyCurrentHead);
           }
         );
       }
@@ -157,7 +156,7 @@ export function createBatfishVueRoot(
           location: nextState.location || getClientLocation(state.value.path)
         };
         nextTick(() => {
-          applyHeadToDocument(headState);
+          applyCurrentHead();
           if (callback) callback();
         });
       };
@@ -207,21 +206,38 @@ export function createBatfishVueRoot(
         return result;
       };
 
+      const focusAfterRouteChange = (result: any, targetPathname: string) => {
+        Promise.resolve(result).then(
+          () => {
+            nextTick(() => {
+              if (getCurrentLocation().pathname !== targetPathname) return;
+              focusRouteDestination();
+            });
+          },
+          () => {}
+        );
+      };
+
       const routeToHandler = (input: any) => {
         const win = getWindow();
         const targetLocation = linkToLocation(input);
         if (findMatchingRoute(targetLocation.pathname).is404) {
           return win.location.assign(input);
         }
-        runRouteChange(targetLocation, {
+        const routePathChanged =
+          win.location.pathname !== targetLocation.pathname;
+        const result = runRouteChange(targetLocation, {
           pushState: true,
-          scrollToTop:
-            win.location.pathname !== targetLocation.pathname ||
-            !targetLocation.hash
+          scrollToTop: routePathChanged || !targetLocation.hash
         });
+        if (routePathChanged) {
+          focusAfterRouteChange(result, targetLocation.pathname);
+        }
+        return result;
       };
 
       onMounted(() => {
+        applyCurrentHead();
         if (options.spa) return;
         if (manageScrollRestoration) {
           scrollRestorer.start({ autoRestore: false });
@@ -239,11 +255,15 @@ export function createBatfishVueRoot(
         routeTo._setRouteToHandler(routeToHandler);
         popstateHandler = (event: Event) => {
           event.preventDefault();
-          runRouteChange({
+          const nextLocation = {
             pathname: win.location.pathname,
             search: win.location.search,
             hash: win.location.hash
-          });
+          };
+          focusAfterRouteChange(
+            runRouteChange(nextLocation),
+            nextLocation.pathname
+          );
         };
         win.addEventListener('popstate', popstateHandler);
 

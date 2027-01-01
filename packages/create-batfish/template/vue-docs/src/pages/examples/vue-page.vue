@@ -36,12 +36,3 @@ const props = defineProps({
     </div>
   </DocsLayout>
 </template>
-
-<style scoped>
-.vue-page-note {
-  padding: 0.9rem 1rem;
-  border-left: 3px solid var(--accent);
-  border-radius: 4px;
-  background: var(--bg-soft);
-}
-</style>

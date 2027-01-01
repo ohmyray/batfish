@@ -151,10 +151,58 @@ useBatfishHead(() => ({ title: 'Vue page' }));
 </template>
 ```
 
+Vue mode also supports `.tsx` and `.jsx` pages and components compiled as Vue JSX with
+`@vue/babel-plugin-jsx`. Their front matter is written in a leading block comment:
+
+```tsx
+/*---
+title: TSX page
+---*/
+import { defineComponent, ref } from 'vue';
+import { useBatfishHead } from '@israyyo/batfish/modules/vue-head';
+
+export default defineComponent({
+  setup() {
+    useBatfishHead(() => ({ title: 'TSX page' }));
+    const count = ref(0);
+    return () => (
+      <button type="button" onClick={() => count.value++}>
+        Count: {count.value}
+      </button>
+    );
+  }
+});
+```
+
+In Vue framework mode, `.js`, `.jsx`, `.ts`, and `.tsx` modules and SFC script blocks are
+compiled with Babel and Vue's JSX plugin, which supports Vue JSX features such as
+component slots, `v-show`, and `v-model`. They render with Vue SSR, hydrate reactive
+state in the browser, and participate in client-side navigation like `.vue` pages. Batfish
+strips TypeScript types during compilation and does not run a type checker; configure
+`"jsx": "react-jsx"` and `"jsxImportSource": "vue"` in `tsconfig.json` for editor type
+checking.
+
 Vue projects need `vue`, `@vue/server-renderer`, `vue-loader`, and `@vue/compiler-sfc`
 installed. React sites do not need any Vue packages. In Vue mode, `pageCss` is not used
 for SFC styles; component `<style>` blocks are handled by `vue-loader` and emitted as
-scoped styles. Refer to the generated Vue template README for details.
+scoped styles. Those style blocks are injected by the browser bundle after hydration, so
+put initial-paint-critical styles in `styles` files such as `src/styles.css`. Refer to the
+generated Vue template README for details.
+
+When a client-side navigation removes the previously focused link, the Vue runtime moves
+focus to `#main-content`, or to the page's `main` / `[role="main"]` landmark, without
+changing the scroll position. This keeps keyboard users inside the new page instead of
+restarting at the skip link; the runtime adds `tabindex="-1"` to the landmark if needed.
+
+`useBatfishHead` can be called from a page or a layout component. When both call it, the
+page component takes precedence, so a layout can supply default title and metadata that
+individual pages override.
+
+Vue single-file components can use TypeScript (`<script setup lang="ts">` or
+`<script lang="ts">`). Batfish strips the types during compilation; it does not run a
+separate type checker. The generated Vue starter also adds `svg` to `assetsInclude` so
+SVG files can be imported from SFCs; see [assetsInclude](#assetsinclude). The starter
+includes both a `.vue` example page and a `.tsx` example page.
 
 ### vue.islands
 
@@ -244,6 +292,8 @@ Default: project directory + `_batfish_tmp`.
 Absolute path to a directory where Batfish will write temporary files.
 It must be within the project directory.
 **You probably want to `.gitignore` this directory.**
+
+When `outDir` uses its default, `batfish start` writes development output under a `dev/` directory in the cache directory (`_batfish_tmp/dev/site` with the default `cacheDir`). When `cacheDir` also uses its default, the development cache is placed at `_batfish_tmp/dev/cache`. This lets you run `batfish build` in the same project while the dev server is running. Explicitly configured paths are used as given.
 
 ## Advanced options
 
@@ -522,7 +572,7 @@ Additional plugins to pass to Babel during both Rspack builds (client bundling a
 **You should `require.resolve()` your plugins.**
 Otherwise, Babel might end up looking in the wrong place for the npm package.
 
-By default, Batfish transpiles pages with Rspack's built-in SWC loader; Babel is used automatically when any of `babel.plugins`, `babel.presets`, or `babel.presetEnv` is customized. The `md` tagged template in JS/TS pages is still compiled automatically.
+By default, Batfish transpiles React pages with Rspack's built-in SWC loader; Babel is used automatically when any of `babel.plugins`, `babel.presets`, or `babel.presetEnv` is customized. In Vue framework mode, `.js`/`.jsx`/`.ts`/`.tsx` files and SFC scripts always use Babel with Vue's JSX plugin. The `md` tagged template in JS/TS pages is still compiled automatically.
 
 _(The prior recommendation to `require` plugins is deprecated. Instead of `require`ing plugins you should `require.resolve` them.)_
 
@@ -599,7 +649,7 @@ By default, it receives the following options:
 
 Use this option to further customize your build by passing any of the other many [options for @babel/preset-env](https://babeljs.io/docs/plugins/preset-env/#options).
 It your object will be merged with the defaults — so they will only be overridden if you deliberately do so.
-Providing options here also switches JS/TS page transpilation from SWC to Babel so the custom preset-env behavior is preserved.
+Providing options here also switches JS/TS page transpilation from SWC to Babel in React mode so the custom preset-env behavior is preserved.
 
 ### babel.exclude
 

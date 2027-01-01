@@ -1,3 +1,4 @@
+import fs from 'fs';
 import path from 'path';
 import { Context, Service } from 'cordis';
 import { loadSiteConfig } from '../../config/load-site-config';
@@ -9,6 +10,37 @@ import type {
 } from '@israyyo/batfish-types';
 
 export type { BatfishConfigServiceOptions };
+
+function isolateDevWorkspace(
+  config: BatfishConfig,
+  rawConfig: Record<string, any>,
+  projectDirectory: string,
+  command?: BatfishCommand | string
+): void {
+  if (command !== 'start') return;
+  const defaultOutDir = path.join(projectDirectory, '_batfish_site');
+  const defaultCacheDir = path.join(projectDirectory, '_batfish_tmp');
+  const usingDefaultOutDir =
+    rawConfig.outDir === undefined &&
+    typeof config.outDir === 'string' &&
+    path.resolve(config.outDir) === path.resolve(defaultOutDir);
+  const usingDefaultCacheDir =
+    rawConfig.cacheDir === undefined &&
+    typeof config.cacheDir === 'string' &&
+    path.resolve(config.cacheDir) === path.resolve(defaultCacheDir);
+  if (!usingDefaultOutDir && !usingDefaultCacheDir) return;
+
+  const baseCacheDir =
+    typeof config.cacheDir === 'string' ? config.cacheDir : defaultCacheDir;
+  const devRoot = path.join(baseCacheDir, 'dev');
+  if (usingDefaultCacheDir) {
+    config.cacheDir = path.join(devRoot, 'cache');
+  }
+  if (usingDefaultOutDir) {
+    config.outDir = path.join(devRoot, 'site');
+  }
+  fs.mkdirSync(config.cacheDir, { recursive: true });
+}
 
 export default class BatfishConfigService extends Service {
   readonly rawConfig: Record<string, any>;
@@ -23,6 +55,7 @@ export default class BatfishConfigService extends Service {
       projectDirectory,
       validationOptions: options.validationOptions
     });
+    isolateDevWorkspace(config, rawConfig, projectDirectory, options.command);
     super(ctx, 'batfishConfig');
     this.rawConfig = rawConfig;
     this.projectDirectory = projectDirectory;

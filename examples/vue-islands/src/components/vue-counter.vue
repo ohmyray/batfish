@@ -34,13 +34,21 @@ function reset() {
     <div class="island-stats">
       <div class="island-stat">
         <span class="island-stat-label">Vue count</span>
-        <strong class="island-stat-value" data-testid="vue-count">
+        <strong
+          class="island-stat-value"
+          data-testid="vue-count"
+          aria-live="polite"
+        >
           {{ count }}
         </strong>
       </div>
       <div class="island-stat">
         <span class="island-stat-label">Doubled in Vue</span>
-        <strong class="island-stat-value" data-testid="vue-doubled">
+        <strong
+          class="island-stat-value"
+          data-testid="vue-doubled"
+          aria-live="polite"
+        >
           {{ doubled }}
         </strong>
       </div>
@@ -95,8 +103,8 @@ function reset() {
   align-items: center;
   padding: 3px 9px;
   border-radius: 999px;
-  background: #2fb344;
-  color: #ffffff;
+  background: var(--vue-accent);
+  color: var(--vue-on-accent);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -143,14 +151,14 @@ function reset() {
 
 /* Scoped styles can target the host page's shared button tokens. */
 .button--vue {
-  border-color: #2fb344;
-  background: #2fb344;
-  color: #ffffff;
+  border-color: var(--vue-accent);
+  background: var(--vue-accent);
+  color: var(--vue-on-accent);
 }
 
 .button--vue:hover {
-  border-color: #2fb344;
-  color: #ffffff;
+  border-color: var(--vue-accent);
+  color: var(--vue-on-accent);
   filter: brightness(1.06);
 }
 

@@ -4,12 +4,17 @@ import { Helmet } from 'react-helmet';
 export default function About() {
   return (
     <div className="page">
+      <a className="skip-link" href="#main-content">
+        Skip to content
+      </a>
       <Helmet>
         <title>About · Batfish × Vue Islands</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta
           name="description"
           content="How vue.islands keeps React as the page framework while enabling Vue single-file components."
         />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
       </Helmet>
       <header className="topbar">
         <a className="brand" href="/">
@@ -26,7 +31,7 @@ export default function About() {
         </nav>
       </header>
 
-      <main className="main main--narrow">
+      <main id="main-content" tabIndex={-1} className="main main--narrow">
         <section className="hero">
           <p className="eyebrow">About this example</p>
           <h1>React stays the default renderer</h1>

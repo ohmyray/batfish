@@ -35,7 +35,13 @@
 }
 
 html {
-  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--header-height) + 16px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 body {
@@ -60,6 +66,29 @@ a:hover {
 
 .site-frame {
   min-height: 100vh;
+}
+
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 16px;
+  z-index: 100;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.docs-main:focus {
+  outline: none;
 }
 
 .site-header {
@@ -180,6 +209,13 @@ a:hover {
   color: var(--accent);
   background: var(--accent-soft);
   font-weight: 600;
+}
+
+/* The mobile nav is a horizontal scroll container, so an outside outline is
+   clipped at the top and bottom. Draw the focus ring inside the link instead. */
+.docs-nav-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .docs-main {
@@ -389,8 +425,19 @@ a:hover {
     padding: 0 16px;
   }
 
+  .site-brand,
+  .site-top-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
   .site-top-nav {
-    gap: 14px;
+    gap: 6px;
+  }
+
+  .site-top-nav a {
+    padding: 0 4px;
   }
 
   .docs-layout {
@@ -416,7 +463,11 @@ a:hover {
   }
 
   .docs-nav-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     margin-left: 0;
+    padding: 0 12px;
     white-space: nowrap;
   }
 
@@ -429,12 +480,17 @@ a:hover {
     margin-top: 28px;
     font-size: 21px;
   }
+
+  .demo-button {
+    min-height: 44px;
+    padding: 0 16px;
+  }
 }
 
 /* Demo components used by the interactive Vue SFC page. */
 .demo-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 16px;
   margin: 24px 0;
 }
@@ -490,12 +546,18 @@ a:hover {
 .demo-button--primary {
   border-color: var(--accent);
   background: var(--accent);
-  color: #ffffff;
+  color: var(--bg);
 }
 
 .demo-button--primary:hover {
-  color: #ffffff;
+  color: var(--bg);
   filter: brightness(1.07);
+}
+
+.demo-button--selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .demo-note {
@@ -506,4 +568,29 @@ a:hover {
   background: var(--accent-soft);
   color: var(--text);
   font-size: 14px;
+}
+
+/* Not-found page styles are global so they are present in the static 404.html. */
+.not-found-copy {
+  font-size: 18px;
+}
+
+.not-found-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+.not-found-action:hover {
+  text-decoration: none;
+  filter: brightness(1.05);
+}
+
+.not-found-hint {
+  color: var(--text-muted);
 }

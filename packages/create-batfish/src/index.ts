@@ -121,10 +121,17 @@ export function scaffoldDocsProject(
     .replace(/[\r\n]+/g, ' ')
     .trim();
   const batfishVersion = options.batfishVersion || readOwnVersion();
+  // Keep the generated string literal safe inside both JSX and Vue SFC
+  // <script> blocks, where a literal `</script>` would close the block early.
+  const siteTitleJs = JSON.stringify(siteTitle || 'Batfish Docs')
+    .slice(1, -1)
+    .replace(/</g, '\\u003c')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
   const tokens = {
     projectName,
     siteTitle,
-    siteTitleJs: JSON.stringify(siteTitle || 'Batfish Docs').slice(1, -1),
+    siteTitleJs,
     batfishVersion
   };
 
@@ -132,16 +139,21 @@ export function scaffoldDocsProject(
   const templateFiles = listTemplateFiles(templateDir);
   const files = ['.gitignore', ...templateFiles];
 
+  const tokenPlaceholders = Object.keys(tokens).map((token) => `{{${token}}}`);
   for (const relativePath of templateFiles) {
     const sourcePath = path.join(templateDir, ...relativePath.split('/'));
     const destinationPath = path.join(targetDir, ...relativePath.split('/'));
-    const content = fs.readFileSync(sourcePath, 'utf8');
+    const source = fs.readFileSync(sourcePath);
+    const content = source.toString('utf8');
+    // Copy files byte-for-byte unless they contain template tokens, so
+    // binary assets such as favicon.ico are not corrupted by UTF-8 decoding.
+    const output = tokenPlaceholders.some((placeholder) =>
+      content.includes(placeholder)
+    )
+      ? Buffer.from(replaceTemplateTokens(content, tokens), 'utf8')
+      : source;
     fs.mkdirSync(path.dirname(destinationPath), { recursive: true });
-    fs.writeFileSync(
-      destinationPath,
-      replaceTemplateTokens(content, tokens),
-      'utf8'
-    );
+    fs.writeFileSync(destinationPath, output);
   }
 
   fs.writeFileSync(

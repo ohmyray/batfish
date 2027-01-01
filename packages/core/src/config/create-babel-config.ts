@@ -49,28 +49,42 @@ function createBabelConfig(
     }
   }
 
+  const isVueFramework = batfishConfig.framework === 'vue';
   const presets = [
     [require.resolve('@babel/preset-env'), presetEnvOptions],
-    require.resolve('@babel/preset-react'),
-    require.resolve('@babel/preset-typescript')
+    ...(isVueFramework ? [] : [require.resolve('@babel/preset-react')]),
+    isVueFramework
+      ? [
+          require.resolve('@babel/preset-typescript'),
+          { allExtensions: true, isTSX: true }
+        ]
+      : require.resolve('@babel/preset-typescript')
   ].concat(batfishConfig.babel.presets);
 
-  const plugins: any[] = [
-    [
+  const plugins: any[] = [];
+  if (isVueFramework) {
+    // JSX and TSX in Vue framework mode compile to Vue VNodes and must not go
+    // through the React JSX transform or React-only plugins.
+    plugins.push(require.resolve('@vue/babel-plugin-jsx'));
+  } else {
+    plugins.push([
       require.resolve('@mapbox/babel-plugin-transform-jsxtreme-markdown'),
       {
         packageName: '@israyyo/batfish/modules/md',
         remarkPlugins: batfishConfig.markdown.remarkPlugins,
         rehypePlugins: batfishConfig.markdown.rehypePlugins
       }
-    ]
-  ].concat(batfishConfig.babel.plugins as any[]);
+    ]);
+  }
+  plugins.push(...(batfishConfig.babel.plugins as any[]));
 
-  if (batfishConfig.production) {
-    plugins.push('babel-plugin-transform-react-remove-prop-types');
-  } else {
-    plugins.push(require.resolve('@babel/plugin-transform-react-jsx-source'));
-    plugins.push(require.resolve('@babel/plugin-transform-react-jsx-self'));
+  if (!isVueFramework) {
+    if (batfishConfig.production) {
+      plugins.push('babel-plugin-transform-react-remove-prop-types');
+    } else {
+      plugins.push(require.resolve('@babel/plugin-transform-react-jsx-source'));
+      plugins.push(require.resolve('@babel/plugin-transform-react-jsx-self'));
+    }
   }
 
   return { presets, plugins };

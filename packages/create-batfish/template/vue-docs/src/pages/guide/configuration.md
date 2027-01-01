@@ -29,7 +29,7 @@ export default function config() {
 - `base`: serve the site under a subpath, such as `/docs`.
 - `origin`: the production origin used for the sitemap, such as `https://docs.example.com`.
 - `styles`: a list of local CSS files or remote stylesheets.
-- `framework`: sets `vue` as the page renderer. With Vue enabled, `.vue` files under `src/pages` become routes automatically.
+- `framework`: sets `vue` as the page renderer. With Vue enabled, `.vue` SFCs and `.tsx`/`.jsx` Vue JSX files under `src/pages` become routes automatically.
 - `markdown.wrapper`: the Vue component that wraps every Markdown page.
 
 See the [Batfish configuration reference](https://github.com/ohmyray/batfish/blob/main/docs/configuration.md) for all options.
@@ -47,6 +47,14 @@ const NAV_ITEMS = [
 
 Add an item to `NAV_ITEMS` when you create a new page under `src/pages/`.
 
+## Custom 404 page
+
+`src/pages/404.vue` is matched for unknown routes during development and is written to `404.html` by `batfish build`. Edit that file to change the message, links, or styling of the not-found page.
+
 ## Styling
 
 Global styles are in `src/styles.css`. The starter uses CSS custom properties for colors and supports light and dark color schemes.
+
+## Favicon and static files
+
+Non-page files under `src/pages/` are copied to the same path in the built site. The starter includes `src/pages/favicon.svg` and `src/pages/favicon.ico`; to use your own icon, replace those files or point the layout's `link` head entry at a different path with `prefixUrl()`.

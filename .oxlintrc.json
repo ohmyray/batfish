@@ -1,5 +1,10 @@
 {
-  "plugins": ["react", "node", "typescript", "import"],
+  "plugins": [
+    "react",
+    "node",
+    "typescript",
+    "import"
+  ],
   "categories": {
     "correctness": "error"
   },
@@ -36,5 +41,19 @@
     "examples/babelrc-for-tests/src/pages/index.js",
     "docs-site/dist",
     "docs-site/.batfish_tmp"
+  ],
+  "overrides": [
+    {
+      "files": [
+        "examples/vue/**/*.tsx",
+        "examples/vue/**/*.jsx",
+        "packages/create-batfish/template/vue-docs/**/*.tsx",
+        "packages/create-batfish/template/vue-docs/**/*.jsx"
+      ],
+      "rules": {
+        "react/react-in-jsx-scope": "off",
+        "react/no-unknown-property": "off"
+      }
+    }
   ]
 }

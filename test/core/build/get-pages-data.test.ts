@@ -35,6 +35,14 @@ title: Guide
 <template><main>Guide</main></template>
 `
       );
+      fs.writeFileSync(
+        path.join(tempDir, 'tsx-page.tsx'),
+        `/*---
+title: TSX page
+---*/
+export default { render: () => null };
+`
+      );
 
       const reactPages = await getPagesData(
         validateConfig({ srcDir: tempDir })
@@ -50,6 +58,10 @@ title: Guide
         description: 'Vue page description'
       });
       expect(vuePages['/guide/'].frontMatter).toEqual({ title: 'Guide' });
+      expect(vuePages['/tsx-page/'].filePath).toMatch(/tsx-page\.tsx$/);
+      expect(vuePages['/tsx-page/'].frontMatter).toEqual({
+        title: 'TSX page'
+      });
       expect(vuePages['/404/'].filePath).toMatch(
         /vue[/\\]default-not-found\.[jt]s$/
       );
