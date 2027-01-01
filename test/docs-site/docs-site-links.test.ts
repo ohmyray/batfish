@@ -146,6 +146,38 @@ describe('rehypeDocsLinks', () => {
     });
   });
 
+  test('makes wide Markdown tables keyboard-focusable for horizontal scrolling', () => {
+    const tree = {
+      type: 'root',
+      children: [
+        {
+          type: 'element',
+          tagName: 'table',
+          properties: {},
+          children: []
+        },
+        {
+          type: 'element',
+          tagName: 'div',
+          properties: {},
+          children: [
+            {
+              type: 'element',
+              tagName: 'table',
+              properties: { tabIndex: 0 },
+              children: []
+            }
+          ]
+        }
+      ]
+    };
+
+    rehypeDocsLinks()(tree);
+
+    expect(tree.children[0].properties).toEqual({ tabIndex: 0 });
+    expect(tree.children[1].children[0].properties).toEqual({ tabIndex: 0 });
+  });
+
   test('adds permalink anchors to headings with ids', () => {
     const tree = {
       type: 'root',

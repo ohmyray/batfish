@@ -178,6 +178,17 @@ function addHeadingAnchors(node: HastNode): void {
   }
 }
 
+function makeTableFocusable(node: HastNode): void {
+  if (!node || typeof node !== 'object') return;
+  if (node.tagName === 'table') {
+    if (!node.properties) node.properties = {};
+    if (node.properties.tabIndex === undefined) {
+      node.properties.tabIndex = 0;
+    }
+  }
+  if (Array.isArray(node.children)) node.children.forEach(makeTableFocusable);
+}
+
 function rewriteNode(node: HastNode, locale: Locale): void {
   if (!node || typeof node !== 'object') return;
 
@@ -213,6 +224,7 @@ export default function rehypeDocsLinks() {
         : 'en';
     removeTableOfContentsSections(tree);
     rewriteNode(tree, locale);
+    makeTableFocusable(tree);
     addHeadingAnchors(tree);
   };
 }

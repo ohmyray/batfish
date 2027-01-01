@@ -46,6 +46,20 @@ describe('docs-site theme metadata', () => {
     expect(styles).not.toContain('scroll-margin-top');
   });
 
+  test('keeps icon-only header controls named and mobile docs toolbar in a landmark', () => {
+    const chrome = readDocsSiteFile('src/components/site-chrome.tsx');
+    expect(chrome).toMatch(
+      /site-nav-link--external[\s\S]*?aria-label=\{strings\.nav\.github\}/
+    );
+    const layout = readDocsSiteFile('src/components/docs-layout.tsx');
+    expect(layout).toMatch(
+      /className="docs-mobile-bar"[\s\S]*?role="region"[\s\S]*?aria-label=\{title\}/
+    );
+    expect(readDocsSiteFile('src/styles.css')).toMatch(
+      /\.markdown-content table:focus-visible/
+    );
+  });
+
   test('follows live system color-scheme changes without overriding manual choices', () => {
     const chrome = readDocsSiteFile('src/components/site-chrome.tsx');
     expect(chrome).toContain("matchMedia('(prefers-color-scheme: dark)')");

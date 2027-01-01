@@ -400,7 +400,7 @@ export default function DocsLayout(props: DocsLayoutProps) {
           </aside>
 
           <div className="docs-main-column">
-            <div className="docs-mobile-bar">
+            <div className="docs-mobile-bar" role="region" aria-label={title}>
               <button
                 ref={menuToggleRef}
                 type="button"

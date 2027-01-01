@@ -221,6 +221,7 @@ export function SiteHeader(props: { location?: BatfishLocation }) {
             href={GITHUB_URL}
             target="_blank"
             rel="noopener noreferrer"
+            aria-label={strings.nav.github}
           >
             <GitHubIcon />
             <span>{strings.nav.github}</span>

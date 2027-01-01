@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Make the documentation site's mobile GitHub link announce its label, expose the mobile docs toolbar as a landmark, and make horizontally scrollable Markdown tables keyboard-focusable with a visible focus ring
 - Make the documentation site skip link move keyboard focus to each page's main content landmark, and add alt text to logo images in the README and documentation so generated pages always include image alternatives
 - Follow live system light/dark preference changes on the documentation site when no explicit theme is stored, while keeping manual theme choices stable
 - Fix the documentation site keeping the dark browser theme color after initial hydration and navigation, remove the duplicated sticky-header anchor offset that kept the previous table-of-contents entry active, and give the mobile search input a 44px touch target
