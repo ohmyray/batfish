@@ -1,3 +1,5 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import type {
@@ -18,6 +20,23 @@ const VUE_MARKDOWN_HINT =
 const REACT_COMPILER_HINT =
   'Install React compiler dependencies with `npm install -D @babel/preset-react @babel/plugin-transform-react-jsx-self @babel/plugin-transform-react-jsx-source babel-plugin-transform-react-remove-prop-types @mapbox/babel-plugin-transform-jsxtreme-markdown @mapbox/jsxtreme-markdown-loader`.';
 
+const VUE_COMPILER_PACKAGES = [
+  '@vue/babel-plugin-jsx',
+  '@vue/compiler-sfc',
+  'css-loader',
+  'markdown-it',
+  'vue-loader',
+  'vue-style-loader'
+];
+const REACT_COMPILER_PACKAGES = [
+  '@babel/plugin-transform-react-jsx-self',
+  '@babel/plugin-transform-react-jsx-source',
+  '@babel/preset-react',
+  '@mapbox/babel-plugin-transform-jsxtreme-markdown',
+  '@mapbox/jsxtreme-markdown-loader',
+  'babel-plugin-transform-react-remove-prop-types'
+];
+
 export interface FrameworkCompilerOptions {
   /** Override dependency resolution, primarily for tests. */
   resolve?: (name: string, searchPaths: string[]) => string;
@@ -33,6 +52,24 @@ function defaultResolve(name: string, searchPaths: string[]): string {
   } catch {
     return require.resolve(name);
   }
+}
+
+function findNearestPackageJson(filePath: string): string | undefined {
+  let directory = path.dirname(filePath);
+  while (path.basename(directory) !== 'node_modules') {
+    const candidate = path.join(directory, 'package.json');
+    if (fs.existsSync(candidate)) return candidate;
+    const parent = path.dirname(directory);
+    if (parent === directory) return undefined;
+    directory = parent;
+  }
+  return undefined;
+}
+
+export function getFrameworkCompilerFingerprint(
+  batfishConfig: BatfishConfig
+): string {
+  return createFrameworkCompiler(batfishConfig).getCacheFingerprint();
 }
 
 function getNodeModulesDirectoryFromFile(filePath: string): string {
@@ -71,6 +108,7 @@ export function createFrameworkCompiler(
   const load =
     options.load || ((resolvedPath: string) => require(resolvedPath));
   const resolved = new Map<string, string>();
+  let cacheFingerprint: string | undefined;
 
   function resolveDependency(name: string, installHint: string): string {
     const cached = resolved.get(name);
@@ -150,6 +188,46 @@ export function createFrameworkCompiler(
         '@mapbox/jsxtreme-markdown-loader',
         REACT_COMPILER_HINT
       );
+    },
+    getCacheFingerprint() {
+      if (cacheFingerprint) return cacheFingerprint;
+      const dependencyNames = Array.from(
+        new Set([
+          ...(isVueFramework ? [] : REACT_COMPILER_PACKAGES),
+          ...(usesVueCompiler ? VUE_COMPILER_PACKAGES : [])
+        ])
+      ).sort();
+      const hash = crypto.createHash('sha256');
+      hash.update('batfish-framework-compiler-v1');
+      for (const name of dependencyNames) {
+        hash.update(`\0${name}\0`);
+        let resolvedPath: string | undefined;
+        try {
+          resolvedPath = resolve(name, searchPaths);
+        } catch {
+          resolvedPath = undefined;
+        }
+        if (!resolvedPath) {
+          hash.update('missing');
+          continue;
+        }
+        hash.update(resolvedPath);
+        const packageJsonPath = findNearestPackageJson(resolvedPath);
+        if (packageJsonPath) {
+          try {
+            hash.update(fs.readFileSync(packageJsonPath));
+          } catch {
+            hash.update('package-json-unreadable');
+          }
+        }
+        try {
+          hash.update(fs.readFileSync(resolvedPath));
+        } catch {
+          hash.update('entry-unreadable');
+        }
+      }
+      cacheFingerprint = hash.digest('hex');
+      return cacheFingerprint;
     },
     getLoaderSearchDirectories() {
       const loaderFiles = [

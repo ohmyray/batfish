@@ -421,7 +421,7 @@ function createWebpackConfigBase(
           name: options.target || 'default',
           version: `${packageVersion}-${
             batfishConfig.production ? 'production' : 'development'
-          }-${getWebpackPersistentCacheFingerprint()}`,
+          }-${getWebpackPersistentCacheFingerprint()}-${framework.getCacheFingerprint()}`,
           buildDependencies: [currentFilePath],
           storage: {
             type: 'filesystem',

@@ -178,9 +178,10 @@ In Vue framework mode, `.js`, `.jsx`, `.ts`, and `.tsx` modules and SFC script b
 compiled with Babel and Vue's JSX plugin, which supports Vue JSX features such as
 component slots, `v-show`, and `v-model`. They render with Vue SSR, hydrate reactive
 state in the browser, and participate in client-side navigation like `.vue` pages. Batfish
-strips TypeScript types during compilation and does not run a type checker; configure
-`"jsx": "react-jsx"` and `"jsxImportSource": "vue"` in `tsconfig.json` for editor type
-checking.
+strips TypeScript types during compilation and does not run a type checker. The Vue
+starter includes a `tsconfig.json` with `"jsx": "preserve"` and
+`"jsxImportSource": "vue"`, plus `src/env.d.ts` declarations for `.vue` and asset
+imports; copy those settings into your project for editor type checking.
 
 Vue projects need `vue`, `@vue/server-renderer`, `vue-loader`, `@vue/compiler-sfc`,
 `vue-style-loader`, `css-loader`, `@vue/babel-plugin-jsx`, and `markdown-it` installed.

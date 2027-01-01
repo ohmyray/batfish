@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'node:url';
 import { hashStable } from '../../shared/utils/stable-hash';
+import { getFrameworkCompilerFingerprint } from '../../config/framework-compiler';
 import { getWebpackPersistentCacheFingerprint } from '../../webpack/cache/persistent-cache-fingerprint';
 import type { BatfishRouteManifestEntry } from '../pages/route-manifest';
 
@@ -195,7 +196,9 @@ export function computePageCacheKeys(
   const sharedKey = hashStable({
     version: CACHE_VERSION,
     packageVersion: getPackageVersion(),
-    runtimeFingerprint: getWebpackPersistentCacheFingerprint(),
+    runtimeFingerprint: `${getWebpackPersistentCacheFingerprint()}-${getFrameworkCompilerFingerprint(
+      batfishConfig
+    )}`,
     config: batfishConfig,
     outDir: path.resolve(batfishConfig.outDir),
     base: batfishConfig.base,

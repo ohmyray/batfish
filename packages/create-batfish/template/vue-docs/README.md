@@ -94,9 +94,10 @@ export default defineComponent({
 });
 ```
 
-For editor type checking, configure `tsconfig.json` with
-`"jsx": "react-jsx"` and `"jsxImportSource": "vue"`. Batfish itself strips TypeScript
-types during compilation and does not run a type checker.
+For editor type checking, the starter includes a `tsconfig.json` with
+`"jsx": "preserve"` and `"jsxImportSource": "vue"`, plus `src/env.d.ts` declarations
+for `.vue`, `.svg`, and `.ico` imports. Batfish compiles TSX with its Vue JSX Babel
+plugin and strips TypeScript types during compilation, so it does not run a type checker.
 
 ## Styling Vue pages
 

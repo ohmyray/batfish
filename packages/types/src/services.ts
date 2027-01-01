@@ -107,6 +107,12 @@ export interface BatfishFrameworkContract {
   resolveJsxtremeMarkdownLoader(): string;
   /** Directories contributing loader resolution for the active framework. */
   getLoaderSearchDirectories(): string[];
+  /**
+   * Fingerprint of the resolved framework compiler packages (package metadata
+   * and entry files), used to invalidate persistent and HTML caches when
+   * optional compiler dependencies change version without a Batfish release.
+   */
+  getCacheFingerprint(): string;
 }
 
 /** Contract for lazily loaded Rspack configuration and compilation (`batfishWebpack`). */

@@ -97,4 +97,8 @@ export default class BatfishFramework
   getLoaderSearchDirectories(): string[] {
     return this.getCompiler().getLoaderSearchDirectories();
   }
+
+  getCacheFingerprint(): string {
+    return this.getCompiler().getCacheFingerprint();
+  }
 }

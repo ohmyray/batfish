@@ -507,7 +507,7 @@ Cordis context 上暴露的服务契约与应用句柄。
 
 ### `BatfishFrameworkContract`
 
-框架编译依赖解析服务（`batfishFramework`）契约：暴露当前 `framework`、`isVueFramework`、`usesVueCompiler`，并按需从项目解析 React/Vue 编译所需的可选依赖（`resolveVueLoader`、`resolveVueBabelJsxPlugin`、`resolveReactBabelPreset`、`resolveJsxtremeMarkdownLoader` 等）及 loader 查找目录。
+框架编译依赖解析服务（`batfishFramework`）契约：暴露当前 `framework`、`isVueFramework`、`usesVueCompiler`，并按需从项目解析 React/Vue 编译所需的可选依赖（`resolveVueLoader`、`resolveVueBabelJsxPlugin`、`resolveReactBabelPreset`、`resolveJsxtremeMarkdownLoader` 等）及 loader 查找目录；`getCacheFingerprint` 返回已解析框架编译包（包元数据与入口文件）的指纹，用于可选编译依赖升级时自动失效持久化与 HTML 缓存。
 
 ### `BatfishWebpackContract`
 

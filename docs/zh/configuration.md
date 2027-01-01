@@ -122,8 +122,9 @@ export default defineComponent({
 Vue 框架模式下，`.js`、`.jsx`、`.ts`、`.tsx` 模块以及 SFC 脚本块均通过 Babel 和
 Vue JSX 插件编译，支持组件插槽、`v-show`、`v-model` 等 Vue JSX 特性；它们同样使用
 Vue SSR 渲染、在浏览器中 hydrate 响应式状态，并像 `.vue` 页面一样参与客户端导航。
-Batfish 在编译时去除 TypeScript 类型，不会单独运行类型检查器；如需编辑器类型检查，
-可在 `tsconfig.json` 中配置 `"jsx": "react-jsx"` 与 `"jsxImportSource": "vue"`。
+Batfish 在编译时去除 TypeScript 类型，不会单独运行类型检查器。Vue 脚手架自带配置了
+`"jsx": "preserve"` 与 `"jsxImportSource": "vue"` 的 `tsconfig.json`，并提供
+`src/env.d.ts` 声明 `.vue` 与资源导入；在项目中沿用这些设置即可获得编辑器类型检查。
 
 Vue 项目需要安装 `vue`、`@vue/server-renderer`、`vue-loader`、`@vue/compiler-sfc`、
 `vue-style-loader`、`css-loader`、`@vue/babel-plugin-jsx` 与 `markdown-it`；

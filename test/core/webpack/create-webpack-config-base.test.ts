@@ -94,8 +94,12 @@ describe('createWebpackConfigBase', () => {
       name: 'browser'
     });
     expect(devConfig.cache.version).not.toBe(prodConfig.cache.version);
-    expect(devConfig.cache.version).toMatch(/-development-[0-9a-f]{64}$/);
-    expect(prodConfig.cache.version).toMatch(/-production-[0-9a-f]{64}$/);
+    expect(devConfig.cache.version).toMatch(
+      /-development-[0-9a-f]{64}-[0-9a-f]{64}$/
+    );
+    expect(prodConfig.cache.version).toMatch(
+      /-production-[0-9a-f]{64}-[0-9a-f]{64}$/
+    );
     expect(devConfig.cache.buildDependencies).toHaveLength(1);
     expect(devConfig.cache.storage).toEqual({
       type: 'filesystem',

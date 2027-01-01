@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import type { BatfishConfig } from '@israyyo/batfish-types';
 import { createFrameworkCompiler } from '../../../packages/core/src/config/framework-compiler';
@@ -70,6 +72,73 @@ describe('createFrameworkCompiler', () => {
           name.includes('react') || name.includes('jsxtreme-markdown-loader')
       )
     ).toBe(false);
+  });
+
+  test('fingerprints only the active framework compiler packages and changes with versions', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'batfish-fingerprint-'));
+    const vuePackages = [
+      '@vue/babel-plugin-jsx',
+      '@vue/compiler-sfc',
+      'css-loader',
+      'markdown-it',
+      'vue-loader',
+      'vue-style-loader'
+    ];
+    for (const name of vuePackages) {
+      const directory = path.join(root, 'node_modules', name);
+      fs.mkdirSync(directory, { recursive: true });
+      fs.writeFileSync(
+        path.join(directory, 'package.json'),
+        JSON.stringify({ name, version: '1.0.0', main: 'index.js' })
+      );
+      fs.writeFileSync(path.join(directory, 'index.js'), 'module.exports = 1;');
+    }
+    const resolved: string[] = [];
+    const resolve = (name: string) => {
+      resolved.push(name);
+      if (!vuePackages.includes(name)) {
+        throw new Error(`Unexpected dependency: ${name}`);
+      }
+      return path.join(root, 'node_modules', name, 'index.js');
+    };
+    const createVueCompiler = () =>
+      createFrameworkCompiler(createConfig({ framework: 'vue' }), { resolve });
+
+    try {
+      const first = createVueCompiler().getCacheFingerprint();
+      expect(first).toMatch(/^[a-f0-9]{64}$/);
+      expect(resolved).toEqual([...vuePackages].sort());
+      expect(createVueCompiler().getCacheFingerprint()).toBe(first);
+
+      const loaderPackage = path.join(
+        root,
+        'node_modules',
+        'vue-loader',
+        'package.json'
+      );
+      fs.writeFileSync(
+        loaderPackage,
+        JSON.stringify({
+          name: 'vue-loader',
+          version: '2.0.0',
+          main: 'index.js'
+        })
+      );
+      expect(createVueCompiler().getCacheFingerprint()).not.toBe(first);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test('fingerprints missing compiler dependencies without throwing', () => {
+    const compiler = createFrameworkCompiler(createConfig(), {
+      resolve() {
+        throw new Error('missing');
+      }
+    });
+    const fingerprint = compiler.getCacheFingerprint();
+    expect(fingerprint).toMatch(/^[a-f0-9]{64}$/);
+    expect(compiler.getCacheFingerprint()).toBe(fingerprint);
   });
 
   test('never resolves React or jsxtreme dependencies for Vue loader directories', () => {

@@ -7,6 +7,8 @@
 - Include the required framework compiler packages in the generated React and Vue starters
 - Extend browser E2E coverage to Vue SFC hydration, TSX, SPA navigation, scoped styles, 404, mobile layout, and Vue islands prop sync
 - Limit browser E2E and performance budget CI steps to Ubuntu and avoid rebuilding packages twice in the documentation CI step
+- Add a Vue-ready `tsconfig.json` and `src/env.d.ts` module declarations to the Vue docs starter and document the included editor type-checking setup
+- Include resolved framework compiler package fingerprints in persistent, HTML, and build-state cache keys so upgrading optional React or Vue compiler dependencies invalidates caches automatically
 
 ## 3.2.0
 

@@ -235,7 +235,34 @@ describe('create-batfish', () => {
     expect(result.files).toContain('src/pages/index.md');
     expect(result.files).toContain('src/pages/favicon.svg');
     expect(result.files).toContain('src/pages/favicon.ico');
+    expect(result.files).toContain('tsconfig.json');
+    expect(result.files).toContain('src/env.d.ts');
     expect(result.files).not.toContain('src/components/docs-layout.jsx');
+
+    const tsconfig = JSON.parse(
+      fs.readFileSync(path.join(targetDir, 'tsconfig.json'), 'utf8')
+    );
+    expect(tsconfig.compilerOptions).toMatchObject({
+      jsx: 'preserve',
+      jsxImportSource: 'vue',
+      moduleResolution: 'Bundler',
+      strict: true,
+      noEmit: true
+    });
+    expect(tsconfig.include).toEqual(
+      expect.arrayContaining([
+        'src/**/*.ts',
+        'src/**/*.tsx',
+        'src/**/*.d.ts',
+        'src/**/*.vue'
+      ])
+    );
+    const envDeclarations = fs.readFileSync(
+      path.join(targetDir, 'src/env.d.ts'),
+      'utf8'
+    );
+    expect(envDeclarations).toContain("declare module '*.vue'");
+    expect(envDeclarations).toContain("declare module '*.svg'");
 
     const faviconIco = fs.readFileSync(
       path.join(targetDir, 'src/pages/favicon.ico')

@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'node:url';
 import { hashStable } from '../../shared/utils/stable-hash';
+import { getFrameworkCompilerFingerprint } from '../../config/framework-compiler';
 import { getWebpackPersistentCacheFingerprint } from '../../webpack/cache/persistent-cache-fingerprint';
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -88,11 +89,16 @@ function getBuildStatePath(batfishConfig: BatfishConfig): string {
   );
 }
 
-function computeConfigKey(rawConfig: unknown): string {
+function computeConfigKey(
+  rawConfig: unknown,
+  batfishConfig: BatfishConfig
+): string {
   return hashStable({
     version: BUILD_STATE_VERSION,
     packageVersion: getPackageVersion(),
-    runtimeFingerprint: getWebpackPersistentCacheFingerprint(),
+    runtimeFingerprint: `${getWebpackPersistentCacheFingerprint()}-${getFrameworkCompilerFingerprint(
+      batfishConfig
+    )}`,
     rawConfig
   });
 }
@@ -436,7 +442,7 @@ export async function checkBuildState(
   if (!batfishConfig.incremental) {
     return { upToDate: false, canDeferStatic: false, canReuseClient: false };
   }
-  if (state.configKey !== computeConfigKey(rawConfig)) {
+  if (state.configKey !== computeConfigKey(rawConfig, batfishConfig)) {
     return { upToDate: false, canDeferStatic: false, canReuseClient: false };
   }
   const snapshots = await computeSourceSnapshots(
@@ -567,7 +573,7 @@ export async function saveBuildState(
     }
     const state: BuildState = {
       version: BUILD_STATE_VERSION,
-      configKey: computeConfigKey(rawConfig),
+      configKey: computeConfigKey(rawConfig, batfishConfig),
       sourceSnapshot: snapshots.sourceSnapshot,
       pagesSnapshot: snapshots.pagesSnapshot,
       deferEligibleSnapshot: snapshots.deferEligibleSnapshot,

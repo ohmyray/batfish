@@ -1008,6 +1008,7 @@ Contract for framework compiler dependency resolution (`batfishFramework`).
 | `resolveJsxtremeBabelPlugin` | `resolveJsxtremeBabelPlugin(): string` | Resolve `@mapbox/babel-plugin-transform-jsxtreme-markdown` from the project. |
 | `resolveJsxtremeMarkdownLoader` | `resolveJsxtremeMarkdownLoader(): string` | Resolve `@mapbox/jsxtreme-markdown-loader` from the project. |
 | `getLoaderSearchDirectories` | `getLoaderSearchDirectories(): string[]` | Directories contributing loader resolution for the active framework. |
+| `getCacheFingerprint` | `getCacheFingerprint(): string` | Fingerprint of the resolved framework compiler packages (package metadata and entry files), used to invalidate persistent and HTML caches when optional compiler dependencies change version without a Batfish release. |
 
 ### `BatfishWebpackContract`
 
