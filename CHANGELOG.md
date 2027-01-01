@@ -1,10 +1,12 @@
 # Changelog
 
-## Unreleased
+## 3.2.0
 
 - Add optional Vue renderer support with `framework: 'vue'`: Vue single-file component pages with HTML-comment front matter, Vue SSR and client-side hydration, Vue Markdown layout via `markdown.wrapper`, and `useBatfishHead` for document head management
 - Add the Vue docs starter to `create-batfish` via `--vue` / `--framework vue`, including a Vue SFC docs layout and an example `.vue` page
 - Add Vue SFC islands for React sites via `vue: { islands: true }` and `VueIsland` from `@israyyo/batfish/modules/vue-island`
+- Add Vue JSX/TSX support in Vue mode: `.tsx`, `.jsx`, `.ts`, and `.js` pages/components plus Vue SFC script blocks compile with Babel and `@vue/babel-plugin-jsx`
+- Fix `useBatfishHead` so page-level hooks take precedence over layout hooks and head state stays correct across client-side navigation
 - Keep React as the default renderer and mark Vue peer dependencies optional so React projects do not install Vue
 - Add runnable `examples/vue` and `examples/vue-islands` examples and smoke-build them in CI
 - Fix Vue Markdown layouts receiving `frontMatter.headings` when rendered by the page module
