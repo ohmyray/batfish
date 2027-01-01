@@ -23,7 +23,10 @@ function replaceRoot(value: string) {
 }
 
 function normalizeString(value: string) {
-  return replaceRoot(normalizeSeparators(value));
+  return replaceRoot(normalizeSeparators(value)).replace(
+    /^file:\/\/\/<PROJECT_ROOT>/,
+    'file://<PROJECT_ROOT>'
+  );
 }
 
 function normalizeRegExp(value: RegExp) {

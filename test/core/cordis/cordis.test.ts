@@ -16,6 +16,7 @@ import {
   BatfishWatcher,
   BatfishBabelrc
 } from '../../../packages/core/src/cordis/index';
+import path from 'path';
 import constants from '../../../packages/core/src/shared/constants';
 import validateConfig from '../../../packages/core/src/config/validate-config';
 import { asMock } from '../../test-util/mock';
@@ -127,7 +128,9 @@ describe('Cordis runtime', () => {
     expect(app.ctx.batfishWatcher).toBeInstanceOf(BatfishWatcher);
     expect(app.ctx.batfishBabelrc).toBeInstanceOf(BatfishBabelrc);
     expect(app.ctx.batfishConfig.projectDirectory).toBe('/mock/project');
-    expect(app.ctx.batfishConfig.assetsDirectory).toBe('/mock/output/assets');
+    expect(app.ctx.batfishConfig.assetsDirectory).toBe(
+      path.join('/mock/output', 'assets')
+    );
     expect(app.ctx.batfishConfig.shouldInlineCss).toBe(false);
 
     await app.dispose();

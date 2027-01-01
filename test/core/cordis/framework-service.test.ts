@@ -34,7 +34,7 @@ describe('BatfishFramework Cordis service', () => {
     expect(framework.framework).toBe('vue');
     expect(framework.isVueFramework).toBe(true);
     expect(framework.usesVueCompiler).toBe(true);
-    expect(framework.resolveVueBabelJsxPlugin()).toContain(
+    expect(framework.resolveVueBabelJsxPlugin().replace(/\\/g, '/')).toContain(
       '@vue/babel-plugin-jsx'
     );
     expect(framework.loadVueLoaderPlugin()).toBeTypeOf('function');

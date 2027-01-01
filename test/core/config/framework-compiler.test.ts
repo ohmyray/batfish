@@ -235,20 +235,23 @@ describe('createFrameworkCompiler', () => {
   });
 
   test('resolves compiler packages installed in the workspace', () => {
+    const normalizePath = (value: string) => value.replace(/\\/g, '/');
     const reactCompiler = createFrameworkCompiler(createConfig());
-    expect(reactCompiler.resolveReactBabelPreset()).toContain(
+    expect(normalizePath(reactCompiler.resolveReactBabelPreset())).toContain(
       '@babel/preset-react'
     );
-    expect(reactCompiler.resolveJsxtremeMarkdownLoader()).toContain(
-      '@mapbox/jsxtreme-markdown-loader'
-    );
+    expect(
+      normalizePath(reactCompiler.resolveJsxtremeMarkdownLoader())
+    ).toContain('@mapbox/jsxtreme-markdown-loader');
 
     const vueCompiler = createFrameworkCompiler(
       createConfig({ framework: 'vue' })
     );
-    expect(vueCompiler.resolveVueBabelJsxPlugin()).toContain(
+    expect(normalizePath(vueCompiler.resolveVueBabelJsxPlugin())).toContain(
       '@vue/babel-plugin-jsx'
     );
-    expect(vueCompiler.resolveVueMarkdownIt()).toContain('markdown-it');
+    expect(normalizePath(vueCompiler.resolveVueMarkdownIt())).toContain(
+      'markdown-it'
+    );
   });
 });

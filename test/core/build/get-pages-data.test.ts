@@ -8,6 +8,7 @@ import validateConfig from '../../../packages/core/src/config/validate-config';
 
 describe('getPagesData', () => {
   const fixtureDir = path.join(__dirname, '../../fixtures/get-pages-data');
+  const toPosixPath = (value: string) => value.replace(/\\/g, '/');
   test('discovers Vue SFC pages only when framework is vue', async () => {
     const tempDir = fs.mkdtempSync(
       path.join(os.tmpdir(), 'batfish-vue-pages-')
@@ -76,7 +77,9 @@ export default { render: () => null };
     });
     return getPagesData(config).then((result) => {
       expect(result['/']).not.toBeUndefined();
-      expect(result['/'].filePath).toMatch(/get-pages-data\/index\.js$/);
+      expect(toPosixPath(result['/'].filePath)).toMatch(
+        /get-pages-data\/index\.js$/
+      );
     });
   });
 
@@ -86,7 +89,7 @@ export default { render: () => null };
     });
     return getPagesData(config).then((result) => {
       expect(result['/about/']).not.toBeUndefined();
-      expect(result['/about/'].filePath).toMatch(
+      expect(toPosixPath(result['/about/'].filePath)).toMatch(
         /get-pages-data\/about\/index\.js$/
       );
     });
@@ -98,7 +101,7 @@ export default { render: () => null };
     });
     return getPagesData(config).then((result) => {
       expect(result['/work/animals/horses/ed/']).not.toBeUndefined();
-      expect(result['/work/animals/horses/ed/'].filePath).toMatch(
+      expect(toPosixPath(result['/work/animals/horses/ed/'].filePath)).toMatch(
         /get-pages-data\/work\/animals\/horses\/ed\.js$/
       );
     });
@@ -110,7 +113,7 @@ export default { render: () => null };
     });
     return getPagesData(config).then((result) => {
       expect(result['/about/team/']).not.toBeUndefined();
-      expect(result['/about/team/'].filePath).toMatch(
+      expect(toPosixPath(result['/about/team/'].filePath)).toMatch(
         /get-pages-data\/about\/team\/index\.md$/
       );
     });
@@ -122,7 +125,7 @@ export default { render: () => null };
     });
     return getPagesData(config).then((result) => {
       expect(result['/about/security/']).not.toBeUndefined();
-      expect(result['/about/security/'].filePath).toMatch(
+      expect(toPosixPath(result['/about/security/'].filePath)).toMatch(
         /get-pages-data\/about\/security\.md$/
       );
     });
@@ -134,7 +137,7 @@ export default { render: () => null };
     });
     return getPagesData(config).then((result) => {
       expect(result['/about/widget/']).not.toBeUndefined();
-      expect(result['/about/widget/'].filePath).toMatch(
+      expect(toPosixPath(result['/about/widget/'].filePath)).toMatch(
         /get-pages-data\/about\/widget\.jsx$/
       );
       expect(result['/about/widget/'].frontMatter).toEqual({
@@ -149,7 +152,7 @@ export default { render: () => null };
     });
     return getPagesData(config).then((result) => {
       expect(result['/typescript/']).not.toBeUndefined();
-      expect(result['/typescript/'].filePath).toMatch(
+      expect(toPosixPath(result['/typescript/'].filePath)).toMatch(
         /get-pages-data\/typescript\/index\.tsx$/
       );
       expect(result['/typescript/'].frontMatter).toEqual({
@@ -164,7 +167,7 @@ export default { render: () => null };
     });
     return getPagesData(config).then((result) => {
       expect(result['/typescript/guide/']).not.toBeUndefined();
-      expect(result['/typescript/guide/'].filePath).toMatch(
+      expect(toPosixPath(result['/typescript/guide/'].filePath)).toMatch(
         /get-pages-data\/typescript\/guide\.ts$/
       );
       expect(result['/typescript/guide/'].frontMatter).toEqual({
@@ -180,7 +183,7 @@ export default { render: () => null };
     });
     return getPagesData(config).then((result) => {
       expect(result['/foo/about/']).not.toBeUndefined();
-      expect(result['/foo/about/'].filePath).toMatch(
+      expect(toPosixPath(result['/foo/about/'].filePath)).toMatch(
         /get-pages-data\/about\/index\.js$/
       );
     });
@@ -193,9 +196,9 @@ export default { render: () => null };
     });
     return getPagesData(config).then((result) => {
       expect(result['/foo/work/animals/horses/ed/']).not.toBeUndefined();
-      expect(result['/foo/work/animals/horses/ed/'].filePath).toMatch(
-        /get-pages-data\/work\/animals\/horses\/ed\.js$/
-      );
+      expect(
+        toPosixPath(result['/foo/work/animals/horses/ed/'].filePath)
+      ).toMatch(/get-pages-data\/work\/animals\/horses\/ed\.js$/);
     });
   });
 
@@ -206,7 +209,7 @@ export default { render: () => null };
     });
     return getPagesData(config).then((result) => {
       expect(result['/foo/about/team/']).not.toBeUndefined();
-      expect(result['/foo/about/team/'].filePath).toMatch(
+      expect(toPosixPath(result['/foo/about/team/'].filePath)).toMatch(
         /get-pages-data\/about\/team\/index\.md$/
       );
     });
@@ -219,7 +222,7 @@ export default { render: () => null };
     });
     return getPagesData(config).then((result) => {
       expect(result['/foo/about/security/']).not.toBeUndefined();
-      expect(result['/foo/about/security/'].filePath).toMatch(
+      expect(toPosixPath(result['/foo/about/security/'].filePath)).toMatch(
         /get-pages-data\/about\/security\.md$/
       );
     });
@@ -232,7 +235,9 @@ export default { render: () => null };
     });
     return getPagesData(config).then((result) => {
       expect(result['/']).not.toBeUndefined();
-      expect(result['/'].filePath).toMatch(/get-pages-data\/index\.js$/);
+      expect(toPosixPath(result['/'].filePath)).toMatch(
+        /get-pages-data\/index\.js$/
+      );
     });
   });
 
@@ -397,7 +402,7 @@ export default { render: () => null };
     return getPagesData(config).then((result) => {
       expect(result['/404/']).not.toBeUndefined();
       expect(result['/404/'].is404).toBe(true);
-      expect(result['/404/'].filePath).toMatch(
+      expect(toPosixPath(result['/404/'].filePath)).toMatch(
         /default-not-found\.(ts|tsx|js)$/
       );
     });
@@ -411,7 +416,7 @@ export default { render: () => null };
     return getPagesData(config).then((result) => {
       expect(result['/foo/404/']).not.toBeUndefined();
       expect(result['/foo/404/'].is404).toBe(true);
-      expect(result['/foo/404/'].filePath).toMatch(
+      expect(toPosixPath(result['/foo/404/'].filePath)).toMatch(
         /default-not-found\.(ts|tsx|js)$/
       );
     });
@@ -448,7 +453,7 @@ export default { render: () => null };
       expect(result['/404/'].filePath).not.toMatch(
         /default-not-found\.(ts|tsx|js)$/
       );
-      expect(result['/404/'].filePath).toMatch(
+      expect(toPosixPath(result['/404/'].filePath)).toMatch(
         /get-pages-data-404-js\/404\.js$/
       );
       expect(result['/404/'].frontMatter).toEqual({
@@ -468,7 +473,7 @@ export default { render: () => null };
       expect(result['/foo/bar/404/'].filePath).not.toMatch(
         /default-not-found\.(ts|tsx|js)$/
       );
-      expect(result['/foo/bar/404/'].filePath).toMatch(
+      expect(toPosixPath(result['/foo/bar/404/'].filePath)).toMatch(
         /get-pages-data-404-js\/404\.js$/
       );
       expect(result['/foo/bar/404/'].frontMatter).toEqual({
@@ -487,7 +492,7 @@ export default { render: () => null };
       expect(result['/404/'].filePath).not.toMatch(
         /default-not-found\.(ts|tsx|js)$/
       );
-      expect(result['/404/'].filePath).toMatch(
+      expect(toPosixPath(result['/404/'].filePath)).toMatch(
         /get-pages-data-404-md\/404\.md$/
       );
       expect(result['/404/'].frontMatter).toEqual({

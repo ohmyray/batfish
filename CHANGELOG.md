@@ -7,6 +7,7 @@
 - Fix documentation site links: prefix root-relative links with the deployment base, point repository-only docs and package paths to GitHub, and make the localized 404 language switch target a valid route
 - Extract Vue SFC `<style>` blocks (including scoped styles) into the production stylesheet so server-rendered pages and Vue islands are styled before hydration and without JavaScript
 - Fix generated API documentation checks on Windows CRLF checkouts by normalizing source and existing Markdown line endings
+- Make the unit test suite path-portable on Windows by normalizing path separators, file URLs, and snapshot expectations
 - Move framework-specific React and Vue compiler packages out of core dependencies into optional peers, resolved lazily through the new `batfishFramework` Cordis service with clear missing-package errors
 - Include the required framework compiler packages in the generated React and Vue starters
 - Extend browser E2E coverage to Vue SFC hydration, TSX, SPA navigation, scoped styles, 404, mobile layout, and Vue islands prop sync

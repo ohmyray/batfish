@@ -95,13 +95,14 @@ describe('createBabelConfig', () => {
         actual.plugins.some(
           (plugin: any) =>
             typeof plugin === 'string' &&
-            plugin.includes('@vue/babel-plugin-jsx')
+            plugin.replace(/\\/g, '/').includes('@vue/babel-plugin-jsx')
         )
       ).toBe(true);
       expect(
         actual.plugins.some(
           (plugin: any) =>
-            typeof plugin === 'string' && plugin.endsWith('/custom/vue-plugin')
+            typeof plugin === 'string' &&
+            plugin.replace(/\\/g, '/').endsWith('/custom/vue-plugin')
         )
       ).toBe(true);
       expect(
