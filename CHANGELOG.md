@@ -4,6 +4,7 @@
 
 - Server-render `VueIsland` components during React static builds and hydrate the captured markup on the client instead of rendering an empty container
 - Show an accurate ready message and built-files path when previewing production output with `batfish serve-static`
+- Fix documentation site links: prefix root-relative links with the deployment base, point repository-only docs and package paths to GitHub, and make the localized 404 language switch target a valid route
 - Extract Vue SFC `<style>` blocks (including scoped styles) into the production stylesheet so server-rendered pages and Vue islands are styled before hydration and without JavaScript
 - Fix generated API documentation checks on Windows CRLF checkouts by normalizing source and existing Markdown line endings
 - Move framework-specific React and Vue compiler packages out of core dependencies into optional peers, resolved lazily through the new `batfishFramework` Cordis service with clear missing-package errors

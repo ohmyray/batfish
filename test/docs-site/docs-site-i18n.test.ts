@@ -140,6 +140,12 @@ describe('docs-site i18n locale helpers', () => {
       )
     ).toBe('/batfish/api/types/#枚举');
     expect(languageSwitchHref(undefined, 'zh')).toBe('/batfish/zh/');
+    expect(languageSwitchHref({ pathname: '/404/' }, 'zh')).toBe(
+      '/batfish/zh/'
+    );
+    expect(languageSwitchHref({ pathname: '/batfish/zh/404/' }, 'en')).toBe(
+      '/batfish/'
+    );
     expect(
       languageSwitchHref(
         { pathname: '/zh/configuration/', search: '?q=1', hash: '#sitemap' },
@@ -266,8 +272,12 @@ describe('localized docs link rewriting', () => {
       'https://example.com/docs/intro.md'
     );
     expect(rewriteDocsUrl('/zh/configuration/', 'zh')).toBe(
-      '/zh/configuration/'
+      '/batfish/zh/configuration/'
     );
+    expect(rewriteDocsUrl('/zh/configuration/#styles', 'zh')).toBe(
+      '/batfish/zh/configuration/#styles'
+    );
+    expect(rewriteDocsUrl('/api/types/', 'zh')).toBe('/batfish/api/types/');
     expect(rewriteDocsUrl('#local-section', 'zh')).toBe('#local-section');
   });
 

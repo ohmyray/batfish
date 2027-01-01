@@ -1,12 +1,24 @@
 import path from 'node:path';
-import { localizePath, type Locale } from './i18n.ts';
+import { localizePath, prependSiteBasePath, type Locale } from './i18n.ts';
 import { siteAssetPath } from './site-meta.ts';
 
-const GITHUB_EXAMPLES_BASE =
-  'https://github.com/ohmyray/batfish/tree/main/examples';
+const GITHUB_REPOSITORY_BASE = 'https://github.com/ohmyray/batfish';
+const GITHUB_EXAMPLES_BASE = `${GITHUB_REPOSITORY_BASE}/tree/main/examples`;
+const GITHUB_BLOB_BASE = `${GITHUB_REPOSITORY_BASE}/blob/main`;
+const GITHUB_TREE_BASE = `${GITHUB_REPOSITORY_BASE}/tree/main`;
 
 const EXTERNAL_URL_PATTERN = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
 const ASSET_PATTERN = /\.(?:png|jpe?g|gif|svg|webp|ico)$/i;
+const SITE_PAGE_SLUGS = new Set([
+  'overview',
+  'configuration',
+  'cli',
+  'advanced-usage',
+  'batfish-modules',
+  'node-api',
+  'architecture',
+  'q-and-a'
+]);
 
 /**
  * Rewrite links copied from the repository's Markdown docs into routes served
@@ -33,6 +45,10 @@ export function rewriteDocsUrl(input: string, locale: Locale = 'en'): string {
 
   const normalizedPathname = pathname.replace(/\\/g, '/');
 
+  if (normalizedPathname.startsWith('/')) {
+    return `${prependSiteBasePath(normalizedPathname)}${suffix}`;
+  }
+
   if (normalizedPathname.includes('examples/')) {
     const examplesIndex = normalizedPathname.indexOf('examples/');
     const examplePath = normalizedPathname
@@ -42,6 +58,17 @@ export function rewriteDocsUrl(input: string, locale: Locale = 'en'): string {
   }
 
   const basename = path.posix.basename(normalizedPathname);
+
+  const adrMatch = normalizedPathname.match(/(?:^|\/)adr\/([^/]+\.md)$/);
+  if (adrMatch) {
+    return `${GITHUB_BLOB_BASE}/docs/adr/${adrMatch[1]}${suffix}`;
+  }
+  if (basename === 'glossary.md') {
+    return `${GITHUB_BLOB_BASE}/docs/glossary.md${suffix}`;
+  }
+  if (basename === 'documentation.yml') {
+    return `${GITHUB_BLOB_BASE}/docs/documentation.yml${suffix}`;
+  }
 
   if (basename.endsWith('.md')) {
     const slug = basename.slice(0, -3).toLowerCase();
@@ -54,11 +81,27 @@ export function rewriteDocsUrl(input: string, locale: Locale = 'en'): string {
     if (normalizedPathname.endsWith('api/types.md')) {
       return `${localizePath('/api/types/', locale)}${suffix}`;
     }
-    return `${localizePath(`/${slug}/`, locale)}${suffix}`;
+    if (SITE_PAGE_SLUGS.has(slug)) {
+      return `${localizePath(`/${slug}/`, locale)}${suffix}`;
+    }
+    const docsIndex = normalizedPathname.lastIndexOf('docs/');
+    const repoPath =
+      docsIndex === -1
+        ? `docs/${basename}`
+        : normalizedPathname.slice(docsIndex);
+    return `${GITHUB_BLOB_BASE}/${repoPath}${suffix}`;
   }
 
   if (ASSET_PATTERN.test(basename)) {
     return `${siteAssetPath(basename)}${suffix}`;
+  }
+
+  const packagesIndex = normalizedPathname.indexOf('packages/');
+  if (packagesIndex !== -1 && !path.posix.extname(normalizedPathname)) {
+    const repoPath = normalizedPathname
+      .slice(packagesIndex)
+      .replace(/^\/+|\/+$/g, '');
+    return `${GITHUB_TREE_BASE}/${repoPath}${suffix}`;
   }
 
   return input;

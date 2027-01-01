@@ -41,6 +41,29 @@ describe('rewriteDocsUrl', () => {
     expect(rewriteDocsUrl('examples/basic#setup')).toBe(
       'https://github.com/ohmyray/batfish/tree/main/examples/basic#setup'
     );
+    expect(rewriteDocsUrl('packages/create-batfish')).toBe(
+      'https://github.com/ohmyray/batfish/tree/main/packages/create-batfish'
+    );
+  });
+
+  test('points repository-only docs at GitHub', () => {
+    expect(rewriteDocsUrl('./glossary.md')).toBe(
+      'https://github.com/ohmyray/batfish/blob/main/docs/glossary.md'
+    );
+    expect(rewriteDocsUrl('./documentation.yml')).toBe(
+      'https://github.com/ohmyray/batfish/blob/main/docs/documentation.yml'
+    );
+    expect(rewriteDocsUrl('./adr/0001-rspack-bridge-tap-untap.md')).toBe(
+      'https://github.com/ohmyray/batfish/blob/main/docs/adr/0001-rspack-bridge-tap-untap.md'
+    );
+  });
+
+  test('prefixes root-relative site links with the deployment base', () => {
+    expect(rewriteDocsUrl('/zh/configuration/#styles')).toBe(
+      '/batfish/zh/configuration/#styles'
+    );
+    expect(rewriteDocsUrl('/api/types/')).toBe('/batfish/api/types/');
+    expect(rewriteDocsUrl('/batfish/zh/cli/')).toBe('/batfish/zh/cli/');
   });
 
   test('leaves external, anchor, and interpolation URLs untouched', () => {

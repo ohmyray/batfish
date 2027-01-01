@@ -56,7 +56,7 @@ function stripSiteBasePath(pathname: string): string {
   return path;
 }
 
-function prependSiteBasePath(pathname: string): string {
+export function prependSiteBasePath(pathname: string): string {
   if (!NORMALIZED_SITE_BASE_PATH) return pathname;
   const base = `/${NORMALIZED_SITE_BASE_PATH}`;
   if (pathname === base || pathname.startsWith(`${base}/`)) return pathname;
@@ -109,6 +109,10 @@ export function languageSwitchHref(
   location: { pathname?: string; search?: string; hash?: string } | undefined,
   targetLocale: Locale
 ): string {
+  const pathname = stripLocalePrefix(location && location.pathname);
+  if (pathname === '/404/' || pathname === '/404') {
+    return localizePath('/', targetLocale);
+  }
   return localizeLocationPath(location, targetLocale);
 }
 
