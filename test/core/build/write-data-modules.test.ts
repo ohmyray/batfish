@@ -15,7 +15,9 @@ describe('writeDataModules', () => {
     batfishConfig: Partial<BatfishConfig>,
     siteData?: any
   ): Promise<Map<string, any>> => {
-    const directory = tempy.directory();
+    // Expand Windows 8.3 short paths (for example RUNNER~1 in CI) so Vite
+    // module loading sees the same canonical path as the filesystem.
+    const directory = fs.realpathSync.native(tempy.directory());
     tmp = directory;
     batfishConfig.cacheDir = directory;
     return mkdirp(directory)

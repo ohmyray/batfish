@@ -21,7 +21,9 @@ describe('writePageModule', () => {
       frontMatter?: Record<string, any>;
     }
   ): Promise<any> => {
-    tmp = tempy.directory();
+    // Expand Windows 8.3 short paths (for example RUNNER~1 in CI) so Vite
+    // module loading sees the same canonical path as the filesystem.
+    tmp = fs.realpathSync.native(tempy.directory());
     batfishConfig.cacheDir = tmp;
     await mkdirp(tmp);
     const filePath = await writePageModule(
@@ -59,7 +61,7 @@ describe('writePageModule', () => {
   });
 
   test('rewrites a cached page module when the file was removed', async () => {
-    tmp = tempy.directory();
+    tmp = fs.realpathSync.native(tempy.directory());
     const cache = new Map<string, string>();
     const config = { cacheDir: tmp } as BatfishConfig;
     const pageData = {
@@ -76,7 +78,7 @@ describe('writePageModule', () => {
   });
 
   test('adds a watch version query when requested', async () => {
-    tmp = tempy.directory();
+    tmp = fs.realpathSync.native(tempy.directory());
     const config = { cacheDir: tmp } as BatfishConfig;
     const pageData = {
       path: '/watch/',

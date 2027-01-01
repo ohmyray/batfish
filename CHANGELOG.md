@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Expand Windows 8.3 short temporary directory paths in page and data module tests so Vite can load generated modules on Windows CI runners
 - Add a GitHub Pages deployment workflow that builds the documentation site and publishes it to `https://ohmyray.github.io/batfish/`
 - Fix the documentation site search combobox announcing an expanded results list and `aria-controls` target when no result list is rendered
 - Make the documentation site's mobile GitHub link announce its label, expose the mobile docs toolbar as a landmark, and make horizontally scrollable Markdown tables keyboard-focusable with a visible focus ring

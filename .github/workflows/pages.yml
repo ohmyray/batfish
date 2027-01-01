@@ -2,7 +2,7 @@ name: Pages
 
 on:
   push:
-    branches: [main, feat/framework-compiler-service-ci]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
