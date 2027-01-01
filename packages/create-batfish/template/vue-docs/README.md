@@ -104,5 +104,5 @@ plugin and strips TypeScript types during compilation, so it does not run a type
 Rules in `src/styles.css` and, in production builds, `<style>` blocks (including scoped
 styles) inside `.vue` components are compiled into the static HTML, so server-rendered
 markup is styled before JavaScript loads and when JavaScript is disabled. During
-development, component styles are injected by the browser bundle for hot reload; use
-`src/styles.css` for shared tokens and global layout.
+development, component styles are injected by the browser bundle and refreshed by the
+dev server after edits; use `src/styles.css` for shared tokens and global layout.

@@ -191,8 +191,9 @@ the project on demand, and missing packages report the exact install command. In
 mode, `pageCss` is not used for SFC styles; component `<style>` blocks are compiled by
 `vue-loader`. During production builds they are extracted into the site stylesheet
 (`batfish-styles`) so server-rendered markup is styled before JavaScript loads and when
-JavaScript is disabled; development builds inject them through the browser bundle for hot
-reload. Shared global styles can still live in `styles` files such as `src/styles.css`.
+JavaScript is disabled; development builds inject them through the browser bundle and the
+dev server refreshes the page after style edits. Shared global styles can still live in
+`styles` files such as `src/styles.css`.
 Refer to the generated Vue template README for details.
 
 When a client-side navigation removes the previously focused link, the Vue runtime moves

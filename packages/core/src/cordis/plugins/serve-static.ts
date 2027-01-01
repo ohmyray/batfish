@@ -21,7 +21,7 @@ const serveStaticPlugin = {
       );
       server.on('error', (error: unknown) => reporter.error(error));
       server.on('listening', () => {
-        reporter.notify(serverInitMessage(batfishConfig, actualPort));
+        reporter.notify(serverInitMessage(batfishConfig, actualPort, 'static'));
         ctx.emit('batfish/server/listening', actualPort);
       });
       server.listen(actualPort);

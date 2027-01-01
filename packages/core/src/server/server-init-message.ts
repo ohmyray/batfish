@@ -8,14 +8,23 @@ import joinUrlParts from '../shared/utils/join-url-parts';
 // Log some things when BrowserSync starts.
 // Using this to replace BrowserSync's regular logging to ensure the
 // base is included and users know where to go.g
-function serverInitMessage(batfishConfig: BatfishConfig, actualPort: number) {
+export type ServerInitMessageMode = 'development' | 'static';
+
+function serverInitMessage(
+  batfishConfig: BatfishConfig,
+  actualPort: number,
+  mode: ServerInitMessageMode = 'development'
+) {
   const localUrl = joinUrlParts(
     `http://localhost:${actualPort}`,
     batfishConfig.base,
     ''
   );
   const chevron = chalk.green.bold('>');
-  let result = `Development server ready.`;
+  const isStatic = mode === 'static';
+  let result = isStatic
+    ? `Static preview server ready.`
+    : `Development server ready.`;
   result += `\n  ${chevron} Access your site at ${chalk.bold.magenta.underline(
     localUrl
   )}`;
@@ -32,9 +41,10 @@ function serverInitMessage(batfishConfig: BatfishConfig, actualPort: number) {
     )}`;
   }
 
-  result += `\n  ${chevron} Compiled files are in ${chalk.cyan(
-    path.relative(process.cwd(), batfishConfig.outDir)
-  )}`;
+  const filesLocation = path.relative(process.cwd(), batfishConfig.outDir);
+  result += `\n  ${chevron} ${
+    isStatic ? 'Serving built files from' : 'Compiled files are in'
+  } ${chalk.cyan(filesLocation)}`;
   return result;
 }
 

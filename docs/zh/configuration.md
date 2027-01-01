@@ -133,8 +133,8 @@ Batfish 的可选 peer 依赖，会按项目按需解析；缺少依赖时会提
 Vue 模式下 `pageCss` 不用于 SFC 样式，组件的 `<style>` 块由 `vue-loader` 编译。
 生产构建会将这些样式（包括 scoped 样式）提取到站点样式表（`batfish-styles`）中，
 因此服务端渲染的标记在 JavaScript 加载前以及禁用 JavaScript 时也能获得样式；
-开发构建仍由浏览器包注入以支持热更新。共享的全局样式仍可放在 `src/styles.css`
-等 `styles` 文件中。
+开发构建仍由浏览器包注入，修改样式后由开发服务器刷新页面生效。共享的全局样式仍可
+放在 `src/styles.css` 等 `styles` 文件中。
 
 客户端路由切换移除原先聚焦的链接后，Vue 运行时会把焦点移到 `#main-content`，或页面
 的 `main` / `[role="main"]` 地标，同时保持当前滚动位置。这样键盘用户会直接进入新页面，

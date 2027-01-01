@@ -19,7 +19,7 @@ function usesVueCompiler(config: BatfishConfig): boolean {
 /**
  * Vue SFC styles are extracted into the site stylesheet for production builds
  * so server-rendered markup is styled before JavaScript loads and without
- * JavaScript. Development keeps vue-style-loader for hot reloading.
+ * JavaScript. Development keeps vue-style-loader and refreshes through the dev server.
  */
 export function extractsVueSfcStyles(config: BatfishConfig): boolean {
   return Boolean(config.production) && usesVueCompiler(config);
