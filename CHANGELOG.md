@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Fix generated API documentation checks on Windows CRLF checkouts by normalizing source and existing Markdown line endings
+- Move framework-specific React and Vue compiler packages out of core dependencies into optional peers, resolved lazily through the new `batfishFramework` Cordis service with clear missing-package errors
+- Include the required framework compiler packages in the generated React and Vue starters
+- Extend browser E2E coverage to Vue SFC hydration, TSX, SPA navigation, scoped styles, 404, mobile layout, and Vue islands prop sync
+- Limit browser E2E and performance budget CI steps to Ubuntu and avoid rebuilding packages twice in the documentation CI step
+
 ## 3.2.0
 
 - Add optional Vue renderer support with `framework: 'vue'`: Vue single-file component pages with HTML-comment front matter, Vue SSR and client-side hydration, Vue Markdown layout via `markdown.wrapper`, and `useBatfishHead` for document head management

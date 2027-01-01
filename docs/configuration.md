@@ -182,10 +182,13 @@ strips TypeScript types during compilation and does not run a type checker; conf
 `"jsx": "react-jsx"` and `"jsxImportSource": "vue"` in `tsconfig.json` for editor type
 checking.
 
-Vue projects need `vue`, `@vue/server-renderer`, `vue-loader`, and `@vue/compiler-sfc`
-installed. React sites do not need any Vue packages. In Vue mode, `pageCss` is not used
-for SFC styles; component `<style>` blocks are handled by `vue-loader` and emitted as
-scoped styles. Those style blocks are injected by the browser bundle after hydration, so
+Vue projects need `vue`, `@vue/server-renderer`, `vue-loader`, `@vue/compiler-sfc`,
+`vue-style-loader`, `css-loader`, `@vue/babel-plugin-jsx`, and `markdown-it` installed.
+The generated Vue starter includes all of them. React sites do not need any Vue
+packages; framework compiler dependencies are optional peers of Batfish, resolved from
+the project on demand, and missing packages report the exact install command. In Vue
+mode, `pageCss` is not used for SFC styles; component `<style>` blocks are handled by
+`vue-loader` and emitted as scoped styles. Those style blocks are injected by the browser bundle after hydration, so
 put initial-paint-critical styles in `styles` files such as `src/styles.css`. Refer to the
 generated Vue template README for details.
 
@@ -223,8 +226,8 @@ export default function Home() {
 ```
 
 Vue islands are rendered on the server as a container and mounted with `createApp` on
-the client. Install `vue`, `@vue/server-renderer`, `vue-loader`, and
-`@vue/compiler-sfc` in the project.
+the client. Install `vue`, `@vue/server-renderer`, `vue-loader`, `@vue/compiler-sfc`,
+`vue-style-loader`, and `css-loader` in the project.
 
 ### styles
 

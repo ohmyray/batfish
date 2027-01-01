@@ -3,13 +3,15 @@ import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import BatfishRspackBridge from '../../cordis/services/rspack';
 import { merge } from 'webpack-merge';
+import { createFrameworkCompiler } from '../../config/framework-compiler';
 import createWebpackConfigBase from './create-webpack-config-base';
 import constants from '../../shared/constants';
 import { escapeRegExp } from '../../shared/utils/helpers';
 import { webpackRuntimePaths } from '@israyyo/batfish-webpack';
 import type {
   BatfishConfig,
-  BatfishContentContract
+  BatfishContentContract,
+  BatfishFrameworkContract
 } from '@israyyo/batfish-types';
 
 const require = createRequire(import.meta.url);
@@ -25,15 +27,18 @@ const externalPath = (name: string) =>
 // a Node ESM module that will build HTML pages.
 function createWebpackConfigStatic(
   batfishConfig: BatfishConfig,
-  content?: BatfishContentContract
+  content?: BatfishContentContract,
+  frameworkCompiler?: BatfishFrameworkContract
 ) {
+  const framework = frameworkCompiler || createFrameworkCompiler(batfishConfig);
   const baseOptions = { target: constants.TARGET_NODE };
-  const basePromise = content
+  const basePromise = frameworkCompiler
+    ? createWebpackConfigBase(batfishConfig, baseOptions, content, framework)
+    : content
     ? createWebpackConfigBase(batfishConfig, baseOptions, content)
     : createWebpackConfigBase(batfishConfig, baseOptions);
-  const vueFramework = batfishConfig.framework === 'vue';
-  const vueCompilerEnabled =
-    vueFramework || Boolean(batfishConfig.vue?.islands);
+  const vueFramework = framework.isVueFramework;
+  const vueCompilerEnabled = framework.usesVueCompiler;
   return basePromise.then((baseConfig: any) => {
     const staticConfig = {
       entry: {

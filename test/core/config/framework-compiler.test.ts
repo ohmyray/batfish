@@ -1,0 +1,184 @@
+import path from 'node:path';
+import type { BatfishConfig } from '@israyyo/batfish-types';
+import { createFrameworkCompiler } from '../../../packages/core/src/config/framework-compiler';
+
+function createConfig(options: Partial<BatfishConfig> = {}): BatfishConfig {
+  return {
+    framework: 'react',
+    srcDir: '/project/src/pages',
+    outDir: '/project/_batfish_site',
+    vue: { islands: false },
+    ...options
+  } as BatfishConfig;
+}
+
+describe('createFrameworkCompiler', () => {
+  test('stays lazy and resolves only Vue compiler dependencies in Vue mode', () => {
+    const resolved: string[] = [];
+    const compiler = createFrameworkCompiler(
+      createConfig({ framework: 'vue' }),
+      {
+        resolve(name) {
+          resolved.push(name);
+          if (
+            name === 'vue-loader' ||
+            name === '@vue/babel-plugin-jsx' ||
+            name === '@vue/compiler-sfc' ||
+            name === 'vue-style-loader' ||
+            name === 'css-loader' ||
+            name === 'markdown-it'
+          ) {
+            return `/fake/${name}/index.js`;
+          }
+          throw new Error(`Unexpected dependency: ${name}`);
+        },
+        load() {
+          return {
+            VueLoaderPlugin: function FakeVueLoaderPlugin() {}
+          };
+        }
+      }
+    );
+
+    expect(compiler.framework).toBe('vue');
+    expect(compiler.isVueFramework).toBe(true);
+    expect(compiler.usesVueCompiler).toBe(true);
+    expect(resolved).toEqual([]);
+
+    expect(compiler.resolveVueBabelJsxPlugin()).toBe(
+      '/fake/@vue/babel-plugin-jsx/index.js'
+    );
+    expect(compiler.resolveVueMarkdownIt()).toBe('/fake/markdown-it/index.js');
+    expect(compiler.resolveVueStyleLoader()).toBe(
+      '/fake/vue-style-loader/index.js'
+    );
+    expect(compiler.resolveCssLoader()).toBe('/fake/css-loader/index.js');
+    expect(compiler.resolveVueLoader()).toBe('/fake/vue-loader/index.js');
+    expect(typeof compiler.loadVueLoaderPlugin()).toBe('function');
+    expect(compiler.getLoaderSearchDirectories().length).toBeGreaterThan(0);
+
+    expect(resolved).toEqual([
+      '@vue/babel-plugin-jsx',
+      'markdown-it',
+      'vue-style-loader',
+      'css-loader',
+      'vue-loader'
+    ]);
+    expect(
+      resolved.some(
+        (name) =>
+          name.includes('react') || name.includes('jsxtreme-markdown-loader')
+      )
+    ).toBe(false);
+  });
+
+  test('never resolves React or jsxtreme dependencies for Vue loader directories', () => {
+    const compiler = createFrameworkCompiler(
+      createConfig({ framework: 'vue' }),
+      {
+        resolve() {
+          throw new Error('should not resolve optional Vue packages here');
+        }
+      }
+    );
+    expect(compiler.getLoaderSearchDirectories().length).toBeGreaterThan(0);
+  });
+
+  test('uses the React compiler adapter and loader directories by default', () => {
+    const resolved: string[] = [];
+    const fakeLoader = path.join(
+      '/project/node_modules/@mapbox/jsxtreme-markdown-loader/index.js'
+    );
+    const compiler = createFrameworkCompiler(createConfig(), {
+      resolve(name) {
+        resolved.push(name);
+        if (
+          name === '@babel/preset-react' ||
+          name === '@babel/plugin-transform-react-jsx-self' ||
+          name === '@babel/plugin-transform-react-jsx-source' ||
+          name === 'babel-plugin-transform-react-remove-prop-types' ||
+          name === '@mapbox/babel-plugin-transform-jsxtreme-markdown'
+        ) {
+          return `/fake/${name}/index.js`;
+        }
+        if (name === '@mapbox/jsxtreme-markdown-loader') return fakeLoader;
+        throw new Error(`Unexpected dependency: ${name}`);
+      }
+    });
+
+    expect(compiler.framework).toBe('react');
+    expect(compiler.isVueFramework).toBe(false);
+    expect(compiler.usesVueCompiler).toBe(false);
+    expect(compiler.resolveReactBabelPreset()).toBe(
+      '/fake/@babel/preset-react/index.js'
+    );
+    expect(compiler.resolveReactJsxSelfPlugin()).toBe(
+      '/fake/@babel/plugin-transform-react-jsx-self/index.js'
+    );
+    expect(compiler.resolveReactJsxSourcePlugin()).toBe(
+      '/fake/@babel/plugin-transform-react-jsx-source/index.js'
+    );
+    expect(compiler.resolveReactPropTypesPlugin()).toBe(
+      '/fake/babel-plugin-transform-react-remove-prop-types/index.js'
+    );
+    expect(compiler.resolveJsxtremeBabelPlugin()).toBe(
+      '/fake/@mapbox/babel-plugin-transform-jsxtreme-markdown/index.js'
+    );
+    expect(compiler.resolveJsxtremeMarkdownLoader()).toBe(fakeLoader);
+    expect(compiler.getLoaderSearchDirectories()).toContain(
+      path.join(path.sep, 'project', 'node_modules')
+    );
+    expect(resolved).toContain('@mapbox/jsxtreme-markdown-loader');
+    expect(resolved.some((name) => name.startsWith('@vue/'))).toBe(false);
+  });
+
+  test('marks Vue islands as using the Vue compiler while keeping React pages', () => {
+    const compiler = createFrameworkCompiler(
+      createConfig({ framework: 'react', vue: { islands: true } })
+    );
+    expect(compiler.framework).toBe('react');
+    expect(compiler.isVueFramework).toBe(false);
+    expect(compiler.usesVueCompiler).toBe(true);
+  });
+
+  test('throws actionable installation errors for missing optional packages', () => {
+    const compiler = createFrameworkCompiler(
+      createConfig({ framework: 'vue' }),
+      {
+        resolve() {
+          throw new Error('Cannot find module');
+        }
+      }
+    );
+    expect(() => compiler.resolveVueBabelJsxPlugin()).toThrow(
+      /Missing optional dependency "@vue\/babel-plugin-jsx".*npm install -D @vue\/babel-plugin-jsx/
+    );
+
+    const reactCompiler = createFrameworkCompiler(createConfig(), {
+      resolve() {
+        throw new Error('Cannot find module');
+      }
+    });
+    expect(() => reactCompiler.resolveReactBabelPreset()).toThrow(
+      /Missing optional dependency "@babel\/preset-react".*npm install -D @babel\/preset-react/
+    );
+  });
+
+  test('resolves compiler packages installed in the workspace', () => {
+    const reactCompiler = createFrameworkCompiler(createConfig());
+    expect(reactCompiler.resolveReactBabelPreset()).toContain(
+      '@babel/preset-react'
+    );
+    expect(reactCompiler.resolveJsxtremeMarkdownLoader()).toContain(
+      '@mapbox/jsxtreme-markdown-loader'
+    );
+
+    const vueCompiler = createFrameworkCompiler(
+      createConfig({ framework: 'vue' })
+    );
+    expect(vueCompiler.resolveVueBabelJsxPlugin()).toContain(
+      '@vue/babel-plugin-jsx'
+    );
+    expect(vueCompiler.resolveVueMarkdownIt()).toContain('markdown-it');
+  });
+});

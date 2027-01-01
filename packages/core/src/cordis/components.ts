@@ -1,4 +1,5 @@
 import BatfishConfigService from './services/config';
+import BatfishFramework from './services/framework';
 import BatfishPlugins from './services/plugins';
 import BatfishReporter from './services/reporter';
 import BatfishWorkspace from './services/workspace';
@@ -35,6 +36,7 @@ import writeBabelrcPlugin from './plugins/write-babelrc';
  */
 export const coreServices = [
   BatfishReporter,
+  BatfishFramework,
   BatfishPlugins,
   BatfishWorkspace,
   BatfishRspackBridge,
@@ -77,6 +79,7 @@ export const commandPlugins = {
 
 export {
   BatfishConfigService,
+  BatfishFramework,
   BatfishPlugins,
   BatfishReporter,
   BatfishWorkspace,

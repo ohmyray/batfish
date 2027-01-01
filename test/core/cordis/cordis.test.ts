@@ -2,6 +2,7 @@ import {
   createBatfishApp,
   createCommandEmitter,
   BatfishConfigService,
+  BatfishFramework,
   BatfishBuildOrchestrator,
   BatfishPlugins,
   BatfishReporter,
@@ -110,6 +111,7 @@ describe('Cordis runtime', () => {
     await app.ready;
 
     expect(app.ctx.batfishConfig).toBeInstanceOf(BatfishConfigService);
+    expect(app.ctx.batfishFramework).toBeInstanceOf(BatfishFramework);
     expect(app.ctx.batfishBuildOrchestrator).toBeInstanceOf(
       BatfishBuildOrchestrator
     );
@@ -132,6 +134,7 @@ describe('Cordis runtime', () => {
     expect(app.ctx.get('batfishReporter')).toBeUndefined();
     expect(app.ctx.get('batfishPlugins')).toBeUndefined();
     expect(app.ctx.get('batfishWebpack')).toBeUndefined();
+    expect(app.ctx.get('batfishFramework')).toBeUndefined();
   });
 
   test('loads config and option plugins before running the command', async () => {

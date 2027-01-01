@@ -986,6 +986,29 @@ Contract for output and temporary-directory cleanup (`batfishWorkspace`).
 | `clearOutput` | `clearOutput(config: BatfishConfig): Promise<void>` |  |
 | `cleanUpTempFiles` | `cleanUpTempFiles(config: BatfishConfig): Promise<void>` |  |
 
+### `BatfishFrameworkContract`
+
+Contract for framework compiler dependency resolution (`batfishFramework`).
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `framework` | `BatfishFramework` | Active rendering framework. |
+| `isVueFramework` | `boolean` | True when `framework` is `'vue'`. |
+| `usesVueCompiler` | `boolean` | True when Vue single-file components are compiled (Vue framework or islands). |
+| `resolveVueLoader` | `resolveVueLoader(): string` | Resolve `vue-loader` from the project. |
+| `loadVueLoaderPlugin` | `loadVueLoaderPlugin(): any` | Load the `VueLoaderPlugin` constructor from `vue-loader`. |
+| `resolveVueStyleLoader` | `resolveVueStyleLoader(): string` | Resolve `vue-style-loader` from the project. |
+| `resolveCssLoader` | `resolveCssLoader(): string` | Resolve `css-loader` from the project. |
+| `resolveVueBabelJsxPlugin` | `resolveVueBabelJsxPlugin(): string` | Resolve `@vue/babel-plugin-jsx` from the project. |
+| `resolveVueMarkdownIt` | `resolveVueMarkdownIt(): string` | Resolve `markdown-it` from the project. |
+| `resolveReactBabelPreset` | `resolveReactBabelPreset(): string` | Resolve `@babel/preset-react` from the project. |
+| `resolveReactJsxSourcePlugin` | `resolveReactJsxSourcePlugin(): string` | Resolve `@babel/plugin-transform-react-jsx-source` from the project. |
+| `resolveReactJsxSelfPlugin` | `resolveReactJsxSelfPlugin(): string` | Resolve `@babel/plugin-transform-react-jsx-self` from the project. |
+| `resolveReactPropTypesPlugin` | `resolveReactPropTypesPlugin(): string` | Resolve `babel-plugin-transform-react-remove-prop-types` from the project. |
+| `resolveJsxtremeBabelPlugin` | `resolveJsxtremeBabelPlugin(): string` | Resolve `@mapbox/babel-plugin-transform-jsxtreme-markdown` from the project. |
+| `resolveJsxtremeMarkdownLoader` | `resolveJsxtremeMarkdownLoader(): string` | Resolve `@mapbox/jsxtreme-markdown-loader` from the project. |
+| `getLoaderSearchDirectories` | `getLoaderSearchDirectories(): string[]` | Directories contributing loader resolution for the active framework. |
+
 ### `BatfishWebpackContract`
 
 Contract for lazily loaded Rspack configuration and compilation (`batfishWebpack`).
@@ -1553,6 +1576,7 @@ Extends `Context`.
 | --- | --- | --- |
 | `batfishPlugins` | `BatfishPluginsContract` |  |
 | `batfishConfig` | `BatfishConfigServiceContract` |  |
+| `batfishFramework` | `BatfishFrameworkContract` |  |
 | `batfishBuildOrchestrator` | `BatfishBuildOrchestratorContract` |  |
 | `batfishEvents` | `BatfishEventBusContract` |  |
 | `batfishRender` | `BatfishRenderContract` |  |

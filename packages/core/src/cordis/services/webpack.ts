@@ -19,7 +19,7 @@ const loadWriteStats = createLazyModule<any>(
 );
 
 export default class BatfishWebpack extends Service {
-  static inject = ['batfishRspack', 'batfishContent'];
+  static inject = ['batfishRspack', 'batfishContent', 'batfishFramework'];
   private readonly serviceContext: Context;
 
   constructor(ctx: Context) {
@@ -30,10 +30,11 @@ export default class BatfishWebpack extends Service {
   async createClientConfig(config: BatfishConfig, options?: any): Promise<any> {
     const createConfig = await loadClientConfig();
     const content = this.serviceContext.batfishContent;
+    const framework = this.serviceContext.batfishFramework;
     const result =
       arguments.length > 1
-        ? await createConfig(config, options, content)
-        : await createConfig(config, undefined, content);
+        ? await createConfig(config, options, content, framework)
+        : await createConfig(config, undefined, content, framework);
     this.serviceContext.emit('batfish/webpack/client-config', result, config);
     return result;
   }
@@ -42,7 +43,8 @@ export default class BatfishWebpack extends Service {
     const createConfig = await loadStaticConfig();
     const result = await createConfig(
       config,
-      this.serviceContext.batfishContent
+      this.serviceContext.batfishContent,
+      this.serviceContext.batfishFramework
     );
     this.serviceContext.emit('batfish/webpack/static-config', result, config);
     return result;

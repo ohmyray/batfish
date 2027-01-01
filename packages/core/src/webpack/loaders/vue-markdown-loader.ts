@@ -6,6 +6,7 @@ const require = createRequire(import.meta.url);
 export interface VueMarkdownLoaderOptions {
   wrapper?: string;
   headings?: boolean;
+  markdownItPath?: string;
 }
 
 function slugify(value: string): string {
@@ -39,7 +40,7 @@ function vueMarkdownLoader(this: any, source: string) {
   const options: VueMarkdownLoaderOptions = loaderUtils.getOptions(this) || {};
   const grayMatter = require('gray-matter');
   const parsed = grayMatter(source);
-  const MarkdownIt = require('markdown-it');
+  const MarkdownIt = require(options.markdownItPath || 'markdown-it');
   const md = new MarkdownIt({
     html: true,
     linkify: false,

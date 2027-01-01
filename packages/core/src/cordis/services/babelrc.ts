@@ -8,7 +8,7 @@ import type { BatfishWriteBabelrcOptions } from '@israyyo/batfish-types';
 import errorTypes from '../../shared/errors/error-types';
 
 export default class BatfishBabelrc extends Service {
-  static inject = ['batfishConfig'];
+  static inject = ['batfishConfig', 'batfishFramework'];
   private readonly serviceContext: Context;
 
   constructor(ctx: Context) {
@@ -21,7 +21,11 @@ export default class BatfishBabelrc extends Service {
     const target = options.target || BatfishTarget.Node;
     const outDir = options.outDir || options.projectDirectory || process.cwd();
     const filepath = path.join(outDir, '.babelrc');
-    const rawBabelConfig = createBabelConfig(batfishConfig, { target });
+    const rawBabelConfig = createBabelConfig(
+      batfishConfig,
+      { target },
+      this.serviceContext.batfishFramework
+    );
 
     if (
       !batfishConfig.babel.plugins.every((x: any) => typeof x === 'string') ||

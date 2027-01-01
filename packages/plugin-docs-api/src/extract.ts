@@ -374,6 +374,9 @@ export function extractExportsFromSource(
   filename: string,
   source: string
 ): ApiEntry[] {
+  // Source files checked out on Windows may use CRLF. Normalize before parsing
+  // so source slices and JSDoc signatures match the LF Markdown we generate.
+  source = source.replace(/\r\n?/g, '\n');
   let ast: AnyNode;
   try {
     ast = parse(source, {

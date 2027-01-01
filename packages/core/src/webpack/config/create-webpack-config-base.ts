@@ -1,6 +1,5 @@
 import fs from 'fs';
 import path from 'path';
-import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import writeContextModule from '../../build/pages/write-context-module';
 import joinUrlParts from '../../shared/utils/join-url-parts';
@@ -8,6 +7,7 @@ import constants from '../../shared/constants';
 import { cloneDeep, escapeRegExp } from '../../shared/utils/helpers';
 import getPostcssPlugins from '../../config/postcss/get-postcss-plugins';
 import createBabelConfig from '../../config/create-babel-config';
+import { createFrameworkCompiler } from '../../config/framework-compiler';
 import getEnvBrowserslist from '../../config/get-env-browserslist';
 import { getWebpackPersistentCacheFingerprint } from '../cache/persistent-cache-fingerprint';
 import { webpackRuntimePaths } from '@israyyo/batfish-webpack';
@@ -15,10 +15,10 @@ import { BatfishTarget } from '@israyyo/batfish-types';
 import type {
   BatfishConfig,
   BatfishContentContract,
+  BatfishFrameworkContract,
   BatfishOptions
 } from '@israyyo/batfish-types';
 
-const require = createRequire(import.meta.url);
 const currentFilePath = fileURLToPath(import.meta.url);
 const currentDirectory = path.dirname(currentFilePath);
 
@@ -27,56 +27,6 @@ const currentDirectory = path.dirname(currentFilePath);
 const packageVersion: string = JSON.parse(
   fs.readFileSync(path.join(currentDirectory, '../../../package.json'), 'utf8')
 ).version;
-
-function getLoaderNodeModulesDirectory(loaderName: string): string {
-  let directory = path.dirname(require.resolve(loaderName));
-  while (
-    path.basename(directory) !== 'node_modules' &&
-    path.dirname(directory) !== directory
-  ) {
-    directory = path.dirname(directory);
-  }
-  return directory;
-}
-
-const loaderSearchDirectories = Array.from(
-  new Set(
-    [
-      'babel-loader',
-      '@mapbox/jsxtreme-markdown-loader',
-      'file-loader',
-      'ignore-loader'
-    ].map(getLoaderNodeModulesDirectory)
-  )
-).concat('node_modules');
-
-function resolveVueLoader(batfishConfig: BatfishConfig): string {
-  const searchPaths = [batfishConfig.srcDir, process.cwd()];
-  try {
-    return require.resolve('vue-loader', { paths: searchPaths });
-  } catch (error) {
-    throw new Error(
-      'Batfish Vue support requires `vue-loader` and `@vue/compiler-sfc`. Install them with `npm install -D vue-loader @vue/compiler-sfc` and install `vue` plus `@vue/server-renderer` in your project.'
-    );
-  }
-}
-
-function hasVueCompiler(batfishConfig: BatfishConfig): boolean {
-  return (
-    batfishConfig.framework === 'vue' || Boolean(batfishConfig.vue?.islands)
-  );
-}
-
-function loadVueLoaderPlugin(vueLoaderPath: string): any {
-  const vueLoaderModule = require(vueLoaderPath);
-  const plugin =
-    vueLoaderModule.VueLoaderPlugin ||
-    (vueLoaderModule.default && vueLoaderModule.default.VueLoaderPlugin);
-  if (typeof plugin !== 'function') {
-    throw new Error('Could not load VueLoaderPlugin from vue-loader.');
-  }
-  return plugin;
-}
 
 // Cache per configuration identity so client and static targets don't share Babel settings.
 const cachedConfigs = new Map<string, Promise<any>>();
@@ -113,7 +63,8 @@ function getContextModule(
 function createWebpackConfigBase(
   batfishConfig: BatfishConfig,
   options: BatfishOptions = {},
-  content?: BatfishContentContract
+  content?: BatfishContentContract,
+  frameworkCompiler?: BatfishFrameworkContract
 ) {
   const cacheKey = [
     batfishConfig.srcDir,
@@ -127,15 +78,16 @@ function createWebpackConfigBase(
   const cached = cachedConfigs.get(cacheKey);
   if (cached) return cached;
 
+  const framework = frameworkCompiler || createFrameworkCompiler(batfishConfig);
   const configPromise = getContextModule(batfishConfig, content)
     .then((batfishContextPath: any) => {
-      const vueFramework = batfishConfig.framework === 'vue';
-      const usesVueCompiler = hasVueCompiler(batfishConfig);
+      const vueFramework = framework.isVueFramework;
+      const usesVueCompiler = framework.usesVueCompiler;
       let vueLoaderPath: string | undefined;
       let VueLoaderPlugin: any;
       if (usesVueCompiler) {
-        vueLoaderPath = resolveVueLoader(batfishConfig);
-        VueLoaderPlugin = loadVueLoaderPlugin(vueLoaderPath);
+        vueLoaderPath = framework.resolveVueLoader();
+        VueLoaderPlugin = framework.loadVueLoaderPlugin();
       }
 
       const jsxtremeMarkdownOptions = cloneDeep(batfishConfig.markdown);
@@ -172,22 +124,29 @@ function createWebpackConfigBase(
       if (jsxtremeMarkdownOptions.precompile === undefined) {
         jsxtremeMarkdownOptions.precompile = false;
       }
-      const vueMarkdownOptions = {
+      const vueMarkdownOptions: Record<string, any> = {
         wrapper:
           typeof batfishConfig.markdown.wrapper === 'string'
             ? batfishConfig.markdown.wrapper.replace(/\\/g, '/')
             : undefined,
         headings: batfishConfig.markdown.headings !== false
       };
+      if (vueFramework) {
+        vueMarkdownOptions.markdownItPath = framework.resolveVueMarkdownIt();
+      }
 
       const fileLoaderTest = new RegExp(
         `\\.(${batfishConfig.assetsInclude.join('|')})$`
       );
 
       // Configs
-      const babelConfig = createBabelConfig(batfishConfig, {
-        target: options.target
-      });
+      const babelConfig = createBabelConfig(
+        batfishConfig,
+        {
+          target: options.target
+        },
+        framework
+      );
       const babelLoaderConfig = {
         loader: 'babel-loader',
         options: {
@@ -382,10 +341,10 @@ function createWebpackConfigBase(
                 test: /\.css$/,
                 use: [
                   {
-                    loader: require.resolve('vue-style-loader')
+                    loader: framework.resolveVueStyleLoader()
                   },
                   {
-                    loader: require.resolve('css-loader'),
+                    loader: framework.resolveCssLoader(),
                     options: { esModule: false }
                   }
                 ]
@@ -437,7 +396,7 @@ function createWebpackConfigBase(
           // Loader names need to be strings, and to allow them to be looked
           // up within Batfish's module dependencies, not just the project's,
           // we need this.
-          modules: loaderSearchDirectories
+          modules: framework.getLoaderSearchDirectories()
         },
         resolve: {
           extensions: usesVueCompiler

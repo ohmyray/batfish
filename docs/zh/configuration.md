@@ -125,9 +125,12 @@ Vue SSR 渲染、在浏览器中 hydrate 响应式状态，并像 `.vue` 页面�
 Batfish 在编译时去除 TypeScript 类型，不会单独运行类型检查器；如需编辑器类型检查，
 可在 `tsconfig.json` 中配置 `"jsx": "react-jsx"` 与 `"jsxImportSource": "vue"`。
 
-Vue 项目需要安装 `vue`、`@vue/server-renderer`、`vue-loader` 与 `@vue/compiler-sfc`；
-React 站点不需要安装任何 Vue 包。Vue 模式下 `pageCss` 不用于 SFC 样式，组件的
-`<style>` 块由 `vue-loader` 处理并生成 scoped 样式。这些样式块会在 hydration 后由浏览器
+Vue 项目需要安装 `vue`、`@vue/server-renderer`、`vue-loader`、`@vue/compiler-sfc`、
+`vue-style-loader`、`css-loader`、`@vue/babel-plugin-jsx` 与 `markdown-it`；
+Vue 脚手架已内置这些依赖。React 站点不需要安装任何 Vue 包。框架专属的编译依赖都是
+Batfish 的可选 peer 依赖，会按项目按需解析；缺少依赖时会提示准确的安装命令。
+Vue 模式下 `pageCss` 不用于 SFC 样式，组件的 `<style>` 块由 `vue-loader` 处理并生成
+scoped 样式。这些样式块会在 hydration 后由浏览器
 包注入，因此首屏渲染关键样式应放在 `src/styles.css` 等 `styles` 文件中。
 
 客户端路由切换移除原先聚焦的链接后，Vue 运行时会把焦点移到 `#main-content`，或页面
@@ -161,7 +164,8 @@ export default function Home() {
 ```
 
 Vue 岛屿会在服务端渲染为容器，在客户端通过 `createApp` 挂载。项目需要安装 `vue`、
-`@vue/server-renderer`、`vue-loader` 与 `@vue/compiler-sfc`。
+`@vue/server-renderer`、`vue-loader`、`@vue/compiler-sfc`、`vue-style-loader` 与
+`css-loader`。
 
 ### styles
 

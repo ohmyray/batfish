@@ -176,6 +176,29 @@ function runCliBuild(): { stdout: string; stderr: string } {
   return runCliBuildFor(configPath, projectDirectory);
 }
 
+function runExampleBuild(exampleName: string): string {
+  const exampleDirectory = path.join(repoRoot, 'examples', exampleName);
+  fs.rmSync(path.join(exampleDirectory, '_batfish_site'), {
+    recursive: true,
+    force: true
+  });
+  fs.rmSync(path.join(exampleDirectory, '_batfish_tmp'), {
+    recursive: true,
+    force: true
+  });
+  const result = spawnSync(process.execPath, [cliBin, 'build'], {
+    cwd: exampleDirectory,
+    encoding: 'utf8',
+    env: { ...process.env, FORCE_COLOR: '0' }
+  });
+  if (result.status !== 0) {
+    throw new Error(
+      `Example "${exampleName}" build failed:\n${result.stdout}\n${result.stderr}`
+    );
+  }
+  return path.join(exampleDirectory, '_batfish_site');
+}
+
 function verifyInlineCssTemplateCache(): void {
   const inlineRoot = path.join(tempRoot, 'inline-site');
   const inlineConfigPath = path.join(inlineRoot, 'batfish.config.mjs');
@@ -360,20 +383,41 @@ const CONTENT_TYPES: Record<string, string> = {
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.map': 'application/json',
-  '.json': 'application/json'
+  '.json': 'application/json',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon'
 };
 
-function startStaticServer(outDir: string): http.Server {
+interface StaticServerOptions {
+  base?: string;
+  notFoundPage?: string;
+}
+
+function startStaticServer(
+  outDir: string,
+  options: StaticServerOptions = {}
+): http.Server {
+  const base = options.base || '/e2e';
+  const resolvedOutDir = path.resolve(outDir);
   return http.createServer((req, res) => {
     const pathname = decodeURIComponent((req.url || '/').split('?')[0]);
-    if (pathname !== '/e2e' && !pathname.startsWith('/e2e/')) {
-      res.statusCode = 404;
-      res.end('not found');
-      return;
+    let relative: string;
+    if (base === '/') {
+      relative = pathname.replace(/^\/+/, '') || 'index.html';
+    } else {
+      if (pathname !== base && !pathname.startsWith(`${base}/`)) {
+        res.statusCode = 404;
+        res.end('not found');
+        return;
+      }
+      relative =
+        pathname.slice(base.length).replace(/^\/+/, '') || 'index.html';
     }
-    const relative = pathname.replace(/^\/e2e\/?/, '') || 'index.html';
-    const filePath = path.resolve(outDir, relative);
-    if (!filePath.startsWith(path.resolve(outDir))) {
+    const filePath = path.resolve(resolvedOutDir, relative);
+    if (
+      filePath !== resolvedOutDir &&
+      !filePath.startsWith(`${resolvedOutDir}${path.sep}`)
+    ) {
       res.statusCode = 403;
       res.end('forbidden');
       return;
@@ -382,17 +426,41 @@ function startStaticServer(outDir: string): http.Server {
     if (fs.existsSync(targetPath) && fs.statSync(targetPath).isDirectory()) {
       targetPath = path.join(targetPath, 'index.html');
     }
+    let statusCode = 200;
     if (!fs.existsSync(targetPath)) {
-      res.statusCode = 404;
-      res.end('not found');
-      return;
+      const notFoundPath = options.notFoundPage
+        ? path.resolve(resolvedOutDir, options.notFoundPage)
+        : undefined;
+      if (
+        notFoundPath &&
+        (notFoundPath === resolvedOutDir ||
+          notFoundPath.startsWith(`${resolvedOutDir}${path.sep}`)) &&
+        fs.existsSync(notFoundPath)
+      ) {
+        targetPath = notFoundPath;
+        statusCode = 404;
+      } else {
+        res.statusCode = 404;
+        res.end('not found');
+        return;
+      }
     }
+    res.statusCode = statusCode;
     res.setHeader(
       'Content-Type',
       CONTENT_TYPES[path.extname(targetPath)] || 'application/octet-stream'
     );
     fs.createReadStream(targetPath).pipe(res);
   });
+}
+
+async function listenStaticServer(server: http.Server): Promise<number> {
+  const port = await getFreePort();
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, '127.0.0.1', () => resolve());
+  });
+  return port;
 }
 
 class CdpClient {
@@ -501,6 +569,8 @@ async function main() {
   // directory.
   runCliBuild();
   verifyInlineCssTemplateCache();
+  const vueOutDir = runExampleBuild('vue');
+  const vueIslandsOutDir = runExampleBuild('vue-islands');
   const outDir = path.join(projectDirectory, 'dist');
   const indexHtmlPath = path.join(outDir, 'index.html');
   const firstCssHref = extractStylesheetHref(
@@ -575,6 +645,8 @@ async function main() {
     { stdio: 'ignore' }
   );
   let devServer: ReturnType<typeof spawn> | undefined;
+  let vueServer: http.Server | undefined;
+  let vueIslandsServer: http.Server | undefined;
   let devLogs = '';
   let cdp: CdpClient | undefined;
   let aboutCdp: CdpClient | undefined;
@@ -714,8 +786,160 @@ export default class Page extends React.Component {
       );
     }
 
+    // 5. Vue framework example: SFC hydration, TSX, SPA navigation, scoped
+    // styles, 404 output, and mobile layout.
+    vueServer = startStaticServer(vueOutDir, {
+      base: '/',
+      notFoundPage: '404.html'
+    });
+    const vuePort = await listenStaticServer(vueServer);
+    const vueOrigin = `http://127.0.0.1:${vuePort}`;
+    const vueInteractiveHtml = (await httpRequest(`${vueOrigin}/interactive/`))
+      .body;
+    if (
+      !vueInteractiveHtml.includes('data-testid="increment"') ||
+      !vueInteractiveHtml.includes('Interactive SFC')
+    ) {
+      throw new Error('Vue example static HTML is missing SSR content');
+    }
+    await cdp.navigate(`${vueOrigin}/`);
+    await cdp.waitFor(
+      `Boolean(document.querySelector('#batfish-content')?.__vue_app__) && document.body.textContent.includes('What this example shows')`,
+      'Vue overview hydration'
+    );
+    await cdp.evaluate(`window.__E2E_VUE_MARKER__ = 'vue-spa'`);
+    await cdp.evaluate(
+      `document.querySelector('a.docs-nav-link[href="/interactive/"]')?.click()`
+    );
+    await cdp.waitFor(
+      `location.pathname === '/interactive/' && document.querySelector('[data-testid="count"]')`,
+      'Vue SPA navigation to SFC page'
+    );
+    const vueSpaMarker = await cdp.evaluate<string | undefined>(
+      `window.__E2E_VUE_MARKER__`
+    );
+    if (vueSpaMarker !== 'vue-spa') {
+      throw new Error('Vue SPA navigation unexpectedly reloaded the page');
+    }
+    await cdp.waitFor(
+      `document.title.includes('Interactive SFC')`,
+      'Vue page head title'
+    );
+    await cdp.waitFor(
+      `getComputedStyle(document.querySelector('.demo-card')).transitionDuration.split(',').some((value) => value.trim() === '0.12s')`,
+      'Vue scoped style application'
+    );
+    await cdp.evaluate(
+      `document.querySelector('[data-testid="increment"]').click()`
+    );
+    await cdp.waitFor(
+      `document.querySelector('[data-testid="count"]')?.textContent?.trim() === '1'`,
+      'Vue SFC hydration interactivity'
+    );
+    await cdp.evaluate(
+      `document.querySelector('[data-testid="step-2"]').click()`
+    );
+    await cdp.evaluate(
+      `document.querySelector('[data-testid="increment"]').click()`
+    );
+    await cdp.waitFor(
+      `document.querySelector('[data-testid="count"]')?.textContent?.trim() === '3' && document.querySelector('[data-testid="doubled"]')?.textContent?.trim() === '6' && document.querySelector('[data-testid="step"]')?.textContent?.trim() === '2'`,
+      'Vue SFC state updates'
+    );
+    await cdp.evaluate(
+      `document.querySelector('a.docs-nav-link[href="/tsx-page/"]')?.click()`
+    );
+    await cdp.waitFor(
+      `location.pathname === '/tsx-page/' && document.querySelector('[data-testid="tsx-count"]')`,
+      'Vue SPA navigation to TSX page'
+    );
+    await cdp.evaluate(
+      `document.querySelector('[data-testid="tsx-increment"]').click()`
+    );
+    await cdp.waitFor(
+      `document.querySelector('[data-testid="tsx-count"]')?.textContent?.trim() === '1' && document.querySelector('[data-testid="tsx-doubled"]')?.textContent?.trim() === '2'`,
+      'Vue TSX hydration and interactivity'
+    );
+    const vueTsxMarker = await cdp.evaluate<string | undefined>(
+      `window.__E2E_VUE_MARKER__`
+    );
+    if (vueTsxMarker !== 'vue-spa') {
+      throw new Error('Vue TSX navigation unexpectedly reloaded the page');
+    }
+    await cdp.navigate(`${vueOrigin}/missing-route/`);
+    await cdp.waitFor(
+      `document.querySelector('.not-found-copy')?.textContent?.includes("couldn't find that page")`,
+      'Vue 404 page output'
+    );
+    if (
+      !(await cdp.evaluate<string>(`document.title`)).includes('Page not found')
+    ) {
+      throw new Error('Vue 404 page title was not applied');
+    }
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: 390,
+      height: 844,
+      deviceScaleFactor: 1,
+      mobile: true
+    });
+    await cdp.navigate(`${vueOrigin}/interactive/`);
+    await cdp.waitFor(
+      `Boolean(document.querySelector('#batfish-content')?.__vue_app__) && (() => {
+        const nav = document.querySelector('.docs-nav');
+        const active = nav?.querySelector('.docs-nav-link.is-active');
+        if (!nav || !active) return false;
+        const navRect = nav.getBoundingClientRect();
+        const activeRect = active.getBoundingClientRect();
+        return document.documentElement.scrollWidth <= window.innerWidth + 1 &&
+          activeRect.left >= navRect.left - 1 &&
+          activeRect.right <= navRect.right + 1;
+      })()`,
+      'Vue mobile layout and active navigation visibility'
+    );
+    await cdp.send('Emulation.clearDeviceMetricsOverride');
+
+    // 6. Vue islands example: VueIsland mount, prop sync, independent
+    // React/Vue state, and scoped styles.
+    vueIslandsServer = startStaticServer(vueIslandsOutDir, { base: '/' });
+    const vueIslandsPort = await listenStaticServer(vueIslandsServer);
+    const vueIslandsOrigin = `http://127.0.0.1:${vueIslandsPort}`;
+    await cdp.navigate(`${vueIslandsOrigin}/`);
+    await cdp.waitFor(
+      `Boolean(document.querySelector('[data-batfish-vue-island="true"]')?.__vue_app__) && document.querySelector('[data-testid="vue-count"]')?.textContent?.trim() === '3'`,
+      'VueIsland client mount'
+    );
+    const islandScopedRadius = await cdp.evaluate<string>(
+      `getComputedStyle(document.querySelector('[data-batfish-vue-island="true"] .vue-counter')).borderRadius`
+    );
+    if (islandScopedRadius !== '12px') {
+      throw new Error(
+        `Vue island scoped style was not applied: ${islandScopedRadius}`
+      );
+    }
+    await cdp.evaluate(
+      `document.querySelector('[data-testid="step-5"]').click()`
+    );
+    await cdp.waitFor(
+      `document.querySelector('[data-testid="vue-step"]')?.textContent?.trim() === '5'`,
+      'VueIsland prop synchronization'
+    );
+    await cdp.evaluate(
+      `document.querySelector('[data-testid="vue-increment"]').click()`
+    );
+    await cdp.waitFor(
+      `document.querySelector('[data-testid="vue-count"]')?.textContent?.trim() === '8' && document.querySelector('[data-testid="vue-doubled"]')?.textContent?.trim() === '16'`,
+      'VueIsland reactivity'
+    );
+    await cdp.evaluate(
+      `document.querySelector('[data-testid="react-increment"]').click()`
+    );
+    await cdp.waitFor(
+      `document.querySelector('[data-testid="react-count"]')?.textContent?.includes('React count: 1') && document.querySelector('[data-testid="vue-count"]')?.textContent?.trim() === '8'`,
+      'independent React and Vue island state'
+    );
+
     console.log(
-      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, CSS live reload, targeted page reload.'
+      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, CSS live reload, targeted page reload, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue islands.'
     );
   } finally {
     try {
@@ -733,9 +957,13 @@ export default class Page extends React.Component {
     };
     await stopChild(chrome);
     await stopChild(devServer);
-    if (staticServer.listening) {
-      await new Promise<void>((resolve) => staticServer.close(() => resolve()));
-    }
+    const closeHttpServer = async (server: http.Server | undefined) => {
+      if (!server || !server.listening) return;
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    };
+    await closeHttpServer(staticServer);
+    await closeHttpServer(vueServer);
+    await closeHttpServer(vueIslandsServer);
     if (devLogs && process.env.BATFISH_E2E_DEBUG) {
       console.error(devLogs);
     }

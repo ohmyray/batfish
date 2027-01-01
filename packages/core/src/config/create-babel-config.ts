@@ -1,17 +1,24 @@
 import { createRequire } from 'node:module';
-import type { BatfishConfig, BatfishOptions } from '@israyyo/batfish-types';
+import type {
+  BatfishConfig,
+  BatfishFrameworkContract,
+  BatfishOptions
+} from '@israyyo/batfish-types';
 
 import constants from '../shared/constants';
 import getEnvBrowserslist from './get-env-browserslist';
 import { cloneDeep } from '../shared/utils/helpers';
+import { createFrameworkCompiler } from './framework-compiler';
 
 const require = createRequire(import.meta.url);
 
 function createBabelConfig(
   batfishConfig: BatfishConfig,
-  options: BatfishOptions = {}
+  options: BatfishOptions = {},
+  frameworkCompiler?: BatfishFrameworkContract
 ) {
   const target = options.target || constants.TARGET_BROWSER;
+  const framework = frameworkCompiler || createFrameworkCompiler(batfishConfig);
 
   let presetEnvOptions;
 
@@ -49,10 +56,10 @@ function createBabelConfig(
     }
   }
 
-  const isVueFramework = batfishConfig.framework === 'vue';
+  const isVueFramework = framework.isVueFramework;
   const presets = [
     [require.resolve('@babel/preset-env'), presetEnvOptions],
-    ...(isVueFramework ? [] : [require.resolve('@babel/preset-react')]),
+    ...(isVueFramework ? [] : [framework.resolveReactBabelPreset()]),
     isVueFramework
       ? [
           require.resolve('@babel/preset-typescript'),
@@ -65,10 +72,10 @@ function createBabelConfig(
   if (isVueFramework) {
     // JSX and TSX in Vue framework mode compile to Vue VNodes and must not go
     // through the React JSX transform or React-only plugins.
-    plugins.push(require.resolve('@vue/babel-plugin-jsx'));
+    plugins.push(framework.resolveVueBabelJsxPlugin());
   } else {
     plugins.push([
-      require.resolve('@mapbox/babel-plugin-transform-jsxtreme-markdown'),
+      framework.resolveJsxtremeBabelPlugin(),
       {
         packageName: '@israyyo/batfish/modules/md',
         remarkPlugins: batfishConfig.markdown.remarkPlugins,
@@ -80,10 +87,10 @@ function createBabelConfig(
 
   if (!isVueFramework) {
     if (batfishConfig.production) {
-      plugins.push('babel-plugin-transform-react-remove-prop-types');
+      plugins.push(framework.resolveReactPropTypesPlugin());
     } else {
-      plugins.push(require.resolve('@babel/plugin-transform-react-jsx-source'));
-      plugins.push(require.resolve('@babel/plugin-transform-react-jsx-self'));
+      plugins.push(framework.resolveReactJsxSourcePlugin());
+      plugins.push(framework.resolveReactJsxSelfPlugin());
     }
   }
 

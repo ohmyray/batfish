@@ -294,9 +294,17 @@ describe('createWebpackConfigBase', () => {
     const batfishConfig = createBatfishConfig();
     return mockcreateWebpackConfigBase(batfishConfig, { target: 'node' }).then(
       () => {
-        expect(mockcreateBabelConfig).toHaveBeenCalledWith(batfishConfig, {
-          target: 'node'
-        });
+        expect(mockcreateBabelConfig).toHaveBeenCalledWith(
+          batfishConfig,
+          {
+            target: 'node'
+          },
+          expect.objectContaining({
+            framework: 'react',
+            isVueFramework: false,
+            usesVueCompiler: false
+          })
+        );
       }
     );
   });

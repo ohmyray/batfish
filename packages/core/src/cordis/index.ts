@@ -168,6 +168,7 @@ export { createApp as createBatfishApp };
 
 export {
   BatfishConfigService,
+  BatfishFramework,
   BatfishPlugins,
   BatfishReporter,
   BatfishWorkspace,

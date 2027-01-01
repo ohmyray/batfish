@@ -65,6 +65,26 @@ describe('create-batfish', () => {
     expect(packageJson.devDependencies['@israyyo/batfish']).toBe(
       `^${ownPackageJson.version}`
     );
+    for (const dependency of [
+      '@babel/plugin-transform-react-jsx-self',
+      '@babel/plugin-transform-react-jsx-source',
+      '@babel/preset-react',
+      '@mapbox/babel-plugin-transform-jsxtreme-markdown',
+      '@mapbox/jsxtreme-markdown-loader',
+      'babel-plugin-transform-react-remove-prop-types'
+    ]) {
+      expect(packageJson.devDependencies[dependency]).toBeDefined();
+    }
+    expect(packageJson.dependencies.vue).toBeUndefined();
+    expect(packageJson.devDependencies.vue).toBeUndefined();
+    for (const dependency of [
+      '@vue/babel-plugin-jsx',
+      '@vue/compiler-sfc',
+      'vue-loader',
+      'vue-style-loader'
+    ]) {
+      expect(packageJson.devDependencies[dependency]).toBeUndefined();
+    }
 
     const layout = fs.readFileSync(
       path.join(targetDir, 'src/components/docs-layout.jsx'),
@@ -242,9 +262,28 @@ describe('create-batfish', () => {
     );
     expect(packageJson.dependencies.vue).toBeDefined();
     expect(packageJson.dependencies['@vue/server-renderer']).toBeDefined();
-    expect(packageJson.devDependencies['vue-loader']).toBeDefined();
-    expect(packageJson.devDependencies['@vue/compiler-sfc']).toBeDefined();
+    for (const dependency of [
+      '@vue/babel-plugin-jsx',
+      '@vue/compiler-sfc',
+      'css-loader',
+      'markdown-it',
+      'vue-loader',
+      'vue-style-loader'
+    ]) {
+      expect(packageJson.devDependencies[dependency]).toBeDefined();
+    }
     expect(packageJson.dependencies.react).toBeUndefined();
+    expect(packageJson.devDependencies.react).toBeUndefined();
+    for (const dependency of [
+      '@babel/plugin-transform-react-jsx-self',
+      '@babel/plugin-transform-react-jsx-source',
+      '@babel/preset-react',
+      '@mapbox/babel-plugin-transform-jsxtreme-markdown',
+      '@mapbox/jsxtreme-markdown-loader',
+      'babel-plugin-transform-react-remove-prop-types'
+    ]) {
+      expect(packageJson.devDependencies[dependency]).toBeUndefined();
+    }
 
     const layout = fs.readFileSync(
       path.join(targetDir, 'src/components/docs-layout.vue'),

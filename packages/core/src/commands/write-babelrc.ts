@@ -1,5 +1,6 @@
 import { Context } from 'cordis';
 import BatfishConfigService from '../cordis/services/config';
+import BatfishFrameworkService from '../cordis/services/framework';
 import BatfishBabelrcService from '../cordis/services/babelrc';
 import type {
   BatfishConfigInput,
@@ -44,6 +45,7 @@ async function writeBabelrc(
       projectDirectory: options.projectDirectory,
       validationOptions: { prepareTemporaryDirectory: false }
     });
+    await ctx.use(BatfishFrameworkService);
     await ctx.use(BatfishBabelrcService);
     return ctx.batfishBabelrc.write(options);
   } finally {

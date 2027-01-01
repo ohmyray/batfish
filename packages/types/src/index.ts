@@ -94,6 +94,7 @@ export type {
   BatfishEventEmitter,
   BatfishCommandEmitter,
   BatfishConfigServiceContract,
+  BatfishFrameworkContract,
   BatfishBuildOrchestratorContract,
   BatfishEventBusContract,
   BatfishBuildCacheContract,

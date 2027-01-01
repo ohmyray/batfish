@@ -304,6 +304,65 @@ export function bye(): void {}
   });
 });
 
+describe('Windows CRLF line endings', () => {
+  test('normalizes CRLF sources and existing generated files without stale diffs', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'batfish-docs-crlf-'));
+    try {
+      fs.mkdirSync(path.join(root, 'docs'), { recursive: true });
+      fs.writeFileSync(
+        path.join(root, 'src-mod.ts'),
+        [
+          '/**',
+          ' * Greets from Windows.',
+          ' *',
+          ' * @param name - Person name.',
+          ' * @returns {string} Greeting.',
+          ' */',
+          'export function greet(name: string): string {',
+          '  return name;',
+          '}',
+          ''
+        ].join('\r\n')
+      );
+      fs.writeFileSync(
+        path.join(root, 'docs/documentation.yml'),
+        [
+          'toc:',
+          '  - name: Windows CRLF Demo',
+          '    page: crlf-demo',
+          '    output: docs/api/crlf-demo.md',
+          '    sections:',
+          '      - title: Functions',
+          '        source: src-mod.ts',
+          ''
+        ].join('\r\n')
+      );
+
+      const direct = extractExportsFromSource(
+        'src-mod.ts',
+        '/**\r\n * Direct helper.\r\n */\r\nexport function direct(): void {}\r\n'
+      );
+      expect(direct[0].kind).toBe('function');
+      expect(direct[0].kind === 'function' && direct[0].signatures).toEqual([
+        'direct(): void'
+      ]);
+
+      const files = buildDocFiles(root);
+      const generated = files[0].content;
+      expect(generated).not.toContain('\r');
+      expect(generated).toContain('Greets from Windows.');
+      expect(generated).toContain('greet(name: string): string');
+      expect(generateDocs({ root }).stale).toEqual(['docs/api/crlf-demo.md']);
+
+      const outputPath = path.join(root, 'docs/api/crlf-demo.md');
+      fs.writeFileSync(outputPath, generated.replace(/\n/g, '\r\n'));
+      expect(generateDocs({ root, check: true }).stale).toEqual([]);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('Windows path compatibility', () => {
   test('normalizes backslash output paths and rejects Windows absolute paths', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'batfish-docs-win-'));

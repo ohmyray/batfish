@@ -26,7 +26,7 @@ jobs:
       - run: pnpm test
       - run: pnpm run build
       - name: Build documentation site
-        run: pnpm run docs:build
+        run: node bin/batfish.js build -c docs-site/batfish.config.mts
       - name: Verify documentation site output
         shell: bash
         run: |
@@ -34,9 +34,11 @@ jobs:
           grep -q 'hreflang="zh-CN"' docs-site/dist/sitemap.xml
           grep -q 'src="/batfish/assets/' docs-site/dist/index.html
           grep -q 'rel="canonical" href="https://ohmyray.github.io/batfish/"' docs-site/dist/index.html
-      - name: Browser live-reload E2E
+      - name: Browser E2E (React + Vue)
+        if: runner.os == 'Linux'
         run: pnpm run e2e:browser
       - name: Performance budgets
+        if: runner.os == 'Linux'
         run: pnpm run perf:budget
       - name: Smoke build self-contained example
         shell: bash
@@ -48,6 +50,7 @@ jobs:
             exit 1
           fi
       - name: Smoke build Vue examples
+        if: runner.os != 'Linux'
         shell: bash
         run: |
           cd examples/vue

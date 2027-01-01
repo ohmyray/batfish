@@ -26,6 +26,10 @@ interface SectionEntries {
   entries: ApiEntry[];
 }
 
+function normalizeLineEndings(text: string): string {
+  return text.replace(/\r\n?/g, '\n');
+}
+
 function resolveEntrySelection(
   file: string,
   available: ApiEntry[],
@@ -80,10 +84,10 @@ export function buildDocFiles(
       definition,
       entries: collectSectionEntries(root, definition)
     }));
-    const content = renderPage(page, sections);
+    const content = normalizeLineEndings(renderPage(page, sections));
     const absolutePath = path.resolve(root, page.output);
     const existing = fs.existsSync(absolutePath)
-      ? fs.readFileSync(absolutePath, 'utf8')
+      ? normalizeLineEndings(fs.readFileSync(absolutePath, 'utf8'))
       : '';
     files.push({
       relativePath: page.output,

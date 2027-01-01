@@ -505,6 +505,10 @@ Cordis context 上暴露的服务契约与应用句柄。
 
 输出与临时目录清理服务（`batfishWorkspace`）契约：`clearOutput(config)` 与 `cleanUpTempFiles(config)`。
 
+### `BatfishFrameworkContract`
+
+框架编译依赖解析服务（`batfishFramework`）契约：暴露当前 `framework`、`isVueFramework`、`usesVueCompiler`，并按需从项目解析 React/Vue 编译所需的可选依赖（`resolveVueLoader`、`resolveVueBabelJsxPlugin`、`resolveReactBabelPreset`、`resolveJsxtremeMarkdownLoader` 等）及 loader 查找目录。
+
 ### `BatfishWebpackContract`
 
 延迟加载 Rspack 配置与编译服务（`batfishWebpack`）契约：`createClientConfig`、`createStaticConfig`、`compile` 与 `writeStats`。
@@ -535,7 +539,7 @@ HTML 渲染与构建后生成服务（`batfishHtml`）契约：`preloadBuild`、
 
 ### `BatfishCordisContext`
 
-Batfish 运行时扩展后的完整 Cordis context，扩展 `Context`，包含 `batfishConfig`、`batfishReporter`、`batfishWorkspace`、`batfishWebpack`、`batfishStylesheets`、`batfishAssets`、`batfishHtml`、`batfishServer`、`batfishWatcher` 与 `batfishBabelrc`。
+Batfish 运行时扩展后的完整 Cordis context，扩展 `Context`，包含 `batfishConfig`、`batfishFramework`、`batfishReporter`、`batfishWorkspace`、`batfishWebpack`、`batfishStylesheets`、`batfishAssets`、`batfishHtml`、`batfishServer`、`batfishWatcher` 与 `batfishBabelrc`。
 
 ### `BatfishApp`
 

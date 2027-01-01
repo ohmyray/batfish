@@ -17,6 +17,12 @@
     "react-helmet": "^6.1.0"
   },
   "devDependencies": {
-    "@israyyo/batfish": "^{{batfishVersion}}"
+    "@babel/plugin-transform-react-jsx-self": "^7.12.13",
+    "@babel/plugin-transform-react-jsx-source": "^7.12.13",
+    "@babel/preset-react": "^7.13.13",
+    "@israyyo/batfish": "^{{batfishVersion}}",
+    "@mapbox/babel-plugin-transform-jsxtreme-markdown": "^3.0.2",
+    "@mapbox/jsxtreme-markdown-loader": "^3.0.2",
+    "babel-plugin-transform-react-remove-prop-types": "^0.4.24"
   }
 }

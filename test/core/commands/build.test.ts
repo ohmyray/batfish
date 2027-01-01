@@ -161,13 +161,14 @@ describe('build', () => {
         try {
           expect(mockcreateWebpackConfigClient).toHaveBeenCalledTimes(1);
           const call = mockcreateWebpackConfigClient.mock.calls[0];
-          expect(call.length).toBe(3);
+          expect(call.length).toBe(4);
           expect(call[0]).toEqual({
             outDir: path.join('/mock/output', 'site_assets'),
             assetsDir: 'site_assets'
           });
           expect(call[1]).toBeUndefined();
           expect(call[2]).toBeTruthy();
+          expect(call[3].framework).toBe('react');
           done();
         } catch (e) {
           done(e);
@@ -186,12 +187,13 @@ describe('build', () => {
       flush().then(() => {
         expect(mockcreateWebpackConfigStatic).toHaveBeenCalledTimes(1);
         const call = mockcreateWebpackConfigStatic.mock.calls[0];
-        expect(call.length).toBe(2);
+        expect(call.length).toBe(3);
         expect(call[0]).toEqual({
           outDir: path.join('/mock/output', 'site_assets'),
           assetsDir: 'site_assets'
         });
         expect(call[1]).toBeTruthy();
+        expect(call[2].framework).toBe('react');
         done();
       });
     }));
@@ -270,7 +272,7 @@ describe('build', () => {
       flush().then(() => {
         expect(mockcreateWebpackConfigClient).toHaveBeenCalledTimes(1);
         const call = mockcreateWebpackConfigClient.mock.calls[0];
-        expect(call.length).toBe(3);
+        expect(call.length).toBe(4);
         expect(call[0]).toEqual(
           Object.assign({}, mockvalidateConfig.mockValidatedConfig, {
             outDir: path.join('/mock/output', 'assets'),
@@ -278,6 +280,7 @@ describe('build', () => {
           })
         );
         expect(call[2]).toBeTruthy();
+        expect(call[3].framework).toBe('react');
         done();
       });
     }));
@@ -355,7 +358,7 @@ describe('build', () => {
       flush().then(() => {
         expect(mockcreateWebpackConfigStatic).toHaveBeenCalledTimes(1);
         const staticCall = mockcreateWebpackConfigStatic.mock.calls[0];
-        expect(staticCall.length).toBe(2);
+        expect(staticCall.length).toBe(3);
         expect(staticCall[0]).toEqual(
           Object.assign({}, mockvalidateConfig.mockValidatedConfig, {
             outDir: path.join('/mock/output', 'assets'),
@@ -363,6 +366,7 @@ describe('build', () => {
           })
         );
         expect(staticCall[1]).toBeTruthy();
+        expect(staticCall[2].framework).toBe('react');
         done();
       });
     }));

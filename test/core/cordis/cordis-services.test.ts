@@ -3,7 +3,8 @@ import {
   createCommandEmitter,
   BatfishWatcher,
   BatfishServer,
-  BatfishBabelrc
+  BatfishBabelrc,
+  BatfishWebpack
 } from '../../../packages/core/src/cordis/index';
 import constants from '../../../packages/core/src/shared/constants';
 import validateConfig from '../../../packages/core/src/config/validate-config';
@@ -118,7 +119,11 @@ describe('Cordis service integration', () => {
       'batfishReporter',
       'batfishContent'
     ]);
-    expect((BatfishBabelrc as any).inject).toEqual(['batfishConfig']);
+    expect((BatfishBabelrc as any).inject).toEqual([
+      'batfishConfig',
+      'batfishFramework'
+    ]);
+    expect((BatfishWebpack as any).inject).toContain('batfishFramework');
   });
 
   test('bridges watcher callbacks through Cordis events and cleans up from the service', async () => {

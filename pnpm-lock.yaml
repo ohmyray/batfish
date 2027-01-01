@@ -188,6 +188,12 @@ importers:
       '@babel/cli':
         specifier: ^7.13.16
         version: 7.29.20(@babel/core@7.29.21(supports-color@9.4.0))
+      '@babel/plugin-transform-react-jsx-self':
+        specifier: ^7.12.13
+        version: 7.29.7(@babel/core@7.29.21(supports-color@9.4.0))
+      '@babel/plugin-transform-react-jsx-source':
+        specifier: ^7.12.13
+        version: 7.29.7(@babel/core@7.29.21(supports-color@9.4.0))
       '@babel/preset-env':
         specifier: ^7.29.20
         version: 7.29.20(@babel/core@7.29.21(supports-color@9.4.0))(supports-color@9.4.0)
@@ -203,6 +209,12 @@ importers:
       '@israyyo/batfish-plugin-docs-api':
         specifier: workspace:3.2.0
         version: link:packages/plugin-docs-api
+      '@mapbox/babel-plugin-transform-jsxtreme-markdown':
+        specifier: ^3.0.2
+        version: 3.1.0(supports-color@9.4.0)
+      '@mapbox/jsxtreme-markdown-loader':
+        specifier: ^3.0.2
+        version: 3.1.0(supports-color@9.4.0)
       '@mapbox/prettier-config-docs':
         specifier: ^0.2.1
         version: 0.2.1(prettier@2.8.8)
@@ -221,6 +233,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^4.7.0
         version: 4.7.0(supports-color@9.4.0)(vite@5.4.21(@types/node@22.20.8)(lightningcss@1.33.0)(terser@5.51.4))
+      '@vue/babel-plugin-jsx':
+        specifier: ^1.5.0
+        version: 1.5.0(@babel/core@7.29.21(supports-color@9.4.0))(supports-color@9.4.0)
       '@vue/compiler-sfc':
         specifier: ^3.5.48
         version: 3.5.48

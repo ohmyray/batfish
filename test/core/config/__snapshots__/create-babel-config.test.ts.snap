@@ -91,7 +91,7 @@ exports[`createBabelConfig > with Batfish config that affects Babel 2`] = `
   ],
   "./foo/bar",
   "./baz",
-  "./../babel-plugin-transform-react-remove-prop-types",
+  "./../node_modules/babel-plugin-transform-react-remove-prop-types/lib/index.js",
 ]
 `;
 
@@ -141,6 +141,6 @@ exports[`createBabelConfig > with defaults 2`] = `
       "remarkPlugins": undefined,
     },
   ],
-  "./../babel-plugin-transform-react-remove-prop-types",
+  "./../node_modules/babel-plugin-transform-react-remove-prop-types/lib/index.js",
 ]
 `;

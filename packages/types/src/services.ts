@@ -10,6 +10,7 @@ import type { BatfishPageData } from './pages';
 import type { BatfishCompilerStats } from './compiler';
 import type {
   BatfishConfig,
+  BatfishFramework,
   BatfishAppOptions,
   BatfishOptions,
   BatfishWatcherOptions,
@@ -70,6 +71,42 @@ export interface BatfishReporterContract {
 export interface BatfishWorkspaceContract {
   clearOutput(config: BatfishConfig): Promise<void>;
   cleanUpTempFiles(config: BatfishConfig): Promise<void>;
+}
+
+/** Contract for framework compiler dependency resolution (`batfishFramework`). */
+export interface BatfishFrameworkContract {
+  /** Active rendering framework. */
+  readonly framework: BatfishFramework;
+  /** True when `framework` is `'vue'`. */
+  readonly isVueFramework: boolean;
+  /** True when Vue single-file components are compiled (Vue framework or islands). */
+  readonly usesVueCompiler: boolean;
+  /** Resolve `vue-loader` from the project. */
+  resolveVueLoader(): string;
+  /** Load the `VueLoaderPlugin` constructor from `vue-loader`. */
+  loadVueLoaderPlugin(): any;
+  /** Resolve `vue-style-loader` from the project. */
+  resolveVueStyleLoader(): string;
+  /** Resolve `css-loader` from the project. */
+  resolveCssLoader(): string;
+  /** Resolve `@vue/babel-plugin-jsx` from the project. */
+  resolveVueBabelJsxPlugin(): string;
+  /** Resolve `markdown-it` from the project. */
+  resolveVueMarkdownIt(): string;
+  /** Resolve `@babel/preset-react` from the project. */
+  resolveReactBabelPreset(): string;
+  /** Resolve `@babel/plugin-transform-react-jsx-source` from the project. */
+  resolveReactJsxSourcePlugin(): string;
+  /** Resolve `@babel/plugin-transform-react-jsx-self` from the project. */
+  resolveReactJsxSelfPlugin(): string;
+  /** Resolve `babel-plugin-transform-react-remove-prop-types` from the project. */
+  resolveReactPropTypesPlugin(): string;
+  /** Resolve `@mapbox/babel-plugin-transform-jsxtreme-markdown` from the project. */
+  resolveJsxtremeBabelPlugin(): string;
+  /** Resolve `@mapbox/jsxtreme-markdown-loader` from the project. */
+  resolveJsxtremeMarkdownLoader(): string;
+  /** Directories contributing loader resolution for the active framework. */
+  getLoaderSearchDirectories(): string[];
 }
 
 /** Contract for lazily loaded Rspack configuration and compilation (`batfishWebpack`). */
@@ -591,6 +628,7 @@ export interface BatfishOutputContract {
 export interface BatfishCordisContext extends Context {
   batfishPlugins: BatfishPluginsContract;
   batfishConfig: BatfishConfigServiceContract;
+  batfishFramework: BatfishFrameworkContract;
   batfishBuildOrchestrator: BatfishBuildOrchestratorContract;
   batfishEvents: BatfishEventBusContract;
   batfishRender: BatfishRenderContract;
@@ -644,6 +682,7 @@ export type BatfishCordisComponent = Component;
 declare module 'cordis' {
   interface Context {
     batfishConfig: BatfishConfigServiceContract;
+    batfishFramework: BatfishFrameworkContract;
     batfishBuildOrchestrator: BatfishBuildOrchestratorContract;
     batfishEvents: BatfishEventBusContract;
     batfishRender: BatfishRenderContract;

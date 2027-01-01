@@ -4,12 +4,14 @@ import BatfishRspackBridge from '../../cordis/services/rspack';
 import { merge } from 'webpack-merge';
 import AssetsManifestPlugin from '../plugins/assets-manifest-plugin';
 import resolveFrom from 'resolve-from';
+import { createFrameworkCompiler } from '../../config/framework-compiler';
 import createWebpackConfigBase from './create-webpack-config-base';
 import constants from '../../shared/constants';
 import { webpackRuntimePaths } from '@israyyo/batfish-webpack';
 import type {
   BatfishConfig,
-  BatfishContentContract
+  BatfishContentContract,
+  BatfishFrameworkContract
 } from '@israyyo/batfish-types';
 
 const require = createRequire(import.meta.url);
@@ -26,12 +28,6 @@ function resolveModuleDirectoryFrom(src: any, name: any) {
   return parts.slice(0, end).join(path.sep);
 }
 
-function hasVueCompiler(batfishConfig: BatfishConfig): boolean {
-  return (
-    batfishConfig.framework === 'vue' || Boolean(batfishConfig.vue?.islands)
-  );
-}
-
 function resolveVueRuntimeDirectory(batfishConfig: BatfishConfig): string {
   try {
     return resolveModuleDirectoryFrom(batfishConfig.srcDir, 'vue');
@@ -46,10 +42,12 @@ function resolveVueRuntimeDirectory(batfishConfig: BatfishConfig): string {
 function createWebpackConfigClient(
   batfishConfig: BatfishConfig,
   options?: any,
-  content?: BatfishContentContract
+  content?: BatfishContentContract,
+  frameworkCompiler?: BatfishFrameworkContract
 ) {
-  const vueFramework = batfishConfig.framework === 'vue';
-  const vueEnabled = hasVueCompiler(batfishConfig);
+  const framework = frameworkCompiler || createFrameworkCompiler(batfishConfig);
+  const vueFramework = framework.isVueFramework;
+  const vueEnabled = framework.usesVueCompiler;
   // Resolve peerDependencies from the srcDir so we are sure to get the same
   // version that the pages are getting. Alias them below.
   let reactPath: string | undefined;
@@ -71,7 +69,9 @@ function createWebpackConfigClient(
     );
   }
   const baseOptions = { target: constants.TARGET_BROWSER };
-  const basePromise = content
+  const basePromise = frameworkCompiler
+    ? createWebpackConfigBase(batfishConfig, baseOptions, content, framework)
+    : content
     ? createWebpackConfigBase(batfishConfig, baseOptions, content)
     : createWebpackConfigBase(batfishConfig, baseOptions);
   return basePromise.then((baseConfig: any) => {
