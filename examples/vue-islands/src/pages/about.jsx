@@ -54,7 +54,10 @@ export default function About() {
           </p>
           <h2>What to look for</h2>
           <ul>
-            <li>React pages and the Vue island hydrate independently.</li>
+            <li>
+              The Vue island is server-rendered into the HTML and hydrates
+              independently from React.
+            </li>
             <li>Vue component state is local to the island.</li>
             <li>
               Props changed in React update the mounted Vue component in place.

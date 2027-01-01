@@ -226,9 +226,11 @@ export default function Home() {
 }
 ```
 
-Vue islands are rendered on the server as a container and mounted with `createApp` on
-the client. Install `vue`, `@vue/server-renderer`, `vue-loader`, `@vue/compiler-sfc`,
-`vue-style-loader`, and `css-loader` in the project.
+Vue islands are rendered with Vue SSR during the static build, so their markup is
+included in the generated HTML before JavaScript loads. On the client, `VueIsland`
+hydrates the server-rendered markup and syncs subsequent React prop updates into the
+mounted Vue component without remounting it. Install `vue`, `@vue/server-renderer`,
+`vue-loader`, `@vue/compiler-sfc`, `vue-style-loader`, and `css-loader` in the project.
 
 ### styles
 

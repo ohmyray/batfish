@@ -164,9 +164,10 @@ export default function Home() {
 }
 ```
 
-Vue 岛屿会在服务端渲染为容器，在客户端通过 `createApp` 挂载。项目需要安装 `vue`、
-`@vue/server-renderer`、`vue-loader`、`@vue/compiler-sfc`、`vue-style-loader` 与
-`css-loader`。
+Vue 岛屿会在静态构建时通过 Vue SSR 渲染，初始 HTML 直接包含在生成的页面中，无需等待
+JavaScript 加载即可显示。客户端会 hydration 已渲染的标记，并在后续 React 属性更新时同步到
+已挂载的 Vue 组件而不重新挂载。项目需要安装 `vue`、`@vue/server-renderer`、`vue-loader`、
+`@vue/compiler-sfc`、`vue-style-loader` 与 `css-loader`。
 
 ### styles
 

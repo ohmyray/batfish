@@ -571,6 +571,16 @@ async function main() {
   verifyInlineCssTemplateCache();
   const vueOutDir = runExampleBuild('vue');
   const vueIslandsOutDir = runExampleBuild('vue-islands');
+  const vueIslandsHtml = fs.readFileSync(
+    path.join(vueIslandsOutDir, 'index.html'),
+    'utf8'
+  );
+  if (
+    !/data-testid="vue-count"[^>]*>3</.test(vueIslandsHtml) ||
+    vueIslandsHtml.includes('batfish-vue-island-slot')
+  ) {
+    throw new Error('VueIsland was not server-rendered into static HTML.');
+  }
   const outDir = path.join(projectDirectory, 'dist');
   const indexHtmlPath = path.join(outDir, 'index.html');
   const firstCssHref = extractStylesheetHref(
@@ -939,7 +949,7 @@ export default class Page extends React.Component {
     );
 
     console.log(
-      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, CSS live reload, targeted page reload, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue islands.'
+      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, CSS live reload, targeted page reload, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
     );
   } finally {
     try {

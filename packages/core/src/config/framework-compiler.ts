@@ -23,6 +23,7 @@ const REACT_COMPILER_HINT =
 const VUE_COMPILER_PACKAGES = [
   '@vue/babel-plugin-jsx',
   '@vue/compiler-sfc',
+  '@vue/server-renderer',
   'css-loader',
   'markdown-it',
   'vue-loader',

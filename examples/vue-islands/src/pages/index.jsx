@@ -42,8 +42,9 @@ export default function Home() {
           <h1>Drop Vue islands into a React site</h1>
           <p className="lede">
             This page is rendered by React, while the interactive green card is
-            a Vue single-file component mounted with <code>VueIsland</code>.
-            Both runtimes share the same page and stay independently reactive.
+            a Vue single-file component rendered with <code>VueIsland</code> and
+            hydrated on the client. Both runtimes share the same page and stay
+            independently reactive.
           </p>
         </section>
 
@@ -109,10 +110,11 @@ import VueCounter from '../components/vue-counter.vue';
 <VueIsland component={VueCounter} props={{ initialCount: 3, step }} />`}</code>
           </pre>
           <p>
-            React renders the empty mount container during the static build. On
-            the client, <code>VueIsland</code> creates a Vue app inside that
-            container and syncs prop updates without remounting — change{' '}
-            <strong>Vue step prop</strong> above and then click{' '}
+            Batfish renders the Vue island with Vue SSR during the static build,
+            so its markup is already present in the HTML. On the client,{' '}
+            <code>VueIsland</code> hydrates that markup and syncs prop updates
+            without remounting — view the page source to see the server-rendered
+            card, then change <strong>Vue step prop</strong> above and click{' '}
             <strong>Add in Vue</strong> to see it in action.
           </p>
           <p>

@@ -46,6 +46,14 @@ exports[`createWebpackConfigStatic > default Webpack config 1`] = `
       "affectedHooks": undefined,
       "name": "LimitChunkCountPlugin",
     },
+    NormalModuleReplacementPlugin {
+      "_args": [
+        /\\(\\^\\|\\[\\\\\\\\/\\]\\)vue-island-ssr\\$/,
+        "<PROJECT_ROOT>/packages/core/src/webpack/stubs/vue-island-ssr.js",
+      ],
+      "affectedHooks": undefined,
+      "name": "NormalModuleReplacementPlugin",
+    },
   ],
   "target": "node",
 }
@@ -104,6 +112,14 @@ exports[`createWebpackConfigStatic > with all Batfish config options that make a
       ],
       "affectedHooks": undefined,
       "name": "LimitChunkCountPlugin",
+    },
+    NormalModuleReplacementPlugin {
+      "_args": [
+        /\\(\\^\\|\\[\\\\\\\\/\\]\\)vue-island-ssr\\$/,
+        "<PROJECT_ROOT>/packages/core/src/webpack/stubs/vue-island-ssr.js",
+      ],
+      "affectedHooks": undefined,
+      "name": "NormalModuleReplacementPlugin",
     },
     {
       "mockPlugin": true,

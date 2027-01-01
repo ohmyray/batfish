@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Server-render `VueIsland` components during React static builds and hydrate the captured markup on the client instead of rendering an empty container
 - Fix generated API documentation checks on Windows CRLF checkouts by normalizing source and existing Markdown line endings
 - Move framework-specific React and Vue compiler packages out of core dependencies into optional peers, resolved lazily through the new `batfishFramework` Cordis service with clear missing-package errors
 - Include the required framework compiler packages in the generated React and Vue starters

@@ -1,10 +1,12 @@
 import ReactDOM from 'react-dom';
+import { captureServerVueIslands } from '../public/vue-island-registry';
 
 let root: any;
 
 export function renderAppIntoDom(AppElement: any) {
   const container = document.getElementById('batfish-content');
   if (!container) return;
+  captureServerVueIslands(container);
   const reactDom: any = ReactDOM;
   const hydrate =
     !process.env.DEV_SERVER &&

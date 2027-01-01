@@ -7,12 +7,13 @@ A React site that embeds an interactive Vue single-file component using Batfish'
 
 - `vue: { islands: true }` keeps React as the page framework while enabling Vue
   compilation for `.vue` files
-- `VueIsland` from `@israyyo/batfish/modules/vue-island` mounts a Vue SFC inside a
-  React page
+- `VueIsland` from `@israyyo/batfish/modules/vue-island` server-renders a Vue SFC
+  inside a React page and hydrates it on the client
 - Vue local state and scoped `<style>` blocks work alongside React state
 - Changing props in React (the step picker) updates the mounted Vue component
   without remounting it
-- Static SSR output for the React page and client-side hydration for both runtimes
+- Static SSR output for the React page and the Vue island, with client-side
+  hydration for both runtimes
 
 ## Run it
 

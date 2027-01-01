@@ -7,6 +7,7 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { defineComponent, h } from 'vue';
 import { VueIsland } from '../../../packages/webpack/src/public/vue-island';
+import { clearCapturedServerVueIslands } from '../../../packages/webpack/src/public/vue-island-registry';
 
 const Probe = defineComponent({
   name: 'Probe',
@@ -30,6 +31,7 @@ let root: Root;
 
 beforeEach(() => {
   (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  clearCapturedServerVueIslands();
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);

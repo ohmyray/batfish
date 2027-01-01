@@ -1,5 +1,11 @@
+/* oxlint-disable react/refs -- The island id and server markup must be selected synchronously during render to match the server HTML before effects run. */
 import React, { useEffect, useRef } from 'react';
-import { createApp, h, reactive } from 'vue';
+import { createApp, createSSRApp, h, reactive } from 'vue';
+import {
+  consumeClientVueIsland,
+  getVueIslandSsrPlaceholder,
+  registerVueIslandForSsr
+} from './vue-island-registry';
 
 /** Props accepted by the React `VueIsland` bridge component. */
 export interface VueIslandProps {
@@ -18,26 +24,47 @@ export interface VueIslandProps {
 /**
  * Mount a Vue component inside a React page.
  *
- * The island renders an empty mount container during static rendering and
- * mounts its Vue runtime in `useEffect`, so it is safe to use in React pages
- * that are statically rendered by Batfish. Enable `vue.islands` in
+ * During static rendering Batfish renders the Vue component with Vue SSR and
+ * injects its markup into the wrapper element. On the client, the existing
+ * markup is hydrated with a Vue SSR app in `useEffect`, and later prop updates
+ * are synchronized without remounting Vue. Enable `vue.islands` in
  * `batfish.config.*` and install the Vue compiler dependencies.
  */
 export function VueIsland(props: VueIslandProps) {
   const { component, props: vueProps, className, as, ...rest } = props;
   const containerRef = useRef<HTMLElement | null>(null);
   const stateRef = useRef<Record<string, any> | null>(null);
+  const islandIdRef = useRef<number | null>(null);
+  const ssrHtmlRef = useRef<string | undefined>(undefined);
+  const hydratedRef = useRef(false);
   const Tag = (as || 'div') as any;
+
+  if (islandIdRef.current === null) {
+    const serverId = registerVueIslandForSsr(component, vueProps);
+    if (serverId !== null) {
+      islandIdRef.current = serverId;
+      ssrHtmlRef.current = getVueIslandSsrPlaceholder(serverId);
+    } else {
+      const clientIsland = consumeClientVueIsland();
+      islandIdRef.current = clientIsland.id;
+      ssrHtmlRef.current = clientIsland.ssrHtml;
+    }
+  }
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container || !component) return;
     const state = reactive({ ...(vueProps || {}) });
     stateRef.current = state;
-    const app = createApp({
+    const rootComponent = {
       name: 'BatfishVueIslandRoot',
       render: () => h(component, state)
-    });
+    };
+    const shouldHydrate = Boolean(ssrHtmlRef.current) && !hydratedRef.current;
+    const app = shouldHydrate
+      ? createSSRApp(rootComponent)
+      : createApp(rootComponent);
+    hydratedRef.current = true;
     app.mount(container);
     return () => {
       app.unmount();
@@ -63,16 +90,18 @@ export function VueIsland(props: VueIslandProps) {
       }
     });
   }, [vueProps]);
-  return React.createElement(
-    Tag,
-    {
-      ref: containerRef,
-      className,
-      'data-batfish-vue-island': 'true',
-      ...rest
-    },
-    null
-  );
+
+  const wrapperProps: Record<string, any> = {
+    ref: containerRef,
+    className,
+    'data-batfish-vue-island': 'true',
+    ...rest
+  };
+  if (ssrHtmlRef.current !== undefined) {
+    wrapperProps.dangerouslySetInnerHTML = { __html: ssrHtmlRef.current };
+    return React.createElement(Tag, wrapperProps);
+  }
+  return React.createElement(Tag, wrapperProps, null);
 }
 
 export default VueIsland;

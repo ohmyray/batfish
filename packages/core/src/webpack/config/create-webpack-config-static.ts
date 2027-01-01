@@ -20,6 +20,10 @@ const reactComponentStubPath = path.join(
   currentDirectory,
   '../stubs/react-component.js'
 );
+const vueIslandSsrStubPath = path.join(
+  currentDirectory,
+  '../stubs/vue-island-ssr.js'
+);
 const externalPath = (name: string) =>
   pathToFileURL(require.resolve(name)).href;
 
@@ -104,7 +108,12 @@ function createWebpackConfigStatic(
                 )
               })
             ]
-          : [])
+          : [
+              BatfishRspackBridge.normalModuleReplacementPlugin(
+                /(^|[\\/])vue-island-ssr$/,
+                vueIslandSsrStubPath
+              )
+            ])
       ].concat(batfishConfig.webpack.plugins || []) as any[],
       // Don't hijack Node's globals: this code will execute in Node.
       node: {

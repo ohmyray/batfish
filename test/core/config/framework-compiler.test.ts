@@ -79,6 +79,7 @@ describe('createFrameworkCompiler', () => {
     const vuePackages = [
       '@vue/babel-plugin-jsx',
       '@vue/compiler-sfc',
+      '@vue/server-renderer',
       'css-loader',
       'markdown-it',
       'vue-loader',
