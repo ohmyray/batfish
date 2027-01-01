@@ -20,6 +20,7 @@ import {
 import type { DevReloadState } from './targeted-reload';
 import { isEmpty } from '../shared/utils/helpers';
 import joinUrlParts from '../shared/utils/join-url-parts';
+import { slash } from '../shared/utils/normalize-path';
 
 export interface WatchWebpackDependencies {
   createClientConfig?: (config: BatfishConfig, options: any) => Promise<any>;
@@ -34,7 +35,7 @@ export interface WatchWebpackDependencies {
 }
 
 function createPagesWatchIgnore(srcDir: string): RegExp {
-  const normalized = srcDir.replace(/\\/g, '/').replace(/\/+$/, '');
+  const normalized = slash(srcDir).replace(/\/+$/, '');
   const escaped = normalized.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`^${escaped}[\\\\/]`);
 }

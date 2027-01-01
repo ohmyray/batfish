@@ -8,6 +8,7 @@ import mapWithConcurrency, {
   DEFAULT_IO_CONCURRENCY
 } from '../../shared/utils/map-with-concurrency';
 import { isEmpty } from '../../shared/utils/helpers';
+import { slash } from '../../shared/utils/normalize-path';
 import { extractsVueSfcStyles } from './vue-sfc-styles';
 
 export const CSS_CACHE_VERSION = 'v2';
@@ -18,7 +19,7 @@ export function collectLiteralStylesheetFiles(
   files: string[]
 ): boolean {
   if (typeof value === 'string') {
-    const normalized = value.replace(/\\/g, '/');
+    const normalized = slash(value);
     if (!path.isAbsolute(normalized) || isGlob(normalized)) return false;
     try {
       if (!fs.statSync(normalized).isFile()) return false;

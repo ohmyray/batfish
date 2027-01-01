@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 
 import findit from 'findit';
 import path from 'path';
+import { slash } from '../../shared/utils/normalize-path';
 
 const require = createRequire(import.meta.url);
 
@@ -68,7 +69,7 @@ export default function (stream: any, o: any = {}) {
     }
 
     if (ignore_folders.find((folder: any) => file.match(folder))) return;
-    let filepath = path.relative(o.findRoot, file).replace(/\\/g, '/');
+    let filepath = slash(path.relative(o.findRoot, file));
     // 404 pages are error responses, not indexable site routes.
     if (filepath === '404.html') return;
 

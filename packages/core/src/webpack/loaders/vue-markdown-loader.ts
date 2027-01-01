@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module';
 import loaderUtils from 'loader-utils';
+import { slash } from '../../shared/utils/normalize-path';
 
 const require = createRequire(import.meta.url);
 
@@ -74,9 +75,7 @@ function vueMarkdownLoader(this: any, source: string) {
     ...(options.headings !== false ? { headings } : {})
   };
   const wrapper =
-    typeof options.wrapper === 'string'
-      ? options.wrapper.replace(/\\/g, '/')
-      : undefined;
+    typeof options.wrapper === 'string' ? slash(options.wrapper) : undefined;
   const wrapperImport = wrapper
     ? `import Wrapper from ${JSON.stringify(wrapper)};\n`
     : '';

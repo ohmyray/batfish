@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'path';
 import pTry from 'p-try';
 import writeFileIfChanged from '../../shared/fs/write-file-if-changed';
+import { normalizePath } from '../../shared/utils/normalize-path';
 
 export type PageModuleContentCache = Map<string, string>;
 
@@ -30,7 +31,7 @@ function writePageModule(
       frontMatter: pageFrontMatter
     };
 
-    const modulePath = pageData.filePath.replace(/\\/g, '/');
+    const modulePath = normalizePath(pageData.filePath);
     const importPath = version
       ? `${modulePath}?batfish-watch=${encodeURIComponent(version)}`
       : modulePath;

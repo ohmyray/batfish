@@ -3,6 +3,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import type { BatfishConfig } from '@israyyo/batfish-types';
 import { createFrameworkCompiler } from '../../config/framework-compiler';
+import { slash } from '../../shared/utils/normalize-path';
 
 export interface VueSfcStylesheet {
   /** Label used in source maps and error messages. */
@@ -134,7 +135,7 @@ function getVueFileScopeId(
   const rawShortFilePath = path
     .relative(process.cwd(), filename)
     .replace(/^(\.\.[/\\])+/, '');
-  const shortFilePath = rawShortFilePath.replace(/\\/g, '/');
+  const shortFilePath = slash(rawShortFilePath);
   return hashSum(
     config.production
       ? `${shortFilePath}\n${source.replace(/\r\n/g, '\n')}`

@@ -5,6 +5,7 @@ import {
   BatfishFramework,
   createBatfishApp
 } from '../../../packages/core/src/cordis/index';
+import { normalizePath } from '../../../packages/core/src/shared/utils/normalize-path';
 
 describe('BatfishFramework Cordis service', () => {
   const roots: string[] = [];
@@ -34,7 +35,7 @@ describe('BatfishFramework Cordis service', () => {
     expect(framework.framework).toBe('vue');
     expect(framework.isVueFramework).toBe(true);
     expect(framework.usesVueCompiler).toBe(true);
-    expect(framework.resolveVueBabelJsxPlugin().replace(/\\/g, '/')).toContain(
+    expect(normalizePath(framework.resolveVueBabelJsxPlugin())).toContain(
       '@vue/babel-plugin-jsx'
     );
     expect(framework.loadVueLoaderPlugin()).toBeTypeOf('function');

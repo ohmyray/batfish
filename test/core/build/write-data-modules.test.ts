@@ -6,6 +6,7 @@ import { pathToFileURL } from 'url';
 import mkdirp from 'mkdirp';
 import tempy from 'tempy';
 import writeDataModules from '../../../packages/core/src/build/pages/write-data-modules';
+import { normalizePath } from '../../../packages/core/src/shared/utils/normalize-path';
 
 describe('writeDataModules', () => {
   let tmp: string | null = null;
@@ -26,7 +27,7 @@ describe('writeDataModules', () => {
           url.searchParams.set('t', `${Date.now()}-${Math.random()}`);
           const imported = await import(url.href);
           result.set(
-            path.relative(directory, p).replace(/\\/g, '/'),
+            normalizePath(path.relative(directory, p)),
             imported.default
           );
         }

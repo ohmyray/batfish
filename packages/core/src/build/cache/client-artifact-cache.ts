@@ -7,6 +7,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import mapWithConcurrency from '../../shared/utils/map-with-concurrency';
+import { slash } from '../../shared/utils/normalize-path';
 
 const CLIENT_CACHE_VERSION = 'v1';
 const CLIENT_CACHE_DIRECTORY = 'client-cache';
@@ -45,12 +46,12 @@ function getClientCacheDirectory(
 
 function isSafeRelativePath(filePath: string): boolean {
   if (!filePath || path.isAbsolute(filePath)) return false;
-  const normalized = filePath.replace(/\\/g, '/');
+  const normalized = slash(filePath);
   return normalized.split('/').every((part) => part !== '..' && part !== '');
 }
 
 function normalizeRelativePath(filePath: string): string {
-  return filePath.replace(/\\/g, '/');
+  return slash(filePath);
 }
 
 function getClientAssetNames(stats: BatfishCompilerStats): string[] {

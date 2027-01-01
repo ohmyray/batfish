@@ -9,6 +9,7 @@ import writePageModule from './write-page-module';
 import type { PageModuleContentCache } from './write-page-module';
 import writeDataModules from './write-data-modules';
 import writeFileIfChanged from '../../shared/fs/write-file-if-changed';
+import { normalizePath } from '../../shared/utils/normalize-path';
 import { getRouteManifestPath } from './route-manifest';
 import type { BatfishRouteManifestEntry } from './route-manifest';
 
@@ -119,9 +120,7 @@ function writeContextModule(
             path: ${JSON.stringify(pagePath)},
             getPage: () => import(
               /* webpackChunkName: ${JSON.stringify(chunkName)} */
-              ${webpackMode}${JSON.stringify(
-          pageModuleFilePath.replace(/\\/g, '/')
-        )}
+              ${webpackMode}${JSON.stringify(normalizePath(pageModuleFilePath))}
             ),
             ${internalRoutingProperty}
             ${is404Property}

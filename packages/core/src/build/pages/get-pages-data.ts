@@ -6,6 +6,7 @@ import joinUrlParts from '../../shared/utils/join-url-parts';
 import errorTypes from '../../shared/errors/error-types';
 import wrapError from '../../shared/errors/wrap-error';
 import parseFrontMatter from '../../shared/utils/parse-front-matter';
+import { slash } from '../../shared/utils/normalize-path';
 import { webpackRuntimePaths } from '@israyyo/batfish-webpack';
 import { getPageExtGlob } from '@israyyo/batfish-types';
 import type { BatfishConfig, BatfishPageData } from '@israyyo/batfish-types';
@@ -71,9 +72,7 @@ function getPagesData(
 
   // Convert a page's file path to its URL path.
   const pageFilePathToUrlPath = (filePath: string) => {
-    const relativePath = path
-      .relative(batfishConfig.srcDir, filePath)
-      .replace(/\\/g, '/');
+    const relativePath = slash(path.relative(batfishConfig.srcDir, filePath));
     if (indexPageRegex.test(relativePath)) {
       if (base === '/') return base;
       return base + '/';
@@ -86,8 +85,8 @@ function getPagesData(
 
   const is404FilePath = (filePath: string) => {
     return (
-      filePath.replace(pageExtensionRegex, '').replace(/\\/g, '/') ===
-      path.join(batfishConfig.srcDir, '404').replace(/\\/g, '/')
+      slash(filePath.replace(pageExtensionRegex, '')) ===
+      slash(path.join(batfishConfig.srcDir, '404'))
     );
   };
 

@@ -6,6 +6,7 @@ import { pathToFileURL } from 'url';
 import mkdirp from 'mkdirp';
 import tempy from 'tempy';
 import writePageModule from '../../../packages/core/src/build/pages/write-page-module';
+import { normalizePath } from '../../../packages/core/src/shared/utils/normalize-path';
 
 describe('writePageModule', () => {
   let tmp: string | null = null;
@@ -90,7 +91,7 @@ describe('writePageModule', () => {
     );
     const content = fs.readFileSync(filePath, 'utf8');
     expect(content).toContain(
-      `${pageComponentPath.replace(/\\/g, '/')}?batfish-watch=version-1`
+      `${normalizePath(pageComponentPath)}?batfish-watch=version-1`
     );
     const url = pathToFileURL(filePath);
     url.searchParams.set('t', `${Date.now()}-${Math.random()}`);

@@ -28,6 +28,7 @@ import {
   restoreCssCache,
   saveCssCache
 } from './css-build-cache';
+import { slash } from '../../shared/utils/normalize-path';
 import { isEmpty } from '../../shared/utils/helpers';
 import {
   collectVueSfcStylesheets,
@@ -163,8 +164,7 @@ function compileStylesheetsUncached(
     // at the specified index. If input is array, that item in stylesheetContents
     // will be an array.
     const getStylesheetFromFs = (input: any, index: number) => {
-      const normalizeGlob = (g: any) =>
-        typeof g === 'string' ? g.replace(/\\/g, '/') : g;
+      const normalizeGlob = (g: any) => (typeof g === 'string' ? slash(g) : g);
       const glob = Array.isArray(input)
         ? input.map(normalizeGlob)
         : normalizeGlob(input);

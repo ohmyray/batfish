@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { slash } from '../utils/normalize-path';
 
 export interface WalkFilesEntry {
   relativePath: string;
@@ -33,10 +34,7 @@ export default async function walkFiles(
           return;
         }
         if (!entry.isFile()) return;
-        const relativePath = path
-          .relative(directory, absolutePath)
-          .split(path.sep)
-          .join('/');
+        const relativePath = slash(path.relative(directory, absolutePath));
         if (
           !options.filter ||
           options.filter({ relativePath, entryName: entry.name, absolutePath })

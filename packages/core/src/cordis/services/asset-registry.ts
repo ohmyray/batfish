@@ -1,5 +1,6 @@
 import { Service } from 'cordis';
 import type { Context } from 'cordis';
+import { slash } from '../../shared/utils/normalize-path';
 import type {
   BatfishOutputAsset,
   BatfishOutputAssetKind,
@@ -47,7 +48,7 @@ export default class BatfishAssetRegistry
     if (!asset.kind) {
       throw new TypeError('Asset kind must be a non-empty string');
     }
-    const path = asset.path.replace(/\\/g, '/');
+    const path = slash(asset.path);
     const token = Symbol('batfish-output-asset');
     this.assets.set(path, {
       token,

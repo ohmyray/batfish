@@ -1,6 +1,8 @@
+import { slash } from '../../packages/core/src/shared/utils/normalize-path';
+
 function normalizeSnapshotPaths(value: any): any {
   if (typeof value === 'string') {
-    return value.replace(/\\/g, '/');
+    return slash(value);
   }
   if (Array.isArray(value)) {
     return value.map(normalizeSnapshotPaths);

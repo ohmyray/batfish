@@ -2,6 +2,7 @@ import type { BatfishConfig } from '@israyyo/batfish-types';
 
 import path from 'path';
 import createBabelConfig from '../../../packages/core/src/config/create-babel-config';
+import { normalizePath } from '../../../packages/core/src/shared/utils/normalize-path';
 
 const testRoot = path.resolve(__dirname, '../..');
 const abs = (x: string) => path.join(testRoot, x);
@@ -18,7 +19,7 @@ const defaultBatfishConfig = () =>
   } as unknown as BatfishConfig);
 
 const relativize = (p: string) => {
-  const relativePath = path.relative(testRoot, p).split(path.sep).join('/');
+  const relativePath = normalizePath(path.relative(testRoot, p));
   return `./${relativePath}`;
 };
 
@@ -95,14 +96,14 @@ describe('createBabelConfig', () => {
         actual.plugins.some(
           (plugin: any) =>
             typeof plugin === 'string' &&
-            plugin.replace(/\\/g, '/').includes('@vue/babel-plugin-jsx')
+            normalizePath(plugin).includes('@vue/babel-plugin-jsx')
         )
       ).toBe(true);
       expect(
         actual.plugins.some(
           (plugin: any) =>
             typeof plugin === 'string' &&
-            plugin.replace(/\\/g, '/').endsWith('/custom/vue-plugin')
+            normalizePath(plugin).endsWith('/custom/vue-plugin')
         )
       ).toBe(true);
       expect(

@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { webpackRuntimePaths } from '@israyyo/batfish-webpack';
+import { slash } from '../../shared/utils/normalize-path';
 
 const HASHED_EXTENSIONS = new Set([
   '.js',
@@ -53,10 +54,7 @@ export function computeDirectoryFingerprint(directories: string[]): string {
       const resolved = path.resolve(filePath);
       if (seen.has(resolved)) return;
       seen.add(resolved);
-      const relativePath = path
-        .relative(resolvedDirectory, resolved)
-        .split(path.sep)
-        .join('/');
+      const relativePath = slash(path.relative(resolvedDirectory, resolved));
       hash.update(relativePath);
       hash.update('\0');
       try {

@@ -2,6 +2,7 @@ import type { BatfishConfig } from '@israyyo/batfish-types';
 
 import fs from 'fs';
 import path from 'path';
+import { slash } from '../../shared/utils/normalize-path';
 import { fileURLToPath } from 'node:url';
 import { hashStable } from '../../shared/utils/stable-hash';
 import { getFrameworkCompilerFingerprint } from '../../config/framework-compiler';
@@ -104,7 +105,7 @@ function computeConfigKey(
 }
 
 function normalizeRelativePath(filePath: string): string {
-  return filePath.split(path.sep).join('/');
+  return slash(filePath);
 }
 
 function isUrlLike(value: string): boolean {

@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { BatfishConfig } from '@israyyo/batfish-types';
 import { createFrameworkCompiler } from '../../../packages/core/src/config/framework-compiler';
+import { normalizePath } from '../../../packages/core/src/shared/utils/normalize-path';
 
 function createConfig(options: Partial<BatfishConfig> = {}): BatfishConfig {
   return {
@@ -235,7 +236,6 @@ describe('createFrameworkCompiler', () => {
   });
 
   test('resolves compiler packages installed in the workspace', () => {
-    const normalizePath = (value: string) => value.replace(/\\/g, '/');
     const reactCompiler = createFrameworkCompiler(createConfig());
     expect(normalizePath(reactCompiler.resolveReactBabelPreset())).toContain(
       '@babel/preset-react'

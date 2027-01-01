@@ -1,16 +1,15 @@
 import path from 'path';
+import { slash } from '../../packages/core/src/shared/utils/normalize-path';
 
 // Snapshots use POSIX separators so they are identical on Windows and macOS.
 // Project root paths are replaced with <PROJECT_ROOT>.
-const rootPattern = path
-  .join(__dirname, '../..')
-  .replace(/\\/g, '/')
+const rootPattern = slash(path.join(__dirname, '../..'))
   .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   .replace(/^([A-Za-z]):/, '[A-Za-z]:');
 const rootRegExp = new RegExp(rootPattern, 'gi');
 const rootTestRegExp = new RegExp(rootPattern, 'i');
 
-const normalizeSeparators = (value: string) => value.replace(/\\/g, '/');
+const normalizeSeparators = slash;
 
 // RegExp#source escapes `/` as `\/`, and Windows path separators are escaped
 // as `\\`. Unescape both before matching the normalized project root.

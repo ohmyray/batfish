@@ -7,6 +7,7 @@ import {
   collectVueSfcStylesheets,
   hasVueSfcStylesheets
 } from '../../../packages/core/src/build/css/vue-sfc-styles';
+import { slash } from '../../../packages/core/src/shared/utils/normalize-path';
 
 function createTempDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'batfish-vue-styles-'));
@@ -88,10 +89,11 @@ import Counter from '../components/counter.vue';
       path.join(root, 'src/components/counter.vue'),
       'utf8'
     );
-    const relative = path
-      .relative(process.cwd(), path.join(root, 'src/components/counter.vue'))
-      .replace(/^(\.\.[/\\])+/, '')
-      .replace(/\\/g, '/');
+    const relative = slash(
+      path
+        .relative(process.cwd(), path.join(root, 'src/components/counter.vue'))
+        .replace(/^(\.\.[/\\])+/, '')
+    );
     const hash = createRequireFromVueLoader()('hash-sum')(
       `${relative}\n${source.replace(/\r\n/g, '\n')}`
     );

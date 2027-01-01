@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { createLazyModule } from '../helpers/lazy';
 import toOutputRelativePath from '../helpers/output-path';
+import { slash } from '../../shared/utils/normalize-path';
 import {
   createWatcherOptions,
   registerWatcherCleanup
@@ -18,7 +19,7 @@ const loadNonPageFiles = createLazyModule<any>(
 );
 
 function normalizeAssetPath(file: string): string {
-  return file.replace(/\\/g, '/');
+  return slash(file);
 }
 
 export default class BatfishAssets extends Service {

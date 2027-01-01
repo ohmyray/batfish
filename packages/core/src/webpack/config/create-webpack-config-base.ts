@@ -3,6 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'node:url';
 import writeContextModule from '../../build/pages/write-context-module';
 import joinUrlParts from '../../shared/utils/join-url-parts';
+import { slash } from '../../shared/utils/normalize-path';
 import constants from '../../shared/constants';
 import { cloneDeep, escapeRegExp } from '../../shared/utils/helpers';
 import getPostcssPlugins from '../../config/postcss/get-postcss-plugins';
@@ -93,8 +94,9 @@ function createWebpackConfigBase(
       const jsxtremeMarkdownOptions = cloneDeep(batfishConfig.markdown);
       // Rspack treats Windows drive prefixes in generated import strings as URI schemes.
       if (typeof jsxtremeMarkdownOptions.wrapper === 'string') {
-        jsxtremeMarkdownOptions.wrapper =
-          jsxtremeMarkdownOptions.wrapper.replace(/\\/g, '/');
+        jsxtremeMarkdownOptions.wrapper = slash(
+          jsxtremeMarkdownOptions.wrapper
+        );
       }
       if (
         typeof jsxtremeMarkdownOptions.getWrapper === 'function' &&
@@ -103,9 +105,7 @@ function createWebpackConfigBase(
         const getWrapper = jsxtremeMarkdownOptions.getWrapper;
         jsxtremeMarkdownOptions.getWrapper = (resource: any) => {
           const wrapper = getWrapper(resource);
-          return typeof wrapper === 'string'
-            ? wrapper.replace(/\\/g, '/')
-            : wrapper;
+          return typeof wrapper === 'string' ? slash(wrapper) : wrapper;
         };
       }
       const prependJs = [...(jsxtremeMarkdownOptions.prependJs || [])];
@@ -127,7 +127,7 @@ function createWebpackConfigBase(
       const vueMarkdownOptions: Record<string, any> = {
         wrapper:
           typeof batfishConfig.markdown.wrapper === 'string'
-            ? batfishConfig.markdown.wrapper.replace(/\\/g, '/')
+            ? slash(batfishConfig.markdown.wrapper)
             : undefined,
         headings: batfishConfig.markdown.headings !== false
       };
