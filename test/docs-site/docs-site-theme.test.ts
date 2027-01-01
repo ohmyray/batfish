@@ -45,4 +45,11 @@ describe('docs-site theme metadata', () => {
     expect(styles).toContain('scroll-padding-top');
     expect(styles).not.toContain('scroll-margin-top');
   });
+
+  test('follows live system color-scheme changes without overriding manual choices', () => {
+    const chrome = readDocsSiteFile('src/components/site-chrome.tsx');
+    expect(chrome).toContain("matchMedia('(prefers-color-scheme: dark)')");
+    expect(chrome).toContain("addEventListener('change'");
+    expect(chrome).toContain('manualPreferenceRef');
+  });
 });

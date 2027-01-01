@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import type { BatfishLocation } from '@israyyo/batfish-types';
 import {
@@ -23,21 +23,29 @@ import { DocsSearch } from './search-dialog';
 
 type Theme = 'light' | 'dark';
 
-function getPreferredTheme(): Theme {
+function getStoredTheme(): Theme | null {
   try {
     const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
     if (stored === 'light' || stored === 'dark') return stored;
   } catch {
     // Storage can be unavailable in private browsing or embeds.
   }
-  return window.matchMedia &&
+  return null;
+}
+
+function getPreferredTheme(): Theme {
+  return (
+    getStoredTheme() ||
+    (window.matchMedia &&
     window.matchMedia('(prefers-color-scheme: dark)').matches
-    ? 'dark'
-    : 'light';
+      ? 'dark'
+      : 'light')
+  );
 }
 
 export function ThemeToggle(props: { locale: Locale }) {
   const [theme, setTheme] = useState<Theme | null>(null);
+  const manualPreferenceRef = useRef(false);
   const strings = getSiteStrings(props.locale);
 
   useEffect(() => {
@@ -47,10 +55,23 @@ export function ThemeToggle(props: { locale: Locale }) {
     // before hydration; server-rendered markup stays theme-neutral.
     // oxlint-disable-next-line react/set-state-in-effect
     setTheme(initialTheme);
+
+    if (typeof window.matchMedia !== 'function') return;
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleSystemThemeChange = (event: MediaQueryListEvent) => {
+      if (manualPreferenceRef.current || getStoredTheme()) return;
+      const nextTheme = event.matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = nextTheme;
+      setTheme(nextTheme);
+    };
+    mediaQuery.addEventListener('change', handleSystemThemeChange);
+    return () =>
+      mediaQuery.removeEventListener('change', handleSystemThemeChange);
   }, []);
 
   const handleToggle = () => {
     const nextTheme: Theme = theme === 'dark' ? 'light' : 'dark';
+    manualPreferenceRef.current = true;
     setTheme(nextTheme);
     document.documentElement.dataset.theme = nextTheme;
     try {
