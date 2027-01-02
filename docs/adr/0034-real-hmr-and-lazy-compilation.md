@@ -154,6 +154,16 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
     reconnecting page into the cleared output directory before its HTML exists.
     The same-id reconnect path (network blips, bfcache restore) stays
     reload-free.
+  - `batfish start` runs behind a lightweight CLI supervisor
+    (`packages/cli/src/dev-server-supervisor.ts`) that polls the resolved
+    Batfish configuration module for mtime or size changes, debounces bursts
+    from editor saves, stops the current development-server child, and starts
+    a fresh child with the original CLI arguments and inherited stdio. The
+    child listens on the supervisor IPC channel and exits if the supervisor
+    disconnects, preventing orphaned servers from holding the port when the
+    parent is killed abruptly. Saving the config therefore reloads open pages
+    into a fresh process with the new configuration through the server
+    instance-id reload above.
   - Recover from failed lazy route chunks instead of leaving the previous page
     with a stuck progress indicator. The inline dev client dispatches a
     `batfish:dev-overlay` window event whenever the compile-error overlay
@@ -194,7 +204,10 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
   (`__batfishHmrHandler` missing) or when the server emits `reload`.
 - Restarting the dev server reloads pages that were already open once their
   SSE connection reconnects to the new process; reconnecting to the same
-  process keeps the page state intact.
+  process keeps the page state intact. Saving the Batfish configuration module
+  while `batfish start` runs triggers this restart automatically with the new
+  configuration, and programmatic `start()` callers keep running in-process
+  without a supervisor.
 - When a route chunk fails to load because its page does not compile in
   development, clicking that route keeps the current page until the overlay
   clears, then completes the navigation to the fixed page without a full

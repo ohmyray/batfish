@@ -1,0 +1,188 @@
+import { spawn } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
+import fs from 'node:fs';
+
+export const DEV_SERVER_CHILD_ENV = 'BATFISH_DEV_SERVER_CHILD';
+
+const CONFIG_POLL_INTERVAL_MS = 150;
+const CONFIG_RESTART_DEBOUNCE_MS = 120;
+const CHILD_STOP_GRACE_MS = 2000;
+const CHILD_STOP_FALLBACK_MS = 4000;
+
+export interface DevServerSupervisorOptions {
+  /** Absolute path to the Batfish configuration module to watch. */
+  configPath: string;
+  /** Executable script used to launch the development server child. */
+  binPath: string;
+  /** CLI arguments forwarded to the child process. */
+  args: string[];
+  env?: NodeJS.ProcessEnv;
+  /** Reports lifecycle messages such as config restarts. */
+  log?: (message: string) => void;
+  /** Called when the child exits without an explicit stop or restart. */
+  onExit: (code: number | null) => void;
+}
+
+export interface DevServerSupervisorHandle {
+  /** Stop watching the config and terminate the running dev server child. */
+  stop(): Promise<void>;
+}
+
+function terminateChild(child: ChildProcess): Promise<void> {
+  if (child.exitCode !== null || child.signalCode !== null) {
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    let settled = false;
+    let killTimer: ReturnType<typeof setTimeout> | undefined;
+    let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      if (killTimer) clearTimeout(killTimer);
+      if (fallbackTimer) clearTimeout(fallbackTimer);
+      resolve();
+    };
+    child.once('exit', finish);
+    killTimer = setTimeout(() => {
+      try {
+        child.kill('SIGKILL');
+      } catch {}
+    }, CHILD_STOP_GRACE_MS);
+    fallbackTimer = setTimeout(finish, CHILD_STOP_FALLBACK_MS);
+    try {
+      if (!child.kill('SIGTERM')) finish();
+    } catch {
+      finish();
+    }
+  });
+}
+
+/**
+ * Run the `batfish start` CLI command behind a small supervisor process.
+ * Saving the configuration module stops the current development server process
+ * and starts a fresh one with the same CLI arguments; open browsers then pick
+ * up the new server through the existing dev-server instance reload.
+ */
+export function startDevServerSupervisor(
+  options: DevServerSupervisorOptions
+): DevServerSupervisorHandle {
+  const { configPath, binPath, args, log } = options;
+  const env = options.env || process.env;
+  let child: ChildProcess | undefined;
+  let closing = false;
+  let restarting = false;
+  let pendingRestart = false;
+  let restartTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const cleanupWatcher = () => {
+    if (restartTimer) {
+      clearTimeout(restartTimer);
+      restartTimer = undefined;
+    }
+    fs.unwatchFile(configPath, onConfigChange);
+  };
+
+  const startChild = () => {
+    if (closing) return;
+    let nextChild: ChildProcess;
+    try {
+      nextChild = spawn(process.execPath, [binPath, ...args], {
+        stdio: ['inherit', 'inherit', 'inherit', 'ipc'],
+        env: { ...env, [DEV_SERVER_CHILD_ENV]: '1' }
+      });
+    } catch (error) {
+      cleanupWatcher();
+      options.onExit(1);
+      return;
+    }
+    child = nextChild;
+    nextChild.on('error', () => {
+      if (nextChild !== child) return;
+      child = undefined;
+      if (closing) return;
+      cleanupWatcher();
+      options.onExit(1);
+    });
+    nextChild.on('exit', (code, signal) => {
+      if (nextChild !== child) return;
+      child = undefined;
+      if (closing) return;
+      cleanupWatcher();
+      options.onExit(code === null ? (signal ? 1 : 0) : code);
+    });
+  };
+
+  const runRestart = async () => {
+    if (restarting || closing) return;
+    restarting = true;
+    try {
+      while (pendingRestart && !closing) {
+        pendingRestart = false;
+        log?.('Config changed. Restarting development server ...');
+        const previous = child;
+        child = undefined;
+        if (previous) await terminateChild(previous);
+        if (closing) break;
+        startChild();
+      }
+    } finally {
+      restarting = false;
+    }
+  };
+
+  const scheduleRestart = () => {
+    if (closing) return;
+    if (restartTimer) clearTimeout(restartTimer);
+    restartTimer = setTimeout(() => {
+      restartTimer = undefined;
+      pendingRestart = true;
+      void runRestart();
+    }, CONFIG_RESTART_DEBOUNCE_MS);
+  };
+
+  function onConfigChange(current: fs.Stats, previous: fs.Stats): void {
+    if (
+      current.mtimeMs === previous.mtimeMs &&
+      current.size === previous.size
+    ) {
+      return;
+    }
+    // Editors that replace the config file atomically briefly report it as
+    // missing; wait for the recreated file's own stat change instead of
+    // restarting into a missing-config state.
+    if (!current.mtimeMs || current.mtimeMs === 0) return;
+    scheduleRestart();
+  }
+
+  fs.watchFile(
+    configPath,
+    { interval: CONFIG_POLL_INTERVAL_MS },
+    onConfigChange
+  );
+  startChild();
+
+  return {
+    async stop() {
+      if (closing) return;
+      closing = true;
+      pendingRestart = false;
+      cleanupWatcher();
+      const current = child;
+      child = undefined;
+      if (current) await terminateChild(current);
+    }
+  };
+}
+
+/**
+ * Register a child-process disconnect handler so a dev server child exits when
+ * its supervising CLI process is terminated abruptly (including SIGKILL).
+ */
+export function exitWhenSupervisorDisconnects(): void {
+  if (process.env[DEV_SERVER_CHILD_ENV] !== '1') return;
+  if (typeof process.send !== 'function') return;
+  process.on('disconnect', () => {
+    process.exit(0);
+  });
+}

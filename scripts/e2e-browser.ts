@@ -1065,7 +1065,27 @@ export default class Page extends React.Component {
       30000
     );
 
-    // 4d. Editing a stylesheet pulled in through @import recompiles the global
+    // 4d. Saving the Batfish configuration restarts the development server
+    // through the CLI supervisor and reloads open pages into the fresh process.
+    await refreshCdp.evaluate(
+      `window.__E2E_CONFIG_RESTART_MARKER__ = 'config-kept'`
+    );
+    await refreshCdp.waitFor(
+      `window.__E2E_CONFIG_RESTART_MARKER__ === 'config-kept'`,
+      'config restart marker before saving config',
+      10000
+    );
+    fs.writeFileSync(
+      configPath,
+      `${fs.readFileSync(configPath, 'utf8')}\n// e2e config restart\n`
+    );
+    await refreshCdp.waitFor(
+      `window.__E2E_CONFIG_RESTART_MARKER__ === undefined && document.querySelector('#refresh-label')?.textContent?.includes('E2E refresh updated')`,
+      'page reload after automatic dev server config restart',
+      30000
+    );
+
+    // 4e. Editing a stylesheet pulled in through @import recompiles the global
     // stylesheet, cache-busts only the Batfish stylesheet link, and preserves
     // page state without leaving external stylesheet links untouched.
     await refreshCdp.waitFor(
@@ -1103,7 +1123,7 @@ export default class Page extends React.Component {
       );
     }
 
-    // 4e. Changing a copied static asset updates matching DOM references in
+    // 4f. Changing a copied static asset updates matching DOM references in
     // place (preserving page state) and falls back to a full reload when the
     // changed file is not referenced by the DOM.
     await refreshCdp.waitFor(
@@ -1134,7 +1154,7 @@ export default class Page extends React.Component {
       30000
     );
 
-    // 4f. A lazy route chunk that fails while a compile-error overlay is shown
+    // 4g. A lazy route chunk that fails while a compile-error overlay is shown
     // waits for the overlay to clear after the error is fixed, then resumes
     // the pending navigation without a page reload or duplicate start callbacks.
     await refreshCdp.evaluate(
@@ -1185,7 +1205,7 @@ export default function RecoveryPage() {
       30000
     );
 
-    // 4g. Vue SFC template HMR preserves component state and DOM node
+    // 4h. Vue SFC template HMR preserves component state and DOM node
     // identity through rspack-vue-loader.
     const vueDevPort = await getFreePort();
     vueDevServer = spawn(
@@ -1409,7 +1429,7 @@ export default function RecoveryPage() {
     );
 
     console.log(
-      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, CSS live reload, imported stylesheet hot reload, static asset live refresh and reload fallback, stylesheet error overlay persistence and recovery, dev server restart reload, route chunk recovery after compile fix, page HMR without full reload, React Fast Refresh state preservation, Vue template HMR state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
+      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, CSS live reload, imported stylesheet hot reload, static asset live refresh and reload fallback, stylesheet error overlay persistence and recovery, dev server restart reload, automatic config change restart reload, route chunk recovery after compile fix, page HMR without full reload, React Fast Refresh state preservation, Vue template HMR state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
     );
   } finally {
     try {

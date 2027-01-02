@@ -12,6 +12,13 @@ import type {
 } from '@israyyo/batfish-types';
 import parseCli from './cli-parser';
 import { resolveConfigPath } from './config-path';
+import {
+  DEV_SERVER_CHILD_ENV,
+  exitWhenSupervisorDisconnects,
+  startDevServerSupervisor
+} from './dev-server-supervisor';
+
+exitWhenSupervisorDisconnects();
 
 // Enable Node's on-disk compile cache when available so repeated CLI runs
 // don't re-compile the same dependency modules from source each time.
@@ -150,6 +157,29 @@ if (
 
 const isDefaultConfigPath = cli.flags.config === undefined;
 const configPath = resolveConfigPath(cli.flags.config, process.cwd());
+
+if (
+  command === BatfishCommand.Start &&
+  process.env[DEV_SERVER_CHILD_ENV] !== '1'
+) {
+  const supervisor = startDevServerSupervisor({
+    configPath,
+    binPath: process.argv[1],
+    args: rawArgs,
+    env: process.env,
+    log: (message: string) => batfishLog.log(chalk.cyan(message)),
+    onExit: (code: number | null) => {
+      process.exit(code === null ? 1 : code);
+    }
+  });
+  const shutdown = () => {
+    void supervisor.stop().then(() => process.exit(0));
+  };
+  process.once('SIGINT', shutdown);
+  process.once('SIGTERM', shutdown);
+  process.once('SIGHUP', shutdown);
+  await new Promise<never>(() => {});
+}
 
 let config: BatfishConfigInput = {};
 if (configPath) {
