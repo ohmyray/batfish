@@ -32,6 +32,16 @@ export interface BatfishValidationOptions {
   prepareTemporaryDirectory?: boolean;
 }
 
+/** A single development compilation error shown in the browser overlay. */
+export interface BatfishDevCompileError {
+  /** Human-readable error message, possibly including a code frame. */
+  message: string;
+  /** Module identifier or source path associated with the error. */
+  file?: string;
+  /** Rspack error code when available. */
+  code?: string;
+}
+
 /** Live-reload instruction emitted by development watchers. */
 export type BatfishReloadEvent =
   | {
@@ -47,6 +57,11 @@ export type BatfishReloadEvent =
       hash: string;
       /** Page paths to reload if the client cannot apply the hot update. */
       routes?: string[];
+    }
+  | {
+      type: 'overlay';
+      /** Compilation errors to display; an empty list clears the overlay. */
+      errors: BatfishDevCompileError[];
     };
 
 /** Connect-style middleware accepted by the development server. */

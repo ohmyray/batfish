@@ -62,6 +62,12 @@ export default class BatfishWatcher extends Service {
         stats: any,
         shouldNotify: boolean
       ) => hmr.handleCompilation(cfg, stats, shouldNotify);
+      if (typeof hmr.handleCompilationError === 'function') {
+        dependencies.handleCompilationError = (
+          cfg: BatfishConfig,
+          stats: any
+        ) => hmr.handleCompilationError(cfg, stats);
+      }
     }
     const stop = watch(
       config,

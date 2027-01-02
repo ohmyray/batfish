@@ -312,6 +312,48 @@ describe('watchWebpack', () => {
     expect(stopContext).toHaveBeenCalledTimes(1);
   });
 
+  test('reports compilation errors to the injected bridge', async () => {
+    const stopWatching = vi.fn();
+    const stopContext = vi.fn();
+    const dependencies: any = {
+      createClientConfig: vi.fn(() =>
+        Promise.resolve({ injectedClientConfig: true })
+      ),
+      htmlPlugin: vi.fn(() => 'injected-html-plugin'),
+      watch: vi.fn(() => ({ close: stopWatching })),
+      watchContext: vi.fn(() => Promise.resolve(stopContext)),
+      handleCompilation: vi.fn(() => Promise.resolve()),
+      handleCompilationError: vi.fn(),
+      onCompiler: vi.fn()
+    };
+    const stop = watchWebpack(
+      batfishConfig,
+      { onError, onNotification, onFirstCompile },
+      dependencies
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const handler = dependencies.watch.mock.calls[0][2];
+    const errorStats = createMockStats('error-hash');
+    errorStats.hasErrors.mockReturnValue(true);
+    handler(null, errorStats);
+
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0][0]).toBeInstanceOf(
+      errorTypes.WebpackCompilationError
+    );
+    expect(dependencies.handleCompilationError).toHaveBeenCalledWith(
+      batfishConfig,
+      errorStats
+    );
+    expect(dependencies.handleCompilation).not.toHaveBeenCalled();
+
+    stop();
+    expect(stopWatching).toHaveBeenCalledTimes(1);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(stopContext).toHaveBeenCalledTimes(1);
+  });
+
   test('binds the compiler to the injected bridge when provided', async () => {
     const stopWatching = vi.fn();
     const stopContext = vi.fn();

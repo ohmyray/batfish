@@ -13,6 +13,7 @@
 
 - Enable real Rspack HMR in development for React and Vue (standard and SPA): page/component/CSS edits update in place without a full page reload via SSE `hmr` events, `import.meta.webpackHot` self-accepting entries and page modules, reused React/Vue roots, and route-scoped fallback reloads
 - Enable Rspack lazy compilation for development client imports, attach its middleware through the dev server and HMRBridge, watch page sources natively with stable module paths, and keep the last good UI when a syntax error occurs (`optimization.emitOnErrors: false`)
+- Show development compilation errors in a browser error overlay with the failing source path and code frame, debounce transient compile errors during page add/remove, clear the overlay automatically after a successful compile or HMR update, and keep the overlay responsive on narrow viewports
 - Server-render `VueIsland` components during React static builds and hydrate the captured markup on the client instead of rendering an empty container
 - Show an accurate ready message and built-files path when previewing production output with `batfish serve-static`
 - Fix documentation site links: prefix root-relative links with the deployment base, point repository-only docs and package paths to GitHub, and make the localized 404 language switch target a valid route

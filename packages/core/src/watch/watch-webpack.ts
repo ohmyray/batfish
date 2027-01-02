@@ -31,6 +31,10 @@ export interface WatchWebpackDependencies {
     stats: any,
     shouldNotify: boolean
   ) => Promise<void> | void;
+  handleCompilationError?: (
+    config: BatfishConfig,
+    stats: any
+  ) => Promise<void> | void;
   onCompiler?: (compiler: any) => void;
 }
 
@@ -124,6 +128,11 @@ function watchWebpack(
 
         if (stats.hasErrors()) {
           onError(createWebpackStatsError(stats));
+          if (dependencies?.handleCompilationError) {
+            Promise.resolve(
+              dependencies.handleCompilationError(batfishConfig, stats)
+            ).catch(onError);
+          }
           return;
         }
 

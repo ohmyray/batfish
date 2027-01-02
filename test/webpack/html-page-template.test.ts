@@ -32,4 +32,20 @@ describe('dev HTML template', () => {
     );
     expect(template).toContain('new MutationObserver(syncViewportMeta)');
   });
+
+  test('shows and clears the development compile-error overlay', () => {
+    const template = fs.readFileSync(templatePath, 'utf8');
+    expect(template).toContain("source.addEventListener('overlay'");
+    expect(template).toContain('function showDevError(data)');
+    expect(template).toContain('function clearDevError()');
+    expect(template).toContain("overlay.setAttribute('role', 'alertdialog')");
+    expect(template).toContain('message.textContent = String(error.message');
+    expect(template).toContain(
+      'html.batfish-dev-error .batfish-route-progress'
+    );
+    expect(template).toContain('clearDevError();\n            reloadForRoutes');
+    expect(template).toContain(
+      'clearDevError();\n            if (typeof window.__batfishHmrHandler'
+    );
+  });
 });

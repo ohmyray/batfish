@@ -617,6 +617,8 @@ export interface BatfishHmrContract {
     stats: any,
     shouldNotify: boolean
   ): Promise<void>;
+  /** Report compilation errors so the browser can show an error overlay. */
+  handleCompilationError(config: BatfishConfig, stats: any): void;
   /** Broadcast a reload event through `batfish/reload`. */
   emitReload(event: BatfishReloadEvent): void;
 }

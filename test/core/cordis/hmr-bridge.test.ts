@@ -212,6 +212,103 @@ describe('HMRBridge', () => {
     await app.dispose();
   });
 
+  test('shows debounced compile errors and clears the overlay on success', async () => {
+    const { app, hmr, descriptor } = await mountHmr();
+    const reload = vi.fn();
+    hmr.attach({ port: 4321, reload, exit: vi.fn() });
+    const config = app.ctx.batfishConfig.config;
+    mockReadDevReloadState.mockResolvedValueOnce({
+      chunkHashes: { app: 'base' },
+      routes: [],
+      routeSignature: 'same-routes'
+    });
+    await hmr.handleCompilation(
+      config,
+      { name: 'base', hash: 'base-hash' },
+      false
+    );
+    const errorStats = {
+      toJson: () => ({
+        errors: [
+          {
+            message: '  × Module build failed: Unexpected token',
+            moduleName: 'src/pages/broken.tsx',
+            code: 'ModuleParseError'
+          }
+        ]
+      })
+    };
+
+    hmr.handleCompilationError(config, errorStats);
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    expect(reload).not.toHaveBeenCalled();
+
+    await new Promise((resolve) => setTimeout(resolve, 180));
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(reload).toHaveBeenCalledWith({
+      type: 'overlay',
+      errors: [
+        {
+          message: '× Module build failed: Unexpected token',
+          file: 'src/pages/broken.tsx',
+          code: 'ModuleParseError'
+        }
+      ]
+    });
+
+    mockReadDevReloadState.mockResolvedValueOnce({
+      chunkHashes: { app: 'fixed' },
+      routes: [],
+      routeSignature: 'same-routes'
+    });
+    mockCreateTargetedReloadEvent.mockReturnValue({
+      type: 'reload',
+      routes: ['/broken/']
+    });
+    await hmr.handleCompilation(
+      config,
+      { name: 'fixed', hash: 'fixed-hash' },
+      true
+    );
+    expect(reload).toHaveBeenCalledTimes(3);
+    expect(reload).toHaveBeenNthCalledWith(2, {
+      type: 'overlay',
+      errors: []
+    });
+    expect(reload).toHaveBeenNthCalledWith(3, {
+      type: 'hmr',
+      hash: 'fixed-hash',
+      routes: ['/broken/']
+    });
+
+    await app.ctx.batfishPlugins.dispose(descriptor.id);
+    await app.dispose();
+  });
+
+  test('suppresses transient compile errors that resolve during the debounce window', async () => {
+    const { app, hmr, descriptor } = await mountHmr();
+    const reload = vi.fn();
+    hmr.attach({ port: 4321, reload, exit: vi.fn() });
+    const config = app.ctx.batfishConfig.config;
+    const errorStats = {
+      toJson: () => ({ errors: [{ message: 'Transient page removal error' }] })
+    };
+    mockReadDevReloadState.mockResolvedValueOnce({
+      chunkHashes: { app: 'ok' },
+      routes: [],
+      routeSignature: 'same-routes'
+    });
+
+    hmr.handleCompilationError(config, errorStats);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await hmr.handleCompilation(config, { name: 'ok', hash: 'ok-hash' }, false);
+    await new Promise((resolve) => setTimeout(resolve, 240));
+    expect(reload).not.toHaveBeenCalled();
+
+    await app.ctx.batfishPlugins.dispose(descriptor.id);
+    await app.dispose();
+  });
+
   test('registers and removes lazy compilation middleware with the compiler', async () => {
     const { app, hmr, descriptor } = await mountHmr();
     const remove = vi.fn();

@@ -36,6 +36,92 @@
             subtree: true
           });
         }
+        var overlayId = 'batfish-dev-overlay';
+        var overlayStyleId = 'batfish-dev-overlay-style';
+        function ensureOverlayStyle() {
+          if (document.getElementById(overlayStyleId)) return;
+          var style = document.createElement('style');
+          style.id = overlayStyleId;
+          style.textContent = [
+            'html.batfish-dev-error .batfish-route-progress { display: none !important; }',
+            '#batfish-dev-overlay { position: fixed; inset: 0; z-index: 2147483646; overflow: auto; padding: 32px 20px 48px; background: rgba(8, 12, 20, 0.92); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #e5edf7; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 14px; line-height: 1.55; }',
+            '#batfish-dev-overlay * { box-sizing: border-box; }',
+            '#batfish-dev-overlay .batfish-dev-error-panel { max-width: 1000px; margin: 4vh auto 0; overflow: hidden; border: 1px solid rgba(248, 113, 113, 0.42); border-radius: 14px; background: #111827; box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5); }',
+            '#batfish-dev-overlay .batfish-dev-error-header { display: flex; align-items: center; gap: 10px; padding: 16px 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); color: #fecaca; font-weight: 650; }',
+            '#batfish-dev-overlay .batfish-dev-error-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #f87171; box-shadow: 0 0 0 4px rgba(248, 113, 113, 0.16); }',
+            '#batfish-dev-overlay .batfish-dev-error-body { padding: 4px 20px; }',
+            '#batfish-dev-overlay .batfish-dev-error-entry { padding: 14px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }',
+            '#batfish-dev-overlay .batfish-dev-error-entry:last-child { border-bottom: 0; }',
+            '#batfish-dev-overlay .batfish-dev-error-file { margin: 0 0 8px; color: #93c5fd; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; word-break: break-all; }',
+            '#batfish-dev-overlay .batfish-dev-error-message { margin: 0; padding: 14px 16px; overflow-x: auto; border-radius: 8px; background: rgba(255, 255, 255, 0.04); color: #f3f4f6; font: 12.5px/1.55 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; white-space: pre; overflow-wrap: normal; }',
+            '#batfish-dev-overlay .batfish-dev-error-footer { padding: 14px 20px 18px; color: #94a3b8; font-size: 12.5px; }',
+            '@media (max-width: 640px) { #batfish-dev-overlay { padding: 16px 12px 28px; } #batfish-dev-overlay .batfish-dev-error-panel { margin-top: 2vh; } #batfish-dev-overlay .batfish-dev-error-header { padding: 14px; } #batfish-dev-overlay .batfish-dev-error-body { padding: 2px 14px; } #batfish-dev-overlay .batfish-dev-error-message { padding: 12px; font-size: 12px; } #batfish-dev-overlay .batfish-dev-error-footer { padding: 12px 14px 14px; } }'
+          ].join('\n');
+          (document.head || document.documentElement).appendChild(style);
+        }
+        function clearDevError() {
+          document.documentElement.classList.remove('batfish-dev-error');
+          var existing = document.getElementById(overlayId);
+          if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+        }
+        function showDevError(data) {
+          var errors = data && Array.isArray(data.errors) ? data.errors : [];
+          if (errors.length === 0) {
+            clearDevError();
+            return;
+          }
+          ensureOverlayStyle();
+          document.documentElement.classList.add('batfish-dev-error');
+          var overlay = document.getElementById(overlayId);
+          if (!overlay) {
+            overlay = document.createElement('div');
+            overlay.id = overlayId;
+            overlay.setAttribute('role', 'alertdialog');
+            overlay.setAttribute('aria-modal', 'true');
+            overlay.setAttribute('aria-label', 'Compile error');
+            overlay.tabIndex = -1;
+            (document.body || document.documentElement).appendChild(overlay);
+          }
+          while (overlay.firstChild) overlay.removeChild(overlay.firstChild);
+          var panel = document.createElement('div');
+          panel.className = 'batfish-dev-error-panel';
+          var header = document.createElement('div');
+          header.className = 'batfish-dev-error-header';
+          var dot = document.createElement('span');
+          dot.className = 'batfish-dev-error-dot';
+          var title = document.createElement('span');
+          title.textContent = errors.length > 1 ? 'Compile errors (' + errors.length + ')' : 'Compile error';
+          header.appendChild(dot);
+          header.appendChild(title);
+          panel.appendChild(header);
+          var body = document.createElement('div');
+          body.className = 'batfish-dev-error-body';
+          for (var i = 0; i < errors.length; i += 1) {
+            var error = errors[i] || {};
+            var entry = document.createElement('div');
+            entry.className = 'batfish-dev-error-entry';
+            if (error.file) {
+              var file = document.createElement('p');
+              file.className = 'batfish-dev-error-file';
+              file.textContent = String(error.file);
+              entry.appendChild(file);
+            }
+            var message = document.createElement('pre');
+            message.className = 'batfish-dev-error-message';
+            message.textContent = String(error.message || '');
+            entry.appendChild(message);
+            body.appendChild(entry);
+          }
+          panel.appendChild(body);
+          var footer = document.createElement('div');
+          footer.className = 'batfish-dev-error-footer';
+          footer.textContent = 'Fix the error and save. Batfish will clear this overlay and resume HMR automatically.';
+          panel.appendChild(footer);
+          overlay.appendChild(panel);
+          try {
+            overlay.focus({ preventScroll: true });
+          } catch (error) {}
+        }
         if (!window.EventSource) return;
         var source = null;
         function connect() {
@@ -69,11 +155,19 @@
             }
             window.location.reload();
           };
+          source.addEventListener('overlay', function (event) {
+            var data = {};
+            try {
+              data = JSON.parse((event && event.data) || '{}') || {};
+            } catch (error) {}
+            showDevError(data);
+          });
           source.addEventListener('reload', function (event) {
             var data = {};
             try {
               data = JSON.parse((event && event.data) || '{}') || {};
             } catch (error) {}
+            clearDevError();
             reloadForRoutes(data.routes);
           });
           source.addEventListener('hmr', function (event) {
@@ -81,6 +175,7 @@
             try {
               data = JSON.parse((event && event.data) || '{}') || {};
             } catch (error) {}
+            clearDevError();
             if (typeof window.__batfishHmrHandler === 'function') {
               try {
                 window.__batfishHmrHandler(data);

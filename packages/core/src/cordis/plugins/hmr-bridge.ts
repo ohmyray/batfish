@@ -2,6 +2,7 @@ import { Service } from 'cordis';
 import type { Context } from 'cordis';
 import type {
   BatfishConfig,
+  BatfishDevCompileError,
   BatfishDevServer,
   BatfishHmrContract,
   BatfishReloadEvent
@@ -9,6 +10,9 @@ import type {
 import { createLazyModule } from '../helpers/lazy';
 import BatfishRspackBridge from '../services/rspack';
 import type { DevReloadState } from '../../watch/targeted-reload';
+import { extractCompileErrors } from '../../watch/extract-compile-errors';
+
+const ERROR_OVERLAY_DEBOUNCE_MS = 200;
 
 const loadTargetedReload = createLazyModule<any>(
   () => import('../../watch/targeted-reload')
@@ -30,6 +34,9 @@ export default class HMRBridge extends Service implements BatfishHmrContract {
   private previousDevState: DevReloadState | undefined;
   private reloadQueue: Promise<void> = Promise.resolve();
   private disposed = false;
+  private errorOverlayTimer: ReturnType<typeof setTimeout> | undefined;
+  private errorOverlayVisible = false;
+  private pendingCompileErrors: BatfishDevCompileError[] | undefined;
 
   constructor(ctx: Context) {
     super(ctx, 'batfishHmr');
@@ -41,11 +48,14 @@ export default class HMRBridge extends Service implements BatfishHmrContract {
       return () => {
         off();
         this.disposed = true;
+        this.clearErrorOverlayTimer();
         this.uninstallLazyMiddleware();
         this.server = undefined;
         this.lazyMiddleware = undefined;
         this.previousDevState = undefined;
         this.reloadQueue = Promise.resolve();
+        this.errorOverlayVisible = false;
+        this.pendingCompileErrors = undefined;
       };
     });
   }
@@ -111,6 +121,10 @@ export default class HMRBridge extends Service implements BatfishHmrContract {
     stats: any,
     shouldNotify: boolean
   ): Promise<void> {
+    // A successful compilation supersedes any pending or visible error
+    // overlay. Clear it before the queued HMR/reload event is emitted so the
+    // browser removes the overlay and can apply the hot update immediately.
+    this.clearErrorOverlay();
     const run = async () => {
       if (this.disposed) return;
       const targetedReload = await loadTargetedReload();
@@ -152,6 +166,45 @@ export default class HMRBridge extends Service implements BatfishHmrContract {
       }
     });
     return this.reloadQueue;
+  }
+
+  handleCompilationError(_config: BatfishConfig, stats: any): void {
+    if (this.disposed || !this.server) return;
+    const errors = extractCompileErrors(stats);
+    if (errors.length === 0) return;
+    this.pendingCompileErrors = errors;
+    this.clearErrorOverlayTimer();
+    const timer = setTimeout(() => {
+      this.errorOverlayTimer = undefined;
+      if (this.disposed || !this.server || !this.pendingCompileErrors) return;
+      this.errorOverlayVisible = true;
+      this.emitReload({
+        type: 'overlay',
+        errors: this.pendingCompileErrors
+      });
+    }, ERROR_OVERLAY_DEBOUNCE_MS);
+    // Do not keep a shutting-down process alive for a pending overlay update.
+    (timer as any).unref?.();
+    this.errorOverlayTimer = timer;
+  }
+
+  private clearErrorOverlayTimer(): void {
+    if (this.errorOverlayTimer !== undefined) {
+      clearTimeout(this.errorOverlayTimer);
+      this.errorOverlayTimer = undefined;
+    }
+  }
+
+  private clearErrorOverlay(): void {
+    this.clearErrorOverlayTimer();
+    this.pendingCompileErrors = undefined;
+    // Transient compile errors that resolve within the debounce window never
+    // reached the browser, so there is no overlay to clear.
+    if (!this.errorOverlayVisible) return;
+    this.errorOverlayVisible = false;
+    if (!this.disposed) {
+      this.emitReload({ type: 'overlay', errors: [] });
+    }
   }
 
   private forwardReload(event: BatfishReloadEvent): void {

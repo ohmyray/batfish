@@ -34,6 +34,7 @@ export type {
   BatfishValidationOptions,
   BatfishWatcherOptions,
   BatfishReloadEvent,
+  BatfishDevCompileError,
   BatfishDevServer,
   BatfishStylesheet,
   BatfishBabelSetting,

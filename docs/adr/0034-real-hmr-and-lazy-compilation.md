@@ -55,14 +55,29 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
     `applyHotUpdate`, retaining a component when its `__hmrId` is unchanged so
     vue-loader's own template/CSS hot update stays in place, and unmounting the
     previous app before mounting a replacement root when necessary.
+- Surface compilation errors in the browser instead of silently leaving a lazy
+  navigation pending:
+  - `watch-webpack` reports errored compilations through the new
+    `BatfishHmrContract.handleCompilationError` hook, which normalises Rspack
+    stats into `BatfishDevCompileError` entries (message plus best-effort file
+    path: loader chains and request queries stripped, virtual identifiers kept,
+    cwd-relative paths preferred) and broadcasts an SSE `overlay` event.
+  - `HMRBridge` debounces overlay broadcasts by 200 ms so transient compile
+    errors from adding/removing pages do not flash, and emits `{ type: 'overlay',
+    errors: [] }` before the next successful HMR/reload event. The inline dev
+    client renders a `role="alertdialog"` overlay with the failing path and code
+    frame, and `html.batfish-dev-error` hides the otherwise stuck route progress
+    indicator. On narrow viewports the overlay tightens its padding and lets
+    code frames scroll horizontally so the layout stays intact.
 
 ## Consequences
 
 - Editing React or Vue pages, shared components, and CSS in `batfish start`
   applies in the browser without a full page load, and lazy compilation
   defers compiling pages or imports that have not been requested yet.
-- Browser syntax errors preserve the last good page and recover through HMR
-  after fixing the source.
+- Browser syntax errors preserve the last good page and show an error overlay
+  with the failing file and code frame; after fixing the source the overlay
+  clears automatically, HMR resumes, and a pending lazy navigation completes.
 - Adding/removing pages or changing the route set still reloads (or
   route-targetedly reloads) because context modules and the route table changed.
 - Hot replacement remounts edited React function components and Vue SFC

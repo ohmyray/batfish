@@ -107,6 +107,15 @@ describe('development server', () => {
       expect(received).toContain(
         'data: {"type":"reload","routes":["/site/guide/"]}'
       );
+
+      server.reload({
+        type: 'overlay',
+        errors: [{ message: 'Unexpected token', file: 'src/App.tsx' }]
+      });
+      await waitFor(() => received.includes('event: overlay'));
+      expect(received).toContain(
+        'data: {"type":"overlay","errors":[{"message":"Unexpected token","file":"src/App.tsx"}]}'
+      );
     } finally {
       response?.destroy();
       request.destroy();

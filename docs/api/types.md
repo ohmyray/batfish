@@ -300,6 +300,16 @@ Options passed when validating and preparing a Batfish configuration.
 | --- | --- | --- |
 | `prepareTemporaryDirectory?` | `boolean` | Skip creating and clearing the temporary directory during validation. |
 
+### `BatfishDevCompileError`
+
+A single development compilation error shown in the browser overlay.
+
+| Member | Type / Signature | Description |
+| --- | --- | --- |
+| `message` | `string` | Human-readable error message, possibly including a code frame. |
+| `file?` | `string` | Module identifier or source path associated with the error. |
+| `code?` | `string` | Rspack error code when available. |
+
 ### `BatfishReloadEvent`
 
 Live-reload instruction emitted by development watchers.
@@ -319,6 +329,11 @@ type BatfishReloadEvent =
       hash: string;
       /** Page paths to reload if the client cannot apply the hot update. */
       routes?: string[];
+    }
+  | {
+      type: 'overlay';
+      /** Compilation errors to display; an empty list clears the overlay. */
+      errors: BatfishDevCompileError[];
     };
 ```
 
@@ -342,7 +357,7 @@ Handle for the lightweight development server with live reload.
 | --- | --- | --- |
 | `port` | `number` |  |
 | `reload` | `reload(event: BatfishReloadEvent): void` |  |
-| `use?` | `use?( middleware: BatfishDevServerMiddleware ): (() => void) \| void` | Register middleware ahead of the built-in static handlers. |
+| `use?` | `use?(middleware: BatfishDevServerMiddleware): (() => void) \| void` | Register middleware ahead of the built-in static handlers. |
 | `exit` | `exit(): void` |  |
 
 ### `BatfishWatcherOptions`
@@ -1569,6 +1584,7 @@ Contract for live reload coordination (`batfishHmr`).
 | `attach` | `attach(server: BatfishDevServer): () => void` | Bind the dev server that receives live reload events. |
 | `attachCompiler` | `attachCompiler(compiler: any): void` | Bind the compiler so lazy-compilation requests can be served. |
 | `handleCompilation` | `handleCompilation( config: BatfishConfig, stats: any, shouldNotify: boolean ): Promise<void>` | Queue a compilation result and emit targeted reload/HMR events when due. |
+| `handleCompilationError` | `handleCompilationError(config: BatfishConfig, stats: any): void` | Report compilation errors so the browser can show an error overlay. |
 | `emitReload` | `emitReload(event: BatfishReloadEvent): void` | Broadcast a reload event through `batfish/reload`. |
 
 ### `BatfishDevServerPluginContract`
