@@ -167,6 +167,7 @@ if (
   command === BatfishCommand.Start &&
   process.env[DEV_SERVER_CHILD_ENV] !== '1'
 ) {
+  let openedServerUrl: string | undefined;
   const supervisor = startDevServerSupervisor({
     configPath,
     binPath: process.argv[1],
@@ -174,7 +175,11 @@ if (
     env: process.env,
     log: (message: string) => batfishLog.log(chalk.cyan(message)),
     onServerReady: cli.flags.open
-      ? (url: string) => openBrowser(url)
+      ? (url: string) => {
+          if (url === openedServerUrl) return;
+          openedServerUrl = url;
+          openBrowser(url);
+        }
       : undefined,
     onExit: (code: number | null) => {
       process.exit(code === null ? 1 : code);

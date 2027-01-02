@@ -22,7 +22,7 @@ export interface DevServerSupervisorOptions {
   env?: NodeJS.ProcessEnv;
   /** Reports lifecycle messages such as config restarts. */
   log?: (message: string) => void;
-  /** Called once when the first development server becomes ready. */
+  /** Called when the first development server becomes ready or the URL changes across config restarts. */
   onServerReady?: (url: string) => void;
   /** Called when the child exits without an explicit stop or restart. */
   onExit: (code: number | null) => void;
@@ -86,7 +86,7 @@ export function startDevServerSupervisor(
   let restarting = false;
   let pendingRestart = false;
   let restartTimer: ReturnType<typeof setTimeout> | undefined;
-  let serverReadyReported = false;
+  let lastServerUrl: string | undefined;
   const watchedDependencies = new Set<string>();
 
   const cleanupDependencyWatchers = () => {
@@ -153,16 +153,15 @@ export function startDevServerSupervisor(
       if (
         message &&
         message.type === DEV_SERVER_READY_MESSAGE &&
-        !serverReadyReported
+        typeof message.port === 'number'
       ) {
-        serverReadyReported = true;
-        if (typeof message.port === 'number') {
-          options.onServerReady?.(
-            buildLocalServerUrl(
-              message.port,
-              typeof message.base === 'string' ? message.base : ''
-            )
-          );
+        const url = buildLocalServerUrl(
+          message.port,
+          typeof message.base === 'string' ? message.base : ''
+        );
+        if (url !== lastServerUrl) {
+          lastServerUrl = url;
+          options.onServerReady?.(url);
         }
       }
     });

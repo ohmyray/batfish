@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Re-run the `--open` browser launch when a config restart changes the development server's port or base path (deduplicating identical URLs across restarts), and mention the terminal URL in the disconnect notice when the old page cannot reconnect
 - Show a dismissible browser overlay for uncaught runtime errors and unhandled promise rejections, including stack details, while ignoring extension/ResizeObserver noise; the runtime overlay yields to compile/stylesheet overlays and clears on the next HMR update or page reload
 - Make compile and stylesheet error file paths in the development overlay clickable so they open in the local editor; the dev server validates project files and supports `LAUNCH_EDITOR` templates plus VS Code, Cursor, Windsurf, Sublime Text, and Zed detection
 - Show a "Development server disconnected" overlay after the dev server's live-reload stream has been unavailable for 1.5 seconds while waiting for a restart (for example after saving a broken configuration), and clear it automatically when the server reconnects or the page reloads

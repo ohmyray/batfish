@@ -1432,6 +1432,34 @@ export default function RecoveryPage() {
       10000
     );
 
+    // 4i-3. A config restart that changes the base path points --open at the
+    // new URL again and leaves old pages showing the disconnect notice until
+    // the user opens the new address.
+    const baseChangeRestartCount = devLogs.split(configRestartMarker).length;
+    const configBeforeBaseChange = fs.readFileSync(configPath, 'utf8');
+    if (!configBeforeBaseChange.includes("base: '/e2e'")) {
+      throw new Error('Expected E2E config to set base: /e2e');
+    }
+    fs.writeFileSync(
+      configPath,
+      configBeforeBaseChange.replace("base: '/e2e'", "base: '/e2e-next'")
+    );
+    await waitFor(
+      () => devLogs.split(configRestartMarker).length > baseChangeRestartCount,
+      'restart after changing the base path in config',
+      30000
+    );
+    await waitFor(
+      () => readBrowserUrls().includes(`http://localhost:${devPort}/e2e-next/`),
+      '--open to launch the new URL after a base path change',
+      30000
+    );
+    await refreshCdp.waitFor(
+      `Boolean(document.getElementById('batfish-dev-disconnect'))`,
+      'disconnect notice on the old page after a base path change',
+      15000
+    );
+
     // 4j. Vue SFC template HMR preserves component state and DOM node
     // identity through rspack-vue-loader.
     const vueDevPort = await getFreePort();
@@ -1656,7 +1684,7 @@ export default function RecoveryPage() {
     );
 
     console.log(
-      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, --open browser launch once per CLI run, CSS live reload, imported stylesheet hot reload, static asset live refresh and reload fallback, stylesheet error overlay persistence and recovery, dev server disconnect notice, dev server restart reload, automatic config change restart reload, config fix recovery without rerunning the CLI, config dependency restart reload, opening compile-error files in the editor, route chunk recovery after compile fix, runtime error overlay, page HMR without full reload, React Fast Refresh state preservation, Vue template HMR state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
+      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, --open browser launch once per CLI run and after a base change, CSS live reload, imported stylesheet hot reload, static asset live refresh and reload fallback, stylesheet error overlay persistence and recovery, dev server disconnect notice, dev server restart reload, automatic config change restart reload, config fix recovery without rerunning the CLI, config dependency restart reload, opening compile-error files in the editor, route chunk recovery after compile fix, runtime error overlay, page HMR without full reload, React Fast Refresh state preservation, Vue template HMR state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
     );
   } finally {
     try {

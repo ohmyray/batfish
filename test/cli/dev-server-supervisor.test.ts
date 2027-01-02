@@ -127,6 +127,62 @@ setInterval(() => {}, 1000);
     await supervisor.stop();
   });
 
+  test('reports a new local URL when a config restart changes port or base', async () => {
+    const configPath = path.join(root, 'batfish.config.mjs');
+    const startsPath = path.join(root, 'ready-changed-starts.log');
+    const childScript = path.join(root, 'ready-changed-dev-server.mjs');
+    fs.writeFileSync(configPath, 'export default () => ({});\n');
+    fs.writeFileSync(
+      childScript,
+      `import fs from 'node:fs';
+const source = fs.readFileSync(${JSON.stringify(configPath)}, 'utf8');
+const changed = source.includes('CHANGED');
+fs.appendFileSync(${JSON.stringify(startsPath)}, 'start\\n');
+if (process.send) {
+  process.send({ type: 'batfish/config-loaded' });
+  process.send({
+    type: 'batfish/server-ready',
+    port: changed ? 4322 : 4321,
+    base: changed ? '/docs-next/' : '/docs/'
+  });
+}
+process.on('disconnect', () => process.exit(0));
+setInterval(() => {}, 1000);
+`
+    );
+    const urls: string[] = [];
+    const onExit = vi.fn();
+    const supervisor = startDevServerSupervisor({
+      configPath,
+      binPath: childScript,
+      args: [],
+      env: process.env,
+      onServerReady: (url) => urls.push(url),
+      onExit
+    });
+    await waitForFileLines(startsPath, 1);
+    await vi.waitFor(
+      () => {
+        expect(urls).toEqual(['http://localhost:4321/docs/']);
+      },
+      { timeout: 5000 }
+    );
+
+    fs.writeFileSync(configPath, 'CHANGED\n');
+    await waitForFileLines(startsPath, 2);
+    await vi.waitFor(
+      () => {
+        expect(urls).toEqual([
+          'http://localhost:4321/docs/',
+          'http://localhost:4322/docs-next/'
+        ]);
+      },
+      { timeout: 5000 }
+    );
+    expect(onExit).not.toHaveBeenCalled();
+    await supervisor.stop();
+  });
+
   test('restarts when config dependencies change, including nested imports', async () => {
     const configPath = path.join(root, 'batfish.config.mjs');
     const settingsPath = path.join(root, 'settings.mjs');

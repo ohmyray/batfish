@@ -236,7 +236,8 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
   reload, so shared config helpers stay in sync during development. With
   `--open`, the default browser opens the actual local URL (including the
   configured base path and auto-selected port) once per `batfish start`
-  invocation; later config restarts reuse the already-open tab and reload it.
+  invocation and again only if a config restart changes that URL; later config
+  restarts with the same URL reuse the already-open tab and reload it.
 - Uncaught browser errors and unhandled promise rejections show a separate
   dismissible runtime-error overlay with the message and stack, captured from
   inline dev-client listeners installed before the page bundle runs. Browser
@@ -256,8 +257,9 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
 - When the live-reload stream cannot reconnect for 1.5 seconds, the page
   shows a lightweight "Development server disconnected" overlay explaining
   that it will reload automatically once the server is back. This covers
-  config restarts that are waiting for a fixed configuration; the overlay
-  clears on reconnect or navigation.
+  config restarts that are waiting for a fixed configuration; the notice also
+  mentions opening the new terminal URL if the port or base path changed. The
+  overlay clears on reconnect or navigation.
 - When a route chunk fails to load because its page does not compile in
   development, clicking that route keeps the current page until the overlay
   clears, then completes the navigation to the fixed page without a full
