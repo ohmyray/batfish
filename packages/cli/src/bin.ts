@@ -14,6 +14,7 @@ import parseCli from './cli-parser';
 import { resolveConfigPath } from './config-path';
 import {
   DEV_SERVER_CHILD_ENV,
+  DEV_SERVER_CONFIG_LOADED_MESSAGE,
   exitWhenSupervisorDisconnects,
   startDevServerSupervisor
 } from './dev-server-supervisor';
@@ -215,6 +216,13 @@ if (configPath) {
     }
     throw error;
   }
+}
+
+// Tell the supervising CLI process that this configuration loaded
+// successfully. If this message never arrives before the child exits after a
+// config-triggered restart, the supervisor keeps watching for a fixed config.
+if (process.connected && typeof process.send === 'function') {
+  process.send({ type: DEV_SERVER_CONFIG_LOADED_MESSAGE });
 }
 
 if (cli.flags.production) {

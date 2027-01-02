@@ -163,7 +163,13 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
     disconnects, preventing orphaned servers from holding the port when the
     parent is killed abruptly. Saving the config therefore reloads open pages
     into a fresh process with the new configuration through the server
-    instance-id reload above.
+    instance-id reload above. The child reports over IPC once it has loaded
+    the configuration module; if a config-triggered replacement exits before
+    sending that message (for example, a syntax error or an exception thrown
+    by the edited config), the supervisor logs that the configuration failed
+    to load and keeps watching the config file, so saving a fixed config
+    starts a new server without rerunning the CLI. Initial startup failures
+    and unexpected exits after a successful config load still propagate.
   - Recover from failed lazy route chunks instead of leaving the previous page
     with a stuck progress indicator. The inline dev client dispatches a
     `batfish:dev-overlay` window event whenever the compile-error overlay
@@ -207,7 +213,9 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
   process keeps the page state intact. Saving the Batfish configuration module
   while `batfish start` runs triggers this restart automatically with the new
   configuration, and programmatic `start()` callers keep running in-process
-  without a supervisor.
+  without a supervisor. When saving the config produces a module that fails to
+  load, the supervisor stays alive and waits for the next save to retry; fixing
+  the config restarts the server and open pages reload automatically.
 - When a route chunk fails to load because its page does not compile in
   development, clicking that route keeps the current page until the overlay
   clears, then completes the navigation to the fixed page without a full

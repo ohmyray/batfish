@@ -3,6 +3,7 @@ import type { ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 
 export const DEV_SERVER_CHILD_ENV = 'BATFISH_DEV_SERVER_CHILD';
+export const DEV_SERVER_CONFIG_LOADED_MESSAGE = 'batfish/config-loaded';
 
 const CONFIG_POLL_INTERVAL_MS = 150;
 const CONFIG_RESTART_DEBOUNCE_MS = 120;
@@ -83,7 +84,7 @@ export function startDevServerSupervisor(
     fs.unwatchFile(configPath, onConfigChange);
   };
 
-  const startChild = () => {
+  const startChild = (configRestart = false) => {
     if (closing) return;
     let nextChild: ChildProcess;
     try {
@@ -97,6 +98,13 @@ export function startDevServerSupervisor(
       return;
     }
     child = nextChild;
+    let configLoaded = false;
+    nextChild.on('message', (message: any) => {
+      if (nextChild !== child) return;
+      if (message && message.type === DEV_SERVER_CONFIG_LOADED_MESSAGE) {
+        configLoaded = true;
+      }
+    });
     nextChild.on('error', () => {
       if (nextChild !== child) return;
       child = undefined;
@@ -108,6 +116,16 @@ export function startDevServerSupervisor(
       if (nextChild !== child) return;
       child = undefined;
       if (closing) return;
+      // A config-triggered replacement may fail while loading the edited
+      // configuration (for example a syntax error or a thrown exception).
+      // Keep the supervisor and its watcher alive so saving a fixed config
+      // starts a fresh server without requiring the user to rerun the CLI.
+      if (configRestart && !configLoaded) {
+        log?.(
+          'Configuration failed to load. Waiting for configuration changes ...'
+        );
+        return;
+      }
       cleanupWatcher();
       options.onExit(code === null ? (signal ? 1 : 0) : code);
     });
@@ -124,7 +142,7 @@ export function startDevServerSupervisor(
         child = undefined;
         if (previous) await terminateChild(previous);
         if (closing) break;
-        startChild();
+        startChild(true);
       }
     } finally {
       restarting = false;
