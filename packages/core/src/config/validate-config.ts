@@ -13,6 +13,7 @@ import { isPlainObject } from '../shared/utils/helpers';
 import { webpackRuntimePaths } from '@israyyo/batfish-webpack';
 import { normalizeSitePlugins } from './site-plugins';
 import { siteConfigSchema } from './site-config-schema';
+import { getDefaultCacheDir, getDefaultOutDir } from './default-directories';
 import type {
   BatfishConfigInput,
   BatfishValidationOptions,
@@ -350,8 +351,8 @@ function validateConfig(
     strictPort: false,
     assetsDir: 'assets',
     srcDir: path.join(projectDirectory, 'src/pages'),
-    outDir: path.join(projectDirectory, '_batfish_site'),
-    cacheDir: path.join(projectDirectory, '_batfish_tmp'),
+    outDir: getDefaultOutDir(projectDirectory),
+    cacheDir: getDefaultCacheDir(projectDirectory),
     appWrapper:
       framework === 'vue'
         ? webpackRuntimePaths.vueEmptyApplicationWrapperPath

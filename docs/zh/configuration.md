@@ -255,13 +255,28 @@ Batfish 无法保证 glob 匹配文件的拼接顺序。
 ### cacheDir
 
 类型：`string`。
-默认值：项目目录 + `_batfish_tmp`。
+默认值：项目目录 + `node_modules/.cache/batfish`。
 
 Batfish 写入临时文件的目录绝对路径。
 必须位于项目目录内。
 **建议将该目录加入 `.gitignore`。**
 
-当 `outDir` 使用默认值时，`batfish start` 会把开发输出写入缓存目录下的 `dev/` 子目录（`cacheDir` 为默认值时即 `_batfish_tmp/dev/site`）。当 `cacheDir` 也使用默认值时，开发缓存位于 `_batfish_tmp/dev/cache`。这样可以在开发服务器运行时，在同一项目中执行 `batfish build` 生成生产构建。显式配置的路径会按配置使用。
+当 `outDir` 使用默认值时，`batfish start` 会把开发输出写入缓存目录下的 `dev/` 子目录（`cacheDir` 为默认值时即 `node_modules/.cache/batfish/dev/site`）。当 `cacheDir` 也使用默认值时，开发缓存位于 `node_modules/.cache/batfish/dev/cache`。这样可以在开发服务器运行时，在同一项目中执行 `batfish build` 生成生产构建。显式配置的路径会按配置使用。
+
+## 环境变量文件
+
+Batfish 会在求值配置模块和启动任何 CLI 命令之前，从项目目录加载 `.env` 文件。进程中已经设置的环境变量优先于环境变量文件中的值。
+
+环境变量文件按以下顺序加载，后面的文件会覆盖前面的同名变量：
+
+1. `.env`
+2. `.env.<mode>`
+3. `.env.local`
+4. `.env.<mode>.local`
+
+其中 `<mode>` 在 `batfish start` 时为 `development`，在其他命令下为 `production`。
+
+配置模块和构建代码都可以通过 `process.env` 读取这些值。运行 `batfish start` 时，CLI 会监听这些文件：修改、新增或删除文件后会自动使用新环境重启开发服务器（例如修改 `.env` 中的 `DEPLOY_ENV`），并复用持久化缓存。如果某个环境变量文件解析失败，当前开发服务器会继续运行，修复文件后会自动重启。建议将 `.env.local`、`.env.*.local` 以及包含密钥的环境变量文件加入 `.gitignore`。
 
 ## 进阶选项
 

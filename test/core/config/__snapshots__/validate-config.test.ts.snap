@@ -26,7 +26,7 @@ exports[`validateConfig > defaults 1`] = `
     "> 5%",
     "last 2 versions",
   ],
-  "cacheDir": "/my-project/_batfish_tmp",
+  "cacheDir": "/my-project/node_modules/.cache/batfish",
   "devBrowsers": [
     "Edge >= 88",
     "Firefox >= 85",

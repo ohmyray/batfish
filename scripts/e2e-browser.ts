@@ -200,6 +200,9 @@ export default function config() {
     ],
     postcss: { plugins: [inlineImports] },
     inlineJs: [{ filename: path.join(root, 'src/inline.js') }],
+    data: {
+      envLabel: () => process.env.BATFISH_E2E_ENV_LABEL || 'env fallback'
+    },
     incremental: true,
     inlineCss: false
   };
@@ -209,6 +212,10 @@ export default function config() {
   fs.writeFileSync(
     path.join(projectDirectory, 'config-helper.mjs'),
     'export default { extraStyles: null };\n'
+  );
+  fs.writeFileSync(
+    path.join(projectDirectory, '.env'),
+    'BATFISH_E2E_ENV_LABEL=env initial\n'
   );
   fs.writeFileSync(
     path.join(projectDirectory, 'src', 'pages', 'index.js'),
@@ -241,12 +248,14 @@ export default function RecoveryPage() {
   fs.writeFileSync(
     path.join(projectDirectory, 'src', 'pages', 'refresh.js'),
     `import React, { useState } from 'react';
+import envLabel from '@israyyo/batfish/data/env-label';
 export default function RefreshPage() {
   const [count, setCount] = useState(0);
   const [text, setText] = useState('');
   return (
     <div>
       <p id="refresh-label">E2E refresh initial</p>
+      <p id="env-label">{envLabel}</p>
       <button id="refresh-inc" onClick={() => setCount((n) => n + 1)}>+1</button>
       <span id="refresh-count">{count}</span>
       <input id="refresh-input" value={text} onChange={(event) => setText(event.target.value)} />
@@ -348,7 +357,7 @@ function runExampleBuild(exampleName: string): string {
     recursive: true,
     force: true
   });
-  fs.rmSync(path.join(exampleDirectory, '_batfish_tmp'), {
+  fs.rmSync(path.join(exampleDirectory, 'node_modules/.cache/batfish'), {
     recursive: true,
     force: true
   });
@@ -1387,6 +1396,38 @@ export default class Page extends React.Component {
       throw new Error(
         `--open should launch once per CLI process: ${JSON.stringify(
           browserUrls
+        )}`
+      );
+    }
+
+    // 4f-2. Editing .env restarts the dev server through the supervisor with
+    // the updated environment values and reloads open pages.
+    await refreshCdp.waitFor(
+      `document.querySelector('#env-label')?.textContent?.includes('env initial')`,
+      'initial env value in page',
+      30000
+    );
+    const envRestartMarker =
+      'Environment changed. Restarting development server ...';
+    const envRestartCount = devLogs.split(envRestartMarker).length;
+    fs.writeFileSync(
+      path.join(projectDirectory, '.env'),
+      'BATFISH_E2E_ENV_LABEL=env updated\n'
+    );
+    await waitFor(
+      () => devLogs.split(envRestartMarker).length > envRestartCount,
+      'restart after editing .env',
+      30000
+    );
+    await refreshCdp.waitFor(
+      `document.querySelector('#env-label')?.textContent?.includes('env updated') && document.querySelector('#refresh-label')?.textContent?.includes('E2E refresh updated')`,
+      'page reload with updated env value',
+      30000
+    );
+    if (readBrowserUrls().length !== 2) {
+      throw new Error(
+        `--open should not relaunch for an env restart with the same URL: ${JSON.stringify(
+          readBrowserUrls()
         )}`
       );
     }

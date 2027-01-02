@@ -43,6 +43,7 @@ You can specify an alternate location with `--config` / `-c`.
   - [srcDir](#srcdir)
   - [outDir](#outdir)
   - [cacheDir](#cachedir)
+- [Environment files](#environment-files)
 - [Advanced options](#advanced-options)
   - [data](#data)
   - [vendor](#vendor)
@@ -327,13 +328,28 @@ Absolute path to a directory where site files should be written.
 ### cacheDir
 
 Type: `string`.
-Default: project directory + `_batfish_tmp`.
+Default: project directory + `node_modules/.cache/batfish`.
 
 Absolute path to a directory where Batfish will write temporary files.
 It must be within the project directory.
 **You probably want to `.gitignore` this directory.**
 
-When `outDir` uses its default, `batfish start` writes development output under a `dev/` directory in the cache directory (`_batfish_tmp/dev/site` with the default `cacheDir`). When `cacheDir` also uses its default, the development cache is placed at `_batfish_tmp/dev/cache`. This lets you run `batfish build` in the same project while the dev server is running. Explicitly configured paths are used as given.
+When `outDir` uses its default, `batfish start` writes development output under a `dev/` directory in the cache directory (`node_modules/.cache/batfish/dev/site` with the default `cacheDir`). When `cacheDir` also uses its default, the development cache is placed at `node_modules/.cache/batfish/dev/cache`. This lets you run `batfish build` in the same project while the dev server is running. Explicitly configured paths are used as given.
+
+## Environment files
+
+Batfish loads `.env` files from the project directory before evaluating the configuration module and starting any CLI command. Variables already set in the process environment take precedence over values from env files.
+
+Env files are loaded in the following order, with later files overriding earlier ones:
+
+1. `.env`
+2. `.env.<mode>`
+3. `.env.local`
+4. `.env.<mode>.local`
+
+`<mode>` is `development` for `batfish start` and `production` for the other commands.
+
+Values are available through `process.env` in the configuration module and build code. During `batfish start`, the CLI watches these files and automatically restarts the development server with the updated environment when you edit, add, or delete one (for example, changing `DEPLOY_ENV` in `.env`), reusing the persistent cache. If an env file cannot be parsed, the running server keeps serving and restarts once the file is fixed. You should gitignore `.env.local`, `.env.*.local`, and any env files that contain secrets.
 
 ## Advanced options
 

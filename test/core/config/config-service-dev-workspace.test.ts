@@ -35,22 +35,20 @@ describe('BatfishConfigService dev workspace isolation', () => {
   test('start uses a dedicated workspace under the temporary directory', () => {
     const projectDirectory = createProject();
     projects.push(projectDirectory);
+    const defaultCacheDir = path.join(
+      projectDirectory,
+      'node_modules/.cache/batfish'
+    );
     const dev = service(projectDirectory, 'start');
-    expect(dev.config.outDir).toBe(
-      path.join(projectDirectory, '_batfish_tmp/dev/site')
-    );
-    expect(dev.config.cacheDir).toBe(
-      path.join(projectDirectory, '_batfish_tmp/dev/cache')
-    );
+    expect(dev.config.outDir).toBe(path.join(defaultCacheDir, 'dev/site'));
+    expect(dev.config.cacheDir).toBe(path.join(defaultCacheDir, 'dev/cache'));
     expect(fs.existsSync(dev.config.cacheDir)).toBe(true);
 
     const build = service(projectDirectory, 'build');
     expect(build.config.outDir).toBe(
       path.join(projectDirectory, '_batfish_site')
     );
-    expect(build.config.cacheDir).toBe(
-      path.join(projectDirectory, '_batfish_tmp')
-    );
+    expect(build.config.cacheDir).toBe(defaultCacheDir);
   });
 
   test('build, serve-static, and the default runtime keep the standard directories', () => {
@@ -69,7 +67,7 @@ describe('BatfishConfigService dev workspace isolation', () => {
         path.join(projectDirectory, '_batfish_site')
       );
       expect(instance.config.cacheDir).toBe(
-        path.join(projectDirectory, '_batfish_tmp')
+        path.join(projectDirectory, 'node_modules/.cache/batfish')
       );
     });
   });
@@ -91,7 +89,7 @@ describe('BatfishConfigService dev workspace isolation', () => {
     const dev = service(projectDirectory, 'start', { outDir });
     expect(dev.config.outDir).toBe(outDir);
     expect(dev.config.cacheDir).toBe(
-      path.join(projectDirectory, '_batfish_tmp/dev/cache')
+      path.join(projectDirectory, 'node_modules/.cache/batfish/dev/cache')
     );
   });
 });

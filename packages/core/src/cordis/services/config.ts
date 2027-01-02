@@ -2,6 +2,10 @@ import fs from 'fs';
 import path from 'path';
 import { Context, Service } from 'cordis';
 import { loadSiteConfig } from '../../config/load-site-config';
+import {
+  getDefaultCacheDir,
+  getDefaultOutDir
+} from '../../config/default-directories';
 import { isEmpty } from '../../shared/utils/helpers';
 import { hasVueSfcStylesheets } from '../../build/css/vue-sfc-styles';
 import type {
@@ -19,8 +23,8 @@ function isolateDevWorkspace(
   command?: BatfishCommand | string
 ): void {
   if (command !== 'start') return;
-  const defaultOutDir = path.join(projectDirectory, '_batfish_site');
-  const defaultCacheDir = path.join(projectDirectory, '_batfish_tmp');
+  const defaultOutDir = getDefaultOutDir(projectDirectory);
+  const defaultCacheDir = getDefaultCacheDir(projectDirectory);
   const usingDefaultOutDir =
     rawConfig.outDir === undefined &&
     typeof config.outDir === 'string' &&

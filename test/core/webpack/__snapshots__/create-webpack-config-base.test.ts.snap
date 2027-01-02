@@ -9,7 +9,7 @@ exports[`createWebpackConfigBase > default Webpack config 1`] = `
     ],
     "name": "default",
     "storage": {
-      "directory": "<PROJECT_ROOT>/_batfish_tmp/rspack",
+      "directory": "<PROJECT_ROOT>/node_modules/.cache/batfish/rspack",
       "type": "filesystem",
     },
     "type": "persistent",
@@ -179,7 +179,7 @@ exports[`createWebpackConfigBase > default Webpack config 1`] = `
   "plugins": [],
   "resolve": {
     "alias": {
-      "@israyyo/batfish/data": "<PROJECT_ROOT>/_batfish_tmp/data",
+      "@israyyo/batfish/data": "<PROJECT_ROOT>/node_modules/.cache/batfish/data",
       "@israyyo/batfish/modules": "<PROJECT_ROOT>/packages/webpack/src/public",
       "batfish-internal/application-wrapper": "<PROJECT_ROOT>/packages/webpack/src/app/components/empty-application-wrapper.ts",
       "batfish-internal/context": "fake/batfish-context.js",
@@ -214,7 +214,7 @@ exports[`createWebpackConfigBase > default production Webpack config 1`] = `
     ],
     "name": "default",
     "storage": {
-      "directory": "<PROJECT_ROOT>/_batfish_tmp/rspack",
+      "directory": "<PROJECT_ROOT>/node_modules/.cache/batfish/rspack",
       "type": "filesystem",
     },
     "type": "persistent",
@@ -382,7 +382,7 @@ exports[`createWebpackConfigBase > default production Webpack config 1`] = `
   "plugins": [],
   "resolve": {
     "alias": {
-      "@israyyo/batfish/data": "<PROJECT_ROOT>/_batfish_tmp/data",
+      "@israyyo/batfish/data": "<PROJECT_ROOT>/node_modules/.cache/batfish/data",
       "@israyyo/batfish/modules": "<PROJECT_ROOT>/packages/webpack/src/public",
       "batfish-internal/application-wrapper": "<PROJECT_ROOT>/packages/webpack/src/app/components/empty-application-wrapper.ts",
       "batfish-internal/context": "fake/batfish-context.js",

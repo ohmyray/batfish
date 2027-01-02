@@ -234,7 +234,12 @@ describe('validateConfig', () => {
       mockfs.mkdirSync(path.join(tempProject, 'src', 'pages'), {
         recursive: true
       });
-      const cacheDir = path.join(tempProject, '_batfish_tmp');
+      const cacheDir = path.join(
+        tempProject,
+        'node_modules',
+        '.cache',
+        'batfish'
+      );
       mockfs.mkdirSync(path.join(cacheDir, 'data'), {
         recursive: true
       });

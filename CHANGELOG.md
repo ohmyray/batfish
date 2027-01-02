@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Load `.env`, `.env.<mode>`, `.env.local`, and `.env.<mode>.local` files from the project directory before evaluating the Batfish config, preserving variables already set in the process environment; during `batfish start`, watch these files and automatically restart the development server with the updated environment (reusing the persistent cache) when they change, including when the CLI itself was launched through Bun
+- Move the default `cacheDir` from `_batfish_tmp` at the project root to `node_modules/.cache/batfish` (and the isolated development workspace to `node_modules/.cache/batfish/dev/site` and `node_modules/.cache/batfish/dev/cache`), so temporary caches stay nested with other tool caches and existing explicit `cacheDir` configuration continues to work
+
 - Add `strictPort` configuration and `--strictPort` CLI flag for `start` and `serve-static` to fail with an error when the preferred port is already occupied instead of automatically selecting another port; kebab-case CLI flag names such as `--strict-port` are also normalized
 - Preserve `--port 0` for OS-assigned ports and honor explicit negative or `false` CLI overrides (`--no-strict-port`, `--strictPort=false`, `--no-browsers`) instead of ignoring them in favor of config-file values; malformed non-numeric port flags are still ignored
 - Probe loopback and local interface addresses as well as wildcard hosts when checking port availability so strict-port checks and automatic port fallback detect listeners bound to `127.0.0.1` or another specific address on macOS and Windows

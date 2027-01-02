@@ -318,4 +318,127 @@ setInterval(() => {}, 1000);
     );
     await supervisor.stop();
   });
+
+  test('restarts with updated env files, including values preloaded by Bun', async () => {
+    const configPath = path.join(root, 'batfish.config.mjs');
+    const envPath = path.join(root, '.env');
+    const startsPath = path.join(root, 'env-starts.log');
+    const childScript = path.join(root, 'env-dev-server.mjs');
+    fs.writeFileSync(configPath, 'export default () => ({});\n');
+    fs.writeFileSync(envPath, 'DEPLOY_ENV=local\nREMOVED=yes\n');
+    fs.writeFileSync(
+      childScript,
+      `import fs from 'node:fs';
+fs.appendFileSync(
+  ${JSON.stringify(startsPath)},
+  JSON.stringify({
+    deploy: process.env.DEPLOY_ENV ?? null,
+    removed: process.env.REMOVED ?? null,
+    added: process.env.ADDED ?? null,
+    external: process.env.EXTERNAL ?? null
+  }) + '\\n'
+);
+if (process.send) process.send({ type: 'batfish/config-loaded' });
+process.on('disconnect', () => process.exit(0));
+setInterval(() => {}, 1000);
+`
+    );
+    // Simulate Bun auto-loading .env before the supervisor starts while also
+    // providing an explicit process environment override.
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      DEPLOY_ENV: 'local',
+      EXTERNAL: 'shell'
+    };
+    delete env.REMOVED;
+    delete env.ADDED;
+    const logs: string[] = [];
+    const onExit = vi.fn();
+    const supervisor = startDevServerSupervisor({
+      configPath,
+      binPath: childScript,
+      args: [],
+      env,
+      envPreloadedByRuntime: true,
+      log: (message) => logs.push(message),
+      onExit
+    });
+
+    let lines = await waitForFileLines(startsPath, 1);
+    expect(JSON.parse(lines[0])).toEqual({
+      deploy: 'local',
+      removed: 'yes',
+      added: null,
+      external: 'shell'
+    });
+
+    fs.writeFileSync(
+      envPath,
+      'DEPLOY_ENV=production\nADDED=yes\nEXTERNAL=from-file\n'
+    );
+    lines = await waitForFileLines(startsPath, 2);
+    expect(JSON.parse(lines[1])).toEqual({
+      deploy: 'production',
+      removed: null,
+      added: 'yes',
+      external: 'shell'
+    });
+    expect(
+      logs.some((message) =>
+        message.includes('Environment changed. Restarting')
+      )
+    ).toBe(true);
+    expect(onExit).not.toHaveBeenCalled();
+    await supervisor.stop();
+  });
+
+  test('watches env.local creation and deletion', async () => {
+    const configPath = path.join(root, 'batfish.config.mjs');
+    const envPath = path.join(root, '.env');
+    const localEnvPath = path.join(root, '.env.local');
+    const startsPath = path.join(root, 'local-env-starts.log');
+    const childScript = path.join(root, 'local-env-dev-server.mjs');
+    fs.writeFileSync(configPath, 'export default () => ({});\n');
+    fs.writeFileSync(envPath, 'DEPLOY_ENV=base\n');
+    fs.writeFileSync(
+      childScript,
+      `import fs from 'node:fs';
+fs.appendFileSync(
+  ${JSON.stringify(startsPath)},
+  String(process.env.DEPLOY_ENV ?? '') + '\\n'
+);
+if (process.send) process.send({ type: 'batfish/config-loaded' });
+process.on('disconnect', () => process.exit(0));
+setInterval(() => {}, 1000);
+`
+    );
+    const env: NodeJS.ProcessEnv = { ...process.env };
+    delete env.DEPLOY_ENV;
+    const logs: string[] = [];
+    const onExit = vi.fn();
+    const supervisor = startDevServerSupervisor({
+      configPath,
+      binPath: childScript,
+      args: [],
+      env,
+      log: (message) => logs.push(message),
+      onExit
+    });
+
+    let lines = await waitForFileLines(startsPath, 1);
+    expect(lines[0]).toBe('base');
+
+    fs.writeFileSync(localEnvPath, 'DEPLOY_ENV=local\n');
+    lines = await waitForFileLines(startsPath, 2);
+    expect(lines[1]).toBe('local');
+
+    fs.rmSync(localEnvPath);
+    lines = await waitForFileLines(startsPath, 3);
+    expect(lines[2]).toBe('base');
+    expect(
+      logs.filter((message) => message.includes('Environment changed.'))
+    ).toHaveLength(2);
+    expect(onExit).not.toHaveBeenCalled();
+    await supervisor.stop();
+  });
 });

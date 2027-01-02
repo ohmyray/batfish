@@ -57,7 +57,7 @@ Batfish 希望提供使用 React 和 Rspack 构建优秀静态网站所需的*�
   npm install --save react react-dom react-helmet
   ```
 - 将 `_batfish*` 加入 `.gitignore`，也可以加入其他忽略文件（例如 `.oxlintrc.json`）。
-  Batfish 生成的文件会放在 `_batfish_site` 和 `_batfish_tmp` 中。
+  Batfish 生成的文件会放在 `_batfish_site` 和 `node_modules/.cache/batfish` 中。
 
 ```
 npm install --save @israyyo/batfish

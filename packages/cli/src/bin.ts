@@ -13,6 +13,7 @@ import type {
 import parseCli from './cli-parser';
 import { applyCliFlagOverrides } from './config-overrides';
 import { resolveConfigPath } from './config-path';
+import { loadEnvFiles } from './env-files';
 import { openBrowser, resolveOpenUrl } from './open-browser';
 import {
   DEV_SERVER_CHILD_ENV,
@@ -176,11 +177,22 @@ if (
 
 const isDefaultConfigPath = cli.flags.config === undefined;
 const configPath = resolveConfigPath(cli.flags.config, process.cwd());
+const projectDirectory = path.dirname(configPath);
+const envMode = command === BatfishCommand.Start ? 'development' : 'production';
+const isDevServerSupervisorParent =
+  command === BatfishCommand.Start && process.env[DEV_SERVER_CHILD_ENV] !== '1';
+// The dev-server supervisor loads env files itself so it can watch and
+// restart the child when they change; every other invocation loads them once.
+if (!isDevServerSupervisorParent) {
+  try {
+    loadEnvFiles(projectDirectory, { mode: envMode });
+  } catch (error) {
+    logCliError(error instanceof Error ? error.message : String(error));
+    process.exit(1);
+  }
+}
 
-if (
-  command === BatfishCommand.Start &&
-  process.env[DEV_SERVER_CHILD_ENV] !== '1'
-) {
+if (isDevServerSupervisorParent) {
   let openedBrowserUrl: string | undefined;
   const openValue = cli.flags.open;
   const openRequested =
@@ -194,6 +206,8 @@ if (
     binPath: process.argv[1],
     args: rawArgs,
     env: process.env,
+    envDirectory: projectDirectory,
+    envMode,
     log: (message: string) => batfishLog.log(chalk.cyan(message)),
     onServerReady: openRequested
       ? (url: string) => {
@@ -260,8 +274,6 @@ if (process.connected && typeof process.send === 'function') {
 }
 
 applyCliFlagOverrides(config, cli.flags, command);
-
-const projectDirectory = path.dirname(configPath);
 
 (async () => {
   if (command === BatfishCommand.WriteBabelrc) {

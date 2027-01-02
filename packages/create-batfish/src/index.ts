@@ -34,7 +34,8 @@ const templateDirs: Record<DocsFramework, string> = {
 const GITIGNORE_CONTENT = [
   'node_modules',
   '_batfish_site',
-  '_batfish_tmp',
+  '.env.local',
+  '.env.*.local',
   '.DS_Store',
   ''
 ].join('\n');
