@@ -154,6 +154,185 @@
         if (!window.EventSource) return;
         var source = null;
         var knownServerInstance = null;
+        var assetBasePath = '<%= basePath %>';
+        var assetRefreshVersion = 0;
+
+        function normaliseAssetPath(value) {
+          return String(value || '')
+            .replace(/\\/g, '/')
+            .replace(/^\.\//, '')
+            .replace(/^\/+/, '');
+        }
+
+        function decodePathname(pathname) {
+          try {
+            return decodeURIComponent(pathname);
+          } catch (error) {
+            return pathname;
+          }
+        }
+
+        function getAssetPathname(assetPath) {
+          var encoded = normaliseAssetPath(assetPath)
+            .split('/')
+            .map(function (segment) {
+              return encodeURIComponent(segment);
+            })
+            .join('/');
+          try {
+            return decodePathname(
+              new URL(encoded, window.location.origin + assetBasePath).pathname
+            );
+          } catch (error) {
+            return null;
+          }
+        }
+
+        function resolveSameOriginUrl(value) {
+          var raw = String(value || '').trim();
+          if (
+            !raw ||
+            raw.charAt(0) === '#' ||
+            /^(?:data|blob|javascript|mailto|tel):/i.test(raw)
+          ) {
+            return null;
+          }
+          try {
+            var url = new URL(raw, document.baseURI);
+            if (url.origin !== window.location.origin) return null;
+            return url;
+          } catch (error) {
+            return null;
+          }
+        }
+
+        function cacheBustAssetUrl(url) {
+          assetRefreshVersion += 1;
+          var updated = new URL(url.href);
+          updated.searchParams.set(
+            'batfish-asset',
+            String(Date.now()) + '-' + assetRefreshVersion
+          );
+          return updated.pathname + updated.search + updated.hash;
+        }
+
+        function refreshAssetAttribute(element, attribute, targetPathname) {
+          var raw = element.getAttribute(attribute);
+          if (!raw) return false;
+          var url = resolveSameOriginUrl(raw);
+          if (!url || decodePathname(url.pathname) !== targetPathname) {
+            return false;
+          }
+          element.setAttribute(attribute, cacheBustAssetUrl(url));
+          return true;
+        }
+
+        function refreshAssetSrcset(element, targetPathname) {
+          var raw = element.getAttribute('srcset');
+          if (!raw) return false;
+          var candidates = raw.split(',');
+          var changed = false;
+          var next = [];
+          for (var i = 0; i < candidates.length; i += 1) {
+            var candidate = candidates[i];
+            var match = /^(\s*)(\S+)([\s\S]*)$/.exec(candidate);
+            if (!match) {
+              next.push(candidate);
+              continue;
+            }
+            var url = resolveSameOriginUrl(match[2]);
+            if (url && decodePathname(url.pathname) === targetPathname) {
+              next.push(match[1] + cacheBustAssetUrl(url) + match[3]);
+              changed = true;
+            } else {
+              next.push(candidate);
+            }
+          }
+          if (changed) element.setAttribute('srcset', next.join(','));
+          return changed;
+        }
+
+        function cssRulesReferenceAsset(rules, targetPathname) {
+          if (!rules) return false;
+          for (var i = 0; i < rules.length; i += 1) {
+            var rule = rules[i];
+            if (
+              rule.cssRules &&
+              cssRulesReferenceAsset(rule.cssRules, targetPathname)
+            ) {
+              return true;
+            }
+            if (rule.styleSheet) {
+              try {
+                if (
+                  rule.styleSheet.cssRules &&
+                  cssRulesReferenceAsset(rule.styleSheet.cssRules, targetPathname)
+                ) {
+                  return true;
+                }
+              } catch (error) {}
+            }
+            if (!rule.style) continue;
+            for (var j = 0; j < rule.style.length; j += 1) {
+              var value = rule.style.getPropertyValue(rule.style[j]);
+              var urls = value.match(/url\(([^)]*)\)/gi) || [];
+              for (var k = 0; k < urls.length; k += 1) {
+                var nested = /url\(([^)]*)\)/i.exec(urls[k]);
+                if (!nested) continue;
+                var candidate = nested[1].trim().replace(/^['"]|['"]$/g, '');
+                var url = resolveSameOriginUrl(candidate);
+                if (url && decodePathname(url.pathname) === targetPathname) {
+                  return true;
+                }
+              }
+            }
+          }
+          return false;
+        }
+
+        function stylesheetReferencesAsset(targetPathname) {
+          for (var i = 0; i < document.styleSheets.length; i += 1) {
+            var rules;
+            try {
+              rules = document.styleSheets[i].cssRules;
+            } catch (error) {
+              continue;
+            }
+            if (cssRulesReferenceAsset(rules, targetPathname)) return true;
+          }
+          return false;
+        }
+
+        function refreshStaticAsset(assetPath) {
+          var targetPathname = getAssetPathname(assetPath);
+          if (!targetPathname) return false;
+          if (stylesheetReferencesAsset(targetPathname)) return false;
+          var elements = document.querySelectorAll(
+            '[src], [href], [poster], [data], [srcset], [xlink\\:href]'
+          );
+          var refreshed = false;
+          for (var i = 0; i < elements.length; i += 1) {
+            var element = elements[i];
+            if (element.tagName === 'SCRIPT') continue;
+            if (refreshAssetAttribute(element, 'src', targetPathname)) {
+              refreshed = true;
+            }
+            if (refreshAssetAttribute(element, 'href', targetPathname)) {
+              refreshed = true;
+            }
+            if (refreshAssetAttribute(element, 'xlink:href', targetPathname)) {
+              refreshed = true;
+            }
+            if (refreshAssetAttribute(element, 'poster', targetPathname)) {
+              refreshed = true;
+            }
+            if (refreshAssetAttribute(element, 'data', targetPathname)) {
+              refreshed = true;
+            }
+            if (refreshAssetSrcset(element, targetPathname)) refreshed = true;
+          }
+          return refreshed;
+        }
         function connect() {
           if (source) return;
           source = new EventSource('<%= publicAssetsUrl %>_batfish/live-reload');
@@ -214,6 +393,20 @@
               data = JSON.parse((event && event.data) || '{}') || {};
             } catch (error) {}
             reloadForRoutes(data.routes);
+          });
+          source.addEventListener('asset', function (event) {
+            var data = {};
+            try {
+              data = JSON.parse((event && event.data) || '{}') || {};
+            } catch (error) {}
+            if (
+              data.action === 'change' &&
+              typeof data.path === 'string' &&
+              refreshStaticAsset(data.path)
+            ) {
+              return;
+            }
+            reloadForRoutes();
           });
           source.addEventListener('hmr', function (event) {
             var data = {};

@@ -131,3 +131,109 @@ describe('nonPageFiles.copy', () => {
     expect(fs.existsSync(path.join(fixture.outDir, 'ignored.xyz'))).toBe(false);
   });
 });
+
+describe('nonPageFiles.watch', () => {
+  let fixture: ReturnType<typeof createFixture>;
+  let stop: (() => unknown) | undefined;
+
+  beforeEach(() => {
+    fixture = createFixture();
+  });
+
+  afterEach(async () => {
+    if (stop) {
+      await stop();
+      stop = undefined;
+    }
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  });
+
+  test('copies a changed asset and emits an asset change event', async () => {
+    const onReload = vi.fn();
+    const onError = vi.fn();
+    const onNotification = vi.fn();
+    const watcher: any = nonPageFiles.watch(
+      fixture as unknown as BatfishConfig,
+      {
+        onError,
+        onNotification,
+        onReload
+      }
+    );
+    stop = watcher;
+    await watcher.ready;
+
+    fs.writeFileSync(path.join(fixture.srcDir, 'image.png'), 'png-updated');
+    await vi.waitFor(
+      () => {
+        expect(onReload).toHaveBeenCalledWith({
+          type: 'asset',
+          path: 'image.png',
+          action: 'change'
+        });
+      },
+      { timeout: 5000 }
+    );
+    expect(
+      fs.readFileSync(path.join(fixture.outDir, 'image.png'), 'utf8')
+    ).toBe('png-updated');
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  test('does not copy or reload ignored and junk files', async () => {
+    const onReload = vi.fn();
+    const onError = vi.fn();
+    const watcher: any = nonPageFiles.watch(
+      {
+        ...fixture,
+        pages: { ignore: ['**/*.txt'] }
+      } as unknown as BatfishConfig,
+      { onError, onReload, onNotification: vi.fn() }
+    );
+    stop = watcher;
+    await watcher.ready;
+
+    fs.writeFileSync(path.join(fixture.srcDir, '.DS_Store'), 'junk');
+    fs.writeFileSync(path.join(fixture.srcDir, 'Thumbs.db'), 'junk');
+    fs.writeFileSync(path.join(fixture.srcDir, 'notes.txt'), 'updated notes');
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(onReload).not.toHaveBeenCalled();
+    expect(onError).not.toHaveBeenCalled();
+    expect(fs.existsSync(path.join(fixture.outDir, '.DS_Store'))).toBe(false);
+    expect(fs.existsSync(path.join(fixture.outDir, 'Thumbs.db'))).toBe(false);
+    expect(fs.existsSync(path.join(fixture.outDir, 'notes.txt'))).toBe(false);
+  });
+
+  test('removes a deleted copied asset and emits an unlink event', async () => {
+    await nonPageFiles.copy(fixture as unknown as BatfishConfig);
+    const onReload = vi.fn();
+    const onDeleted = vi.fn();
+    const onError = vi.fn();
+    const watcher: any = nonPageFiles.watch(
+      fixture as unknown as BatfishConfig,
+      {
+        onError,
+        onReload,
+        onNotification: vi.fn(),
+        onDeleted
+      }
+    );
+    stop = watcher;
+    await watcher.ready;
+
+    fs.rmSync(path.join(fixture.srcDir, 'image.png'));
+    await vi.waitFor(
+      () => {
+        expect(onReload).toHaveBeenCalledWith({
+          type: 'asset',
+          path: 'image.png',
+          action: 'unlink'
+        });
+      },
+      { timeout: 5000 }
+    );
+    expect(onDeleted).toHaveBeenCalledWith('image.png');
+    expect(fs.existsSync(path.join(fixture.outDir, 'image.png'))).toBe(false);
+    expect(onError).not.toHaveBeenCalled();
+  });
+});

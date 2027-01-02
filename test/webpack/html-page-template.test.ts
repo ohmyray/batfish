@@ -104,4 +104,16 @@ describe('dev HTML template', () => {
     );
     expect(template).toContain('reloadForRoutes(data.routes);');
   });
+
+  test('live-refreshes DOM references to changed static assets', () => {
+    const template = readTemplate();
+    expect(template).toContain("source.addEventListener('asset'");
+    expect(template).toContain('function refreshStaticAsset(assetPath)');
+    expect(template).toContain('function stylesheetReferencesAsset');
+    expect(template).toContain('refreshAssetSrcset');
+    expect(template).toContain("data.action === 'change'");
+    expect(template).toContain("'batfish-asset'");
+    expect(template).toContain("element.tagName === 'SCRIPT'");
+    expect(template).toContain('assetBasePath');
+  });
 });

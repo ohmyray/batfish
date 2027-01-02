@@ -129,6 +129,19 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
     with `data-batfish-stylesheet`, and the inline CSS refresh handler only
     cache-busts that managed link, leaving external or page-provided
     stylesheet links untouched.
+  - Non-page static assets are copied by `nonPageFiles.watch`, which now emits
+    an `asset` reload event with the copied file path and a `change` or
+    `unlink` action instead of a generic full-page `reload`. Junk files
+    (`.DS_Store`, `Thumbs.db`, and similar) are ignored by the watcher, files
+    filtered out by `pages.ignore` are skipped after the copy check, and
+    deleting a file that was never copied to the output directory does not
+    trigger a reload. The inline dev client handles `asset` events for
+    `change` actions by finding same-origin DOM references to the asset URL
+    (`src`, `href`, `poster`, `data`, `srcset`, and SVG `xlink:href`, skipping
+    scripts) and cache-busting those references with a `batfish-asset` query
+    parameter so the updated file loads in place without losing page state.
+    When the asset is referenced by a stylesheet rule, is deleted, or has no
+    matching DOM reference, the client falls back to the normal full reload.
   - The dev server tags every SSE connection with a `server` event carrying a
     per-process `instanceId`, sent once the initial compilation has settled
     (`BatfishDevServer.markReady`, called by `HMRBridge` after the first
@@ -192,3 +205,8 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
   the global stylesheet and a hot stylesheet refresh without reloading the
   page; CSS refresh cache-busting applies only to the Batfish-managed
   stylesheet link, so external stylesheet links keep their original URLs.
+- Editing a copied static asset that is referenced by a DOM media or link
+  attribute refreshes that reference in place and keeps page state; assets
+  referenced by CSS, deleted assets, and assets without a matching DOM
+  reference keep the previous full-reload behavior. Junk files and ignored
+  files no longer cause needless copies or reloads.

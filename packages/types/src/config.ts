@@ -50,6 +50,13 @@ export type BatfishReloadEvent =
       /** Page paths that should refresh. Omit to reload all open pages. */
       routes?: string[];
     }
+  | {
+      type: 'asset';
+      /** Copied non-page asset path, relative to the source directory. */
+      path: string;
+      /** Whether the asset was created/modified or deleted. */
+      action: 'change' | 'unlink';
+    }
   | { type: 'css'; path?: string }
   | {
       type: 'hmr';

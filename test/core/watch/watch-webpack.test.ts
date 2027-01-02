@@ -96,7 +96,8 @@ describe('watchWebpack', () => {
         expect(options.templateParameters(parameters)).toEqual({
           ...parameters,
           cssBasename: 'batfish-styles.css',
-          publicAssetsUrl: '/assets/'
+          publicAssetsUrl: '/assets/',
+          basePath: '/'
         });
         done();
       });

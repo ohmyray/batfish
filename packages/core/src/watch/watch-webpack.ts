@@ -68,12 +68,14 @@ function watchWebpack(
     batfishConfig.assetsDir || 'assets',
     ''
   );
+  const basePath = joinUrlParts(batfishConfig.base || '/', '');
   const htmlWebpackPluginOptions = {
     template: webpackRuntimePaths.htmlTemplatePath,
     templateParameters: (parameters: Record<string, any>) => ({
       ...parameters,
       cssBasename,
-      publicAssetsUrl
+      publicAssetsUrl,
+      basePath
     })
   };
   let lastHash: string | undefined;

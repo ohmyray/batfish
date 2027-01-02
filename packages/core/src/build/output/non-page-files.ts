@@ -140,6 +140,16 @@ interface NonPageFileWatchHooks {
   onDeleted?: (filename: string) => void;
 }
 
+function toAssetPath(filename: string): string {
+  return path.posix
+    .normalize(filename.replace(/\\/g, '/'))
+    .replace(/^\.\//, '');
+}
+
+function isNonPageFileIgnored(filename: string): boolean {
+  return JUNK_FILE.test(path.basename(filename));
+}
+
 function watch(
   batfishConfig: BatfishConfig,
   options: BatfishWatcherOptions & NonPageFileWatchHooks
@@ -154,10 +164,14 @@ function watch(
   const watcher = chokidar.watch(nonPageFileGlob, {
     ignoreInitial: true,
     cwd: batfishConfig.srcDir,
+    ignored: isNonPageFileIgnored,
     awaitWriteFinish: {
       stabilityThreshold: 100,
       pollInterval: 20
     }
+  });
+  const ready = new Promise<void>((resolve) => {
+    watcher.once('ready', () => resolve());
   });
 
   const handleChangeAdd = (filename: string) => {
@@ -175,22 +189,40 @@ function watch(
           batfishConfig.srcDir
         );
     copyPromise.then((files) => {
-      options.onCopied?.(Array.isArray(files) ? files : [filename]);
+      const copied = Array.isArray(files) ? files : [filename];
+      if (copied.length === 0) return;
+      options.onCopied?.(copied);
       if (onNotification !== undefined) {
         onNotification(appendTaskTime(`${filename} copied`, startTime));
       }
-      if (onReload) onReload({ type: 'reload', path: filename });
+      if (onReload) {
+        onReload({
+          type: 'asset',
+          path: toAssetPath(copied[0]),
+          action: 'change'
+        });
+      }
     }, onError);
   };
 
   const handleUnlink = (filename: string) => {
     const startTime = now();
+    const outputPath = path.join(batfishConfig.outDir, filename);
+    // Ignored and junk files were never copied, so deleting them must not
+    // trigger a browser reload.
+    if (!fs.existsSync(outputPath)) return;
     removePath(filename, { cwd: batfishConfig.outDir }).then(() => {
       options.onDeleted?.(filename);
       if (onNotification !== undefined) {
         onNotification(appendTaskTime(`${filename} deleted`, startTime));
       }
-      if (onReload) onReload({ type: 'reload', path: filename });
+      if (onReload) {
+        onReload({
+          type: 'asset',
+          path: toAssetPath(filename),
+          action: 'unlink'
+        });
+      }
     }, onError);
   };
 
@@ -199,11 +231,13 @@ function watch(
   watcher.on('unlink', handleUnlink);
   watcher.on('error', onError);
 
-  return () => {
+  const stop: (() => unknown) & { ready?: Promise<void> } = () => {
     if (typeof watcher.close === 'function') {
-      watcher.close();
+      return watcher.close();
     }
   };
+  stop.ready = ready;
+  return stop;
 }
 
 export default { copy, watch };
