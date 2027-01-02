@@ -5,6 +5,7 @@ import createBabelConfig from '../../../packages/core/src/config/create-babel-co
 import writeContextModule from '../../../packages/core/src/build/pages/write-context-module';
 import validateConfig from '../../../packages/core/src/config/validate-config';
 import { asMock } from '../../test-util/mock';
+import { normalizePath } from '../../../packages/core/src/shared/utils/normalize-path';
 const testRoot = path.resolve(__dirname, '../..');
 const mockcreateWebpackConfigBase = asMock(createWebpackConfigBase);
 const mockcreateBabelConfig = asMock(createBabelConfig);
@@ -173,6 +174,58 @@ describe('createWebpackConfigBase', () => {
       development: false
     });
     expect(webpackConfig.resolve.extensions).toContain('.vue');
+  });
+
+  test('enables the React Refresh transform only for dev server builds', async () => {
+    const batfishConfig = createBatfishConfig();
+    const webpackConfig = await mockcreateWebpackConfigBase(batfishConfig, {
+      target: 'browser',
+      devServer: true
+    });
+    const [swcLoader] = getCodeRule(webpackConfig).use;
+    expect(swcLoader.options.jsc.transform.react).toEqual({
+      runtime: 'classic',
+      development: true,
+      refresh: true
+    });
+    const [markdownCodeLoader] = getMarkdownRule(webpackConfig).use;
+    expect(markdownCodeLoader.options.jsc.transform.react).toEqual({
+      runtime: 'classic',
+      development: true
+    });
+
+    mockcreateWebpackConfigBase._clearCache();
+    const productionConfig = await mockcreateWebpackConfigBase(
+      createBatfishConfig({ production: true }),
+      { target: 'browser', devServer: true }
+    );
+    const [productionSwcLoader] = getCodeRule(productionConfig).use;
+    expect(
+      productionSwcLoader.options.jsc.transform.react.refresh
+    ).toBeUndefined();
+  });
+
+  test('adds react-refresh/babel to custom Babel dev server configs without touching Markdown', async () => {
+    const batfishConfig = createBatfishConfig({
+      babel: { plugins: [function babelPlugin() {}] }
+    });
+    const webpackConfig = await mockcreateWebpackConfigBase(batfishConfig, {
+      target: 'browser',
+      devServer: true
+    });
+    const [codeLoader] = getCodeRule(webpackConfig).use;
+    expect(codeLoader.loader).toBe('babel-loader');
+    expect(codeLoader.options.plugins).not.toBe('mock-babe-plugins');
+    expect(
+      codeLoader.options.plugins.some(
+        (plugin: any) =>
+          typeof plugin === 'string' &&
+          normalizePath(plugin).includes('react-refresh')
+      )
+    ).toBe(true);
+    const [markdownCodeLoader] = getMarkdownRule(webpackConfig).use;
+    expect(markdownCodeLoader.loader).toBe('babel-loader');
+    expect(markdownCodeLoader.options.plugins).toBe('mock-babe-plugins');
   });
 
   test('writes a context module and adds it to the config', () => {

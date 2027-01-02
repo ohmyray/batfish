@@ -144,6 +144,23 @@ export default class AboutPage extends React.Component {
 `
   );
   fs.writeFileSync(
+    path.join(projectDirectory, 'src', 'pages', 'refresh.js'),
+    `import React, { useState } from 'react';
+export default function RefreshPage() {
+  const [count, setCount] = useState(0);
+  const [text, setText] = useState('');
+  return (
+    <div>
+      <p id="refresh-label">E2E refresh initial</p>
+      <button id="refresh-inc" onClick={() => setCount((n) => n + 1)}>+1</button>
+      <span id="refresh-count">{count}</span>
+      <input id="refresh-input" value={text} onChange={(event) => setText(event.target.value)} />
+    </div>
+  );
+}
+`
+  );
+  fs.writeFileSync(
     path.join(projectDirectory, 'src', 'style.css'),
     '#app { color: rgb(255, 0, 0); }\n'
   );
@@ -665,6 +682,7 @@ async function main() {
   let devLogs = '';
   let cdp: CdpClient | undefined;
   let aboutCdp: CdpClient | undefined;
+  let refreshCdp: CdpClient | undefined;
 
   try {
     await waitFor(
@@ -800,6 +818,54 @@ export default class Page extends React.Component {
         'Editing one route unexpectedly reloaded an unrelated route'
       );
     }
+
+    // 4b. React Fast Refresh keeps function component state when a page is
+    // edited in place.
+    refreshCdp = await CdpClient.connect(
+      debugPort,
+      `http://127.0.0.1:${devPort}/e2e/refresh/`
+    );
+    await refreshCdp.waitFor(
+      `document.querySelector('#refresh-label')?.textContent?.includes('E2E refresh initial')`,
+      'development refresh page content'
+    );
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await refreshCdp.evaluate(`(() => {
+      window.__E2E_REFRESH_MARKER__ = 'refresh-kept';
+      window.__E2E_REFRESH_COUNT_NODE__ = document.querySelector('#refresh-count');
+      const button = document.querySelector('#refresh-inc');
+      button.click();
+      button.click();
+      const input = document.querySelector('#refresh-input');
+      const setter = Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        'value'
+      ).set;
+      setter.call(input, 'kept');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      return true;
+    })()`);
+    await refreshCdp.waitFor(
+      `document.querySelector('#refresh-count')?.textContent?.trim() === '2' && document.querySelector('#refresh-input')?.value === 'kept'`,
+      'refresh page interactive state'
+    );
+    const refreshPagePath = path.join(
+      projectDirectory,
+      'src',
+      'pages',
+      'refresh.js'
+    );
+    fs.writeFileSync(
+      refreshPagePath,
+      fs
+        .readFileSync(refreshPagePath, 'utf8')
+        .replace('E2E refresh initial', 'E2E refresh updated')
+    );
+    await refreshCdp.waitFor(
+      `document.querySelector('#refresh-label')?.textContent?.includes('E2E refresh updated') && document.querySelector('#refresh-count')?.textContent?.trim() === '2' && document.querySelector('#refresh-input')?.value === 'kept' && window.__E2E_REFRESH_MARKER__ === 'refresh-kept' && window.__E2E_REFRESH_COUNT_NODE__ === document.querySelector('#refresh-count')`,
+      'React Fast Refresh preserving state',
+      30000
+    );
 
     // 5. Vue framework example: SFC hydration, TSX, SPA navigation, scoped
     // styles, 404 output, and mobile layout.
@@ -954,12 +1020,13 @@ export default class Page extends React.Component {
     );
 
     console.log(
-      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, CSS live reload, page HMR without full reload, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
+      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, CSS live reload, page HMR without full reload, React Fast Refresh state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
     );
   } finally {
     try {
       cdp?.close();
       aboutCdp?.close();
+      refreshCdp?.close();
     } catch {}
     const stopChild = async (child: ReturnType<typeof spawn> | undefined) => {
       if (!child || child.exitCode !== null || child.signalCode !== null)

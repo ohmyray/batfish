@@ -105,6 +105,15 @@ export interface BatfishFrameworkContract {
   resolveJsxtremeBabelPlugin(): string;
   /** Resolve `@mapbox/jsxtreme-markdown-loader` from the project. */
   resolveJsxtremeMarkdownLoader(): string;
+  /**
+   * True when React Fast Refresh can run: React >= 16.9 is in use and
+   * `@rspack/plugin-react-refresh` plus `react-refresh` are installed.
+   */
+  supportsReactRefresh(): boolean;
+  /** Resolve `@rspack/plugin-react-refresh` from the project. */
+  resolveReactRefreshPlugin(): string;
+  /** Resolve `react-refresh/babel` from the project. */
+  resolveReactRefreshBabelPlugin(): string;
   /** Directories contributing loader resolution for the active framework. */
   getLoaderSearchDirectories(): string[];
   /**

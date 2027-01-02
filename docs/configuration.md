@@ -196,6 +196,17 @@ dev server refreshes the page after style edits. Shared global styles can still 
 `styles` files such as `src/styles.css`.
 Refer to the generated Vue template README for details.
 
+In development, `batfish start` enables React Fast Refresh when React 16.9 or
+newer is installed together with the optional `@rspack/plugin-react-refresh`
+and `react-refresh` packages (the generated React starter includes them;
+install with `npm install -D @rspack/plugin-react-refresh react-refresh`).
+Editing React pages and components in standard or SPA mode updates them in
+place and preserves component local state. As with React Fast Refresh
+elsewhere, effects re-run after a refresh, and modules that export
+non-component values can trigger a broader boundary refresh. Without these
+optional packages, React HMR still updates without a full page reload but may
+remount edited components and reset their state.
+
 When a client-side navigation removes the previously focused link, the Vue runtime moves
 focus to `#main-content`, or to the page's `main` / `[role="main"]` landmark, without
 changing the scroll position. This keeps keyboard users inside the new page instead of

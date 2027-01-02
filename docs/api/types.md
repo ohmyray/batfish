@@ -1042,6 +1042,9 @@ Contract for framework compiler dependency resolution (`batfishFramework`).
 | `resolveReactPropTypesPlugin` | `resolveReactPropTypesPlugin(): string` | Resolve `babel-plugin-transform-react-remove-prop-types` from the project. |
 | `resolveJsxtremeBabelPlugin` | `resolveJsxtremeBabelPlugin(): string` | Resolve `@mapbox/babel-plugin-transform-jsxtreme-markdown` from the project. |
 | `resolveJsxtremeMarkdownLoader` | `resolveJsxtremeMarkdownLoader(): string` | Resolve `@mapbox/jsxtreme-markdown-loader` from the project. |
+| `supportsReactRefresh` | `supportsReactRefresh(): boolean` | True when React Fast Refresh can run: React >= 16.9 is in use and `@rspack/plugin-react-refresh` plus `react-refresh` are installed. |
+| `resolveReactRefreshPlugin` | `resolveReactRefreshPlugin(): string` | Resolve `@rspack/plugin-react-refresh` from the project. |
+| `resolveReactRefreshBabelPlugin` | `resolveReactRefreshBabelPlugin(): string` | Resolve `react-refresh/babel` from the project. |
 | `getLoaderSearchDirectories` | `getLoaderSearchDirectories(): string[]` | Directories contributing loader resolution for the active framework. |
 | `getCacheFingerprint` | `getCacheFingerprint(): string` | Fingerprint of the resolved framework compiler packages (package metadata and entry files), used to invalidate persistent and HTML caches when optional compiler dependencies change version without a Batfish release. |
 

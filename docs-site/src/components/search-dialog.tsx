@@ -82,6 +82,7 @@ export function DocsSearch(props: { locale?: Locale }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const resultRefs = useRef<Array<HTMLAnchorElement | null>>([]);
+  const previousLocaleRef = useRef(locale);
 
   const openDialog = useCallback(() => {
     setOpen(true);
@@ -91,7 +92,11 @@ export function DocsSearch(props: { locale?: Locale }) {
   }, [locale]);
 
   useEffect(() => {
-    // Reset dialog data when switching between English and Chinese.
+    // Reset dialog data only when actually switching between English and
+    // Chinese. Fast Refresh re-runs effects after editing this component, and
+    // a ref survives that refresh, so the current query is kept in place.
+    if (previousLocaleRef.current === locale) return;
+    previousLocaleRef.current = locale;
     // oxlint-disable-next-line react/set-state-in-effect
     setDocuments(null);
     setQuery('');

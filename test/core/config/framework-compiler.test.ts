@@ -212,6 +212,71 @@ describe('createFrameworkCompiler', () => {
     expect(compiler.usesVueCompiler).toBe(true);
   });
 
+  test('enables React Fast Refresh only when packages and React >= 16.9 are available', () => {
+    const workspaceCompiler = createFrameworkCompiler(createConfig());
+    expect(workspaceCompiler.supportsReactRefresh()).toBe(true);
+    expect(
+      normalizePath(workspaceCompiler.resolveReactRefreshPlugin())
+    ).toContain('@rspack/plugin-react-refresh');
+    expect(
+      normalizePath(workspaceCompiler.resolveReactRefreshBabelPlugin())
+    ).toContain('react-refresh');
+
+    const vueCompiler = createFrameworkCompiler(
+      createConfig({ framework: 'vue' })
+    );
+    expect(vueCompiler.supportsReactRefresh()).toBe(false);
+    expect(() => vueCompiler.resolveReactRefreshPlugin()).toThrow(
+      /Missing optional dependency "@rspack\/plugin-react-refresh".*npm install -D @rspack\/plugin-react-refresh react-refresh/
+    );
+
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'batfish-refresh-'));
+    try {
+      const reactDomDir = path.join(root, 'node_modules', 'react-dom');
+      fs.mkdirSync(reactDomDir, { recursive: true });
+      const packageJsonPath = path.join(reactDomDir, 'package.json');
+      const resolve = (name: string) => {
+        if (name === 'react-dom/package.json') return packageJsonPath;
+        if (name === '@rspack/plugin-react-refresh') {
+          return '/fake/@rspack/plugin-react-refresh/dist/index.js';
+        }
+        if (name === 'react-refresh/runtime') {
+          return '/fake/react-refresh/runtime.js';
+        }
+        if (name === 'react-refresh/babel') {
+          return '/fake/react-refresh/babel.js';
+        }
+        throw new Error(`Unexpected dependency: ${name}`);
+      };
+
+      fs.writeFileSync(packageJsonPath, JSON.stringify({ version: '16.8.6' }));
+      expect(
+        createFrameworkCompiler(createConfig(), {
+          resolve
+        }).supportsReactRefresh()
+      ).toBe(false);
+
+      fs.writeFileSync(packageJsonPath, JSON.stringify({ version: '16.9.0' }));
+      expect(
+        createFrameworkCompiler(createConfig(), {
+          resolve
+        }).supportsReactRefresh()
+      ).toBe(true);
+
+      const withoutPlugin = (name: string) => {
+        if (name === 'react-dom/package.json') return packageJsonPath;
+        throw new Error(`Unexpected dependency: ${name}`);
+      };
+      expect(
+        createFrameworkCompiler(createConfig(), {
+          resolve: withoutPlugin
+        }).supportsReactRefresh()
+      ).toBe(false);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   test('throws actionable installation errors for missing optional packages', () => {
     const compiler = createFrameworkCompiler(
       createConfig({ framework: 'vue' }),

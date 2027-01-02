@@ -94,6 +94,18 @@ export default class BatfishFramework
     return this.getCompiler().resolveJsxtremeMarkdownLoader();
   }
 
+  supportsReactRefresh(): boolean {
+    return this.getCompiler().supportsReactRefresh();
+  }
+
+  resolveReactRefreshPlugin(): string {
+    return this.getCompiler().resolveReactRefreshPlugin();
+  }
+
+  resolveReactRefreshBabelPlugin(): string {
+    return this.getCompiler().resolveReactRefreshBabelPlugin();
+  }
+
   getLoaderSearchDirectories(): string[] {
     return this.getCompiler().getLoaderSearchDirectories();
   }

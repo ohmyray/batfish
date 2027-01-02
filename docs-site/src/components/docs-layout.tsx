@@ -101,6 +101,7 @@ export default function DocsLayout(props: DocsLayoutProps) {
   const sidebarRef = useRef<HTMLElement | null>(null);
   const sidebarCloseRef = useRef<HTMLButtonElement | null>(null);
   const menuToggleRef = useRef<HTMLButtonElement | null>(null);
+  const previousPathRef = useRef<string | undefined>(undefined);
   const locale = getLocaleFromPath(props.location && props.location.pathname);
   const localeMeta = getLocaleMeta(locale);
   const alternateLocaleMeta = getLocaleMeta(getAlternateLocale(locale));
@@ -141,6 +142,10 @@ export default function DocsLayout(props: DocsLayoutProps) {
 
   useEffect(() => {
     // Close the mobile drawer whenever client-side navigation changes routes.
+    // Fast Refresh re-runs effects after editing this component, so track the
+    // previous path in a ref (which survives refresh) to keep the drawer open.
+    if (previousPathRef.current === currentPath) return;
+    previousPathRef.current = currentPath;
     // oxlint-disable-next-line react/set-state-in-effect
     setSidebarOpen(false);
   }, [currentPath]);

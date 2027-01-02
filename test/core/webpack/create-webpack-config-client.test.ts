@@ -49,7 +49,8 @@ describe('createWebpackConfigClient', () => {
         expect(mockcreateWebpackConfigBase).toHaveBeenCalledWith(
           batfishConfig,
           {
-            target: 'browser'
+            target: 'browser',
+            devServer: false
           }
         );
         expect(webpackConfig.createdWebpackConfigBase).toBe(true);
@@ -106,6 +107,51 @@ describe('createWebpackConfigClient', () => {
         ).toBe(false);
       }
     );
+  });
+
+  test('adds React Fast Refresh to development server builds', () => {
+    return mockcreateWebpackConfigClient(createBatfishConfig(), {
+      devServer: true
+    }).then((webpackConfig: any) => {
+      expect(mockcreateWebpackConfigBase).toHaveBeenCalledWith(
+        expect.anything(),
+        {
+          target: 'browser',
+          devServer: true
+        }
+      );
+      expect(
+        webpackConfig.plugins.some(
+          (plugin: any) =>
+            plugin && plugin.constructor.name === 'ReactRefreshRspackPlugin'
+        )
+      ).toBe(true);
+    });
+  });
+
+  test('does not add React Fast Refresh to production or Vue builds', async () => {
+    const productionConfig = await mockcreateWebpackConfigClient(
+      createBatfishConfig({ production: true }),
+      { devServer: true }
+    );
+    expect(
+      productionConfig.plugins.some(
+        (plugin: any) =>
+          plugin && plugin.constructor.name === 'ReactRefreshRspackPlugin'
+      )
+    ).toBe(false);
+
+    mockcreateWebpackConfigBase.mockClear();
+    const vueConfig = await mockcreateWebpackConfigClient(
+      createBatfishConfig({ framework: 'vue' }),
+      { devServer: true }
+    );
+    expect(
+      vueConfig.plugins.some(
+        (plugin: any) =>
+          plugin && plugin.constructor.name === 'ReactRefreshRspackPlugin'
+      )
+    ).toBe(false);
   });
 
   test('with all Batfish config options that make a difference', () => {

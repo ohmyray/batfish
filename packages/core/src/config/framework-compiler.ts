@@ -19,6 +19,8 @@ const VUE_MARKDOWN_HINT =
   'Batfish Vue Markdown pages require `markdown-it`. Install it with `npm install -D markdown-it`.';
 const REACT_COMPILER_HINT =
   'Install React compiler dependencies with `npm install -D @babel/preset-react @babel/plugin-transform-react-jsx-self @babel/plugin-transform-react-jsx-source babel-plugin-transform-react-remove-prop-types @mapbox/babel-plugin-transform-jsxtreme-markdown @mapbox/jsxtreme-markdown-loader`.';
+const REACT_REFRESH_HINT =
+  'React Fast Refresh requires `@rspack/plugin-react-refresh` and `react-refresh`. Install them with `npm install -D @rspack/plugin-react-refresh react-refresh`.';
 
 const VUE_COMPILER_PACKAGES = [
   '@vue/babel-plugin-jsx',
@@ -36,6 +38,10 @@ const REACT_COMPILER_PACKAGES = [
   '@mapbox/babel-plugin-transform-jsxtreme-markdown',
   '@mapbox/jsxtreme-markdown-loader',
   'babel-plugin-transform-react-remove-prop-types'
+];
+const REACT_REFRESH_PACKAGES = [
+  '@rspack/plugin-react-refresh',
+  'react-refresh'
 ];
 
 export interface FrameworkCompilerOptions {
@@ -110,21 +116,74 @@ export function createFrameworkCompiler(
     options.load || ((resolvedPath: string) => require(resolvedPath));
   const resolved = new Map<string, string>();
   let cacheFingerprint: string | undefined;
+  let refreshSupport:
+    | {
+        supported: boolean;
+        pluginPath?: string;
+        babelPluginPath?: string;
+      }
+    | undefined;
+
+  function resolveOptional(name: string): string | undefined {
+    try {
+      return resolve(name, searchPaths);
+    } catch {
+      return undefined;
+    }
+  }
 
   function resolveDependency(name: string, installHint: string): string {
     const cached = resolved.get(name);
     if (cached) return cached;
-    let value: string | undefined;
-    try {
-      value = resolve(name, searchPaths);
-    } catch {
-      value = undefined;
-    }
+    const value = resolveOptional(name);
     if (!value) {
       throw new Error(`Missing optional dependency "${name}". ${installHint}`);
     }
     resolved.set(name, value);
     return value;
+  }
+
+  function usesFastRefreshReactVersion(): boolean {
+    let packageJsonPath: string | undefined = resolveOptional(
+      'react-dom/package.json'
+    );
+    if (!packageJsonPath) {
+      const reactDomEntry = resolveOptional('react-dom');
+      if (reactDomEntry)
+        packageJsonPath = findNearestPackageJson(reactDomEntry);
+    }
+    if (!packageJsonPath) return false;
+    try {
+      const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
+      const match = /^(\d+)\.(\d+)/.exec(String(packageJson.version || ''));
+      if (!match) return false;
+      const major = Number(match[1]);
+      const minor = Number(match[2]);
+      return major > 16 || (major === 16 && minor >= 9);
+    } catch {
+      return false;
+    }
+  }
+
+  function getReactRefreshSupport() {
+    if (isVueFramework) return { supported: false };
+    if (refreshSupport) return refreshSupport;
+    if (!usesFastRefreshReactVersion()) {
+      refreshSupport = { supported: false };
+      return refreshSupport;
+    }
+    const pluginPath = resolveOptional('@rspack/plugin-react-refresh');
+    const runtimePath = resolveOptional('react-refresh/runtime');
+    if (!pluginPath || !runtimePath) {
+      refreshSupport = { supported: false };
+      return refreshSupport;
+    }
+    refreshSupport = {
+      supported: true,
+      pluginPath,
+      babelPluginPath: resolveOptional('react-refresh/babel')
+    };
+    return refreshSupport;
   }
 
   const compiler: BatfishFrameworkContract = {
@@ -190,11 +249,34 @@ export function createFrameworkCompiler(
         REACT_COMPILER_HINT
       );
     },
+    supportsReactRefresh() {
+      return getReactRefreshSupport().supported;
+    },
+    resolveReactRefreshPlugin() {
+      const support = getReactRefreshSupport();
+      if (!support.supported || !support.pluginPath) {
+        throw new Error(
+          `Missing optional dependency "@rspack/plugin-react-refresh". ${REACT_REFRESH_HINT}`
+        );
+      }
+      return support.pluginPath;
+    },
+    resolveReactRefreshBabelPlugin() {
+      const support = getReactRefreshSupport();
+      if (!support.supported || !support.babelPluginPath) {
+        throw new Error(
+          `Missing optional dependency "react-refresh/babel". ${REACT_REFRESH_HINT}`
+        );
+      }
+      return support.babelPluginPath;
+    },
     getCacheFingerprint() {
       if (cacheFingerprint) return cacheFingerprint;
       const dependencyNames = Array.from(
         new Set([
-          ...(isVueFramework ? [] : REACT_COMPILER_PACKAGES),
+          ...(isVueFramework
+            ? []
+            : [...REACT_COMPILER_PACKAGES, ...REACT_REFRESH_PACKAGES]),
           ...(usesVueCompiler ? VUE_COMPILER_PACKAGES : [])
         ])
       ).sort();

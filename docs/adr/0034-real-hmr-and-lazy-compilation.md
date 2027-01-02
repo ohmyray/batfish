@@ -45,6 +45,24 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
   hot update (and can fall back to reloading only matching routes). When the
   route set, 404 route, or shared chunk changes, it emits a `reload` event as
   before. CSS keeps using the existing `css` event with `?t=` cache busting.
+- Enable React Fast Refresh for development server client builds when the
+  project uses React >= 16.9 and has the optional `@rspack/plugin-react-refresh`
+  and `react-refresh` packages installed. The new
+  `BatfishFrameworkContract` methods (`supportsReactRefresh`,
+  `resolveReactRefreshPlugin`, `resolveReactRefreshBabelPlugin`) resolve them
+  lazily from the project through the `batfishFramework` Cordis service, and
+  include them in the framework compiler cache fingerprint.
+  - `create-webpack-config-client` adds `ReactRefreshRspackPlugin` with
+    `forceEnable: true` only for dev-server, non-production React builds, and
+    passes `devServer: true` into the shared base config so static Node builds
+    and Vue builds never enable it.
+  - The default SWC code loader sets `jsc.transform.react.refresh: true`;
+    custom Babel code loader configurations append `react-refresh/babel` only
+    to the JS/TS loader (Markdown and the `md` fallback loader stay unchanged
+    so they cannot double-transform). The plugin's injected runtime entry
+    executes before React DOM registers its renderer, so `performReactRefresh`
+    can preserve function component state. Projects missing the optional
+    packages keep the previous HMR refresh behavior without failing builds.
 - Preserve framework roots across HMR refreshes:
   - React caches the root on the container (`__batfishReactRoot`);
     `BatfishApp` and `BatfishSpaApp` re-render when `pageModule` changes, and
@@ -80,9 +98,14 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
   clears automatically, HMR resumes, and a pending lazy navigation completes.
 - Adding/removing pages or changing the route set still reloads (or
   route-targetedly reloads) because context modules and the route table changed.
-- Hot replacement remounts edited React function components and Vue SFC
-  components when their `__hmrId` or module identity changes, so component
-  local state may reset; CSS updates and unchanged sibling components retain
-  their state. Fast Refresh-style state preservation remains out of scope.
+- With React Fast Refresh available, editing React function components and
+  TSX/JSX pages in standard or SPA mode updates them in place and preserves
+  component local state; React Fast Refresh re-runs effects after a refresh,
+  and modules with non-component exports can trigger a broader boundary
+  refresh. Without the optional packages, React HMR still replaces modules
+  without a full page load but may remount edited components and reset state.
+- Vue SFC components still remount when their `__hmrId` or module identity
+  changes, so Vue local state may reset; CSS updates and unchanged sibling
+  components retain their state.
 - Inline HTML fallback clients still reload when no HMR handler is present
   (`__batfishHmrHandler` missing) or when the server emits `reload`.

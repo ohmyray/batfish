@@ -1,5 +1,6 @@
 import path from 'path';
 import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
 import BatfishRspackBridge from '../../cordis/services/rspack';
 import { merge } from 'webpack-merge';
 import AssetsManifestPlugin from '../plugins/assets-manifest-plugin';
@@ -80,13 +81,19 @@ function createWebpackConfigClient(
       'react-helmet'
     );
   }
-  const baseOptions = { target: constants.TARGET_BROWSER };
+  const isDevServer = Boolean(
+    options && options.devServer && !batfishConfig.production
+  );
+  const baseOptions = {
+    target: constants.TARGET_BROWSER,
+    devServer: isDevServer
+  };
   const basePromise = frameworkCompiler
     ? createWebpackConfigBase(batfishConfig, baseOptions, content, framework)
     : content
     ? createWebpackConfigBase(batfishConfig, baseOptions, content)
     : createWebpackConfigBase(batfishConfig, baseOptions);
-  return basePromise.then((baseConfig: any) => {
+  return basePromise.then(async (baseConfig: any) => {
     let vendor: string[] = [];
     if (vueFramework) {
       vendor = [vuePath as string];
@@ -125,9 +132,8 @@ function createWebpackConfigClient(
       );
     }
 
-    const isDevServer = Boolean(
-      options && options.devServer && !batfishConfig.production
-    );
+    const reactRefreshEnabled =
+      isDevServer && !vueFramework && framework.supportsReactRefresh();
     const clientPlugins: any[] = [
       // Emit a file with assets' paths.
       // This is used in build processes to grab built files, whose names
@@ -141,6 +147,21 @@ function createWebpackConfigClient(
     ];
     if (isDevServer) {
       clientPlugins.push(BatfishRspackBridge.hotModuleReplacementPlugin());
+    }
+    if (reactRefreshEnabled) {
+      const pluginPath = framework.resolveReactRefreshPlugin();
+      const pluginModule: any = await import(pathToFileURL(pluginPath).href);
+      const ReactRefreshPlugin =
+        pluginModule.ReactRefreshRspackPlugin ||
+        (pluginModule.default && pluginModule.default.ReactRefreshRspackPlugin);
+      if (typeof ReactRefreshPlugin !== 'function') {
+        throw new Error(
+          'Could not load ReactRefreshRspackPlugin from @rspack/plugin-react-refresh.'
+        );
+      }
+      // Batfish already gates refresh on dev server plus non-production, so
+      // keep the plugin aligned even when the shell sets NODE_ENV=production.
+      clientPlugins.push(new ReactRefreshPlugin({ forceEnable: true }));
     }
     clientPlugins.push(...(batfishConfig.webpack.plugins || []));
 

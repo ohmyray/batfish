@@ -74,7 +74,9 @@ describe('create-batfish', () => {
       '@babel/preset-react',
       '@mapbox/babel-plugin-transform-jsxtreme-markdown',
       '@mapbox/jsxtreme-markdown-loader',
-      'babel-plugin-transform-react-remove-prop-types'
+      '@rspack/plugin-react-refresh',
+      'babel-plugin-transform-react-remove-prop-types',
+      'react-refresh'
     ]) {
       expect(packageJson.devDependencies[dependency]).toBeDefined();
     }
@@ -352,7 +354,9 @@ describe('create-batfish', () => {
       '@babel/preset-react',
       '@mapbox/babel-plugin-transform-jsxtreme-markdown',
       '@mapbox/jsxtreme-markdown-loader',
-      'babel-plugin-transform-react-remove-prop-types'
+      '@rspack/plugin-react-refresh',
+      'babel-plugin-transform-react-remove-prop-types',
+      'react-refresh'
     ]) {
       expect(packageJson.devDependencies[dependency]).toBeUndefined();
     }

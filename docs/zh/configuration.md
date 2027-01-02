@@ -136,6 +136,15 @@ Vue 模式下 `pageCss` 不用于 SFC 样式，组件的 `<style>` 块由 `vue-l
 开发构建仍由浏览器包注入，修改样式后由开发服务器刷新页面生效。共享的全局样式仍可
 放在 `src/styles.css` 等 `styles` 文件中。
 
+开发模式下，当项目使用 React 16.9 及以上版本并安装了可选的
+`@rspack/plugin-react-refresh` 与 `react-refresh` 包时，`batfish start` 会启用
+React Fast Refresh（React 脚手架已内置这两个依赖；也可运行
+`npm install -D @rspack/plugin-react-refresh react-refresh`）。在标准模式与 SPA
+模式下修改 React 页面或组件都会原地更新，并保留组件本地 state。与其他场景的
+React Fast Refresh 一样，刷新后 effect 会重新执行，导出非组件值的模块也可能触发
+更大范围的边界刷新。未安装这两个可选依赖时，React HMR 仍会原地更新而不整页刷新，
+但可能重新挂载被修改的组件并重置其 state。
+
 客户端路由切换移除原先聚焦的链接后，Vue 运行时会把焦点移到 `#main-content`，或页面
 的 `main` / `[role="main"]` 地标，同时保持当前滚动位置。这样键盘用户会直接进入新页面，
 而不是重新从跳过导航链接开始；如果该地标不可聚焦，运行时会为其补上 `tabindex="-1"`。

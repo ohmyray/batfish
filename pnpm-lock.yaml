@@ -218,6 +218,9 @@ importers:
       '@mapbox/prettier-config-docs':
         specifier: ^0.2.1
         version: 0.2.1(prettier@2.8.8)
+      '@rspack/plugin-react-refresh':
+        specifier: ^2.0.4
+        version: 2.0.4(@rspack/core@2.3.7)(react-refresh@0.19.0)
       '@types/lodash-es':
         specifier: ^4.17.12
         version: 4.17.12
@@ -320,6 +323,9 @@ importers:
       react-helmet:
         specifier: ^6.1.0
         version: 6.1.0(react@18.3.1)
+      react-refresh:
+        specifier: ^0.19.0
+        version: 0.19.0
       react-test-renderer:
         specifier: ^18.3.1
         version: 18.3.1(react@18.3.1)
@@ -452,6 +458,9 @@ importers:
       '@rspack/core':
         specifier: ^2.3.7
         version: 2.3.7
+      '@rspack/plugin-react-refresh':
+        specifier: ^2.0.4
+        version: 2.0.4(@rspack/core@2.3.7)(react-refresh@0.19.0)
       '@vue/babel-plugin-jsx':
         specifier: ^1.5.0
         version: 1.5.0(@babel/core@7.29.21(supports-color@9.4.0))(supports-color@9.4.0)
@@ -599,6 +608,9 @@ importers:
       react-helmet:
         specifier: ^6.0.0
         version: 6.1.0(react@18.3.1)
+      react-refresh:
+        specifier: '>=0.10.0 <1.0.0'
+        version: 0.19.0
       resolve-from:
         specifier: ^5.0.0
         version: 5.0.0
@@ -1901,6 +1913,15 @@ packages:
       '@module-federation/runtime-tools':
         optional: true
       '@swc/helpers':
+        optional: true
+
+  '@rspack/plugin-react-refresh@2.0.4':
+    resolution: {integrity: sha512-YBr4Wdy0CKNVkvCXGd64QP5upiTU3TM5uSQIIGk4E+YHwmSE2IJnKdMG4/l1XTBU+YtXVGU9SO21f/ZP0mN5pQ==}
+    peerDependencies:
+      '@rspack/core': ^2.0.0
+      react-refresh: '>=0.10.0 <1.0.0'
+    peerDependenciesMeta:
+      '@rspack/core':
         optional: true
 
   '@sindresorhus/is@4.6.0':
@@ -4688,6 +4709,10 @@ packages:
     resolution: {integrity: sha512-z6F7K9bV85EfseRCp2bzrpyQ0Gkw1uLoCel9XBVWPg/TjRj94SkJzUTGfOa4bs7iJvBWtQG0Wq7wnI0syw3EBQ==}
     engines: {node: '>=0.10.0'}
 
+  react-refresh@0.19.0:
+    resolution: {integrity: sha512-5HdstYgoJBbBofjapO5qCPcovECJCBfvjLb+iTcsmqDFVMRdqy0qs7iiInBJTUXmIFc2bjoc5b2HVLp2zRtYhQ==}
+    engines: {node: '>=0.10.0'}
+
   react-shallow-renderer@16.15.0:
     resolution: {integrity: sha512-oScf2FqQ9LFVQgA73vr86xl2NaOIX73rh+YFqcOp68CWj56tSfgtGKrEbyhCj0rSijyG9M1CYprTh39fBi5hzA==}
     peerDependencies:
@@ -6978,6 +7003,12 @@ snapshots:
   '@rspack/core@2.3.7':
     dependencies:
       '@rspack/binding': 2.3.7
+
+  '@rspack/plugin-react-refresh@2.0.4(@rspack/core@2.3.7)(react-refresh@0.19.0)':
+    dependencies:
+      react-refresh: 0.19.0
+    optionalDependencies:
+      '@rspack/core': 2.3.7
 
   '@sindresorhus/is@4.6.0': {}
 
@@ -9988,6 +10019,8 @@ snapshots:
   react-is@18.3.1: {}
 
   react-refresh@0.17.0: {}
+
+  react-refresh@0.19.0: {}
 
   react-shallow-renderer@16.15.0(react@18.3.1):
     dependencies:

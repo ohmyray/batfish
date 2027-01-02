@@ -596,5 +596,10 @@ OptimizePlugin, EcoPlugin, BatfishBuildOrchestrator]`; the development
   `setupBatfishHmr()` exposing `window.__batfishHmrHandler` for SSE-driven
   `hot.check(true)` and current-route refresh. React and Vue roots are reused
   across refreshes, while syntax errors keep the last good UI via
-  `optimization.emitOnErrors: false`. See
+  `optimization.emitOnErrors: false`.
+- React dev-server builds enable `@rspack/plugin-react-refresh` plus the SWC
+  `jsc.transform.react.refresh` transform (or `react-refresh/babel` for custom
+  Babel configs) when React >= 16.9 and the optional Fast Refresh packages are
+  available through `batfishFramework`; state is preserved across page and
+  component edits in standard and SPA modes. See
   [ADR 0034](./adr/0034-real-hmr-and-lazy-compilation.md).

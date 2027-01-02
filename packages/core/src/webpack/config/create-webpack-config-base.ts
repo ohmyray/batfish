@@ -74,7 +74,8 @@ function createWebpackConfigBase(
     String(batfishConfig.production),
     batfishConfig.framework || 'react',
     String(Boolean(batfishConfig.vue?.islands)),
-    options.target || ''
+    options.target || '',
+    String(Boolean(options.devServer))
   ].join('|');
   const cached = cachedConfigs.get(cacheKey);
   if (cached) return cached;
@@ -84,6 +85,11 @@ function createWebpackConfigBase(
     .then((batfishContextPath: any) => {
       const vueFramework = framework.isVueFramework;
       const usesVueCompiler = framework.usesVueCompiler;
+      const reactRefreshEnabled =
+        Boolean(options.devServer) &&
+        !batfishConfig.production &&
+        !vueFramework &&
+        framework.supportsReactRefresh();
       let vueLoaderPath: string | undefined;
       let VueLoaderPlugin: any;
       if (usesVueCompiler) {
@@ -157,6 +163,19 @@ function createWebpackConfigBase(
           compact: true
         }
       };
+      let codeBabelLoaderConfig = babelLoaderConfig;
+      if (reactRefreshEnabled) {
+        codeBabelLoaderConfig = {
+          loader: 'babel-loader',
+          options: {
+            ...babelLoaderConfig.options,
+            plugins: [
+              ...babelConfig.plugins,
+              framework.resolveReactRefreshBabelPlugin()
+            ]
+          }
+        };
+      }
       const hasCustomBabelConfig =
         batfishConfig.babel.plugins.length > 0 ||
         batfishConfig.babel.presets.length > 0 ||
@@ -176,6 +195,9 @@ function createWebpackConfigBase(
         runtime: 'classic',
         development: !batfishConfig.production
       };
+      const swcRefreshReactTransform = reactRefreshEnabled
+        ? { ...swcReactTransform, refresh: true }
+        : swcReactTransform;
       const markdownUsesMdTag = (jsxtremeMarkdownOptions.prependJs || []).some(
         (line: any) =>
           typeof line === 'string' &&
@@ -203,7 +225,7 @@ function createWebpackConfigBase(
           }
         };
       }
-      let codeLoaderUse: any[] = [babelLoaderConfig];
+      let codeLoaderUse: any[] = [codeBabelLoaderConfig];
       if (!hasCustomBabelConfig) {
         codeLoaderUse = [
           {
@@ -211,7 +233,7 @@ function createWebpackConfigBase(
             options: {
               detectSyntax: 'auto',
               jsc: {
-                transform: { react: swcReactTransform }
+                transform: { react: swcRefreshReactTransform }
               },
               env: {
                 targets: swcTargets
