@@ -14,6 +14,12 @@ import joinUrlParts from '../shared/utils/join-url-parts';
 const LIVE_RELOAD_PATH = '_batfish/live-reload';
 const HEARTBEAT_INTERVAL = 15000;
 
+type OverlayReloadEvent = Extract<BatfishReloadEvent, { type: 'overlay' }>;
+
+function formatReloadEvent(event: BatfishReloadEvent): string {
+  return `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`;
+}
+
 // Serve the static output directory with a tiny Server-Sent Events endpoint
 // for live reload. This replaces browser-sync's full file-tree watcher and
 // lets Batfish's own watchers decide whether to patch CSS or reload the page.
@@ -29,6 +35,10 @@ export default function startServer(
       LIVE_RELOAD_PATH
     ).replace(/\/+/g, '/');
     const clients = new Set<http.ServerResponse>();
+    // Overlay events are stateful: remember the latest one so a freshly loaded
+    // page or reconnected SSE client immediately sees active compile/style
+    // errors (or clears a stale overlay after the error was fixed).
+    let lastOverlayEvent: OverlayReloadEvent | undefined;
     const extraMiddleware: Array<
       (req: any, res: any, next: (error?: any) => void) => void
     > = [];
@@ -76,6 +86,9 @@ export default function startServer(
         });
         res.write('retry: 500\n\n');
         clients.add(res);
+        if (lastOverlayEvent) {
+          res.write(formatReloadEvent(lastOverlayEvent));
+        }
         req.on('close', () => {
           clients.delete(res);
         });
@@ -115,9 +128,10 @@ export default function startServer(
       resolve({
         port,
         reload(event: BatfishReloadEvent) {
-          const payload = `event: ${event.type}\ndata: ${JSON.stringify(
-            event
-          )}\n\n`;
+          if (event.type === 'overlay') {
+            lastOverlayEvent = event;
+          }
+          const payload = formatReloadEvent(event);
           clients.forEach((client) => {
             if (!client.writableEnded) client.write(payload);
           });

@@ -113,6 +113,10 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
     stylesheet refresh. The inline dev client updates the overlay only from
     explicit `overlay` events, not `hmr`/`reload` notifications, so a
     stylesheet error stays visible while JavaScript HMR applies underneath.
+    The dev server remembers the latest `overlay` event and replays it to
+    every newly connected SSE client, so reloading the page or reconnecting
+    while an error is active restores the overlay, while a cleared overlay is
+    replayed as an empty error list to remove stale UI.
 
 ## Consequences
 

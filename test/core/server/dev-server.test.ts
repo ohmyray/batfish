@@ -176,6 +176,69 @@ describe('development server middleware and HMR events', () => {
     }
   });
 
+  test('replays the latest overlay event to newly connected SSE clients', async () => {
+    const server = await startServer(
+      { base: '/site', assetsDir: 'assets', outDir } as any,
+      0
+    );
+    const openStream = () => {
+      const stream = {
+        received: '',
+        response: undefined as http.IncomingMessage | undefined,
+        request: undefined as http.ClientRequest | undefined
+      };
+      stream.request = http.get(
+        `http://127.0.0.1:${server.port}/site/assets/_batfish/live-reload`,
+        (res) => {
+          stream.response = res;
+          res.setEncoding('utf8');
+          res.on('data', (chunk: string) => {
+            stream.received += chunk;
+          });
+        }
+      );
+      return stream;
+    };
+    const closeStream = (stream: ReturnType<typeof openStream>) => {
+      stream.response?.destroy();
+      stream.request?.destroy();
+    };
+    const streams: Array<ReturnType<typeof openStream>> = [];
+    try {
+      const first = openStream();
+      streams.push(first);
+      await waitFor(() => first.received.includes('retry: 500'));
+
+      server.reload({
+        type: 'overlay',
+        errors: [{ message: 'Unclosed block', file: 'src/styles.css' }]
+      });
+      await waitFor(() => first.received.includes('Unclosed block'));
+
+      const second = openStream();
+      streams.push(second);
+      await waitFor(() => second.received.includes('Unclosed block'));
+      expect(second.received).toContain(
+        'event: overlay\ndata: {"type":"overlay","errors":[{"message":"Unclosed block","file":"src/styles.css"}]}'
+      );
+
+      server.reload({ type: 'overlay', errors: [] });
+      await waitFor(() => first.received.includes('"errors":[]'));
+      await waitFor(() => second.received.includes('"errors":[]'));
+
+      const third = openStream();
+      streams.push(third);
+      await waitFor(() => third.received.includes('"errors":[]'));
+      expect(third.received).toContain(
+        'event: overlay\ndata: {"type":"overlay","errors":[]}'
+      );
+      expect(third.received).not.toContain('Unclosed block');
+    } finally {
+      streams.forEach(closeStream);
+      server.exit();
+    }
+  });
+
   test('streams hmr events with payload data', async () => {
     const server = await startServer(
       { base: '/site', assetsDir: 'assets', outDir } as any,

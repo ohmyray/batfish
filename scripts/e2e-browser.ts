@@ -862,6 +862,15 @@ async function main() {
       'JavaScript HMR while stylesheet error overlay is visible',
       30000
     );
+    // A full page reload while the stylesheet error is still active receives
+    // the latest overlay event from the SSE endpoint on reconnect.
+    await cdp.navigate(`http://127.0.0.1:${devPort}/e2e/`);
+    await cdp.waitFor(
+      `document.querySelector('#app')?.textContent?.includes('E2E content during CSS error') && document.getElementById('batfish-dev-overlay')?.textContent?.includes('Unclosed block') && getComputedStyle(document.querySelector('#app')).color === 'rgb(0, 128, 0)'`,
+      'stylesheet error overlay replay after reload',
+      30000
+    );
+    await cdp.evaluate(`window.__E2E_MARKER__ = 'still-here'`);
     fs.writeFileSync(
       path.join(projectDirectory, 'src', 'style.css'),
       '#app { color: rgb(0, 0, 255); }\n'
