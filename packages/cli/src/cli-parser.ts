@@ -12,6 +12,7 @@ const FLAG_DEFINITIONS: Record<string, BatfishCliFlagDefinition> = {
   stats: { type: 'boolean', alias: 's' },
   host: { type: 'string' },
   port: { type: 'number', alias: 'p' },
+  strictPort: { type: 'boolean' },
   open: { type: 'string' },
   debug: { type: 'boolean', alias: 'd' },
   target: { type: 'string' },
@@ -106,8 +107,8 @@ function parseCli(argv: string[]): BatfishParsedCliArgs {
         continue;
       }
 
-      const definition = FLAG_DEFINITIONS[rawName];
-      const canonical = definition ? rawName : camelCase(rawName);
+      const canonical = camelCase(rawName);
+      const definition = FLAG_DEFINITIONS[canonical];
 
       if (definition && definition.type === 'boolean') {
         if (inlineValue !== undefined) {

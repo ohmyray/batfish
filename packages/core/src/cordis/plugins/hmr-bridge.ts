@@ -150,17 +150,13 @@ export default class HMRBridge extends Service implements BatfishHmrContract {
     this.serviceContext.emit('batfish/reload', event);
   }
 
-  private markServerReady(): void {
+  private markServerReady(hash?: string): void {
     const server = this.server;
-    if (
-      !server ||
-      server === this.readyServer ||
-      typeof server.markReady !== 'function'
-    ) {
+    if (!server || typeof server.markReady !== 'function') {
       return;
     }
     this.readyServer = server;
-    server.markReady();
+    server.markReady(hash);
   }
 
   handleCompilation(
@@ -169,7 +165,9 @@ export default class HMRBridge extends Service implements BatfishHmrContract {
     shouldNotify: boolean
   ): Promise<void> {
     this.compilationSettled = true;
-    this.markServerReady();
+    const compilationHash =
+      stats && typeof stats.hash === 'string' ? stats.hash : undefined;
+    this.markServerReady(compilationHash);
     // A successful compilation supersedes any pending or visible compile
     // errors. Clear them before the queued HMR/reload event is emitted so the
     // browser removes the overlay and can apply the hot update immediately.

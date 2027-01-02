@@ -48,7 +48,8 @@ export default class DevServerPlugin
         },
         onFirstCompile: (handler) =>
           ctx.on('batfish/watch/first-compile', handler),
-        emitReady: (port) => ctx.emit('batfish/start/ready', port)
+        emitReady: (port) => ctx.emit('batfish/start/ready', port),
+        emitStartupError: (error) => ctx.emit('batfish/start/error', error)
       });
     }
     return this.startPromise;

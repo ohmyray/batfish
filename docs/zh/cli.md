@@ -28,6 +28,8 @@ start options
   --host [host]    Hostname or IP address for the server. Without a value,
                    listens on all interfaces.
   -p, --port       Server port. Default: 8080.
+  --strictPort     Fail instead of selecting another port if the
+                   preferred port is already in use.
   --open [path]    Open the local URL in the default browser once
                    the development server is ready. With a path, open
                    that page under the site base path.
@@ -47,6 +49,8 @@ build options
 
 serve-static options
   -p, --port       Server port. Default: 8080.
+  --strictPort     Fail instead of selecting another port if the
+                   preferred port is already in use.
 
 write-babelrc options
   --target         "node" or "browser". Default: "node".
@@ -65,6 +69,8 @@ Examples
     batfish start -p 9966
   Start on a specific host.
     batfish start --host 127.0.0.1
+  Fail if port 8080 is already in use instead of choosing another port.
+    batfish start --strictPort
   Open a specific page when starting.
     batfish start --open /about/
   Start but only build the /about pages.
@@ -89,6 +95,7 @@ Examples
 - `-c, --config <path>`：指定 Batfish 配置模块路径。
 - `--host [host]`：指定开发服务器监听的主机名或 IP 地址；不传值时监听所有接口。
 - `-p, --port <port>`：指定开发服务器或静态服务器端口，默认 `8080`。
+- `--strictPort`：首选端口被占用时直接报错，而不是自动改用其他端口；适用于 `start` 与 `serve-static`。
 - `--open [path]`：开发服务器就绪后，在默认浏览器中打开本地访问地址；可选 `path` 会相对于站点 `base` 路径打开指定页面。
 - `-i, --include <glob>`：仅构建匹配的页面，通常用于加快开发构建。
 - `-b, --browsers <query>`：指定开发构建支持的浏览器范围。

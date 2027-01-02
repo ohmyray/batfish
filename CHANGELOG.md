@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add `strictPort` configuration and `--strictPort` CLI flag for `start` and `serve-static` to fail with an error when the preferred port is already occupied instead of automatically selecting another port; kebab-case CLI flag names such as `--strict-port` are also normalized
+- Keep generated context, route manifest, and page modules in `cacheDir` when validating configuration so starting another command or failing a strict port check cannot delete files used by a running development server; port conflicts are also detected against a specific configured host instead of only wildcard addresses
+- Apply chained HMR hot updates one step at a time until the browser runtime reaches the hash from the latest server notification, and include the current compilation hash with server-ready events so freshly loaded pages reload when their scripts were fetched between compilations. This prevents pages left permanently loading when several open tabs trigger lazy compilation back-to-back during a development server restart.
+
 - Allow `batfish start --open [path]` to open a site-relative page under the configured base path (for example `--open /about/` or `--open=/guide/`) while preserving bare `--open` behavior and URL deduplication across config restarts
 - Support `host` configuration and `batfish start --host [host]` (bare `--host` listens on all interfaces) to bind the development server to a specific hostname or IP, format IPv6 hosts for URLs, suppress the external URL when bound to a specific host, and use the configured host for `--open` and printed URLs
 - Resume the development server's SSE stream with event ids so a page that reconnects after missing hot updates (for example after an offline period or a bfcache restore) reloads once to catch up instead of staying stale

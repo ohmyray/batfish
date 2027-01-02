@@ -116,6 +116,7 @@ export const siteConfigSchema = z
     pages: pagesConfigSchema.optional(),
     host: z.string().optional(),
     port: z.number().optional(),
+    strictPort: z.boolean().optional(),
     verbose: z.boolean().optional(),
     spa: z.boolean().optional(),
     sitemap: z

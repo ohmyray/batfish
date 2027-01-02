@@ -84,9 +84,10 @@ export interface BatfishDevServer {
   reload(event: BatfishReloadEvent): void;
   /**
    * Mark the initial successful compilation as settled so reconnecting
-   * browser pages can safely reload against emitted assets and HTML.
+   * browser pages can safely reload against emitted assets and HTML. Later
+   * calls refresh the current compilation hash without re-emitting readiness.
    */
-  markReady?(): void;
+  markReady?(hash?: string): void;
   /** Register middleware ahead of the built-in static handlers. */
   use?(middleware: BatfishDevServerMiddleware): (() => void) | void;
   exit(): void;
@@ -393,6 +394,8 @@ export interface SiteConfigInput {
   host?: string;
   /** Preferred development server port. */
   port?: number;
+  /** Fail instead of selecting another port when the preferred port is in use. */
+  strictPort?: boolean;
   /** Whether to log extra build diagnostics. */
   verbose?: boolean;
   /** Whether to build in single-page-application mode. */
@@ -443,6 +446,8 @@ export interface SiteConfig {
   /** Hostname or IP address the development server listens on. */
   host?: string;
   port: number;
+  /** Whether to fail instead of selecting another port when the preferred port is in use. */
+  strictPort: boolean;
   verbose: boolean;
   spa: boolean;
   sitemap: boolean | BatfishSitemapOptions;

@@ -28,6 +28,8 @@ start options
   --host [host]    Hostname or IP address for the server. Without a value,
                    listens on all interfaces.
   -p, --port       Server port. Default: 8080.
+  --strictPort     Fail instead of selecting another port if the
+                   preferred port is already in use.
   --open [path]    Open the local URL in the default browser once
                    the development server is ready. With a path, open
                    that page under the site base path.
@@ -47,6 +49,8 @@ build options
 
 serve-static options
   -p, --port       Server port. Default: 8080.
+  --strictPort     Fail instead of selecting another port if the
+                   preferred port is already in use.
 
 write-babelrc options
   --target         "node" or "browser". Default: "node".
@@ -65,6 +69,8 @@ Examples
     batfish start -p 9966
   Start on a specific host.
     batfish start --host 127.0.0.1
+  Fail if port 8080 is already in use instead of choosing another port.
+    batfish start --strictPort
   Open a specific page when starting.
     batfish start --open /about/
   Start but only build the /about pages.

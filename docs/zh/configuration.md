@@ -894,7 +894,17 @@ Rspack devtool 设置按 `devtool` 分组，区分开发构建与生产构建。
 默认值：`8080`。
 
 开发服务器首选端口。
-如果指定端口不可用，会改用其他端口。
+如果指定端口不可用，会改用其他端口；启用 `strictPort` 时则会直接报错。
+
+### strictPort
+
+类型：`boolean`。
+默认值：`false`。
+
+设为 `true` 时，如果首选端口已被占用，会直接报错而不是自动选择其他端口。
+该配置同时适用于 `batfish start` 与 `batfish serve-static`。
+`batfish start --strictPort` 与 `batfish serve-static --strictPort` 可在单次运行时启用。
+端口设为 `0` 时仍会由操作系统自动分配可用端口。
 
 ### verbose
 

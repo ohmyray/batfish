@@ -236,7 +236,11 @@ export interface BatfishHtmlContract {
 
 /** Contract for port checks and HTTP servers (`batfishServer`). */
 export interface BatfishServerContract {
-  checkPort(port: number, notify?: (message: string) => void): Promise<number>;
+  checkPort(
+    port: number,
+    notify?: (message: string) => void,
+    options?: { strictPort?: boolean; host?: string }
+  ): Promise<number>;
   startDevServer(
     config: BatfishConfig,
     actualPort: number

@@ -4,6 +4,8 @@ function createInput(overrides: Record<string, any> = {}) {
   const order: string[] = [];
   const config: any = {
     port: 6666,
+    strictPort: false,
+    host: '127.0.0.1',
     base: '/docs/',
     outDir: '/tmp/batfish-dev-output'
   };
@@ -81,6 +83,9 @@ function createInput(overrides: Record<string, any> = {}) {
   const emitReady = vi.fn((port: number) => {
     order.push(`ready:${port}`);
   });
+  const emitStartupError = vi.fn((error: unknown) => {
+    order.push(`startup-error:${(error as Error).message}`);
+  });
   const input: any = {
     configService,
     reporter,
@@ -93,6 +98,7 @@ function createInput(overrides: Record<string, any> = {}) {
     registerCleanup,
     onFirstCompile,
     emitReady,
+    emitStartupError,
     ...overrides
   };
   return {
@@ -111,7 +117,8 @@ function createInput(overrides: Record<string, any> = {}) {
     offFirstCompile,
     registerCleanup,
     onFirstCompile,
-    emitReady
+    emitReady,
+    emitStartupError
   };
 }
 
@@ -122,7 +129,10 @@ describe('runDevServerLifecycle', () => {
     await runDevServerLifecycle(context.input);
 
     expect(context.workspace.clearOutput).toHaveBeenCalledWith(context.config);
-    expect(context.server.checkPort).toHaveBeenCalledWith(6666);
+    expect(context.server.checkPort).toHaveBeenCalledWith(6666, undefined, {
+      strictPort: false,
+      host: '127.0.0.1'
+    });
     expect(context.styles.compile).toHaveBeenCalledWith(context.config);
     expect(context.assets.copy).toHaveBeenCalledWith(context.config);
     expect(context.watcher.watchWebpack).toHaveBeenCalledWith(context.config);
@@ -191,10 +201,34 @@ describe('runDevServerLifecycle', () => {
     await runDevServerLifecycle(context.input);
 
     expect(context.reporter.error).toHaveBeenCalledWith(error);
+    expect(context.emitStartupError).toHaveBeenCalledWith(error);
     expect(context.server.startDevServer).not.toHaveBeenCalled();
     expect(context.emitReady).not.toHaveBeenCalled();
     context.cleanupCallbacks[0]();
     expect(context.order).toContain('stop-webpack');
+  });
+
+  test('reports a strict port error without starting the server', async () => {
+    const context = createInput();
+    context.config.strictPort = true;
+    const error = new Error('Port 6666 is already in use.');
+    context.server.checkPort.mockRejectedValue(error);
+
+    await runDevServerLifecycle(context.input);
+
+    expect(context.server.checkPort).toHaveBeenCalledWith(6666, undefined, {
+      strictPort: true,
+      host: '127.0.0.1'
+    });
+    expect(context.reporter.error).toHaveBeenCalledWith(error);
+    expect(context.emitStartupError).toHaveBeenCalledWith(error);
+    expect(context.workspace.clearOutput).not.toHaveBeenCalled();
+    expect(context.styles.compile).not.toHaveBeenCalled();
+    expect(context.assets.copy).not.toHaveBeenCalled();
+    expect(context.watcher.watchWebpack).not.toHaveBeenCalled();
+    expect(context.server.startDevServer).not.toHaveBeenCalled();
+    expect(context.emitReady).not.toHaveBeenCalled();
+    context.cleanupCallbacks[0]();
   });
 
   test('stops the server without attaching HMR when cleanup happens during startup', async () => {

@@ -10,8 +10,10 @@ export interface BatfishCliFlags {
   debug: boolean;
   /** Development server hostname or IP address. */
   host?: string;
-  /** Development server port. */
+  /** Preferred development server port. */
   port?: number;
+  /** Fail instead of selecting another port when the preferred port is in use. */
+  strictPort?: boolean;
   /** Open the local development URL in the default browser when ready, optionally at a site-relative path. */
   open?: boolean | string;
   /** Babel target for `write-babelrc`. */

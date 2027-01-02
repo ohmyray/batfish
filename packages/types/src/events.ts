@@ -54,6 +54,7 @@ export interface BatfishCordisEventSignatures {
   'batfish/build/before'(config: BatfishConfig): void;
   'batfish/build/after'(config: BatfishConfig): void;
   'batfish/start/ready'(port: number): void;
+  'batfish/start/error'(error: unknown): void;
   'batfish/server/listening'(port: number): void;
   'batfish/write-babelrc'(filepath: string): void;
   'batfish/plugins/change'(event: BatfishPluginsChangeEvent): void;

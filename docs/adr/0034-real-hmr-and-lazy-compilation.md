@@ -228,6 +228,17 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
   host (bracketing IPv6 addresses), while wildcard or omitted hosts keep
   showing localhost plus the external address and a specific host suppresses
   the separate external URL.
+- Support `strictPort` and `--strictPort` on `start` and `serve-static` so a
+  busy preferred port fails with a clear error (including the conflicting
+  process when available) instead of silently choosing another port. Port `0`
+  continues to request an OS-assigned port. Strict port checks run before
+  clearing output or starting watchers, and port availability is probed against
+  the configured host so loopback-only conflicts are detected. Configuration
+  validation no longer deletes generated context, route manifest, or page
+  modules from `cacheDir`, so a failed or concurrent CLI invocation does not
+  corrupt a running development server's generated files. Startup failures
+  from the dev-server lifecycle are reported through `batfish/start/error` and
+  exit the CLI child instead of leaving it running without a server.
 - The live-reload SSE stream assigns monotonically increasing event ids to
   server, overlay, and update events, and reconnecting pages supply the last
   seen id either through the standard `Last-Event-ID` header or a `since` query
@@ -236,6 +247,16 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
   reload event on reconnect so the page catches up with every emitted asset
   instead of keeping a stale module graph. Fresh page loads and reconnects that
   did not miss any events skip the reload.
+- HMR notifications are applied as a chain of hot updates rather than assuming
+  a single `hot.check(true)` reaches the notified compilation hash. Several
+  open pages can trigger lazy compilations back-to-back, especially right after
+  a dev-server restart, and each hot-update manifest only advances the runtime
+  one step. The browser keeps checking until its runtime hash matches the hash
+  from the newest SSE notification, then refreshes once; if the runtime cannot
+  advance (or a check returns no update) it falls back to a scoped page reload.
+  Server-ready events also carry the current compilation hash so a freshly
+  loaded page whose scripts were fetched between compilations reloads instead
+  of waiting on a lazy chunk whose update it missed.
 - Inline HTML fallback clients still reload when no HMR handler is present
   (`__batfishHmrHandler` missing) or when the server emits `reload`.
 - Restarting the dev server reloads pages that were already open once their

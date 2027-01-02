@@ -9,7 +9,6 @@ import createLazyAutoprefixerPlugin from './postcss/lazy-autoprefixer';
 import errorTypes from '../shared/errors/error-types';
 import joinUrlParts from '../shared/utils/join-url-parts';
 import getEnvBrowserslist from './get-env-browserslist';
-import { removeDottedEntriesSync } from '../shared/fs/remove-path';
 import { isPlainObject } from '../shared/utils/helpers';
 import { webpackRuntimePaths } from '@israyyo/batfish-webpack';
 import { normalizeSitePlugins } from './site-plugins';
@@ -291,6 +290,10 @@ const configSchema: Record<string, any> = {
     validator: isNumber,
     description: 'number'
   },
+  strictPort: {
+    validator: isBoolean,
+    description: 'boolean'
+  },
   verbose: {
     validator: isBoolean,
     description: 'boolean'
@@ -344,6 +347,7 @@ function validateConfig(
     production: false,
     verbose: false,
     port: 8080,
+    strictPort: false,
     assetsDir: 'assets',
     srcDir: path.join(projectDirectory, 'src/pages'),
     outDir: path.join(projectDirectory, '_batfish_site'),
@@ -594,7 +598,6 @@ function validateConfig(
 
   if (options.prepareTemporaryDirectory !== false) {
     mkdirp.sync(config.cacheDir);
-    removeDottedEntriesSync(config.cacheDir);
   }
 
   return config;

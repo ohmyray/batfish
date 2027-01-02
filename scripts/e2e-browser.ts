@@ -922,6 +922,41 @@ async function main() {
       30000
     );
 
+    // 2b. --strictPort fails with a clear error instead of choosing another
+    // port when the preferred development port is already occupied.
+    const strictPortResult = spawnSync(
+      process.execPath,
+      [
+        cliBin,
+        'start',
+        '--strictPort',
+        '--host',
+        '127.0.0.1',
+        '-c',
+        configPath,
+        '-p',
+        String(devPort)
+      ],
+      {
+        cwd: projectDirectory,
+        env: { ...process.env, FORCE_COLOR: '0' },
+        encoding: 'utf8',
+        timeout: 30000
+      }
+    );
+    const strictPortOutput = `${strictPortResult.stdout || ''}${
+      strictPortResult.stderr || ''
+    }`;
+    if (
+      strictPortResult.status === 0 ||
+      strictPortResult.signal ||
+      !strictPortOutput.includes(`Port ${devPort} is already in use.`)
+    ) {
+      throw new Error(
+        `--strictPort did not fail on an occupied port (status ${strictPortResult.status}, signal ${strictPortResult.signal}): ${strictPortOutput}`
+      );
+    }
+
     await cdp.navigate(`http://127.0.0.1:${devPort}/e2e/`);
     await cdp.waitFor(
       `document.querySelector('#app')?.textContent?.includes('E2E initial content') && window.__BATFISH_E2E_INLINE__ === 'inline-ok' && getComputedStyle(document.querySelector('#app')).color === 'rgb(255, 0, 0)'`,
@@ -1747,7 +1782,7 @@ export default function RecoveryPage() {
     );
 
     console.log(
-      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, --host binding and --open with a path launching once per CLI run and after a base change, CSS live reload, imported stylesheet hot reload, static asset live refresh and reload fallback, stylesheet error overlay persistence and recovery, dev server disconnect notice, dev server restart reload, automatic config change restart reload, config fix recovery without rerunning the CLI, config dependency restart reload, opening compile-error files in the editor, route chunk recovery after compile fix, runtime error overlay, page HMR without full reload, React Fast Refresh state preservation, reload after catching up on updates missed while offline, Vue template HMR state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
+      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, --host binding, --strictPort conflict handling and --open with a path launching once per CLI run and after a base change, CSS live reload, imported stylesheet hot reload, static asset live refresh and reload fallback, stylesheet error overlay persistence and recovery, dev server disconnect notice, dev server restart reload, automatic config change restart reload, config fix recovery without rerunning the CLI, config dependency restart reload, opening compile-error files in the editor, route chunk recovery after compile fix, runtime error overlay, page HMR without full reload, React Fast Refresh state preservation, reload after catching up on updates missed while offline, Vue template HMR state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
     );
   } finally {
     try {

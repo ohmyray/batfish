@@ -213,6 +213,7 @@ Signatures for typed Cordis lifecycle events emitted by the Batfish runtime. Thi
 | `'batfish/build/before'` | `'batfish/build/before'(config: BatfishConfig): void` |  |
 | `'batfish/build/after'` | `'batfish/build/after'(config: BatfishConfig): void` |  |
 | `'batfish/start/ready'` | `'batfish/start/ready'(port: number): void` |  |
+| `'batfish/start/error'` | `'batfish/start/error'(error: unknown): void` |  |
 | `'batfish/server/listening'` | `'batfish/server/listening'(port: number): void` |  |
 | `'batfish/write-babelrc'` | `'batfish/write-babelrc'(filepath: string): void` |  |
 | `'batfish/plugins/change'` | `'batfish/plugins/change'(event: BatfishPluginsChangeEvent): void` |  |
@@ -364,7 +365,7 @@ Handle for the lightweight development server with live reload.
 | --- | --- | --- |
 | `port` | `number` |  |
 | `reload` | `reload(event: BatfishReloadEvent): void` |  |
-| `markReady?` | `markReady?(): void` | Mark the initial successful compilation as settled so reconnecting browser pages can safely reload against emitted assets and HTML. |
+| `markReady?` | `markReady?(hash?: string): void` | Mark the initial successful compilation as settled so reconnecting browser pages can safely reload against emitted assets and HTML. Later calls refresh the current compilation hash without re-emitting readiness. |
 | `use?` | `use?(middleware: BatfishDevServerMiddleware): (() => void) \| void` | Register middleware ahead of the built-in static handlers. |
 | `exit` | `exit(): void` |  |
 
@@ -714,6 +715,7 @@ Every property is optional; `validateConfig` applies defaults and validates it.
 | `pages?` | `BatfishPagesConfigInput` | Page matching and copying options grouped under `pages`. |
 | `host?` | `string` | Hostname or IP address the development server listens on. |
 | `port?` | `number` | Preferred development server port. |
+| `strictPort?` | `boolean` | Fail instead of selecting another port when the preferred port is in use. |
 | `verbose?` | `boolean` | Whether to log extra build diagnostics. |
 | `spa?` | `boolean` | Whether to build in single-page-application mode. |
 | `sitemap?` | `boolean \| BatfishSitemapOptions` | Sitemap switch or options. |
@@ -766,6 +768,7 @@ Properties that have no default remain optional.
 | `pages` | `BatfishPagesConfig` |  |
 | `host?` | `string` | Hostname or IP address the development server listens on. |
 | `port` | `number` |  |
+| `strictPort` | `boolean` | Whether to fail instead of selecting another port when the preferred port is in use. |
 | `verbose` | `boolean` |  |
 | `spa` | `boolean` |  |
 | `sitemap` | `boolean \| BatfishSitemapOptions` |  |
@@ -1186,7 +1189,7 @@ Contract for port checks and HTTP servers (`batfishServer`).
 
 | Member | Type / Signature | Description |
 | --- | --- | --- |
-| `checkPort` | `checkPort(port: number, notify?: (message: string) => void): Promise<number>` |  |
+| `checkPort` | `checkPort( port: number, notify?: (message: string) => void, options?: { strictPort?: boolean; host?: string } ): Promise<number>` |  |
 | `startDevServer` | `startDevServer( config: BatfishConfig, actualPort: number ): Promise<BatfishDevServer>` |  |
 | `stopDevServer` | `stopDevServer(server: BatfishDevServer \| null \| undefined): void` |  |
 | `getPagesData` | `getPagesData(config: BatfishConfig): Promise<Record<string, BatfishPageData>>` |  |
@@ -1688,7 +1691,8 @@ Typed flags produced by the Batfish CLI argument parser.
 | `stats` | `boolean` | Enable Rspack stats output for builds. |
 | `debug` | `boolean` | Enable debug mode. |
 | `host?` | `string` | Development server hostname or IP address. |
-| `port?` | `number` | Development server port. |
+| `port?` | `number` | Preferred development server port. |
+| `strictPort?` | `boolean` | Fail instead of selecting another port when the preferred port is in use. |
 | `open?` | `boolean \| string` | Open the local development URL in the default browser when ready, optionally at a site-relative path. |
 | `target?` | `string` | Babel target for `write-babelrc`. |
 | `dir?` | `string` | Output directory for `write-babelrc`. |

@@ -59,6 +59,8 @@ ${chalk.bold(`${chalk.magenta('start')} options`)}
   --host [host]    Hostname or IP address for the server. Without a value,
                    listens on all interfaces.
   -p, --port       Server port. Default: 8080.
+  --strictPort     Fail instead of selecting another port if the
+                   preferred port is already in use.
   --open [path]    Open the local URL in the default browser once
                    the development server is ready. With a path, open
                    that page under the site base path.
@@ -78,6 +80,8 @@ ${chalk.bold(`${chalk.magenta('build')} options`)}
 
 ${chalk.bold(`${chalk.magenta('serve-static')} options`)}
   -p, --port       Server port. Default: 8080.
+  --strictPort     Fail instead of selecting another port if the
+                   preferred port is already in use.
 
 ${chalk.bold(`${chalk.magenta('write-babelrc')} options`)}
   --target         "node" or "browser". Default: "node".
@@ -96,6 +100,8 @@ ${chalk.bold('Examples')}
     ${chalk.cyan('batfish start -p 9966')}
   Start on a specific host.
     ${chalk.cyan('batfish start --host 127.0.0.1')}
+  Fail if port 8080 is already in use instead of choosing another port.
+    ${chalk.cyan('batfish start --strictPort')}
   Open a specific page when starting.
     ${chalk.cyan('batfish start --open /about/')}
   Start but only build the /about pages.
@@ -263,6 +269,9 @@ if (cli.flags.debug) {
 if (cli.flags.port) {
   config.port = cli.flags.port;
 }
+if (cli.flags.strictPort) {
+  config.strictPort = true;
+}
 if (command === BatfishCommand.Start && cli.flags.host !== undefined) {
   config.host = cli.flags.host === '' ? '0.0.0.0' : cli.flags.host;
 }
@@ -305,6 +314,7 @@ const projectDirectory = path.dirname(configPath);
     config,
     projectDirectory
   );
+  let fatalStartupError = false;
   if (process.connected && typeof process.send === 'function' && emitter.ctx) {
     emitter.ctx.on('batfish/start/ready', (port: number) => {
       if (!process.connected || typeof process.send !== 'function') return;
@@ -314,6 +324,13 @@ const projectDirectory = path.dirname(configPath);
         base: typeof config.base === 'string' ? config.base : '',
         host: typeof config.host === 'string' ? config.host : undefined
       });
+    });
+  }
+  if (command === BatfishCommand.Start && emitter.ctx) {
+    // Startup failures such as a strict port conflict are fatal, unlike
+    // recoverable compilation errors that keep the dev watcher running.
+    emitter.ctx.on('batfish/start/error', () => {
+      fatalStartupError = true;
     });
   }
   // Setting process.title is relatively expensive on macOS. Only do it for
@@ -355,7 +372,7 @@ const projectDirectory = path.dirname(configPath);
       } else {
         batfishLog.error(renderPrettyErrorStack(error));
       }
-      if (command !== BatfishCommand.Start) {
+      if (command !== BatfishCommand.Start || fatalStartupError) {
         process.exit(1);
       }
     });

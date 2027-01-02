@@ -4,6 +4,17 @@ export interface BatfishHotRuntime {
   status?: () => string;
 }
 
+// Replaced by webpack/Rspack with the runtime's current compilation hash.
+declare const __webpack_hash__: string | undefined;
+
+function readRuntimeHash(): string {
+  try {
+    return typeof __webpack_hash__ === 'string' ? __webpack_hash__ : '';
+  } catch {
+    return '';
+  }
+}
+
 export interface BatfishHmrPayload {
   hash?: string;
   routes?: string[];
@@ -57,21 +68,48 @@ export function setupBatfishHmr(options: BatfishHmrSetupOptions): void {
     while (pending) {
       const payload = pending;
       pending = null;
+      let reloaded = false;
       try {
-        const status = typeof hot.status === 'function' ? hot.status() : 'idle';
-        if (status !== 'idle') {
-          throw new Error(
-            `Hot Module Replacement runtime status is "${status}".`
-          );
-        }
-        const result = await check(true);
-        if (result === null) {
-          // No hot update was emitted for the current runtime hash (for
-          // example an HTML-only change). Reload affected routes instead.
-          reloadForHmrRoutes(payload.routes);
+        let appliedUpdates = 0;
+        while (true) {
+          const status =
+            typeof hot.status === 'function' ? hot.status() : 'idle';
+          if (status !== 'idle') {
+            throw new Error(
+              `Hot Module Replacement runtime status is "${status}".`
+            );
+          }
+          const runtimeHashBefore = readRuntimeHash();
+          const result = await check(true);
+          const runtimeHashAfter = readRuntimeHash();
+          if (result === null) {
+            // No hot update was emitted for the current runtime hash (for
+            // example an HTML-only change). Reload affected routes instead.
+            reloadForHmrRoutes(payload.routes);
+            reloaded = true;
+            break;
+          }
+          // Several lazy compilations can finish back-to-back while other
+          // pages trigger them. Each check applies one hot-update step, so
+          // keep stepping until this runtime reaches the hash from the
+          // notification instead of refreshing against an older chunk graph.
+          if (
+            payload.hash &&
+            runtimeHashAfter &&
+            runtimeHashAfter !== payload.hash
+          ) {
+            if (runtimeHashAfter !== runtimeHashBefore && appliedUpdates < 20) {
+              appliedUpdates += 1;
+              continue;
+            }
+            reloadForHmrRoutes(payload.routes);
+            reloaded = true;
+            break;
+          }
+          await options.refresh();
           break;
         }
-        await options.refresh();
+        if (reloaded) break;
       } catch (error) {
         console.warn(
           '[Batfish] Hot update could not be applied; reloading the affected page.',
@@ -97,4 +135,22 @@ export function setupBatfishHmr(options: BatfishHmrSetupOptions): void {
     };
     run();
   };
+
+  // A freshly loaded page can finish fetching its entry scripts before its
+  // SSE connection is established. If a fast lazy-compilation update lands
+  // in that gap, the page would otherwise wait forever for a chunk update it
+  // missed. Reload once when the server's current build hash is newer than
+  // the runtime executing in this document.
+  const reloadIfBuildHashDiffers = (serverHash: unknown) => {
+    if (typeof serverHash !== 'string' || !serverHash) return;
+    const runtimeHash = readRuntimeHash();
+    if (runtimeHash && runtimeHash !== serverHash) {
+      reloadForHmrRoutes();
+    }
+  };
+  (window as any).__batfishServerHashHandler = reloadIfBuildHashDiffers;
+  const initialServerHash = (window as any).__batfishServerHash;
+  if (typeof initialServerHash === 'string' && initialServerHash) {
+    reloadIfBuildHashDiffers(initialServerHash);
+  }
 }

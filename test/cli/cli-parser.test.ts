@@ -99,6 +99,20 @@ describe('parseCli', () => {
     expect(parseCli(['start', '--no-open']).flags.open).toBe(false);
   });
 
+  test('parses strictPort flags in camelCase and kebab-case', () => {
+    expect(parseCli(['start', '--strictPort']).flags.strictPort).toBe(true);
+    expect(parseCli(['start', '--strict-port']).flags.strictPort).toBe(true);
+    expect(parseCli(['start', '--strict-port=false']).flags.strictPort).toBe(
+      false
+    );
+    expect(parseCli(['start', '--no-strict-port']).flags.strictPort).toBe(
+      false
+    );
+    expect(
+      parseCli(['start', '--strictPort', '--port', '9000']).flags
+    ).toMatchObject({ strictPort: true, port: 9000 });
+  });
+
   test('handles missing and invalid values', () => {
     expect(parseCli(['build', '--config']).flags.config).toBe('');
     expect(Number.isNaN(parseCli(['build', '--port', 'abc']).flags.port)).toBe(

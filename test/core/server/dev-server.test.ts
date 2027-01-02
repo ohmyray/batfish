@@ -188,6 +188,44 @@ describe('development server', () => {
     }
   });
 
+  test('includes the latest compilation hash in server events for new pages', async () => {
+    const server = await createServer();
+    const readServerEvent = () =>
+      new Promise<any>((resolve, reject) => {
+        const request = http.get(
+          `http://127.0.0.1:${server.port}/site/assets/_batfish/live-reload`,
+          (res) => {
+            let received = '';
+            res.setEncoding('utf8');
+            res.on('data', (chunk: string) => {
+              received += chunk;
+              const match = received.match(/event: server\ndata: ([^\n]+)/);
+              if (!match) return;
+              res.destroy();
+              request.destroy();
+              resolve(JSON.parse(match[1]));
+            });
+          }
+        );
+        request.on('error', (error) => {
+          if (error.message.includes('aborted')) return;
+          reject(error);
+        });
+      });
+    try {
+      server.markReady?.('hash-a');
+      expect((await readServerEvent()).hash).toBe('hash-a');
+
+      server.markReady?.('hash-b');
+      expect((await readServerEvent()).hash).toBe('hash-b');
+
+      server.reload({ type: 'hmr', hash: 'hash-c' });
+      expect((await readServerEvent()).hash).toBe('hash-c');
+    } finally {
+      server.exit();
+    }
+  });
+
   test('reloads reconnecting SSE clients that missed events', async () => {
     const server = await createServer();
     type Stream = {
@@ -241,7 +279,7 @@ describe('development server', () => {
       expect(headerReconnect.received).toContain(
         'event: reload\ndata: {"type":"reload"}\nid: 2\n\n'
       );
-      expect(headerReconnect.received).not.toContain('missed-update');
+      expect(headerReconnect.received).toContain('"hash":"missed-update"');
 
       const queryReconnect = openStream('?since=1');
       streams.push(queryReconnect);

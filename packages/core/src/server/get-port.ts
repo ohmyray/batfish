@@ -2,7 +2,7 @@ import net from 'net';
 import { exec } from 'child_process';
 import pify from 'pify';
 import chalk from 'chalk';
-import getIPv4Port from 'get-port';
+import getAvailablePort from 'get-port';
 
 function getProcessIdOnPort(port: number) {
   if (process.platform === 'win32') {
@@ -51,15 +51,27 @@ function isAvailableOnIPv6(port: number): Promise<boolean> {
   });
 }
 
-function getPort(port: number) {
+function getPort(port: number, host?: string) {
+  const normalizedHost = typeof host === 'string' ? host.trim() : '';
+  // Probe the exact host the server will bind to. On Windows a wildcard
+  // 0.0.0.0 probe can succeed even while another process listens on
+  // 127.0.0.1, which would otherwise defer the conflict to server.listen().
+  if (
+    normalizedHost &&
+    normalizedHost !== '0.0.0.0' &&
+    normalizedHost !== '::' &&
+    normalizedHost !== '[::]'
+  ) {
+    return getAvailablePort({ port, host: normalizedHost });
+  }
   // adding ipv4 host is necessary as node defaults
   // to using ipv6 host which leads to false positives
   // ref: https://github.com/sindresorhus/get-port/issues/8
-  return getIPv4Port({ port, host: '0.0.0.0' }).then(
+  return getAvailablePort({ port, host: '0.0.0.0' }).then(
     (availablePort: number) => {
       if (availablePort !== port) return availablePort;
       return isAvailableOnIPv6(port).then((available: boolean) =>
-        available ? port : getIPv4Port({ port: 0, host: '0.0.0.0' })
+        available ? port : getAvailablePort({ port: 0, host: '0.0.0.0' })
       );
     }
   );
@@ -80,7 +92,20 @@ function portInUsageMessages(port: number) {
     () => []
   );
 }
+
+function portInUseError(port: number) {
+  return getProcessForPort(port).then(
+    ({ processId, command }: any) =>
+      new Error(
+        `Port ${port} is already in use.` +
+          `\n  > pid ${processId}` +
+          (command ? `\n  > ${command}` : '')
+      ),
+    () => new Error(`Port ${port} is already in use.`)
+  );
+}
 export default {
   getPort,
-  portInUsageMessages
+  portInUsageMessages,
+  portInUseError
 };

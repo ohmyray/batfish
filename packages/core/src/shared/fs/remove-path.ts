@@ -23,21 +23,3 @@ export async function removePath(
     )
   );
 }
-
-export function removeDottedEntriesSync(directory: string): void {
-  let entries: fs.Dirent[];
-  try {
-    entries = fs.readdirSync(directory, { withFileTypes: true });
-  } catch (error: any) {
-    if (error && error.code === 'ENOENT') return;
-    throw error;
-  }
-  for (const entry of entries) {
-    if (entry.name.includes('.')) {
-      fs.rmSync(path.join(directory, entry.name), {
-        recursive: true,
-        force: true
-      });
-    }
-  }
-}

@@ -20,11 +20,17 @@ const HEARTBEAT_INTERVAL = 15000;
 type OverlayReloadEvent = Extract<BatfishReloadEvent, { type: 'overlay' }>;
 
 function formatEventFrame(
-  event: BatfishReloadEvent | { type: 'server'; instanceId: string },
+  event:
+    | BatfishReloadEvent
+    | { type: 'server'; instanceId: string; hash?: string },
   id: number
 ): string {
   const payload =
-    event.type === 'server' ? { instanceId: event.instanceId } : event;
+    event.type === 'server'
+      ? event.hash
+        ? { instanceId: event.instanceId, hash: event.hash }
+        : { instanceId: event.instanceId }
+      : event;
   return `event: ${event.type}\ndata: ${JSON.stringify(
     payload
   )}\nid: ${id}\n\n`;
@@ -66,6 +72,10 @@ export default function startServer(
     const serverInstanceId = randomUUID();
     let eventSequence = 0;
     let ready = false;
+    // The latest successful browser compilation hash. New pages include it
+    // with the server-ready event so they can detect that their scripts were
+    // fetched between compilations and missed a fast HMR update.
+    let currentBuildHash: string | undefined;
     // Overlay events are stateful: remember the latest one so a freshly loaded
     // page or reconnected SSE client immediately sees active compile/style
     // errors (or clears a stale overlay after the error was fixed).
@@ -158,7 +168,11 @@ export default function startServer(
         if (ready) {
           res.write(
             formatEventFrame(
-              { type: 'server', instanceId: serverInstanceId },
+              {
+                type: 'server',
+                instanceId: serverInstanceId,
+                hash: currentBuildHash
+              },
               eventSequence
             )
           );
@@ -213,11 +227,18 @@ export default function startServer(
         typeof address === 'object' && address ? address.port : actualPort;
       resolve({
         port,
-        markReady() {
+        markReady(hash?: string) {
+          if (typeof hash === 'string' && hash) {
+            currentBuildHash = hash;
+          }
           if (ready) return;
           ready = true;
           const payload = formatEventFrame(
-            { type: 'server', instanceId: serverInstanceId },
+            {
+              type: 'server',
+              instanceId: serverInstanceId,
+              hash: currentBuildHash
+            },
             eventSequence
           );
           clients.forEach((client) => {
@@ -227,6 +248,9 @@ export default function startServer(
         reload(event: BatfishReloadEvent) {
           if (event.type === 'overlay') {
             lastOverlayEvent = event;
+          }
+          if (event.type === 'hmr' && event.hash) {
+            currentBuildHash = event.hash;
           }
           eventSequence += 1;
           const payload = formatEventFrame(event, eventSequence);

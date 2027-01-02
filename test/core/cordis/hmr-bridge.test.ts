@@ -174,6 +174,7 @@ describe('HMRBridge', () => {
       { name: 'after-attach', hash: 'hash-b' },
       true
     );
+    expect(markReady).toHaveBeenLastCalledWith('hash-b');
     expect(mockCreateTargetedReloadEvent).toHaveBeenCalledTimes(1);
     expect(reload).toHaveBeenCalledWith({
       type: 'hmr',
@@ -185,7 +186,7 @@ describe('HMRBridge', () => {
     await app.dispose();
   });
 
-  test('marks the dev server ready after the first successful compilation', async () => {
+  test('marks the dev server ready after the first successful compilation and tracks later hashes', async () => {
     const { app, hmr, descriptor } = await mountHmr();
     const config = app.ctx.batfishConfig.config;
     const markReady = vi.fn();
@@ -211,13 +212,15 @@ describe('HMRBridge', () => {
       false
     );
     expect(markReady).toHaveBeenCalledTimes(1);
+    expect(markReady).toHaveBeenLastCalledWith('hash-a');
 
     await hmr.handleCompilation(
       config,
       { name: 'second', hash: 'hash-b' },
       false
     );
-    expect(markReady).toHaveBeenCalledTimes(1);
+    expect(markReady).toHaveBeenCalledTimes(2);
+    expect(markReady).toHaveBeenLastCalledWith('hash-b');
 
     await app.ctx.batfishPlugins.dispose(descriptor.id);
     await app.dispose();

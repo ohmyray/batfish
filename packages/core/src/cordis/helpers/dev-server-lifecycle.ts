@@ -24,6 +24,7 @@ export interface BatfishDevServerLifecycleInput {
   registerCleanup(cleanup: () => void): void;
   onFirstCompile(handler: () => void): () => void;
   emitReady(port: number): void;
+  emitStartupError?(error: unknown): void;
 }
 
 /**
@@ -82,7 +83,27 @@ export async function runDevServerLifecycle(
   registerCleanup(stopAll);
 
   try {
-    const checkPort = serverService.checkPort(batfishConfig.port);
+    let actualPort: number | undefined;
+    if (batfishConfig.strictPort) {
+      // Fail before clearing output or starting watchers so a port conflict
+      // cannot disturb another running dev server or leave side effects.
+      actualPort = await serverService.checkPort(
+        batfishConfig.port,
+        undefined,
+        { strictPort: true, host: batfishConfig.host }
+      );
+      if (stopped) return;
+    }
+    const checkPort =
+      actualPort === undefined
+        ? serverService.checkPort(batfishConfig.port, undefined, {
+            strictPort: false,
+            host: batfishConfig.host
+          })
+        : Promise.resolve(actualPort);
+    // The port check starts in parallel with output clearing, so observe an
+    // early strict-port rejection until it is awaited below.
+    checkPort.catch(() => {});
 
     await workspace.clearOutput(batfishConfig);
     reporter.progressAt(5, 'Starting development server ...');
@@ -100,7 +121,6 @@ export async function runDevServerLifecycle(
       });
     };
 
-    let actualPort: number | undefined;
     let firstCompileDone = false;
     let devServerReady = false;
     let readyEmitted = false;
@@ -159,5 +179,6 @@ export async function runDevServerLifecycle(
     announceReady();
   } catch (error) {
     emitError(error);
+    input.emitStartupError?.(error);
   }
 }

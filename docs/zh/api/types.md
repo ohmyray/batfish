@@ -53,6 +53,7 @@ Batfish 运行时触发的 Cordis 生命周期与传输事件名，也可用于�
 | `BuildBefore` | `'batfish/build/before'` | 配置与服务就绪、构建开始前触发。 |
 | `BuildAfter` | `'batfish/build/after'` | 静态站点写入并清理完成后触发。 |
 | `StartReady` | `'batfish/start/ready'` | 开发服务器准备好提供首个编译 bundle 时触发。 |
+| `StartError` | `'batfish/start/error'` | 开发服务器启动失败（例如 `strictPort` 检测到端口冲突）时触发。 |
 | `ServerListening` | `'batfish/server/listening'` | 静态或开发 HTTP 服务器开始监听时触发。 |
 | `WriteBabelrc` | `'batfish/write-babelrc'` | `write-babelrc` 写出配置文件后触发。 |
 
@@ -126,7 +127,7 @@ type BatfishErrorHandler = (error: unknown) => void;
 
 ### `BatfishCordisEventMap`
 
-Batfish 运行时触发的类型安全 Cordis 事件负载映射，对应 `BatfishLifecycleEvent` 中的事件名，例如 `'batfish/progress'` 为 `BatfishProgress`，`'batfish/build/before'` 与 `'batfish/build/after'` 为 `BatfishConfig`，`'batfish/start/ready'` 为端口号 `number`，`'batfish/write-babelrc'` 为输出路径 `string`；还包括 `'batfish/reload'`、`'batfish/watch/first-compile'`、`'batfish/webpack/client-config'`、`'batfish/webpack/static-config'`、`'batfish/css/before'`、`'batfish/css/after'`、`'batfish/html/before'` 与 `'batfish/html/after'`。
+Batfish 运行时触发的类型安全 Cordis 事件负载映射，对应 `BatfishLifecycleEvent` 中的事件名，例如 `'batfish/progress'` 为 `BatfishProgress`，`'batfish/build/before'` 与 `'batfish/build/after'` 为 `BatfishConfig`，`'batfish/start/ready'` 为端口号 `number`，`'batfish/start/error'` 为启动失败的错误 `unknown`，`'batfish/write-babelrc'` 为输出路径 `string`；还包括 `'batfish/reload'`、`'batfish/watch/first-compile'`、`'batfish/webpack/client-config'`、`'batfish/webpack/static-config'`、`'batfish/css/before'`、`'batfish/css/after'`、`'batfish/html/before'` 与 `'batfish/html/after'`。
 
 ## 配置
 
@@ -247,6 +248,7 @@ type BatfishCordisPlugin = Component | BatfishPluginEntry;
 | `pages?` | `BatfishPagesConfigInput` | 按用途分组的页面包含、复制与忽略配置。 |
 | `host?` | `string` | 开发服务器监听的主机名或 IP 地址。 |
 | `port?` | `number` | 开发服务器首选端口。 |
+| `strictPort?` | `boolean` | 首选端口被占用时是否直接报错而不是自动选择其他端口。 |
 | `verbose?` | `boolean` | 是否输出额外构建诊断信息。 |
 | `spa?` | `boolean` | 是否以单页应用模式构建。 |
 | `sitemap?` | `boolean \| BatfishSitemapOptions` | sitemap 开关或选项。 |
@@ -396,7 +398,7 @@ type BatfishConfigInput = SiteConfigInput;
 
 ### `SiteConfig`
 
-应用默认值并完整校验后的 Batfish 配置，没有默认值的属性仍为可选。其字段与 `SiteConfigInput` 对应，必填属性包含 `base`、`assetsDir`、`appWrapper`、`styles`、`browsers`、`devBrowsers`、`srcDir`、`outDir`、`cacheDir`、`router`、`webpack`、`babel`、`postcss`、`assetsInclude`、`markdown`、`pageCss`、`inlineCss`、`promisePolyfill`、`production`、`devtool`、`emptyOutDir`、`incremental`、`pages`、`port`、`verbose`、`spa` 与 `sitemap` 等，另有可选的 `host`。
+应用默认值并完整校验后的 Batfish 配置，没有默认值的属性仍为可选。其字段与 `SiteConfigInput` 对应，必填属性包含 `base`、`assetsDir`、`appWrapper`、`styles`、`browsers`、`devBrowsers`、`srcDir`、`outDir`、`cacheDir`、`router`、`webpack`、`babel`、`postcss`、`assetsInclude`、`markdown`、`pageCss`、`inlineCss`、`promisePolyfill`、`production`、`devtool`、`emptyOutDir`、`incremental`、`pages`、`port`、`strictPort`、`verbose`、`spa` 与 `sitemap` 等，另有可选的 `host`。
 
 ### `BatfishConfig`
 
@@ -528,7 +530,7 @@ HTML 渲染与构建后生成服务（`batfishHtml`）契约：`preloadBuild`、
 
 ### `BatfishServerContract`
 
-端口检查与 HTTP 服务器（`batfishServer`）契约：`checkPort`、`startDevServer`、`stopDevServer`、`getPagesData`、`createStaticServer` 与 `closeServer`。
+端口检查与 HTTP 服务器（`batfishServer`）契约：`checkPort`（可选严格端口选项）、`startDevServer`、`stopDevServer`、`getPagesData`、`createStaticServer` 与 `closeServer`。
 
 ### `BatfishWatcherContract`
 
@@ -556,7 +558,7 @@ Batfish 运行时扩展后的完整 Cordis context，扩展 `Context`，包含 `
 
 ### `BatfishCliFlags`
 
-Batfish CLI 参数解析器生成的带类型 flags：`config?`、`verbose`、`stats`、`debug`、`host?`、`port?`、`open?`（`boolean | string`）、`target?`、`dir?`、`include?`、`browsers?`、`production?`、`clear?` 以及任意自定义 flag 索引签名。
+Batfish CLI 参数解析器生成的带类型 flags：`config?`、`verbose`、`stats`、`debug`、`host?`、`port?`、`strictPort?`、`open?`（`boolean | string`）、`target?`、`dir?`、`include?`、`browsers?`、`production?`、`clear?` 以及任意自定义 flag 索引签名。
 
 ### `BatfishParsedCliArgs`
 

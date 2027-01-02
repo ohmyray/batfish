@@ -208,7 +208,8 @@ describe('validateConfig', () => {
       data: {
         high: 'up'
       },
-      production: 'please'
+      production: 'please',
+      strictPort: 'yes'
     };
     expect.hasAssertions();
     try {
@@ -219,12 +220,13 @@ describe('validateConfig', () => {
         'base must be a string.',
         'browsers must be a string or array of strings.',
         'data must be an object whose values are functions.',
-        'production must be a boolean.'
+        'production must be a boolean.',
+        'strictPort must be a boolean.'
       ]);
     }
   });
 
-  test('cacheDir is created and cleared', () => {
+  test('cacheDir is created without deleting generated files used by a running server', () => {
     const tempProject = mockfs.mkdtempSync(
       path.join(os.tmpdir(), 'batfish-validate-config-')
     );
@@ -236,13 +238,17 @@ describe('validateConfig', () => {
       mockfs.mkdirSync(path.join(cacheDir, 'data'), {
         recursive: true
       });
-      mockfs.writeFileSync(path.join(cacheDir, 'stale.js'), 'stale');
+      mockfs.writeFileSync(path.join(cacheDir, 'batfish-context.js'), '');
+      mockfs.writeFileSync(path.join(cacheDir, '_index.js'), '');
       mockfs.writeFileSync(path.join(cacheDir, '.hidden'), 'hidden');
 
       const result = validateConfig(undefined as any, tempProject);
       expect(mockmkdirp.sync).toHaveBeenCalledWith(result.cacheDir);
-      expect(mockfs.existsSync(path.join(cacheDir, 'stale.js'))).toBe(false);
-      expect(mockfs.existsSync(path.join(cacheDir, '.hidden'))).toBe(false);
+      expect(mockfs.existsSync(path.join(cacheDir, 'batfish-context.js'))).toBe(
+        true
+      );
+      expect(mockfs.existsSync(path.join(cacheDir, '_index.js'))).toBe(true);
+      expect(mockfs.existsSync(path.join(cacheDir, '.hidden'))).toBe(true);
       expect(mockfs.existsSync(path.join(cacheDir, 'data'))).toBe(true);
     } finally {
       mockfs.rmSync(tempProject, { recursive: true, force: true });

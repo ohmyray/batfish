@@ -81,6 +81,7 @@ You can specify an alternate location with `--config` / `-c`.
   - [pageCss](#pagecss)
   - [host](#host)
   - [port](#port)
+  - [strictPort](#strictport)
   - [verbose](#verbose)
 
 ## Basic options
@@ -977,7 +978,17 @@ Type: `number`.
 Default: `8080`.
 
 Preferred port for development servers.
-If the specified port is unavailable, another port is used.
+If the specified port is unavailable, another port is used unless `strictPort` is enabled.
+
+### strictPort
+
+Type: `boolean`.
+Default: `false`.
+
+If `true`, fail with an error when the preferred port is already in use instead of selecting another port.
+This applies to both `batfish start` and `batfish serve-static`.
+The `batfish start --strictPort` and `batfish serve-static --strictPort` CLI flags enable it for a single run.
+A port of `0` still asks the operating system to choose an available port.
 
 ### verbose
 

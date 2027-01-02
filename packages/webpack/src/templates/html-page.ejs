@@ -683,6 +683,12 @@
               return;
             }
             knownServerInstance = instanceId;
+            if (typeof data.hash === 'string' && data.hash) {
+              window.__batfishServerHash = data.hash;
+              if (typeof window.__batfishServerHashHandler === 'function') {
+                window.__batfishServerHashHandler(data.hash);
+              }
+            }
           });
           source.addEventListener('css', function (event) {
             rememberEventId(event);

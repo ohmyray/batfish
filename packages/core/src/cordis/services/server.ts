@@ -28,12 +28,16 @@ export default class BatfishServer extends Service {
 
   async checkPort(
     port: number,
-    notify?: (message: string) => void
+    notify?: (message: string) => void,
+    options?: { strictPort?: boolean; host?: string }
   ): Promise<number> {
-    const { getPort, portInUsageMessages } = await loadPort();
-    const actualPort = await getPort(port);
-    if (actualPort === port) {
+    const { getPort, portInUsageMessages, portInUseError } = await loadPort();
+    const actualPort = await getPort(port, options?.host);
+    if (actualPort === port || port === 0) {
       return actualPort;
+    }
+    if (options?.strictPort) {
+      throw await portInUseError(port);
     }
     const messages = await portInUsageMessages(port);
     const notifyMessage = (message: string) => {
