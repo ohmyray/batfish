@@ -832,6 +832,27 @@ async function main() {
       throw new Error(`Stylesheet URL was not cache-busted: ${cssState.href}`);
     }
 
+    // 3b. An invalid stylesheet shows the browser overlay while keeping the
+    // last good CSS, then clears automatically after the syntax is fixed.
+    fs.writeFileSync(
+      path.join(projectDirectory, 'src', 'style.css'),
+      '#app { color: rgb(0, 128, 0); }\n.broken { color: red;\n'
+    );
+    await cdp.waitFor(
+      `document.getElementById('batfish-dev-overlay')?.textContent?.includes('Unclosed block') && document.getElementById('batfish-dev-overlay')?.textContent?.includes('style.css') && getComputedStyle(document.querySelector('#app')).color === 'rgb(0, 128, 0)' && window.__E2E_MARKER__ === 'still-here'`,
+      'stylesheet error overlay',
+      30000
+    );
+    fs.writeFileSync(
+      path.join(projectDirectory, 'src', 'style.css'),
+      '#app { color: rgb(0, 0, 255); }\n'
+    );
+    await cdp.waitFor(
+      `!document.getElementById('batfish-dev-overlay') && getComputedStyle(document.querySelector('#app')).color === 'rgb(0, 0, 255)' && window.__E2E_MARKER__ === 'still-here'`,
+      'stylesheet error recovery',
+      30000
+    );
+
     // 4. Editing a page hot-replaces the page module with updated content,
     // preserving the window and leaving other open routes untouched.
     await aboutCdp.evaluate(`window.__E2E_MARKER__ = 'about-still-here'`);
@@ -1138,7 +1159,7 @@ export default class Page extends React.Component {
     );
 
     console.log(
-      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, CSS live reload, page HMR without full reload, React Fast Refresh state preservation, Vue template HMR state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
+      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, CSS live reload, stylesheet error overlay recovery, page HMR without full reload, React Fast Refresh state preservation, Vue template HMR state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
     );
   } finally {
     try {

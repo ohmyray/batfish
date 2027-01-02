@@ -122,3 +122,47 @@ export function extractCompileErrors(stats: any): BatfishDevCompileError[] {
 
   return errors.slice(0, MAX_ERRORS);
 }
+
+/**
+ * Normalise PostCSS stylesheet compilation errors into the serialisable
+ * payload sent to the development browser overlay.
+ */
+export function extractStyleCompileErrors(
+  error: any
+): BatfishDevCompileError[] {
+  if (!error) return [];
+  const original =
+    error.originalError && typeof error.originalError === 'object'
+      ? error.originalError
+      : error;
+  let message = cleanMessage(original.message || error.message || error)
+    .replace(/^PostCSS error:\s*/, '')
+    .trim();
+  if (!message) return [];
+  // The code frame follows the file location; keep the location relative to
+  // the file heading instead of repeating an absolute path in the message.
+  if (typeof original.file === 'string' && original.file) {
+    for (const candidate of [
+      original.file,
+      original.file.replace(/\\/g, '/')
+    ]) {
+      if (message.startsWith(candidate + ':')) {
+        message = message.slice(candidate.length + 1).trim();
+        break;
+      }
+    }
+  }
+  const file =
+    resolveErrorFile(original) ||
+    (original !== error ? resolveErrorFile(error) : undefined);
+  const rawName = original.name || error.name;
+  const code =
+    typeof rawName === 'string' && rawName && rawName !== 'Error'
+      ? rawName
+      : undefined;
+  return [
+    file
+      ? { message, file, ...(code ? { code } : {}) }
+      : { message, ...(code ? { code } : {}) }
+  ];
+}

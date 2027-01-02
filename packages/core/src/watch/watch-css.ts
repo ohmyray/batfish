@@ -1,5 +1,6 @@
 import type {
   BatfishConfig,
+  BatfishDevCompileError,
   BatfishWatcherOptions
 } from '@israyyo/batfish-types';
 
@@ -8,6 +9,7 @@ import appendTaskTime from '../shared/time/append-task-time';
 import compileStylesheets from '../build/css/compile-stylesheets';
 import now from '../shared/time/now';
 import { isEmpty } from '../shared/utils/helpers';
+import { extractStyleCompileErrors } from './extract-compile-errors';
 
 function flattenStylesheets(styles: BatfishConfig['styles']): string[] {
   return styles.flatMap((stylesheet) =>
@@ -26,6 +28,7 @@ export interface WatchCssDependencies {
     outDir?: string,
     cache?: Map<string, any>
   ) => Promise<string | undefined>;
+  handleStyleErrors?: (errors: BatfishDevCompileError[]) => void;
 }
 
 function watchCss(
@@ -52,6 +55,14 @@ function watchCss(
   const stylesheetCache = new Map();
   let inFlight = false;
   let pending = false;
+  let styleErrorActive = false;
+  const reportStyleErrors = (errors: BatfishDevCompileError[]) => {
+    if (dependencies?.handleStyleErrors) {
+      dependencies.handleStyleErrors(errors);
+    } else if (onReload) {
+      onReload({ type: 'overlay', errors });
+    }
+  };
   const recompile = () => {
     if (inFlight) {
       pending = true;
@@ -62,6 +73,10 @@ function watchCss(
     compile(batfishConfig, undefined, stylesheetCache).then(
       () => {
         inFlight = false;
+        if (styleErrorActive) {
+          styleErrorActive = false;
+          reportStyleErrors([]);
+        }
         if (onNotification !== undefined) {
           onNotification(appendTaskTime('CSS compiled', startTime));
         }
@@ -75,7 +90,9 @@ function watchCss(
       },
       (error: any) => {
         inFlight = false;
+        styleErrorActive = true;
         onError(error);
+        reportStyleErrors(extractStyleCompileErrors(error));
         if (pending) {
           pending = false;
           recompile();

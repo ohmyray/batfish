@@ -104,6 +104,13 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
     frame, and `html.batfish-dev-error` hides the otherwise stuck route progress
     indicator. On narrow viewports the overlay tightens its padding and lets
     code frames scroll horizontally so the layout stays intact.
+  - Global stylesheets are compiled outside Rspack, so `watch-css` normalises
+    PostCSS failures with `extractStyleCompileErrors` and reports them through
+    `BatfishHmrContract.handleStyleErrors`. `HMRBridge` tracks stylesheet and
+    Rspack errors independently, coalesces both sources into one overlay
+    payload, and only removes the overlay when every source has recovered;
+    after a stylesheet fix it clears the overlay before emitting the `css`
+    stylesheet refresh.
 
 ## Consequences
 
@@ -111,9 +118,10 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
   applies in the browser without a full page load, and lazy compilation
   defers compiling pages or imports that have not been requested yet. The dev
   server uses Rspack's native Rust watcher to pick up edits.
-- Browser syntax errors preserve the last good page and show an error overlay
-  with the failing file and code frame; after fixing the source the overlay
-  clears automatically, HMR resumes, and a pending lazy navigation completes.
+- Browser syntax errors and PostCSS stylesheet syntax errors preserve the last
+  good page/styles and show an error overlay with the failing file and code
+  frame; after fixing the source the overlay clears automatically, HMR or CSS
+  refresh resumes, and a pending lazy navigation completes.
 - Adding/removing pages or changing the route set still reloads (or
   route-targetedly reloads) because context modules and the route table changed.
 - With React Fast Refresh available, editing React function components and

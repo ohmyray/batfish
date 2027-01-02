@@ -17,6 +17,7 @@ import type {
   BatfishWriteBabelrcOptions,
   BatfishCordisPlugin,
   BatfishPluginEntry,
+  BatfishDevCompileError,
   BatfishDevServer,
   BatfishReloadEvent
 } from './config';
@@ -628,6 +629,8 @@ export interface BatfishHmrContract {
   ): Promise<void>;
   /** Report compilation errors so the browser can show an error overlay. */
   handleCompilationError(config: BatfishConfig, stats: any): void;
+  /** Update stylesheet compilation errors shown in the browser overlay. */
+  handleStyleErrors(errors: BatfishDevCompileError[]): void;
   /** Broadcast a reload event through `batfish/reload`. */
   emitReload(event: BatfishReloadEvent): void;
 }

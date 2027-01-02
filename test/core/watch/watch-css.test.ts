@@ -108,6 +108,73 @@ describe('watchCss', () => {
     });
   });
 
+  test('reports stylesheet errors to the overlay handler and clears after recovery', async () => {
+    const batfishConfig = {
+      styles: ['foo.css']
+    } as unknown as BatfishConfig;
+    const compile = vi
+      .fn()
+      .mockRejectedValueOnce(
+        new Error('PostCSS error: styles/foo.css:1:1: Unclosed block')
+      )
+      .mockResolvedValueOnce('injected.css');
+    const onReload = vi.fn();
+    const handleStyleErrors = vi.fn();
+    watchCss(
+      batfishConfig,
+      { onError, onReload } as unknown as BatfishWatcherOptions,
+      { compile, handleStyleErrors }
+    );
+    const changeHandler = mockedChokidar.watcher.on.mock.calls.find(
+      (call: any[]) => call[0] === 'change'
+    )![1];
+
+    changeHandler();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(handleStyleErrors).toHaveBeenLastCalledWith([
+      { message: 'styles/foo.css:1:1: Unclosed block' }
+    ]);
+    expect(onReload).not.toHaveBeenCalled();
+
+    changeHandler();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(handleStyleErrors).toHaveBeenLastCalledWith([]);
+    expect(handleStyleErrors).toHaveBeenCalledTimes(2);
+    expect(onReload).toHaveBeenCalledWith({ type: 'css' });
+  });
+
+  test('falls back to overlay reload events without an HMR handler', async () => {
+    const batfishConfig = {
+      styles: ['foo.css']
+    } as unknown as BatfishConfig;
+    const compile = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('PostCSS error: Unclosed block'))
+      .mockResolvedValueOnce('injected.css');
+    const onReload = vi.fn();
+    watchCss(
+      batfishConfig,
+      { onError, onReload } as unknown as BatfishWatcherOptions,
+      { compile }
+    );
+    const changeHandler = mockedChokidar.watcher.on.mock.calls.find(
+      (call: any[]) => call[0] === 'change'
+    )![1];
+
+    changeHandler();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(onReload).toHaveBeenCalledWith({
+      type: 'overlay',
+      errors: [{ message: 'Unclosed block' }]
+    });
+
+    changeHandler();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(onReload).toHaveBeenCalledWith({ type: 'overlay', errors: [] });
+    expect(onReload).toHaveBeenCalledWith({ type: 'css' });
+  });
+
   test('uses an injected compile service when provided', async () => {
     const batfishConfig = {
       styles: ['foo.css']

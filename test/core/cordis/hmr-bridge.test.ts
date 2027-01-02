@@ -309,6 +309,115 @@ describe('HMRBridge', () => {
     await app.dispose();
   });
 
+  test('combines stylesheet errors with compile errors until both sources recover', async () => {
+    const { app, hmr, descriptor } = await mountHmr();
+    const reload = vi.fn();
+    hmr.attach({ port: 4321, reload, exit: vi.fn() });
+    const config = app.ctx.batfishConfig.config;
+    const styleError = {
+      message: 'Unclosed block',
+      file: 'src/styles.css',
+      code: 'CssSyntaxError'
+    };
+    const compileError = {
+      message: 'Unexpected token',
+      file: 'src/pages/broken.tsx',
+      code: 'ModuleParseError'
+    };
+    mockReadDevReloadState.mockResolvedValueOnce({
+      chunkHashes: { app: 'base' },
+      routes: [],
+      routeSignature: 'same-routes'
+    });
+    await hmr.handleCompilation(
+      config,
+      { name: 'base', hash: 'base-hash' },
+      false
+    );
+
+    hmr.handleStyleErrors([styleError]);
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(reload).toHaveBeenLastCalledWith({
+      type: 'overlay',
+      errors: [styleError]
+    });
+
+    hmr.handleCompilationError(config, {
+      toJson: () => ({ errors: [compileError] })
+    });
+    await new Promise((resolve) => setTimeout(resolve, 240));
+    expect(reload).toHaveBeenLastCalledWith({
+      type: 'overlay',
+      errors: [compileError, styleError]
+    });
+
+    // Duplicate updates do not re-emit an identical overlay payload.
+    hmr.handleStyleErrors([styleError]);
+    expect(reload).toHaveBeenCalledTimes(2);
+
+    // Clearing compile errors keeps the stylesheet error visible.
+    mockReadDevReloadState.mockResolvedValueOnce({
+      chunkHashes: { app: 'fixed-js' },
+      routes: [],
+      routeSignature: 'same-routes'
+    });
+    mockCreateTargetedReloadEvent.mockReturnValue({
+      type: 'reload',
+      routes: ['/broken/']
+    });
+    await hmr.handleCompilation(
+      config,
+      { name: 'fixed-js', hash: 'fixed-js-hash' },
+      true
+    );
+    expect(reload).toHaveBeenNthCalledWith(3, {
+      type: 'overlay',
+      errors: [styleError]
+    });
+    expect(reload).toHaveBeenNthCalledWith(4, {
+      type: 'hmr',
+      hash: 'fixed-js-hash',
+      routes: ['/broken/']
+    });
+
+    // Clearing stylesheet errors finally removes the overlay.
+    hmr.handleStyleErrors([]);
+    expect(reload).toHaveBeenNthCalledWith(5, {
+      type: 'overlay',
+      errors: []
+    });
+    expect(reload).toHaveBeenCalledTimes(5);
+
+    await app.ctx.batfishPlugins.dispose(descriptor.id);
+    await app.dispose();
+  });
+
+  test('resets stylesheet errors when the dev server detaches', async () => {
+    const { app, hmr, descriptor } = await mountHmr();
+    const reload = vi.fn();
+    const detach = hmr.attach({ port: 4321, reload, exit: vi.fn() });
+    hmr.handleStyleErrors([
+      { message: 'Unclosed block', file: 'src/styles.css' }
+    ]);
+    expect(reload).toHaveBeenCalledTimes(1);
+    detach();
+    hmr.handleStyleErrors([]);
+    expect(reload).toHaveBeenCalledTimes(1);
+
+    const secondReload = vi.fn();
+    hmr.attach({ port: 4322, reload: secondReload, exit: vi.fn() });
+    hmr.handleStyleErrors([
+      { message: 'Updated block error', file: 'src/styles.css' }
+    ]);
+    expect(secondReload).toHaveBeenCalledWith({
+      type: 'overlay',
+      errors: [{ message: 'Updated block error', file: 'src/styles.css' }]
+    });
+
+    await app.ctx.batfishPlugins.dispose(descriptor.id);
+    await app.dispose();
+  });
+
   test('registers and removes lazy compilation middleware with the compiler', async () => {
     const { app, hmr, descriptor } = await mountHmr();
     const remove = vi.fn();

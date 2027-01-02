@@ -1588,6 +1588,7 @@ Contract for live reload coordination (`batfishHmr`).
 | `attachCompiler` | `attachCompiler(compiler: any): void` | Bind the compiler so lazy-compilation requests can be served. |
 | `handleCompilation` | `handleCompilation( config: BatfishConfig, stats: any, shouldNotify: boolean ): Promise<void>` | Queue a compilation result and emit targeted reload/HMR events when due. |
 | `handleCompilationError` | `handleCompilationError(config: BatfishConfig, stats: any): void` | Report compilation errors so the browser can show an error overlay. |
+| `handleStyleErrors` | `handleStyleErrors(errors: BatfishDevCompileError[]): void` | Update stylesheet compilation errors shown in the browser overlay. |
 | `emitReload` | `emitReload(event: BatfishReloadEvent): void` | Broadcast a reload event through `batfish/reload`. |
 
 ### `BatfishDevServerPluginContract`

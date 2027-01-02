@@ -6,6 +6,7 @@ import {
 } from '../helpers/watch-events';
 import type {
   BatfishConfig,
+  BatfishDevCompileError,
   BatfishHmrContract,
   BatfishWatcherOptions
 } from '@israyyo/batfish-types';
@@ -82,9 +83,20 @@ export default class BatfishWatcher extends Service {
     options?: Partial<BatfishWatcherOptions>
   ): Promise<(() => void) | undefined> {
     const watch = await loadWatchCss();
+    const hmr = this.serviceContext.get('batfishHmr') as
+      | BatfishHmrContract
+      | undefined;
+    const dependencies =
+      hmr && typeof hmr.handleStyleErrors === 'function'
+        ? {
+            handleStyleErrors: (errors: BatfishDevCompileError[]) =>
+              hmr.handleStyleErrors(errors)
+          }
+        : undefined;
     const stop = watch(
       config,
-      createWatcherOptions(this.serviceContext, options)
+      createWatcherOptions(this.serviceContext, options),
+      dependencies
     );
     return registerWatcherCleanup(this.serviceContext, stop);
   }
