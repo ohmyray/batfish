@@ -1161,6 +1161,11 @@ export default class Page extends React.Component {
         `Dev server supervisor exited after broken config with code ${devServer.exitCode}`
       );
     }
+    await refreshCdp.waitFor(
+      `Boolean(document.getElementById('batfish-dev-disconnect'))`,
+      'disconnected-server notice while waiting for a fixed config',
+      10000
+    );
     fs.writeFileSync(
       configPath,
       `${goodConfigSource}\n// e2e config recovery\n`
@@ -1187,6 +1192,14 @@ export default class Page extends React.Component {
       'page reload after fixing the config',
       30000
     );
+    const disconnectNoticeAfterRecovery = await refreshCdp.evaluate(
+      `Boolean(document.getElementById('batfish-dev-disconnect'))`
+    );
+    if (disconnectNoticeAfterRecovery) {
+      throw new Error(
+        'Disconnected-server notice should clear after the dev server recovers'
+      );
+    }
 
     // 4f. Editing a local module imported by the config restarts the server
     // with the updated configuration; the newly configured stylesheet applies

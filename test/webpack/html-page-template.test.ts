@@ -105,6 +105,19 @@ describe('dev HTML template', () => {
     expect(template).toContain('reloadForRoutes(data.routes);');
   });
 
+  test('shows a reconnecting notice after the dev server disconnects', () => {
+    const template = readTemplate();
+    expect(template).toContain('function showDisconnectNotice()');
+    expect(template).toContain('function clearDisconnectNotice()');
+    expect(template).toContain('notice.id = disconnectNoticeId');
+    expect(template).toContain("'Development server disconnected'");
+    expect(template).toContain("source.addEventListener('open'");
+    expect(template).toContain("source.addEventListener('error'");
+    expect(template).toContain('showDisconnectNotice();');
+    expect(template).toContain('disconnectNoticeDelay = 1500');
+    expect(template).toContain('clearDisconnectNotice();');
+  });
+
   test('live-refreshes DOM references to changed static assets', () => {
     const template = readTemplate();
     expect(template).toContain("source.addEventListener('asset'");

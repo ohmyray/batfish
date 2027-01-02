@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Show a "Development server disconnected" overlay after the dev server's live-reload stream has been unavailable for 1.5 seconds while waiting for a restart (for example after saving a broken configuration), and clear it automatically when the server reconnects or the page reloads
 - Expand Windows 8.3 short temporary directory paths in page and data module tests so Vite can load generated modules on Windows CI runners
 - Add a GitHub Pages deployment workflow that builds the documentation site and publishes it to `https://ohmyray.github.io/batfish/`
 - Fix the documentation site search combobox announcing an expanded results list and `aria-controls` target when no result list is rendered
