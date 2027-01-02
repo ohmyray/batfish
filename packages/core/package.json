@@ -1,6 +1,6 @@
 {
   "name": "@israyyo/batfish-core",
-  "version": "3.2.0",
+  "version": "3.2.1",
   "publishConfig": {
     "access": "public"
   },
@@ -68,8 +68,8 @@
     "@babel/core": "^7.13.16",
     "@babel/preset-env": "^7.13.15",
     "@babel/preset-typescript": "^7.29.17",
-    "@israyyo/batfish-types": "workspace:3.2.0",
-    "@israyyo/batfish-webpack": "workspace:3.2.0",
+    "@israyyo/batfish-types": "workspace:3.2.1",
+    "@israyyo/batfish-webpack": "workspace:3.2.1",
     "@mapbox/link-hijacker": "^1.1.0",
     "@mapbox/link-to-location": "^1.0.0",
     "@mapbox/scroll-restorer": "^1.1.0",

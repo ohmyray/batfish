@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.2.1
 
 - Load `.env`, `.env.<mode>`, `.env.local`, and `.env.<mode>.local` files from the project directory before evaluating the Batfish config, preserving variables already set in the process environment; during `batfish start`, watch these files and automatically restart the development server with the updated environment (reusing the persistent cache) when they change, including when the CLI itself was launched through Bun
 - Include a fingerprint of the effective env file values in incremental build state, HTML cache keys, and Rspack persistent cache versions, so changing `.env` values invalidates production incremental builds even when environment variables are read from configuration closures, `data` selectors, or plugins instead of top-level config fields

@@ -1,6 +1,6 @@
 {
   "name": "@israyyo/batfish-webpack",
-  "version": "3.2.0",
+  "version": "3.2.1",
   "publishConfig": {
     "access": "public"
   },
@@ -28,7 +28,7 @@
     "build": "node ../../scripts/build.ts webpack"
   },
   "dependencies": {
-    "@israyyo/batfish-types": "workspace:3.2.0",
+    "@israyyo/batfish-types": "workspace:3.2.1",
     "@mapbox/link-hijacker": "^1.1.0",
     "@mapbox/link-to-location": "^1.0.0",
     "@mapbox/query-selector-contains-node": "^1.0.0",
