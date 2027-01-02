@@ -6,7 +6,7 @@
     <link rel="icon" href="data:," data-batfish-vue-head="">
     <title>Hello Batfish</title>
     <% if (cssBasename) { %>
-    <link rel="stylesheet" href="<%= publicAssetsUrl %><%= cssBasename %>" />
+    <link rel="stylesheet" href="<%= publicAssetsUrl %><%= cssBasename %>" data-batfish-stylesheet />
     <% } %>
   </head>
   <body>
@@ -172,7 +172,9 @@
             knownServerInstance = instanceId;
           });
           source.addEventListener('css', function () {
-            var links = document.querySelectorAll('link[rel="stylesheet"]');
+            var links = document.querySelectorAll(
+              'link[rel="stylesheet"][data-batfish-stylesheet]'
+            );
             for (var i = 0; i < links.length; i += 1) {
               var href = links[i].getAttribute('href');
               if (href) links[i].setAttribute('href', href.split('?')[0] + '?t=' + Date.now());

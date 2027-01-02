@@ -3,13 +3,19 @@ import type {
   BatfishWatcherOptions
 } from '@israyyo/batfish-types';
 
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import chokidar from 'chokidar';
 import compileStylesheets from '../../../packages/core/src/build/css/compile-stylesheets';
 import watchCss from '../../../packages/core/src/watch/watch-css';
 
 vi.mock('chokidar', () => {
   const watcher = {
-    on: vi.fn()
+    on: vi.fn(),
+    add: vi.fn(),
+    unwatch: vi.fn(),
+    close: vi.fn()
   };
   return {
     default: {
@@ -26,11 +32,25 @@ vi.mock('../../../packages/core/src/build/css/compile-stylesheets', () => {
 
 const mockedChokidar = chokidar as unknown as {
   watch: ReturnType<typeof vi.fn>;
-  watcher: { on: ReturnType<typeof vi.fn> };
+  watcher: {
+    on: ReturnType<typeof vi.fn>;
+    add: ReturnType<typeof vi.fn>;
+    unwatch: ReturnType<typeof vi.fn>;
+    close: ReturnType<typeof vi.fn>;
+  };
 };
 const mockedCompileStylesheets = compileStylesheets as unknown as ReturnType<
   typeof vi.fn
 >;
+
+const WAIT_WRITE_FINISH = {
+  stabilityThreshold: 100,
+  pollInterval: 20
+};
+
+function tick() {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
 
 describe('watchCss', () => {
   let onError: ReturnType<typeof vi.fn>;
@@ -198,5 +218,113 @@ describe('watchCss', () => {
     );
     expect(mockedCompileStylesheets).not.toHaveBeenCalled();
     expect(onReload).toHaveBeenCalledWith({ type: 'css' });
+  });
+
+  test('watches @import dependencies and invalidates the cache when they change', async () => {
+    const tempRoot = fs.mkdtempSync(
+      path.join(os.tmpdir(), 'batfish-watch-css-')
+    );
+    const entry = path.join(tempRoot, 'main.css');
+    const imported = path.join(tempRoot, 'imported.css');
+    fs.writeFileSync(entry, '@import "./imported.css";\n');
+    fs.writeFileSync(imported, 'body { color: red; }\n');
+    const cacheSizes: number[] = [];
+    const compile = vi.fn(
+      async (
+        _config: BatfishConfig,
+        _outDir?: string,
+        cache?: Map<string, any>
+      ) => {
+        cacheSizes.push(cache!.size);
+        cache!.set('marker', true);
+        return 'injected.css';
+      }
+    );
+    const onReload = vi.fn();
+    const stop = watchCss(
+      { styles: [entry] } as unknown as BatfishConfig,
+      { onError, onReload } as unknown as BatfishWatcherOptions,
+      { compile }
+    );
+    expect(mockedChokidar.watch).toHaveBeenCalledWith([entry, imported], {
+      awaitWriteFinish: WAIT_WRITE_FINISH
+    });
+    const changeHandler = mockedChokidar.watcher.on.mock.calls.find(
+      (call: any[]) => call[0] === 'change'
+    )![1];
+    try {
+      changeHandler(entry);
+      await tick();
+      expect(cacheSizes).toEqual([0]);
+
+      changeHandler(entry);
+      await tick();
+      expect(cacheSizes).toEqual([0, 1]);
+
+      changeHandler(imported);
+      await tick();
+      expect(cacheSizes).toEqual([0, 1, 0]);
+      expect(onReload).toHaveBeenCalledTimes(3);
+      expect(onReload).toHaveBeenCalledWith({ type: 'css' });
+
+      compile.mockClear();
+      changeHandler(path.join(tempRoot, 'unrelated.js'));
+      await tick();
+      expect(compile).not.toHaveBeenCalled();
+    } finally {
+      stop?.();
+      fs.rmSync(tempRoot, { recursive: true, force: true });
+    }
+  });
+
+  test('watches the parent directory of a missing import and switches to the file when it appears', async () => {
+    const tempRoot = fs.mkdtempSync(
+      path.join(os.tmpdir(), 'batfish-watch-css-')
+    );
+    const entry = path.join(tempRoot, 'main.css');
+    const later = path.join(tempRoot, 'later.css');
+    fs.writeFileSync(entry, '@import "./later.css";\n');
+    const compile = vi.fn(() => Promise.resolve('injected.css'));
+    const stop = watchCss(
+      { styles: [entry] } as unknown as BatfishConfig,
+      { onError } as unknown as BatfishWatcherOptions,
+      { compile }
+    );
+    expect(mockedChokidar.watch).toHaveBeenCalledWith([entry, tempRoot], {
+      awaitWriteFinish: WAIT_WRITE_FINISH
+    });
+    const changeHandler = mockedChokidar.watcher.on.mock.calls.find(
+      (call: any[]) => call[0] === 'change'
+    )![1];
+    try {
+      fs.writeFileSync(later, 'body { color: blue; }\n');
+      changeHandler(later);
+      await tick();
+      expect(mockedChokidar.watcher.add).toHaveBeenCalledWith([later]);
+      expect(mockedChokidar.watcher.unwatch).toHaveBeenCalledWith([tempRoot]);
+      expect(compile).toHaveBeenCalledTimes(1);
+    } finally {
+      stop?.();
+      fs.rmSync(tempRoot, { recursive: true, force: true });
+    }
+  });
+
+  test('still handles CSS files matched by a glob stylesheet root', async () => {
+    const compile = vi.fn(() => Promise.resolve('injected.css'));
+    const stop = watchCss(
+      { styles: ['styles/*.css'] } as unknown as BatfishConfig,
+      { onError } as unknown as BatfishWatcherOptions,
+      { compile }
+    );
+    const changeHandler = mockedChokidar.watcher.on.mock.calls.find(
+      (call: any[]) => call[0] === 'change'
+    )![1];
+    try {
+      changeHandler(path.join('styles', 'page.css'));
+      await tick();
+      expect(compile).toHaveBeenCalledTimes(1);
+    } finally {
+      stop?.();
+    }
   });
 });

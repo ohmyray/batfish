@@ -105,10 +105,13 @@ async function stopChildProcess(
   child: ReturnType<typeof spawn> | undefined
 ): Promise<void> {
   if (!child || child.exitCode !== null || child.signalCode !== null) return;
+  const exited = new Promise<void>((resolve) => {
+    child.once('exit', () => resolve());
+  });
   child.kill('SIGKILL');
   await Promise.race([
-    new Promise<void>((resolve) => child.once('exit', () => resolve())),
-    new Promise<void>((resolve) => setTimeout(resolve, 1000))
+    exited,
+    new Promise<void>((resolve) => setTimeout(resolve, 5000))
   ]);
 }
 
@@ -119,9 +122,24 @@ function writeProject() {
   });
   fs.writeFileSync(
     configPath,
-    `import path from 'node:path';
+    `import fs from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = path.dirname(fileURLToPath(import.meta.url));
+const inlineImports = {
+  postcssPlugin: 'e2e-inline-imports',
+  Once(cssRoot, helpers) {
+    cssRoot.walkAtRules('import', (rule) => {
+      const match = /^['"](.+)['"]$/.exec(rule.params.trim());
+      if (!match) return;
+      const file = path.resolve(path.dirname(rule.source.input.file), match[1]);
+      const imported = helpers.postcss.parse(fs.readFileSync(file, 'utf8'), {
+        from: file
+      });
+      rule.replaceWith(...imported.nodes);
+    });
+  }
+};
 export default function config() {
   return {
     base: '/e2e',
@@ -129,7 +147,11 @@ export default function config() {
     srcDir: path.join(root, 'src/pages'),
     outDir: path.join(root, 'dist'),
     cacheDir: path.join(root, '.batfish_tmp'),
-    styles: [path.join(root, 'src/style.css')],
+    styles: [
+      path.join(root, 'src/style.css'),
+      path.join(root, 'src/imported.css')
+    ],
+    postcss: { plugins: [inlineImports] },
     inlineJs: [{ filename: path.join(root, 'src/inline.js') }],
     incremental: true,
     inlineCss: false
@@ -177,6 +199,8 @@ export default function RefreshPage() {
       <button id="refresh-inc" onClick={() => setCount((n) => n + 1)}>+1</button>
       <span id="refresh-count">{count}</span>
       <input id="refresh-input" value={text} onChange={(event) => setText(event.target.value)} />
+      <p id="nested-style">E2E nested style</p>
+      <link id="e2e-external-style" rel="stylesheet" href="data:text/css," />
       <a id="refresh-recovery-link" href="/e2e/recovery/">Recovery</a>
     </div>
   );
@@ -186,6 +210,14 @@ export default function RefreshPage() {
   fs.writeFileSync(
     path.join(projectDirectory, 'src', 'style.css'),
     '#app { color: rgb(255, 0, 0); }\n'
+  );
+  fs.writeFileSync(
+    path.join(projectDirectory, 'src', 'imported.css'),
+    "@import './nested-part.css';\n"
+  );
+  fs.writeFileSync(
+    path.join(projectDirectory, 'src', 'nested-part.css'),
+    '#nested-style { color: rgb(10, 20, 30); }\n'
   );
   fs.writeFileSync(
     path.join(projectDirectory, 'src', 'inline.js'),
@@ -1028,7 +1060,45 @@ export default class Page extends React.Component {
       30000
     );
 
-    // 4d. A lazy route chunk that fails while a compile-error overlay is shown
+    // 4d. Editing a stylesheet pulled in through @import recompiles the global
+    // stylesheet, cache-busts only the Batfish stylesheet link, and preserves
+    // page state without leaving external stylesheet links untouched.
+    await refreshCdp.waitFor(
+      `getComputedStyle(document.querySelector('#nested-style')).color === 'rgb(10, 20, 30)'`,
+      'imported stylesheet initial style',
+      30000
+    );
+    await refreshCdp.evaluate(
+      `window.__E2E_IMPORTED_CSS_MARKER__ = 'imported-kept'`
+    );
+    fs.writeFileSync(
+      path.join(projectDirectory, 'src', 'nested-part.css'),
+      '#nested-style { color: rgb(20, 30, 40); }\n'
+    );
+    await refreshCdp.waitFor(
+      `getComputedStyle(document.querySelector('#nested-style')).color === 'rgb(20, 30, 40)' && window.__E2E_IMPORTED_CSS_MARKER__ === 'imported-kept'`,
+      'imported stylesheet hot reload',
+      30000
+    );
+    const cssLinkState = await refreshCdp.evaluate<{
+      batfish: string;
+      external: string;
+    }>(`({
+      batfish: document.querySelector('link[data-batfish-stylesheet]')?.getAttribute('href') || '',
+      external: document.querySelector('#e2e-external-style')?.getAttribute('href') || ''
+    })`);
+    if (!cssLinkState.batfish.includes('?t=')) {
+      throw new Error(
+        `Batfish stylesheet URL was not cache-busted: ${cssLinkState.batfish}`
+      );
+    }
+    if (cssLinkState.external !== 'data:text/css,') {
+      throw new Error(
+        `External stylesheet link was unexpectedly rewritten: ${cssLinkState.external}`
+      );
+    }
+
+    // 4e. A lazy route chunk that fails while a compile-error overlay is shown
     // waits for the overlay to clear after the error is fixed, then resumes
     // the pending navigation without a page reload or duplicate start callbacks.
     await refreshCdp.evaluate(
@@ -1048,6 +1118,9 @@ export default function RecoveryPage() {
 }
 `
     );
+    // Let the watcher finish processing the edit before navigating so the
+    // lazy chunk compilation starts from a settled watcher state.
+    await new Promise((resolve) => setTimeout(resolve, 800));
     await refreshCdp.evaluate(
       `document.querySelector('#refresh-recovery-link')?.click()`
     );
@@ -1076,7 +1149,7 @@ export default function RecoveryPage() {
       30000
     );
 
-    // 4e. Vue SFC template HMR preserves component state and DOM node
+    // 4f. Vue SFC template HMR preserves component state and DOM node
     // identity through rspack-vue-loader.
     const vueDevPort = await getFreePort();
     vueDevServer = spawn(
@@ -1300,7 +1373,7 @@ export default function RecoveryPage() {
     );
 
     console.log(
-      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, CSS live reload, stylesheet error overlay persistence and recovery, dev server restart reload, route chunk recovery after compile fix, page HMR without full reload, React Fast Refresh state preservation, Vue template HMR state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
+      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, CSS live reload, imported stylesheet hot reload, stylesheet error overlay persistence and recovery, dev server restart reload, route chunk recovery after compile fix, page HMR without full reload, React Fast Refresh state preservation, Vue template HMR state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
     );
   } finally {
     try {

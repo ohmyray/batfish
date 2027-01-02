@@ -56,6 +56,17 @@ describe('dev HTML template', () => {
     expect(template).toContain('new MutationObserver(syncHeadFallbacks)');
   });
 
+  test('marks the Batfish stylesheet link and only cache-busts managed links', () => {
+    const template = readTemplate();
+    expect(template).toContain('data-batfish-stylesheet');
+    expect(template).toContain(
+      `'link[rel="stylesheet"][data-batfish-stylesheet]'`
+    );
+    expect(template).not.toContain(
+      `document.querySelectorAll('link[rel="stylesheet"]')`
+    );
+  });
+
   test('notifies clients when the dev compile-error overlay becomes visible or clears', () => {
     const template = readTemplate();
     expect(template).toContain('function notifyDevOverlay(visible)');

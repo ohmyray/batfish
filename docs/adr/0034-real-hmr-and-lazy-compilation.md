@@ -117,6 +117,18 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
     every newly connected SSE client, so reloading the page or reconnecting
     while an error is active restores the overlay, while a cleared overlay is
     replayed as an empty error list to remove stale UI.
+  - `watchCss` recursively scans local stylesheets for local `@import`
+    dependencies, watches existing imported files, and watches an existing
+    parent directory of a missing import so creating that file triggers a
+    rebuild.
+    The watch plan is refreshed on changes (also adding/unwatch paths when
+    imports are added or removed), unrelated files in watched directories are
+    ignored, and changes to an imported dependency clear the per-watch
+    stylesheet compile cache so PostCSS plugins that inline imports recompile
+    the updated CSS. The dev HTML template marks the Batfish stylesheet link
+    with `data-batfish-stylesheet`, and the inline CSS refresh handler only
+    cache-busts that managed link, leaving external or page-provided
+    stylesheet links untouched.
   - The dev server tags every SSE connection with a `server` event carrying a
     per-process `instanceId`, sent once the initial compilation has settled
     (`BatfishDevServer.markReady`, called by `HMRBridge` after the first
@@ -176,3 +188,7 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
   reload. In production, a stale page chunk reloads the target URL at most once
   within the cooldown window so users recover after a new deployment without
   entering a refresh loop.
+- Editing a stylesheet imported by a local `@import` triggers recompilation of
+  the global stylesheet and a hot stylesheet refresh without reloading the
+  page; CSS refresh cache-busting applies only to the Batfish-managed
+  stylesheet link, so external stylesheet links keep their original URLs.

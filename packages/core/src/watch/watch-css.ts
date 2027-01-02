@@ -4,9 +4,13 @@ import type {
   BatfishWatcherOptions
 } from '@israyyo/batfish-types';
 
+import fs from 'node:fs';
+import path from 'node:path';
 import chokidar from 'chokidar';
+import isGlob from 'is-glob';
 import appendTaskTime from '../shared/time/append-task-time';
 import compileStylesheets from '../build/css/compile-stylesheets';
+import { collectStylesheetDependencies } from '../build/css/stylesheet-dependencies';
 import now from '../shared/time/now';
 import { isEmpty } from '../shared/utils/helpers';
 import { extractStyleCompileErrors } from './extract-compile-errors';
@@ -15,6 +19,46 @@ function flattenStylesheets(styles: BatfishConfig['styles']): string[] {
   return styles.flatMap((stylesheet) =>
     Array.isArray(stylesheet) ? flattenStylesheets(stylesheet) : [stylesheet]
   );
+}
+
+function normalizeWatchPath(file: string): string {
+  const resolved = path.resolve(file);
+  return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+}
+
+interface CssWatchPlan {
+  targets: string[];
+  trackedPaths: Set<string>;
+  rootPaths: Set<string>;
+}
+
+function createWatchPlan(localStylesheets: string[]): CssWatchPlan {
+  const targets = new Set<string>(localStylesheets);
+  const trackedPaths = new Set<string>();
+  const rootPaths = new Set<string>();
+  const existingRoots: string[] = [];
+  for (const stylesheet of localStylesheets) {
+    const key = normalizeWatchPath(stylesheet);
+    trackedPaths.add(key);
+    rootPaths.add(key);
+    try {
+      if (fs.statSync(stylesheet).isFile()) existingRoots.push(stylesheet);
+    } catch {}
+  }
+  for (const dependency of collectStylesheetDependencies(existingRoots)) {
+    trackedPaths.add(normalizeWatchPath(dependency));
+    try {
+      if (fs.statSync(dependency).isFile()) {
+        targets.add(dependency);
+        continue;
+      }
+    } catch {}
+    const directory = path.dirname(dependency);
+    try {
+      if (fs.statSync(directory).isDirectory()) targets.add(directory);
+    } catch {}
+  }
+  return { targets: [...targets], trackedPaths, rootPaths };
 }
 
 const AWAIT_WRITE_FINISH = {
@@ -49,7 +93,12 @@ function watchCss(
   );
   if (isEmpty(localStylesheets)) return;
 
-  const cssWatcher = chokidar.watch(localStylesheets, {
+  const hasGlobRoots = localStylesheets.some((stylesheet) =>
+    isGlob(stylesheet)
+  );
+  let watchPlan = createWatchPlan(localStylesheets);
+  let currentTargets = new Set(watchPlan.targets);
+  const cssWatcher = chokidar.watch(watchPlan.targets, {
     awaitWriteFinish: AWAIT_WRITE_FINISH
   });
   const stylesheetCache = new Map();
@@ -62,6 +111,27 @@ function watchCss(
     } else if (onReload) {
       onReload({ type: 'overlay', errors });
     }
+  };
+  const refreshWatchPlan = () => {
+    const nextPlan = createWatchPlan(localStylesheets);
+    watchPlan = nextPlan;
+    const nextTargets = new Set(nextPlan.targets);
+    const added = nextPlan.targets.filter(
+      (target) => !currentTargets.has(target)
+    );
+    const removed = [...currentTargets].filter(
+      (target) => !nextTargets.has(target)
+    );
+    if (added.length > 0 && typeof (cssWatcher as any).add === 'function') {
+      (cssWatcher as any).add(added);
+    }
+    if (
+      removed.length > 0 &&
+      typeof (cssWatcher as any).unwatch === 'function'
+    ) {
+      (cssWatcher as any).unwatch(removed);
+    }
+    currentTargets = nextTargets;
   };
   const recompile = () => {
     if (inFlight) {
@@ -100,9 +170,22 @@ function watchCss(
       }
     );
   };
-  cssWatcher.on('change', recompile);
-  cssWatcher.on('add', recompile);
-  cssWatcher.on('unlink', recompile);
+  const handleStylesheetEvent = (changedPath?: string) => {
+    if (typeof changedPath === 'string' && changedPath.length > 0) {
+      const key = normalizeWatchPath(changedPath);
+      const isGlobStylesheet =
+        hasGlobRoots && path.extname(changedPath).toLowerCase() === '.css';
+      if (!watchPlan.trackedPaths.has(key) && !isGlobStylesheet) return;
+      if (!watchPlan.rootPaths.has(key)) {
+        stylesheetCache.clear();
+      }
+    }
+    refreshWatchPlan();
+    recompile();
+  };
+  cssWatcher.on('change', handleStylesheetEvent);
+  cssWatcher.on('add', handleStylesheetEvent);
+  cssWatcher.on('unlink', handleStylesheetEvent);
   cssWatcher.on('error', onError);
 
   return () => {
