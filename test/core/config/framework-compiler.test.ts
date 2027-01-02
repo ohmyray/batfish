@@ -24,6 +24,7 @@ describe('createFrameworkCompiler', () => {
         resolve(name) {
           resolved.push(name);
           if (
+            name === 'rspack-vue-loader' ||
             name === 'vue-loader' ||
             name === '@vue/babel-plugin-jsx' ||
             name === '@vue/compiler-sfc' ||
@@ -56,7 +57,9 @@ describe('createFrameworkCompiler', () => {
       '/fake/vue-style-loader/index.js'
     );
     expect(compiler.resolveCssLoader()).toBe('/fake/css-loader/index.js');
-    expect(compiler.resolveVueLoader()).toBe('/fake/vue-loader/index.js');
+    expect(compiler.resolveVueLoader()).toBe(
+      '/fake/rspack-vue-loader/index.js'
+    );
     expect(typeof compiler.loadVueLoaderPlugin()).toBe('function');
     expect(compiler.getLoaderSearchDirectories().length).toBeGreaterThan(0);
 
@@ -65,7 +68,7 @@ describe('createFrameworkCompiler', () => {
       'markdown-it',
       'vue-style-loader',
       'css-loader',
-      'vue-loader'
+      'rspack-vue-loader'
     ]);
     expect(
       resolved.some(
@@ -73,6 +76,24 @@ describe('createFrameworkCompiler', () => {
           name.includes('react') || name.includes('jsxtreme-markdown-loader')
       )
     ).toBe(false);
+  });
+
+  test('falls back to vue-loader when rspack-vue-loader is unavailable', () => {
+    const resolved: string[] = [];
+    const compiler = createFrameworkCompiler(
+      createConfig({ framework: 'vue' }),
+      {
+        resolve(name) {
+          resolved.push(name);
+          if (name === 'vue-loader') return '/fake/vue-loader/index.js';
+          throw new Error(`Unexpected dependency: ${name}`);
+        }
+      }
+    );
+
+    expect(compiler.resolveVueLoader()).toBe('/fake/vue-loader/index.js');
+    expect(compiler.resolveVueLoader()).toBe('/fake/vue-loader/index.js');
+    expect(resolved).toEqual(['rspack-vue-loader', 'vue-loader']);
   });
 
   test('fingerprints only the active framework compiler packages and changes with versions', () => {
@@ -83,6 +104,7 @@ describe('createFrameworkCompiler', () => {
       '@vue/server-renderer',
       'css-loader',
       'markdown-it',
+      'rspack-vue-loader',
       'vue-loader',
       'vue-style-loader'
     ];
@@ -115,13 +137,13 @@ describe('createFrameworkCompiler', () => {
       const loaderPackage = path.join(
         root,
         'node_modules',
-        'vue-loader',
+        'rspack-vue-loader',
         'package.json'
       );
       fs.writeFileSync(
         loaderPackage,
         JSON.stringify({
-          name: 'vue-loader',
+          name: 'rspack-vue-loader',
           version: '2.0.0',
           main: 'index.js'
         })
@@ -288,6 +310,9 @@ describe('createFrameworkCompiler', () => {
     );
     expect(() => compiler.resolveVueBabelJsxPlugin()).toThrow(
       /Missing optional dependency "@vue\/babel-plugin-jsx".*npm install -D @vue\/babel-plugin-jsx/
+    );
+    expect(() => compiler.resolveVueLoader()).toThrow(
+      /Missing optional dependency "rspack-vue-loader".*npm install -D rspack-vue-loader @vue\/compiler-sfc/
     );
 
     const reactCompiler = createFrameworkCompiler(createConfig(), {

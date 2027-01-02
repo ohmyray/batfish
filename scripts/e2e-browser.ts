@@ -13,6 +13,9 @@ const cliBin = path.join(repoRoot, 'bin', 'batfish.js');
 const tempRoot = path.join(repoRoot, '.batfish-e2e');
 const projectDirectory = path.join(tempRoot, 'site');
 const configPath = path.join(projectDirectory, 'batfish.config.mjs');
+const vueProjectDirectory = path.join(tempRoot, 'vue-site');
+const vueConfigPath = path.join(vueProjectDirectory, 'batfish.config.mjs');
+const vuePagePath = path.join(vueProjectDirectory, 'src', 'pages', 'index.vue');
 
 function findChrome(): string {
   const candidates = [
@@ -167,6 +170,44 @@ export default function RefreshPage() {
   fs.writeFileSync(
     path.join(projectDirectory, 'src', 'inline.js'),
     "window.__BATFISH_E2E_INLINE__ = 'inline-ok';\n"
+  );
+
+  fs.mkdirSync(path.join(vueProjectDirectory, 'src', 'pages'), {
+    recursive: true
+  });
+  fs.writeFileSync(
+    vueConfigPath,
+    `import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root = path.dirname(fileURLToPath(import.meta.url));
+export default function config() {
+  return {
+    framework: 'vue',
+    base: '/vue',
+    srcDir: path.join(root, 'src/pages'),
+    outDir: path.join(root, 'dist'),
+    cacheDir: path.join(root, '.batfish_tmp')
+  };
+}
+`
+  );
+  fs.writeFileSync(
+    vuePagePath,
+    `<script setup>
+import { ref } from 'vue';
+const count = ref(0);
+const text = ref('');
+</script>
+
+<template>
+  <main>
+    <p id="vue-hmr-label">Vue HMR initial</p>
+    <button id="vue-hmr-inc" type="button" @click="count++">+1</button>
+    <span id="vue-hmr-count">{{ count }}</span>
+    <input id="vue-hmr-input" v-model="text" />
+  </main>
+</template>
+`
   );
 }
 
@@ -598,9 +639,13 @@ async function main() {
   ) {
     throw new Error('VueIsland was not server-rendered into static HTML.');
   }
-  if (!/\.vue-counter\[data-v-[0-9a-f]{8}\]/.test(vueIslandsHtml)) {
+  const vueIslandScopeId = /\bdata-v-[0-9a-f]{8}\b/.exec(vueIslandsHtml)?.[0];
+  if (
+    !vueIslandScopeId ||
+    !vueIslandsHtml.includes(`.vue-counter[${vueIslandScopeId}]`)
+  ) {
     throw new Error(
-      'Vue island scoped styles were not extracted into the static HTML.'
+      'Vue island scoped styles were not extracted into the static HTML with a matching scope id.'
     );
   }
   const outDir = path.join(projectDirectory, 'dist');
@@ -677,12 +722,14 @@ async function main() {
     { stdio: 'ignore' }
   );
   let devServer: ReturnType<typeof spawn> | undefined;
+  let vueDevServer: ReturnType<typeof spawn> | undefined;
   let vueServer: http.Server | undefined;
   let vueIslandsServer: http.Server | undefined;
   let devLogs = '';
   let cdp: CdpClient | undefined;
   let aboutCdp: CdpClient | undefined;
   let refreshCdp: CdpClient | undefined;
+  let vueHmrCdp: CdpClient | undefined;
 
   try {
     await waitFor(
@@ -867,6 +914,77 @@ export default class Page extends React.Component {
       30000
     );
 
+    // 4c. Vue SFC template HMR preserves component state and DOM node
+    // identity through rspack-vue-loader.
+    const vueDevPort = await getFreePort();
+    vueDevServer = spawn(
+      process.execPath,
+      [cliBin, 'start', '-c', vueConfigPath, '-p', String(vueDevPort)],
+      {
+        cwd: vueProjectDirectory,
+        env: { ...process.env, FORCE_COLOR: '0' },
+        stdio: ['ignore', 'pipe', 'pipe']
+      }
+    );
+    vueDevServer.stdout?.on('data', (chunk) => {
+      devLogs += String(chunk);
+    });
+    vueDevServer.stderr?.on('data', (chunk) => {
+      devLogs += String(chunk);
+    });
+    await waitFor(
+      async () => {
+        try {
+          const response = await httpRequest(
+            `http://127.0.0.1:${vueDevPort}/vue/`
+          );
+          return (
+            response.status === 200 &&
+            response.body.includes('_batfish/live-reload')
+          );
+        } catch {
+          return false;
+        }
+      },
+      'Vue development server to serve HTML',
+      60000
+    );
+    vueHmrCdp = await CdpClient.connect(
+      debugPort,
+      `http://127.0.0.1:${vueDevPort}/vue/`
+    );
+    await vueHmrCdp.waitFor(
+      `document.querySelector('#vue-hmr-count')?.textContent?.trim() === '0'`,
+      'Vue development page content'
+    );
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await vueHmrCdp.evaluate(`(() => {
+      window.__E2E_VUE_HMR_MARKER__ = 'vue-kept';
+      window.__E2E_VUE_HMR_COUNT_NODE__ = document.querySelector('#vue-hmr-count');
+      const button = document.querySelector('#vue-hmr-inc');
+      button.click();
+      button.click();
+      const input = document.querySelector('#vue-hmr-input');
+      input.value = 'kept';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      return true;
+    })()`);
+    await vueHmrCdp.waitFor(
+      `document.querySelector('#vue-hmr-count')?.textContent?.trim() === '2' && document.querySelector('#vue-hmr-input')?.value === 'kept'`,
+      'Vue development page interactive state'
+    );
+    fs.writeFileSync(
+      vuePagePath,
+      fs
+        .readFileSync(vuePagePath, 'utf8')
+        .replace('Vue HMR initial', 'Vue HMR updated')
+    );
+    await vueHmrCdp.waitFor(
+      `document.querySelector('#vue-hmr-label')?.textContent?.includes('Vue HMR updated') && document.querySelector('#vue-hmr-count')?.textContent?.trim() === '2' && document.querySelector('#vue-hmr-input')?.value === 'kept' && window.__E2E_VUE_HMR_MARKER__ === 'vue-kept' && window.__E2E_VUE_HMR_COUNT_NODE__ === document.querySelector('#vue-hmr-count')`,
+      'Vue template HMR preserving state',
+      30000
+    );
+
     // 5. Vue framework example: SFC hydration, TSX, SPA navigation, scoped
     // styles, 404 output, and mobile layout.
     vueServer = startStaticServer(vueOutDir, {
@@ -1020,13 +1138,14 @@ export default class Page extends React.Component {
     );
 
     console.log(
-      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, CSS live reload, page HMR without full reload, React Fast Refresh state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
+      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, CSS live reload, page HMR without full reload, React Fast Refresh state preservation, Vue template HMR state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
     );
   } finally {
     try {
       cdp?.close();
       aboutCdp?.close();
       refreshCdp?.close();
+      vueHmrCdp?.close();
     } catch {}
     const stopChild = async (child: ReturnType<typeof spawn> | undefined) => {
       if (!child || child.exitCode !== null || child.signalCode !== null)
@@ -1039,6 +1158,7 @@ export default class Page extends React.Component {
     };
     await stopChild(chrome);
     await stopChild(devServer);
+    await stopChild(vueDevServer);
     const closeHttpServer = async (server: http.Server | undefined) => {
       if (!server || !server.listening) return;
       await new Promise<void>((resolve) => server.close(() => resolve()));

@@ -71,8 +71,20 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
   - Vue caches the root instance on the container (`__batfishVueApp` /
     `__batfishVueRoot`); `createBatfishVueRoot` exposes `updatePageModule` and
     `applyHotUpdate`, retaining a component when its `__hmrId` is unchanged so
-    vue-loader's own template/CSS hot update stays in place, and unmounting the
-    previous app before mounting a replacement root when necessary.
+    the Vue loader's own template/CSS hot update stays in place, and unmounting
+    the previous app before mounting a replacement root when necessary.
+  - Prefer `rspack-vue-loader` for Vue SFC compilation and fall back to
+    `vue-loader` for projects that have not switched yet. `rspack-vue-loader`
+    registers per-block hot handlers that route template and style edits
+    through Vue's in-place `__VUE_HMR_RUNTIME__.rerender`, avoiding the module
+    self-accept/reload path in `vue-loader` that remounts the page component and
+    resets local state. Script edits still use Vue's standard `reload`
+    semantics and recreate the edited component. Both loaders remain optional
+    peers and the Vue starter installs only `rspack-vue-loader`.
+  - Because `rspack-vue-loader` derives production component scope ids with
+    SHA-256 instead of `hash-sum`, Vue SFC style extraction uses the same id
+    algorithm as the active loader. Otherwise the extracted and inlined CSS
+    selectors would not match the server-rendered `data-v-*` attributes.
 - Surface compilation errors in the browser instead of silently leaving a lazy
   navigation pending:
   - `watch-webpack` reports errored compilations through the new
@@ -104,8 +116,10 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
   and modules with non-component exports can trigger a broader boundary
   refresh. Without the optional packages, React HMR still replaces modules
   without a full page load but may remount edited components and reset state.
-- Vue SFC components still remount when their `__hmrId` or module identity
-  changes, so Vue local state may reset; CSS updates and unchanged sibling
-  components retain their state.
+- With `rspack-vue-loader`, editing Vue templates and styles updates in place
+  via `rerender`, preserving component local state and DOM node identity;
+  editing a component script reloads that component and resets its state as
+  Vue documents. Projects still on legacy `vue-loader` keep building, though
+  template edits there may remount the component and reset state.
 - Inline HTML fallback clients still reload when no HMR handler is present
   (`__batfishHmrHandler` missing) or when the server emits `reload`.

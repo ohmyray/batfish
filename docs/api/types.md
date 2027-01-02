@@ -1030,8 +1030,8 @@ Contract for framework compiler dependency resolution (`batfishFramework`).
 | `framework` | `BatfishFramework` | Active rendering framework. |
 | `isVueFramework` | `boolean` | True when `framework` is `'vue'`. |
 | `usesVueCompiler` | `boolean` | True when Vue single-file components are compiled (Vue framework or islands). |
-| `resolveVueLoader` | `resolveVueLoader(): string` | Resolve `vue-loader` from the project. |
-| `loadVueLoaderPlugin` | `loadVueLoaderPlugin(): any` | Load the `VueLoaderPlugin` constructor from `vue-loader`. |
+| `resolveVueLoader` | `resolveVueLoader(): string` | Resolve `rspack-vue-loader` (or legacy `vue-loader`) from the project. |
+| `loadVueLoaderPlugin` | `loadVueLoaderPlugin(): any` | Load the `VueLoaderPlugin` constructor from the resolved Vue loader. |
 | `resolveVueStyleLoader` | `resolveVueStyleLoader(): string` | Resolve `vue-style-loader` from the project. |
 | `resolveCssLoader` | `resolveCssLoader(): string` | Resolve `css-loader` from the project. |
 | `resolveVueBabelJsxPlugin` | `resolveVueBabelJsxPlugin(): string` | Resolve `@vue/babel-plugin-jsx` from the project. |

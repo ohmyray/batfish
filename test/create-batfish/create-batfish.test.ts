@@ -85,6 +85,7 @@ describe('create-batfish', () => {
     for (const dependency of [
       '@vue/babel-plugin-jsx',
       '@vue/compiler-sfc',
+      'rspack-vue-loader',
       'vue-loader',
       'vue-style-loader'
     ]) {
@@ -341,7 +342,7 @@ describe('create-batfish', () => {
       '@vue/compiler-sfc',
       'css-loader',
       'markdown-it',
-      'vue-loader',
+      'rspack-vue-loader',
       'vue-style-loader'
     ]) {
       expect(packageJson.devDependencies[dependency]).toBeDefined();

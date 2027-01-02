@@ -126,11 +126,13 @@ Batfish 在编译时去除 TypeScript 类型，不会单独运行类型检查器
 `"jsx": "preserve"` 与 `"jsxImportSource": "vue"` 的 `tsconfig.json`，并提供
 `src/env.d.ts` 声明 `.vue` 与资源导入；在项目中沿用这些设置即可获得编辑器类型检查。
 
-Vue 项目需要安装 `vue`、`@vue/server-renderer`、`vue-loader`、`@vue/compiler-sfc`、
-`vue-style-loader`、`css-loader`、`@vue/babel-plugin-jsx` 与 `markdown-it`；
-Vue 脚手架已内置这些依赖。React 站点不需要安装任何 Vue 包。框架专属的编译依赖都是
-Batfish 的可选 peer 依赖，会按项目按需解析；缺少依赖时会提示准确的安装命令。
-Vue 模式下 `pageCss` 不用于 SFC 样式，组件的 `<style>` 块由 `vue-loader` 编译。
+Vue 项目需要安装 `vue`、`@vue/server-renderer`、`rspack-vue-loader`、
+`@vue/compiler-sfc`、`vue-style-loader`、`css-loader`、`@vue/babel-plugin-jsx` 与
+`markdown-it`；Vue 脚手架已内置这些依赖。React 站点不需要安装任何 Vue 包。框架专属的
+编译依赖都是 Batfish 的可选 peer 依赖，会按项目按需解析；缺少依赖时会提示准确的安装
+命令。Batfish 优先使用 `rspack-vue-loader`，仅在项目只安装了旧版 `vue-loader` 时回退
+到它。Vue 模式下 `pageCss` 不用于 SFC 样式，组件的 `<style>` 块由
+`rspack-vue-loader`（或回退的 `vue-loader`）编译。
 生产构建会将这些样式（包括 scoped 样式）提取到站点样式表（`batfish-styles`）中，
 因此服务端渲染的标记在 JavaScript 加载前以及禁用 JavaScript 时也能获得样式；
 开发构建仍由浏览器包注入，修改样式后由开发服务器刷新页面生效。共享的全局样式仍可
@@ -144,6 +146,11 @@ React Fast Refresh（React 脚手架已内置这两个依赖；也可运行
 React Fast Refresh 一样，刷新后 effect 会重新执行，导出非组件值的模块也可能触发
 更大范围的边界刷新。未安装这两个可选依赖时，React HMR 仍会原地更新而不整页刷新，
 但可能重新挂载被修改的组件并重置其 state。
+
+Vue 开发构建中，使用 `rspack-vue-loader` 时修改模板或样式会原地更新组件，保留组件
+本地 state 与 DOM 节点；修改组件脚本则遵循 Vue 标准热更新语义，会重新加载该组件并
+重置其本地 state。只安装了旧版 `vue-loader` 的项目仍可继续构建，但模板热更新可能重新
+挂载组件并重置 state，建议迁移到 `rspack-vue-loader`。
 
 客户端路由切换移除原先聚焦的链接后，Vue 运行时会把焦点移到 `#main-content`，或页面
 的 `main` / `[role="main"]` 地标，同时保持当前滚动位置。这样键盘用户会直接进入新页面，
@@ -179,8 +186,8 @@ Vue 岛屿会在静态构建时通过 Vue SSR 渲染，初始 HTML 直接包含�
 JavaScript 加载即可显示。生产构建还会把 `.vue` 组件的 `<style>` 块提取到站点样式表，
 因此服务端渲染的岛屿在 hydration 前以及禁用 JavaScript 时也具有完整样式。客户端会
 hydration 已渲染的标记，并在后续 React 属性更新时同步到已挂载的 Vue 组件而不重新挂载。
-项目需要安装 `vue`、`@vue/server-renderer`、`vue-loader`、`@vue/compiler-sfc`、
-`vue-style-loader` 与 `css-loader`。
+项目需要安装 `vue`、`@vue/server-renderer`、`rspack-vue-loader`（或旧版
+`vue-loader`）、`@vue/compiler-sfc`、`vue-style-loader` 与 `css-loader`。
 
 ### styles
 

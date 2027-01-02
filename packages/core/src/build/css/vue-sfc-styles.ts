@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -125,18 +126,57 @@ function loadProjectModule(config: BatfishConfig, name: string): any {
   }
 }
 
+function getPackageNameFromFile(filePath: string): string | undefined {
+  let directory = path.dirname(filePath);
+  while (true) {
+    const packageJsonPath = path.join(directory, 'package.json');
+    if (fs.existsSync(packageJsonPath)) {
+      try {
+        const packageJson = JSON.parse(
+          fs.readFileSync(packageJsonPath, 'utf8')
+        );
+        return typeof packageJson.name === 'string'
+          ? packageJson.name
+          : undefined;
+      } catch (error) {
+        return undefined;
+      }
+    }
+    const parent = path.dirname(directory);
+    if (parent === directory) return undefined;
+    directory = parent;
+  }
+}
+
+function createVueScopeIdHasher(
+  config: BatfishConfig
+): (value: string) => string {
+  const framework = createFrameworkCompiler(config);
+  const vueLoaderPath = framework.resolveVueLoader();
+  if (getPackageNameFromFile(vueLoaderPath) === 'rspack-vue-loader') {
+    // Match rspack-vue-loader's id generation in `rspack-vue-loader/dist/index.js`.
+    return (value: string) =>
+      crypto.createHash('sha256').update(value).digest('hex').substring(0, 8);
+  }
+  // Match vue-loader's id generation in `vue-loader/dist/index.js`.
+  const hashSum = loadProjectModule(config, 'hash-sum');
+  if (typeof hashSum !== 'function') {
+    throw new Error('Could not load hash-sum for Vue SFC style extraction.');
+  }
+  return hashSum;
+}
+
 function getVueFileScopeId(
   config: BatfishConfig,
   filename: string,
   source: string,
-  hashSum: (value: string) => string
+  hash: (value: string) => string
 ): string {
-  // Match vue-loader's id generation in `vue-loader/dist/index.js`.
   const rawShortFilePath = path
     .relative(process.cwd(), filename)
     .replace(/^(\.\.[/\\])+/, '');
   const shortFilePath = slash(rawShortFilePath);
-  return hashSum(
+  return hash(
     config.production
       ? `${shortFilePath}\n${source.replace(/\r\n/g, '\n')}`
       : shortFilePath
@@ -157,7 +197,8 @@ export function hasVueSfcStylesheets(config: BatfishConfig): boolean {
 
 /**
  * Compile Vue SFC <style> blocks using the same scope id and transformation
- * as vue-loader so extracted CSS matches the rendered `data-v-*` attributes.
+ * as the active Vue loader (rspack-vue-loader or legacy vue-loader) so extracted
+ * CSS matches the rendered `data-v-*` attributes.
  */
 export function collectVueSfcStylesheets(
   config: BatfishConfig
@@ -166,10 +207,7 @@ export function collectVueSfcStylesheets(
   const vueFiles = listVueFiles(config);
   if (vueFiles.length === 0) return [];
   const compilerSfc = loadProjectModule(config, '@vue/compiler-sfc');
-  const hashSum = loadProjectModule(config, 'hash-sum');
-  if (typeof hashSum !== 'function') {
-    throw new Error('Could not load hash-sum for Vue SFC style extraction.');
-  }
+  const scopeIdHash = createVueScopeIdHasher(config);
   const stylesheets: VueSfcStylesheet[] = [];
   for (const filename of vueFiles) {
     const source = fs.readFileSync(filename, 'utf8');
@@ -186,7 +224,7 @@ export function collectVueSfcStylesheets(
       config,
       filename,
       source,
-      hashSum
+      scopeIdHash
     )}`;
     descriptor.styles.forEach((style: any, index: number) => {
       if (style.module) return;

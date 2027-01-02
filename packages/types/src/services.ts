@@ -81,9 +81,9 @@ export interface BatfishFrameworkContract {
   readonly isVueFramework: boolean;
   /** True when Vue single-file components are compiled (Vue framework or islands). */
   readonly usesVueCompiler: boolean;
-  /** Resolve `vue-loader` from the project. */
+  /** Resolve `rspack-vue-loader` (or legacy `vue-loader`) from the project. */
   resolveVueLoader(): string;
-  /** Load the `VueLoaderPlugin` constructor from `vue-loader`. */
+  /** Load the `VueLoaderPlugin` constructor from the resolved Vue loader. */
   loadVueLoaderPlugin(): any;
   /** Resolve `vue-style-loader` from the project. */
   resolveVueStyleLoader(): string;

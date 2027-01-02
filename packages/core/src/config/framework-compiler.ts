@@ -10,7 +10,7 @@ import type {
 const require = createRequire(import.meta.url);
 
 const VUE_LOADER_HINT =
-  'Batfish Vue support requires `vue-loader` and `@vue/compiler-sfc`. Install them with `npm install -D vue-loader @vue/compiler-sfc` and install `vue` plus `@vue/server-renderer` in your project.';
+  'Batfish Vue support requires `rspack-vue-loader` (or `vue-loader`) and `@vue/compiler-sfc`. Install them with `npm install -D rspack-vue-loader @vue/compiler-sfc` and install `vue` plus `@vue/server-renderer` in your project.';
 const VUE_STYLE_HINT =
   'Batfish Vue SFC style support requires `vue-style-loader` and `css-loader`. Install them with `npm install -D vue-style-loader css-loader`.';
 const VUE_JSX_HINT =
@@ -28,6 +28,7 @@ const VUE_COMPILER_PACKAGES = [
   '@vue/server-renderer',
   'css-loader',
   'markdown-it',
+  'rspack-vue-loader',
   'vue-loader',
   'vue-style-loader'
 ];
@@ -191,7 +192,17 @@ export function createFrameworkCompiler(
     isVueFramework,
     usesVueCompiler,
     resolveVueLoader() {
-      return resolveDependency('vue-loader', VUE_LOADER_HINT);
+      const cached = resolved.get('vue-loader');
+      if (cached) return cached;
+      const value =
+        resolveOptional('rspack-vue-loader') || resolveOptional('vue-loader');
+      if (!value) {
+        throw new Error(
+          `Missing optional dependency "rspack-vue-loader". ${VUE_LOADER_HINT}`
+        );
+      }
+      resolved.set('vue-loader', value);
+      return value;
     },
     loadVueLoaderPlugin() {
       const vueLoaderPath = compiler.resolveVueLoader();
@@ -200,7 +211,7 @@ export function createFrameworkCompiler(
         vueLoaderModule.VueLoaderPlugin ||
         (vueLoaderModule.default && vueLoaderModule.default.VueLoaderPlugin);
       if (typeof plugin !== 'function') {
-        throw new Error('Could not load VueLoaderPlugin from vue-loader.');
+        throw new Error('Could not load VueLoaderPlugin from the Vue loader.');
       }
       return plugin;
     },

@@ -183,13 +183,15 @@ starter includes a `tsconfig.json` with `"jsx": "preserve"` and
 `"jsxImportSource": "vue"`, plus `src/env.d.ts` declarations for `.vue` and asset
 imports; copy those settings into your project for editor type checking.
 
-Vue projects need `vue`, `@vue/server-renderer`, `vue-loader`, `@vue/compiler-sfc`,
+Vue projects need `vue`, `@vue/server-renderer`, `rspack-vue-loader`, `@vue/compiler-sfc`,
 `vue-style-loader`, `css-loader`, `@vue/babel-plugin-jsx`, and `markdown-it` installed.
 The generated Vue starter includes all of them. React sites do not need any Vue
 packages; framework compiler dependencies are optional peers of Batfish, resolved from
-the project on demand, and missing packages report the exact install command. In Vue
-mode, `pageCss` is not used for SFC styles; component `<style>` blocks are compiled by
-`vue-loader`. During production builds they are extracted into the site stylesheet
+the project on demand, and missing packages report the exact install command. Batfish
+prefers `rspack-vue-loader` and falls back to `vue-loader` when only the legacy loader
+is installed. In Vue mode, `pageCss` is not used for SFC styles; component `<style>`
+blocks are compiled by `rspack-vue-loader` (or the `vue-loader` fallback). During
+production builds they are extracted into the site stylesheet
 (`batfish-styles`) so server-rendered markup is styled before JavaScript loads and when
 JavaScript is disabled; development builds inject them through the browser bundle and the
 dev server refreshes the page after style edits. Shared global styles can still live in
@@ -206,6 +208,13 @@ elsewhere, effects re-run after a refresh, and modules that export
 non-component values can trigger a broader boundary refresh. Without these
 optional packages, React HMR still updates without a full page reload but may
 remount edited components and reset their state.
+
+In Vue development builds, template and style edits update the component in place
+with `rspack-vue-loader`, preserving local component state and DOM node identity.
+Editing a component's script follows Vue's standard hot-reload semantics: that
+component is reloaded and its local state resets. Projects that still install only
+`vue-loader` continue to work, but template edits there may remount the component and
+reset its state until they switch to `rspack-vue-loader`.
 
 When a client-side navigation removes the previously focused link, the Vue runtime moves
 focus to `#main-content`, or to the page's `main` / `[role="main"]` landmark, without
@@ -246,8 +255,8 @@ blocks from `.vue` components are also extracted into the site stylesheet, so
 server-rendered islands are styled before hydration and when JavaScript is disabled. On
 the client, `VueIsland` hydrates the server-rendered markup and syncs subsequent React
 prop updates into the mounted Vue component without remounting it. Install `vue`,
-`@vue/server-renderer`, `vue-loader`, `@vue/compiler-sfc`, `vue-style-loader`, and
-`css-loader` in the project.
+`@vue/server-renderer`, `rspack-vue-loader` (or legacy `vue-loader`),
+`@vue/compiler-sfc`, `vue-style-loader`, and `css-loader` in the project.
 
 ### styles
 

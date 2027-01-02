@@ -21,7 +21,7 @@
     "@vue/compiler-sfc": "^3.5.0",
     "css-loader": "^7.1.2",
     "markdown-it": "^14.5.0",
-    "vue-loader": "^17.4.0",
+    "rspack-vue-loader": "^17.7.3",
     "vue-style-loader": "^4.1.3"
   }
 }

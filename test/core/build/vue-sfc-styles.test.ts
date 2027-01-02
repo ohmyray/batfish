@@ -1,5 +1,5 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import compileStylesheets from '../../../packages/core/src/build/css/compile-stylesheets';
@@ -84,7 +84,7 @@ import Counter from '../components/counter.vue';
     expect(css).toContain('.global');
     expect(css).toContain('.page');
     expect(css).toMatch(/\.counter\[data-v-[0-9a-f]{8}\]/);
-    // The scoped selector must use vue-loader's component id.
+    // The scoped selector must use rspack-vue-loader's sha256 component id.
     const source = fs.readFileSync(
       path.join(root, 'src/components/counter.vue'),
       'utf8'
@@ -94,9 +94,11 @@ import Counter from '../components/counter.vue';
         .relative(process.cwd(), path.join(root, 'src/components/counter.vue'))
         .replace(/^(\.\.[/\\])+/, '')
     );
-    const hash = createRequireFromVueLoader()('hash-sum')(
-      `${relative}\n${source.replace(/\r\n/g, '\n')}`
-    );
+    const hash = crypto
+      .createHash('sha256')
+      .update(`${relative}\n${source.replace(/\r\n/g, '\n')}`)
+      .digest('hex')
+      .substring(0, 8);
     expect(css).toContain(`.counter[data-v-${hash}]`);
   });
 
@@ -114,8 +116,3 @@ import Counter from '../components/counter.vue';
     expect(await compileStylesheets(devConfig)).toBeUndefined();
   });
 });
-
-function createRequireFromVueLoader() {
-  const requireFromHere = createRequire(import.meta.url);
-  return createRequire(requireFromHere.resolve('vue-loader'));
-}

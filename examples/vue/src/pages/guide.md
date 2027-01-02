@@ -9,7 +9,7 @@ When `framework: 'vue'` is enabled, Batfish compiles every page into a Vue route
 
 1. Markdown files are converted into Vue components by a Markdown loader, and wrapped
    with the component configured in `markdown.wrapper`.
-2. `.vue` files under `src/pages` are compiled with `vue-loader` and exposed as
+2. `.vue` files under `src/pages` are compiled with `rspack-vue-loader` and exposed as
    first-class routes.
 3. The static build renders each route with `@vue/server-renderer` and writes HTML
    files into `_batfish_site/`.
