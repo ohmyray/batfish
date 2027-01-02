@@ -193,8 +193,8 @@ is installed. In Vue mode, `pageCss` is not used for SFC styles; component `<sty
 blocks are compiled by `rspack-vue-loader` (or the `vue-loader` fallback). During
 production builds they are extracted into the site stylesheet
 (`batfish-styles`) so server-rendered markup is styled before JavaScript loads and when
-JavaScript is disabled; development builds inject them through the browser bundle and the
-dev server refreshes the page after style edits. Shared global styles can still live in
+JavaScript is disabled; development builds inject them through the browser bundle, and
+editing component styles updates them in place. Shared global styles can still live in
 `styles` files such as `src/styles.css`.
 Refer to the generated Vue template README for details.
 
@@ -215,6 +215,12 @@ Editing a component's script follows Vue's standard hot-reload semantics: that
 component is reloaded and its local state resets. Projects that still install only
 `vue-loader` continue to work, but template edits there may remount the component and
 reset its state until they switch to `rspack-vue-loader`.
+
+`batfish start` uses Rspack's Rust native file watcher (`experiments.nativeWatcher`)
+for development client builds to keep edit-to-update latency low. If the native
+watcher needs to be disabled for an unusual filesystem setup, set
+`config.experiments.nativeWatcher = false` in `webpack.clientTransform`; production
+builds are unaffected.
 
 When a client-side navigation removes the previously focused link, the Vue runtime moves
 focus to `#main-content`, or to the page's `main` / `[role="main"]` landmark, without

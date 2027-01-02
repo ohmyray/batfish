@@ -252,6 +252,13 @@ function createWebpackConfigClient(
       }
     };
     if (isDevServer) {
+      // Use Rspack's Rust file watcher in development for lower edit-to-HMR
+      // latency and fewer unnecessary filesystem events. This stays scoped to
+      // the dev server so production builds and custom pipelines are unaffected.
+      clientConfig.experiments = {
+        ...(clientConfig.experiments || {}),
+        nativeWatcher: true
+      };
       // Compile only the app shell up front. Page chunks and other dynamic
       // imports are built on demand when the browser requests them, and
       // delivered through the HMR runtime once ready.

@@ -135,8 +135,8 @@ Vue 项目需要安装 `vue`、`@vue/server-renderer`、`rspack-vue-loader`、
 `rspack-vue-loader`（或回退的 `vue-loader`）编译。
 生产构建会将这些样式（包括 scoped 样式）提取到站点样式表（`batfish-styles`）中，
 因此服务端渲染的标记在 JavaScript 加载前以及禁用 JavaScript 时也能获得样式；
-开发构建仍由浏览器包注入，修改样式后由开发服务器刷新页面生效。共享的全局样式仍可
-放在 `src/styles.css` 等 `styles` 文件中。
+开发构建仍由浏览器包注入，修改组件样式会原地更新。共享的全局样式仍可放在
+`src/styles.css` 等 `styles` 文件中。
 
 开发模式下，当项目使用 React 16.9 及以上版本并安装了可选的
 `@rspack/plugin-react-refresh` 与 `react-refresh` 包时，`batfish start` 会启用
@@ -151,6 +151,11 @@ Vue 开发构建中，使用 `rspack-vue-loader` 时修改模板或样式会原�
 本地 state 与 DOM 节点；修改组件脚本则遵循 Vue 标准热更新语义，会重新加载该组件并
 重置其本地 state。只安装了旧版 `vue-loader` 的项目仍可继续构建，但模板热更新可能重新
 挂载组件并重置 state，建议迁移到 `rspack-vue-loader`。
+
+`batfish start` 的开发客户端构建会使用 Rspack 的 Rust 原生文件监听器
+（`experiments.nativeWatcher`），降低从编辑到页面更新的延迟。如果特殊文件系统环境
+需要关闭原生监听器，可在 `webpack.clientTransform` 中设置
+`config.experiments.nativeWatcher = false`；生产构建不受影响。
 
 客户端路由切换移除原先聚焦的链接后，Vue 运行时会把焦点移到 `#main-content`，或页面
 的 `main` / `[role="main"]` 地标，同时保持当前滚动位置。这样键盘用户会直接进入新页面，

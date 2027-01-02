@@ -129,6 +129,27 @@ describe('createWebpackConfigClient', () => {
     });
   });
 
+  test('enables the native watcher for development server builds only', async () => {
+    const devConfig = await mockcreateWebpackConfigClient(
+      createBatfishConfig(),
+      {
+        devServer: true
+      }
+    );
+    expect(devConfig.experiments.nativeWatcher).toBe(true);
+
+    const productionConfig = await mockcreateWebpackConfigClient(
+      createBatfishConfig({ production: true }),
+      { devServer: true }
+    );
+    expect(productionConfig.experiments).toBeUndefined();
+
+    const normalConfig = await mockcreateWebpackConfigClient(
+      createBatfishConfig()
+    );
+    expect(normalConfig.experiments).toBeUndefined();
+  });
+
   test('does not add React Fast Refresh to production or Vue builds', async () => {
     const productionConfig = await mockcreateWebpackConfigClient(
       createBatfishConfig({ production: true }),

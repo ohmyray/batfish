@@ -15,6 +15,11 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
 
 ## Decision
 
+- Use Rspack's native watcher (`experiments.nativeWatcher: true`) in the
+  development-server client configuration only, for lower edit-to-HMR latency
+  and fewer unnecessary filesystem events. Production and static builds keep
+  the default configuration, and projects can opt out through
+  `webpack.clientTransform`.
 - Enable Rspack's `HotModuleReplacementPlugin` in development and disable
   emitting errored compilations (`optimization.emitOnErrors: false`) so a syntax
   error keeps the last good UI and a subsequent fix can still be applied by
@@ -104,7 +109,8 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
 
 - Editing React or Vue pages, shared components, and CSS in `batfish start`
   applies in the browser without a full page load, and lazy compilation
-  defers compiling pages or imports that have not been requested yet.
+  defers compiling pages or imports that have not been requested yet. The dev
+  server uses Rspack's native Rust watcher to pick up edits.
 - Browser syntax errors preserve the last good page and show an error overlay
   with the failing file and code frame; after fixing the source the overlay
   clears automatically, HMR resumes, and a pending lazy navigation completes.
