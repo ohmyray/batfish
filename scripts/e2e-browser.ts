@@ -21,6 +21,11 @@ const fakeBrowserPath = path.join(
   process.platform === 'win32' ? 'fake-browser.cmd' : 'fake-browser.sh'
 );
 const browserLogPath = path.join(tempRoot, 'browser-urls.log');
+const fakeEditorPath = path.join(
+  tempRoot,
+  process.platform === 'win32' ? 'fake-editor.cmd' : 'fake-editor.sh'
+);
+const editorLogPath = path.join(tempRoot, 'editor-args.log');
 
 function readBrowserUrls(): string[] {
   if (!fs.existsSync(browserLogPath)) return [];
@@ -29,6 +34,11 @@ function readBrowserUrls(): string[] {
     .trim()
     .split(/\r?\n/)
     .filter(Boolean);
+}
+
+function readEditorArgs(): string {
+  if (!fs.existsSync(editorLogPath)) return '';
+  return fs.readFileSync(editorLogPath, 'utf8');
 }
 
 function findChrome(): string {
@@ -139,12 +149,21 @@ function writeProject() {
       fakeBrowserPath,
       '@echo off\r\necho(%~1>>"%~dp0browser-urls.log"\r\n'
     );
+    fs.writeFileSync(
+      fakeEditorPath,
+      '@echo off\r\necho(%*>>"%~dp0editor-args.log"\r\n'
+    );
   } else {
     fs.writeFileSync(
       fakeBrowserPath,
       '#!/bin/sh\nprintf \'%s\\n\' "$1" >> "$(dirname "$0")/browser-urls.log"\n'
     );
     fs.chmodSync(fakeBrowserPath, 0o755);
+    fs.writeFileSync(
+      fakeEditorPath,
+      '#!/bin/sh\nprintf \'%s\\n\' "$*" >> "$(dirname "$0")/editor-args.log"\n'
+    );
+    fs.chmodSync(fakeEditorPath, 0o755);
   }
   fs.writeFileSync(
     configPath,
@@ -856,7 +875,8 @@ async function main() {
         env: {
           ...process.env,
           FORCE_COLOR: '0',
-          BROWSER: fakeBrowserPath
+          BROWSER: fakeBrowserPath,
+          LAUNCH_EDITOR: fakeEditorPath
         },
         stdio: ['ignore', 'pipe', 'pipe']
       }
@@ -1076,7 +1096,8 @@ export default class Page extends React.Component {
         env: {
           ...process.env,
           FORCE_COLOR: '0',
-          BROWSER: fakeBrowserPath
+          BROWSER: fakeBrowserPath,
+          LAUNCH_EDITOR: fakeEditorPath
         },
         stdio: ['ignore', 'pipe', 'pipe']
       }
@@ -1345,6 +1366,17 @@ export default function RecoveryPage() {
       'route chunk compile error overlay',
       30000
     );
+    await refreshCdp.evaluate(
+      `document.querySelector('#batfish-dev-overlay .batfish-dev-error-file')?.click()`
+    );
+    await waitFor(
+      () =>
+        readEditorArgs().includes(
+          `${path.join(projectDirectory, 'src', 'pages', 'recovery.js')}:3:`
+        ),
+      'opening the compile error file in the configured editor',
+      10000
+    );
     await new Promise((resolve) => setTimeout(resolve, 700));
     await refreshCdp.waitFor(
       `location.pathname === '/e2e/refresh/' && document.querySelector('#refresh-label')?.textContent?.includes('E2E refresh updated') && window.__E2E_CHUNK_RECOVERY_MARKER__ === 'before-chunk-recovery'`,
@@ -1589,7 +1621,7 @@ export default function RecoveryPage() {
     );
 
     console.log(
-      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, --open browser launch once per CLI run, CSS live reload, imported stylesheet hot reload, static asset live refresh and reload fallback, stylesheet error overlay persistence and recovery, dev server restart reload, automatic config change restart reload, config fix recovery without rerunning the CLI, config dependency restart reload, route chunk recovery after compile fix, page HMR without full reload, React Fast Refresh state preservation, Vue template HMR state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
+      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, --open browser launch once per CLI run, CSS live reload, imported stylesheet hot reload, static asset live refresh and reload fallback, stylesheet error overlay persistence and recovery, dev server disconnect notice, dev server restart reload, automatic config change restart reload, config fix recovery without rerunning the CLI, config dependency restart reload, opening compile-error files in the editor, route chunk recovery after compile fix, page HMR without full reload, React Fast Refresh state preservation, Vue template HMR state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
     );
   } finally {
     try {

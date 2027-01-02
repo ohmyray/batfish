@@ -105,6 +105,19 @@ describe('dev HTML template', () => {
     expect(template).toContain('reloadForRoutes(data.routes);');
   });
 
+  test('lets compile error file paths open in the local editor', () => {
+    const template = readTemplate();
+    expect(template).toContain('var openEditorUrl = ');
+    expect(template).toContain("file.className = 'batfish-dev-error-file'");
+    expect(template).toContain("file.title = 'Open in editor'");
+    expect(template).toContain('function openErrorInEditor(error)');
+    expect(template).toContain('function inferEditorLocation(error)');
+    expect(template).toContain("method: 'POST'");
+    expect(template).toContain("'Content-Type': 'application/json'");
+    expect(template).toContain('var frame = /(?:^|\\n)\\s*>\\s*(\\d+)\\s*\\|/');
+    expect(template).toContain('var unicodeFrame = /╭─\\[(\\d+):(\\d+)\\]/');
+  });
+
   test('shows a reconnecting notice after the dev server disconnects', () => {
     const template = readTemplate();
     expect(template).toContain('function showDisconnectNotice()');

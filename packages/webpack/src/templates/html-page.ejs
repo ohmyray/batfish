@@ -56,6 +56,7 @@
         }
         var overlayId = 'batfish-dev-overlay';
         var overlayStyleId = 'batfish-dev-overlay-style';
+        var openEditorUrl = '<%= publicAssetsUrl %>_batfish/open-in-editor';
         function ensureOverlayStyle() {
           if (document.getElementById(overlayStyleId)) return;
           var style = document.createElement('style');
@@ -70,7 +71,9 @@
             '#batfish-dev-overlay .batfish-dev-error-body { padding: 4px 20px; }',
             '#batfish-dev-overlay .batfish-dev-error-entry { padding: 14px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }',
             '#batfish-dev-overlay .batfish-dev-error-entry:last-child { border-bottom: 0; }',
-            '#batfish-dev-overlay .batfish-dev-error-file { margin: 0 0 8px; color: #93c5fd; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; word-break: break-all; }',
+            '#batfish-dev-overlay .batfish-dev-error-file { display: inline-block; margin: 0 0 8px; padding: 2px 6px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: #93c5fd; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; text-align: left; word-break: break-all; cursor: pointer; }',
+            '#batfish-dev-overlay .batfish-dev-error-file:hover { border-color: rgba(147, 197, 253, 0.35); background: rgba(147, 197, 253, 0.08); text-decoration: underline; }',
+            '#batfish-dev-overlay .batfish-dev-error-file:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }',
             '#batfish-dev-overlay .batfish-dev-error-message { margin: 0; padding: 14px 16px; overflow-x: auto; border-radius: 8px; background: rgba(255, 255, 255, 0.04); color: #f3f4f6; font: 12.5px/1.55 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; white-space: pre; overflow-wrap: normal; }',
             '#batfish-dev-overlay .batfish-dev-error-footer { padding: 14px 20px 18px; color: #94a3b8; font-size: 12.5px; }',
             '@media (max-width: 640px) { #batfish-dev-overlay { padding: 16px 12px 28px; } #batfish-dev-overlay .batfish-dev-error-panel { margin-top: 2vh; } #batfish-dev-overlay .batfish-dev-error-header { padding: 14px; } #batfish-dev-overlay .batfish-dev-error-body { padding: 2px 14px; } #batfish-dev-overlay .batfish-dev-error-message { padding: 12px; font-size: 12px; } #batfish-dev-overlay .batfish-dev-error-footer { padding: 12px 14px 14px; } }',
@@ -96,6 +99,81 @@
           var existing = document.getElementById(overlayId);
           if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
           notifyDevOverlay(false);
+        }
+        function inferEditorLocation(error) {
+          var message = String((error && error.message) || '');
+          var location = {};
+          if (typeof error.line === 'number' && error.line > 0) {
+            location.line = error.line;
+          }
+          if (typeof error.column === 'number' && error.column > 0) {
+            location.column = error.column;
+          }
+          if (!location.line) {
+            var unicodeFrame = /╭─\[(\d+):(\d+)\]/.exec(message);
+            if (unicodeFrame) {
+              location.line = parseInt(unicodeFrame[1], 10);
+              if (!location.column) {
+                location.column = parseInt(unicodeFrame[2], 10);
+              }
+            }
+          }
+          if (!location.line) {
+            var frame = /(?:^|\n)\s*>\s*(\d+)\s*\|/.exec(message);
+            if (frame) {
+              location.line = parseInt(frame[1], 10);
+            }
+          }
+          if (!location.line) {
+            var styleLocation = /^(\d+):(\d+):/.exec(message);
+            if (styleLocation) {
+              location.line = parseInt(styleLocation[1], 10);
+              if (!location.column) {
+                location.column = parseInt(styleLocation[2], 10);
+              }
+            }
+          }
+          return location;
+        }
+        function openErrorInEditor(error) {
+          if (!error || !error.file) return;
+          var location = inferEditorLocation(error);
+          var body = { file: String(error.file) };
+          if (location.line) body.line = location.line;
+          if (location.column) body.column = location.column;
+          try {
+            fetch(openEditorUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body)
+            })
+              .then(function (response) {
+                return response
+                  .json()
+                  .catch(function () {
+                    return {};
+                  })
+                  .then(function (data) {
+                    if (!response.ok || !data || data.ok !== true) {
+                      console.warn(
+                        '[Batfish] Could not open the file in your editor.',
+                        (data && data.error) || response.status
+                      );
+                    }
+                  });
+              })
+              .catch(function (requestError) {
+                console.warn(
+                  '[Batfish] Could not open the file in your editor.',
+                  requestError
+                );
+              });
+          } catch (requestError) {
+            console.warn(
+              '[Batfish] Could not open the file in your editor.',
+              requestError
+            );
+          }
         }
         function showDevError(data) {
           var errors = data && Array.isArray(data.errors) ? data.errors : [];
@@ -134,9 +212,20 @@
             var entry = document.createElement('div');
             entry.className = 'batfish-dev-error-entry';
             if (error.file) {
-              var file = document.createElement('p');
+              var file = document.createElement('button');
+              file.type = 'button';
               file.className = 'batfish-dev-error-file';
               file.textContent = String(error.file);
+              file.title = 'Open in editor';
+              file.setAttribute(
+                'aria-label',
+                'Open ' + String(error.file) + ' in editor'
+              );
+              (function (errorEntry) {
+                file.addEventListener('click', function () {
+                  openErrorInEditor(errorEntry);
+                });
+              })(error);
               entry.appendChild(file);
             }
             var message = document.createElement('pre');
@@ -148,7 +237,7 @@
           panel.appendChild(body);
           var footer = document.createElement('div');
           footer.className = 'batfish-dev-error-footer';
-          footer.textContent = 'Fix the error and save. Batfish will clear this overlay and resume HMR automatically.';
+          footer.textContent = 'Fix the error and save. Batfish will clear this overlay and resume HMR automatically. Click a file path to open it in your editor.';
           panel.appendChild(footer);
           overlay.appendChild(panel);
           try {

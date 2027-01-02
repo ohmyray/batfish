@@ -11,8 +11,10 @@ import connect from 'connect';
 import serveStatic from 'serve-static';
 import startMiddleware from './middleware/start-middleware';
 import joinUrlParts from '../shared/utils/join-url-parts';
+import { handleOpenInEditorRequest } from './open-in-editor';
 
 const LIVE_RELOAD_PATH = '_batfish/live-reload';
+const OPEN_IN_EDITOR_PATH = '_batfish/open-in-editor';
 const HEARTBEAT_INTERVAL = 15000;
 
 type OverlayReloadEvent = Extract<BatfishReloadEvent, { type: 'overlay' }>;
@@ -35,6 +37,14 @@ export default function startServer(
       batfishConfig.assetsDir.replace(/^\/+|\/+$/g, ''),
       LIVE_RELOAD_PATH
     ).replace(/\/+/g, '/');
+    const openInEditorPath = joinUrlParts(
+      '/',
+      batfishConfig.base.replace(/^\/+|\/+$/g, ''),
+      batfishConfig.assetsDir.replace(/^\/+|\/+$/g, ''),
+      OPEN_IN_EDITOR_PATH
+    ).replace(/\/+/g, '/');
+    const projectDirectory =
+      (batfishConfig as any).projectDirectory || process.cwd();
     const clients = new Set<http.ServerResponse>();
     // Identify this server process so a page that reconnects after a dev-server
     // restart can tell it is talking to a new instance and reload fresh HTML.
@@ -82,6 +92,28 @@ export default function startServer(
         next: () => void
       ) => {
         const pathname = (req.url || '/').split('?')[0];
+        if (pathname === openInEditorPath) {
+          handleOpenInEditorRequest(req, res, projectDirectory).catch(
+            (error: unknown) => {
+              if (res.writableEnded) return;
+              if (!res.headersSent) {
+                res.writeHead(500, {
+                  'Content-Type': 'application/json; charset=utf-8'
+                });
+              }
+              res.end(
+                JSON.stringify({
+                  ok: false,
+                  error:
+                    error instanceof Error
+                      ? error.message
+                      : 'Open in editor failed'
+                })
+              );
+            }
+          );
+          return;
+        }
         if (pathname !== liveReloadPath) {
           next();
           return;

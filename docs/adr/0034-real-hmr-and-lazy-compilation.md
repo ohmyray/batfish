@@ -237,6 +237,15 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
   `--open`, the default browser opens the actual local URL (including the
   configured base path and auto-selected port) once per `batfish start`
   invocation; later config restarts reuse the already-open tab and reload it.
+- Compile and stylesheet error file paths in the development overlay are
+  buttons that ask the dev server to open the file in the local editor at the
+  reported line/column (including Rspack's `╭─[line:column]` code frames and
+  PostCSS locations). The server only accepts existing files resolved inside
+  the project directory, and the launcher prefers `LAUNCH_EDITOR` (including
+  `{file}`/`{line}`/`{column}` templates), then editor hints from
+  `VSCODE_IPC_HOOK_CLI`/`CURSOR_TRACE_ID`/`TERM_PROGRAM`, then common CLI
+  editors (`code`, `cursor`, `code-insiders`, `windsurf`, `codium`, `subl`,
+  `zed`), wrapping Windows `.cmd` shims through `cmd.exe`.
 - When the live-reload stream cannot reconnect for 1.5 seconds, the page
   shows a lightweight "Development server disconnected" overlay explaining
   that it will reload automatically once the server is back. This covers
