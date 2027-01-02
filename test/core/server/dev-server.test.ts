@@ -168,6 +168,89 @@ describe('development server', () => {
       server.exit();
     }
   });
+
+  test('reloads reconnecting SSE clients that missed events', async () => {
+    const server = await createServer();
+    type Stream = {
+      received: string;
+      response?: http.IncomingMessage;
+      request?: http.ClientRequest;
+    };
+    const openStream = (
+      suffix = '',
+      headers: Record<string, string> = {}
+    ): Stream => {
+      const stream: Stream = { received: '' };
+      stream.request = http.get(
+        `http://127.0.0.1:${server.port}/site/assets/_batfish/live-reload${suffix}`,
+        { headers },
+        (res) => {
+          stream.response = res;
+          res.setEncoding('utf8');
+          res.on('data', (chunk: string) => {
+            stream.received += chunk;
+          });
+        }
+      );
+      return stream;
+    };
+    const closeStream = (stream: Stream) => {
+      stream.response?.destroy();
+      stream.request?.destroy();
+    };
+    const streams: Stream[] = [];
+    try {
+      const first = openStream();
+      streams.push(first);
+      await waitFor(() => first.received.includes('retry: 500'));
+      server.markReady?.();
+      await waitFor(() => first.received.includes('event: server'));
+      expect(first.received).toContain('\nid: 0\n\n');
+      server.reload({ type: 'css', path: 'batfish-styles.css' });
+      await waitFor(() => first.received.includes('event: css'));
+      expect(first.received).toContain(
+        'data: {"type":"css","path":"batfish-styles.css"}\nid: 1\n\n'
+      );
+      closeStream(first);
+
+      // Nobody is connected for this update, so reconnects that last saw
+      // event 1 must catch up with a reload.
+      server.reload({ type: 'hmr', hash: 'missed-update' });
+      const headerReconnect = openStream('', { 'Last-Event-ID': '1' });
+      streams.push(headerReconnect);
+      await waitFor(() => headerReconnect.received.includes('event: reload'));
+      expect(headerReconnect.received).toContain(
+        'event: reload\ndata: {"type":"reload"}\nid: 2\n\n'
+      );
+      expect(headerReconnect.received).not.toContain('missed-update');
+
+      const queryReconnect = openStream('?since=1');
+      streams.push(queryReconnect);
+      await waitFor(() => queryReconnect.received.includes('event: reload'));
+      expect(queryReconnect.received).toContain(
+        'event: reload\ndata: {"type":"reload"}\nid: 2\n\n'
+      );
+
+      const upToDateQuery = openStream('?since=2');
+      streams.push(upToDateQuery);
+      await waitFor(() => upToDateQuery.received.includes('event: server'));
+      const upToDateHeader = openStream('?since=0', {
+        'Last-Event-ID': '2'
+      });
+      streams.push(upToDateHeader);
+      await waitFor(() => upToDateHeader.received.includes('event: server'));
+      const freshClient = openStream();
+      streams.push(freshClient);
+      await waitFor(() => freshClient.received.includes('event: server'));
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(upToDateQuery.received).not.toContain('event: reload');
+      expect(upToDateHeader.received).not.toContain('event: reload');
+      expect(freshClient.received).not.toContain('event: reload');
+    } finally {
+      streams.forEach(closeStream);
+      server.exit();
+    }
+  });
 });
 
 describe('development server middleware and HMR events', () => {

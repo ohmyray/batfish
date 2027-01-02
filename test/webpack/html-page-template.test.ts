@@ -30,6 +30,21 @@ describe('dev HTML template', () => {
     expect(template).toContain('window.location.reload();');
   });
 
+  test('resumes the live reload stream with the last seen event id', () => {
+    const template = readTemplate();
+    expect(template).toContain("var lastEventId = '';");
+    expect(template).toContain('function rememberEventId(event)');
+    expect(template).toContain(
+      "reloadUrl += '?since=' + encodeURIComponent(lastEventId)"
+    );
+    expect(template).toContain(
+      "source.addEventListener('hmr', function (event) {\n            rememberEventId(event);"
+    );
+    expect(template).toContain(
+      "source.addEventListener('server', function (event) {\n            clearDisconnectNotice();\n            rememberEventId(event);"
+    );
+  });
+
   test('marks the default viewport meta so Vue head updates replace it', () => {
     const template = readTemplate();
     expect(template).toContain(

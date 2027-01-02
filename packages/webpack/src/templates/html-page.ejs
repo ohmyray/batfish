@@ -459,8 +459,15 @@
         if (!window.EventSource) return;
         var source = null;
         var knownServerInstance = null;
+        var lastEventId = '';
         var assetBasePath = '<%= basePath %>';
         var assetRefreshVersion = 0;
+
+        function rememberEventId(event) {
+          if (event && typeof event.lastEventId === 'string' && event.lastEventId) {
+            lastEventId = event.lastEventId;
+          }
+        }
 
         function normaliseAssetPath(value) {
           return String(value || '')
@@ -640,7 +647,11 @@
         }
         function connect() {
           if (source) return;
-          source = new EventSource('<%= publicAssetsUrl %>_batfish/live-reload');
+          var reloadUrl = '<%= publicAssetsUrl %>_batfish/live-reload';
+          if (lastEventId) {
+            reloadUrl += '?since=' + encodeURIComponent(lastEventId);
+          }
+          source = new EventSource(reloadUrl);
           source.addEventListener('open', function () {
             clearDisconnectNotice();
           });
@@ -659,6 +670,7 @@
           });
           source.addEventListener('server', function (event) {
             clearDisconnectNotice();
+            rememberEventId(event);
             var data = {};
             try {
               data = JSON.parse((event && event.data) || '{}') || {};
@@ -672,7 +684,8 @@
             }
             knownServerInstance = instanceId;
           });
-          source.addEventListener('css', function () {
+          source.addEventListener('css', function (event) {
+            rememberEventId(event);
             var links = document.querySelectorAll(
               'link[rel="stylesheet"][data-batfish-stylesheet]'
             );
@@ -703,6 +716,7 @@
             window.location.reload();
           };
           source.addEventListener('overlay', function (event) {
+            rememberEventId(event);
             var data = {};
             try {
               data = JSON.parse((event && event.data) || '{}') || {};
@@ -710,6 +724,7 @@
             showDevError(data);
           });
           source.addEventListener('reload', function (event) {
+            rememberEventId(event);
             var data = {};
             try {
               data = JSON.parse((event && event.data) || '{}') || {};
@@ -717,6 +732,7 @@
             reloadForRoutes(data.routes);
           });
           source.addEventListener('asset', function (event) {
+            rememberEventId(event);
             var data = {};
             try {
               data = JSON.parse((event && event.data) || '{}') || {};
@@ -731,6 +747,7 @@
             reloadForRoutes();
           });
           source.addEventListener('hmr', function (event) {
+            rememberEventId(event);
             var data = {};
             try {
               data = JSON.parse((event && event.data) || '{}') || {};

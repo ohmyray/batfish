@@ -1081,6 +1081,41 @@ export default class Page extends React.Component {
       30000
     );
 
+    // 4b-2. An update compiled while a page is offline must not be missed:
+    // when SSE reconnects and resumes after the page's last event id, the
+    // server tells the stale page to reload and pick up the new output.
+    await refreshCdp.send('Network.enable');
+    await refreshCdp.evaluate(
+      `window.__E2E_RECONNECT_MARKER__ = 'before-reconnect'`
+    );
+    await refreshCdp.send('Network.emulateNetworkConditions', {
+      offline: true,
+      latency: 0,
+      downloadThroughput: 0,
+      uploadThroughput: 0
+    });
+    try {
+      fs.writeFileSync(
+        refreshPagePath,
+        fs
+          .readFileSync(refreshPagePath, 'utf8')
+          .replace('E2E refresh updated', 'E2E refresh updated offline')
+      );
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+    } finally {
+      await refreshCdp.send('Network.emulateNetworkConditions', {
+        offline: false,
+        latency: 0,
+        downloadThroughput: -1,
+        uploadThroughput: -1
+      });
+    }
+    await refreshCdp.waitFor(
+      `document.querySelector('#refresh-label')?.textContent?.includes('E2E refresh updated offline') && window.__E2E_RECONNECT_MARKER__ === undefined && window.__E2E_REFRESH_MARKER__ === undefined`,
+      'reload after catching up on updates missed while offline',
+      30000
+    );
+
     // 4c. A running dev server will reload open pages when it reconnects to a
     // new server instance, so pages pick up fresh HTML and module output after
     // a restart instead of holding stale HMR and overlay state.
@@ -1684,7 +1719,7 @@ export default function RecoveryPage() {
     );
 
     console.log(
-      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, --open browser launch once per CLI run and after a base change, CSS live reload, imported stylesheet hot reload, static asset live refresh and reload fallback, stylesheet error overlay persistence and recovery, dev server disconnect notice, dev server restart reload, automatic config change restart reload, config fix recovery without rerunning the CLI, config dependency restart reload, opening compile-error files in the editor, route chunk recovery after compile fix, runtime error overlay, page HMR without full reload, React Fast Refresh state preservation, Vue template HMR state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
+      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, --open browser launch once per CLI run and after a base change, CSS live reload, imported stylesheet hot reload, static asset live refresh and reload fallback, stylesheet error overlay persistence and recovery, dev server disconnect notice, dev server restart reload, automatic config change restart reload, config fix recovery without rerunning the CLI, config dependency restart reload, opening compile-error files in the editor, route chunk recovery after compile fix, runtime error overlay, page HMR without full reload, React Fast Refresh state preservation, reload after catching up on updates missed while offline, Vue template HMR state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
     );
   } finally {
     try {

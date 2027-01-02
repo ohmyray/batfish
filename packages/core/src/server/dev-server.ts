@@ -19,8 +19,23 @@ const HEARTBEAT_INTERVAL = 15000;
 
 type OverlayReloadEvent = Extract<BatfishReloadEvent, { type: 'overlay' }>;
 
-function formatReloadEvent(event: BatfishReloadEvent): string {
-  return `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`;
+function formatEventFrame(
+  event: BatfishReloadEvent | { type: 'server'; instanceId: string },
+  id: number
+): string {
+  const payload =
+    event.type === 'server' ? { instanceId: event.instanceId } : event;
+  return `event: ${event.type}\ndata: ${JSON.stringify(
+    payload
+  )}\nid: ${id}\n\n`;
+}
+
+function parseEventId(value: unknown): number | undefined {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  if (!/^\d+$/.test(trimmed)) return undefined;
+  const parsed = Number(trimmed);
+  return Number.isSafeInteger(parsed) ? parsed : undefined;
 }
 
 // Serve the static output directory with a tiny Server-Sent Events endpoint
@@ -49,9 +64,7 @@ export default function startServer(
     // Identify this server process so a page that reconnects after a dev-server
     // restart can tell it is talking to a new instance and reload fresh HTML.
     const serverInstanceId = randomUUID();
-    const serverEvent = `event: server\ndata: ${JSON.stringify({
-      instanceId: serverInstanceId
-    })}\n\n`;
+    let eventSequence = 0;
     let ready = false;
     // Overlay events are stateful: remember the latest one so a freshly loaded
     // page or reconnected SSE client immediately sees active compile/style
@@ -126,11 +139,37 @@ export default function startServer(
         });
         res.write('retry: 500\n\n');
         clients.add(res);
+        const queryIndex = (req.url || '').indexOf('?');
+        const querySince =
+          queryIndex === -1
+            ? undefined
+            : parseEventId(
+                new URLSearchParams((req.url || '').slice(queryIndex + 1)).get(
+                  'since'
+                )
+              );
+        const headerSince = parseEventId(req.headers['last-event-id']);
+        const lastSeenId =
+          querySince === undefined
+            ? headerSince
+            : headerSince === undefined
+            ? querySince
+            : Math.max(headerSince, querySince);
         if (ready) {
-          res.write(serverEvent);
+          res.write(
+            formatEventFrame(
+              { type: 'server', instanceId: serverInstanceId },
+              eventSequence
+            )
+          );
         }
         if (lastOverlayEvent) {
-          res.write(formatReloadEvent(lastOverlayEvent));
+          res.write(formatEventFrame(lastOverlayEvent, eventSequence));
+        }
+        // If a page reconnects after missing a hot update or reload, a full
+        // reload is the only safe way to catch up with every emitted asset.
+        if (lastSeenId !== undefined && lastSeenId < eventSequence) {
+          res.write(formatEventFrame({ type: 'reload' }, eventSequence));
         }
         req.on('close', () => {
           clients.delete(res);
@@ -173,15 +212,20 @@ export default function startServer(
         markReady() {
           if (ready) return;
           ready = true;
+          const payload = formatEventFrame(
+            { type: 'server', instanceId: serverInstanceId },
+            eventSequence
+          );
           clients.forEach((client) => {
-            if (!client.writableEnded) client.write(serverEvent);
+            if (!client.writableEnded) client.write(payload);
           });
         },
         reload(event: BatfishReloadEvent) {
           if (event.type === 'overlay') {
             lastOverlayEvent = event;
           }
-          const payload = formatReloadEvent(event);
+          eventSequence += 1;
+          const payload = formatEventFrame(event, eventSequence);
           clients.forEach((client) => {
             if (!client.writableEnded) client.write(payload);
           });

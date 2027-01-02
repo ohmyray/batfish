@@ -222,6 +222,14 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
   editing a component script reloads that component and resets its state as
   Vue documents. Projects still on legacy `vue-loader` keep building, though
   template edits there may remount the component and reset state.
+- The live-reload SSE stream assigns monotonically increasing event ids to
+  server, overlay, and update events, and reconnecting pages supply the last
+  seen id either through the standard `Last-Event-ID` header or a `since` query
+  parameter when the page reconnects itself after a bfcache restore. If the
+  server has broadcast newer events while the page was disconnected, it sends a
+  reload event on reconnect so the page catches up with every emitted asset
+  instead of keeping a stale module graph. Fresh page loads and reconnects that
+  did not miss any events skip the reload.
 - Inline HTML fallback clients still reload when no HMR handler is present
   (`__batfishHmrHandler` missing) or when the server emits `reload`.
 - Restarting the dev server reloads pages that were already open once their
