@@ -166,7 +166,9 @@ describe('HMRBridge', () => {
       false
     );
     const reload = vi.fn();
-    hmr.attach({ port: 4321, reload, exit: vi.fn() });
+    const markReady = vi.fn();
+    hmr.attach({ port: 4321, reload, markReady, exit: vi.fn() });
+    expect(markReady).toHaveBeenCalledTimes(1);
     await hmr.handleCompilation(
       config,
       { name: 'after-attach', hash: 'hash-b' },
@@ -178,6 +180,44 @@ describe('HMRBridge', () => {
       hash: 'hash-b',
       routes: ['/guide/']
     });
+
+    await app.ctx.batfishPlugins.dispose(descriptor.id);
+    await app.dispose();
+  });
+
+  test('marks the dev server ready after the first successful compilation', async () => {
+    const { app, hmr, descriptor } = await mountHmr();
+    const config = app.ctx.batfishConfig.config;
+    const markReady = vi.fn();
+    hmr.attach({
+      port: 4321,
+      reload: vi.fn(),
+      markReady,
+      exit: vi.fn()
+    });
+    expect(markReady).not.toHaveBeenCalled();
+
+    hmr.handleCompilationError(config, {
+      toJson: () => ({ errors: [] })
+    });
+    expect(markReady).not.toHaveBeenCalled();
+
+    mockReadDevReloadState.mockResolvedValue({
+      routeSignature: 'same-routes'
+    });
+    await hmr.handleCompilation(
+      config,
+      { name: 'first', hash: 'hash-a' },
+      false
+    );
+    expect(markReady).toHaveBeenCalledTimes(1);
+
+    await hmr.handleCompilation(
+      config,
+      { name: 'second', hash: 'hash-b' },
+      false
+    );
+    expect(markReady).toHaveBeenCalledTimes(1);
 
     await app.ctx.batfishPlugins.dispose(descriptor.id);
     await app.dispose();

@@ -54,6 +54,8 @@ export default class HMRBridge extends Service implements BatfishHmrContract {
   private visibleCompileErrors: BatfishDevCompileError[] = [];
   private styleErrors: BatfishDevCompileError[] = [];
   private lastOverlayErrors: BatfishDevCompileError[] = [];
+  private compilationSettled = false;
+  private readyServer: BatfishDevServer | undefined;
 
   constructor(ctx: Context) {
     super(ctx, 'batfishHmr');
@@ -75,6 +77,8 @@ export default class HMRBridge extends Service implements BatfishHmrContract {
         this.visibleCompileErrors = [];
         this.styleErrors = [];
         this.lastOverlayErrors = [];
+        this.compilationSettled = false;
+        this.readyServer = undefined;
       };
     });
   }
@@ -88,6 +92,9 @@ export default class HMRBridge extends Service implements BatfishHmrContract {
     this.uninstallLazyMiddleware();
     this.server = server;
     this.installLazyMiddleware();
+    if (this.compilationSettled) {
+      this.markServerReady();
+    }
     return () => {
       if (this.server === server) {
         this.uninstallLazyMiddleware();
@@ -97,6 +104,9 @@ export default class HMRBridge extends Service implements BatfishHmrContract {
         this.visibleCompileErrors = [];
         this.styleErrors = [];
         this.lastOverlayErrors = [];
+        if (this.readyServer === server) {
+          this.readyServer = undefined;
+        }
       }
     };
   }
@@ -140,11 +150,26 @@ export default class HMRBridge extends Service implements BatfishHmrContract {
     this.serviceContext.emit('batfish/reload', event);
   }
 
+  private markServerReady(): void {
+    const server = this.server;
+    if (
+      !server ||
+      server === this.readyServer ||
+      typeof server.markReady !== 'function'
+    ) {
+      return;
+    }
+    this.readyServer = server;
+    server.markReady();
+  }
+
   handleCompilation(
     config: BatfishConfig,
     stats: any,
     shouldNotify: boolean
   ): Promise<void> {
+    this.compilationSettled = true;
+    this.markServerReady();
     // A successful compilation supersedes any pending or visible compile
     // errors. Clear them before the queued HMR/reload event is emitted so the
     // browser removes the overlay and can apply the hot update immediately.

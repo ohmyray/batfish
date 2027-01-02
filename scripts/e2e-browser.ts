@@ -101,6 +101,17 @@ async function waitFor(
   );
 }
 
+async function stopChildProcess(
+  child: ReturnType<typeof spawn> | undefined
+): Promise<void> {
+  if (!child || child.exitCode !== null || child.signalCode !== null) return;
+  child.kill('SIGKILL');
+  await Promise.race([
+    new Promise<void>((resolve) => child.once('exit', () => resolve())),
+    new Promise<void>((resolve) => setTimeout(resolve, 1000))
+  ]);
+}
+
 function writeProject() {
   fs.rmSync(tempRoot, { recursive: true, force: true });
   fs.mkdirSync(path.join(projectDirectory, 'src', 'pages'), {
@@ -963,7 +974,52 @@ export default class Page extends React.Component {
       30000
     );
 
-    // 4c. Vue SFC template HMR preserves component state and DOM node
+    // 4c. A running dev server will reload open pages when it reconnects to a
+    // new server instance, so pages pick up fresh HTML and module output after
+    // a restart instead of holding stale HMR and overlay state.
+    await refreshCdp.evaluate(
+      `window.__E2E_RESTART_MARKER__ = 'before-restart'`
+    );
+    await stopChildProcess(devServer);
+    devServer = spawn(
+      process.execPath,
+      [cliBin, 'start', '-c', configPath, '-p', String(devPort)],
+      {
+        cwd: projectDirectory,
+        env: { ...process.env, FORCE_COLOR: '0' },
+        stdio: ['ignore', 'pipe', 'pipe']
+      }
+    );
+    devServer.stdout?.on('data', (chunk) => {
+      devLogs += String(chunk);
+    });
+    devServer.stderr?.on('data', (chunk) => {
+      devLogs += String(chunk);
+    });
+    await waitFor(
+      async () => {
+        try {
+          const response = await httpRequest(
+            `http://127.0.0.1:${devPort}/e2e/`
+          );
+          return (
+            response.status === 200 &&
+            response.body.includes('_batfish/live-reload')
+          );
+        } catch {
+          return false;
+        }
+      },
+      'restarted development server to serve HTML',
+      60000
+    );
+    await refreshCdp.waitFor(
+      `window.__E2E_RESTART_MARKER__ === undefined && document.querySelector('#refresh-label')?.textContent?.includes('E2E refresh updated')`,
+      'page reload after dev server restart',
+      30000
+    );
+
+    // 4d. Vue SFC template HMR preserves component state and DOM node
     // identity through rspack-vue-loader.
     const vueDevPort = await getFreePort();
     vueDevServer = spawn(
@@ -1187,7 +1243,7 @@ export default class Page extends React.Component {
     );
 
     console.log(
-      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, CSS live reload, stylesheet error overlay persistence and recovery, page HMR without full reload, React Fast Refresh state preservation, Vue template HMR state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
+      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, CSS live reload, stylesheet error overlay persistence and recovery, dev server restart reload, page HMR without full reload, React Fast Refresh state preservation, Vue template HMR state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
     );
   } finally {
     try {
@@ -1196,18 +1252,9 @@ export default class Page extends React.Component {
       refreshCdp?.close();
       vueHmrCdp?.close();
     } catch {}
-    const stopChild = async (child: ReturnType<typeof spawn> | undefined) => {
-      if (!child || child.exitCode !== null || child.signalCode !== null)
-        return;
-      child.kill('SIGKILL');
-      await Promise.race([
-        new Promise<void>((resolve) => child.once('exit', () => resolve())),
-        new Promise<void>((resolve) => setTimeout(resolve, 1000))
-      ]);
-    };
-    await stopChild(chrome);
-    await stopChild(devServer);
-    await stopChild(vueDevServer);
+    await stopChildProcess(chrome);
+    await stopChildProcess(devServer);
+    await stopChildProcess(vueDevServer);
     const closeHttpServer = async (server: http.Server | undefined) => {
       if (!server || !server.listening) return;
       await new Promise<void>((resolve) => server.close(() => resolve()));

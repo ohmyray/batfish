@@ -6,6 +6,7 @@ import type {
 export type { BatfishDevServer } from '@israyyo/batfish-types';
 
 import http from 'http';
+import { randomUUID } from 'node:crypto';
 import connect from 'connect';
 import serveStatic from 'serve-static';
 import startMiddleware from './middleware/start-middleware';
@@ -35,6 +36,13 @@ export default function startServer(
       LIVE_RELOAD_PATH
     ).replace(/\/+/g, '/');
     const clients = new Set<http.ServerResponse>();
+    // Identify this server process so a page that reconnects after a dev-server
+    // restart can tell it is talking to a new instance and reload fresh HTML.
+    const serverInstanceId = randomUUID();
+    const serverEvent = `event: server\ndata: ${JSON.stringify({
+      instanceId: serverInstanceId
+    })}\n\n`;
+    let ready = false;
     // Overlay events are stateful: remember the latest one so a freshly loaded
     // page or reconnected SSE client immediately sees active compile/style
     // errors (or clears a stale overlay after the error was fixed).
@@ -86,6 +94,9 @@ export default function startServer(
         });
         res.write('retry: 500\n\n');
         clients.add(res);
+        if (ready) {
+          res.write(serverEvent);
+        }
         if (lastOverlayEvent) {
           res.write(formatReloadEvent(lastOverlayEvent));
         }
@@ -127,6 +138,13 @@ export default function startServer(
         typeof address === 'object' && address ? address.port : actualPort;
       resolve({
         port,
+        markReady() {
+          if (ready) return;
+          ready = true;
+          clients.forEach((client) => {
+            if (!client.writableEnded) client.write(serverEvent);
+          });
+        },
         reload(event: BatfishReloadEvent) {
           if (event.type === 'overlay') {
             lastOverlayEvent = event;

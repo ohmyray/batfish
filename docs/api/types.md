@@ -357,6 +357,7 @@ Handle for the lightweight development server with live reload.
 | --- | --- | --- |
 | `port` | `number` |  |
 | `reload` | `reload(event: BatfishReloadEvent): void` |  |
+| `markReady?` | `markReady?(): void` | Mark the initial successful compilation as settled so reconnecting browser pages can safely reload against emitted assets and HTML. |
 | `use?` | `use?(middleware: BatfishDevServerMiddleware): (() => void) \| void` | Register middleware ahead of the built-in static handlers. |
 | `exit` | `exit(): void` |  |
 

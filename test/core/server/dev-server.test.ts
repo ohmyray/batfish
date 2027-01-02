@@ -73,6 +73,45 @@ describe('development server', () => {
     }
   });
 
+  test('assigns a fresh instance id when the development server restarts', async () => {
+    const readInstanceId = (port: number) =>
+      new Promise<string>((resolve, reject) => {
+        const request = http.get(
+          `http://127.0.0.1:${port}/site/assets/_batfish/live-reload`,
+          (res) => {
+            let received = '';
+            res.setEncoding('utf8');
+            res.on('data', (chunk: string) => {
+              received += chunk;
+              const match = received.match(/event: server\ndata: ([^\n]+)/);
+              if (!match) return;
+              res.destroy();
+              request.destroy();
+              resolve(JSON.parse(match[1]).instanceId);
+            });
+          }
+        );
+        request.on('error', (error) => {
+          if (error.message.includes('aborted')) return;
+          reject(error);
+        });
+      });
+    const firstServer = await createServer();
+    const secondServer = await createServer();
+    try {
+      firstServer.markReady?.();
+      secondServer.markReady?.();
+      const [firstId, secondId] = await Promise.all([
+        readInstanceId(firstServer.port),
+        readInstanceId(secondServer.port)
+      ]);
+      expect(firstId).not.toBe(secondId);
+    } finally {
+      firstServer.exit();
+      secondServer.exit();
+    }
+  });
+
   test('streams reload events over Server-Sent Events', async () => {
     const server = await createServer();
     let received = '';
@@ -91,6 +130,13 @@ describe('development server', () => {
       await waitFor(() => received.includes('retry: 500'));
       expect(response?.statusCode).toBe(200);
       expect(response?.headers['content-type']).toContain('text/event-stream');
+      expect(received).not.toContain('event: server');
+      server.markReady?.();
+      await waitFor(() => received.includes('event: server'));
+      const serverFrame = received.match(/event: server\ndata: ([^\n]+)/);
+      expect(serverFrame).not.toBeNull();
+      expect(typeof JSON.parse(serverFrame![1]).instanceId).toBe('string');
+      expect(JSON.parse(serverFrame![1]).instanceId.length).toBeGreaterThan(0);
 
       server.reload({ type: 'css', path: 'batfish-styles.css' });
       await waitFor(() => received.includes('event: css'));
@@ -208,6 +254,11 @@ describe('development server middleware and HMR events', () => {
       const first = openStream();
       streams.push(first);
       await waitFor(() => first.received.includes('retry: 500'));
+      server.markReady?.();
+      await waitFor(() => first.received.includes('event: server'));
+      const firstInstance = first.received.match(
+        /event: server\ndata: ([^\n]+)/
+      )![1];
 
       server.reload({
         type: 'overlay',
@@ -217,7 +268,14 @@ describe('development server middleware and HMR events', () => {
 
       const second = openStream();
       streams.push(second);
-      await waitFor(() => second.received.includes('Unclosed block'));
+      await waitFor(
+        () =>
+          second.received.includes('event: server') &&
+          second.received.includes('Unclosed block')
+      );
+      expect(second.received.match(/event: server\ndata: ([^\n]+)/)![1]).toBe(
+        firstInstance
+      );
       expect(second.received).toContain(
         'event: overlay\ndata: {"type":"overlay","errors":[{"message":"Unclosed block","file":"src/styles.css"}]}'
       );

@@ -75,6 +75,11 @@ export type BatfishDevServerMiddleware = (
 export interface BatfishDevServer {
   port: number;
   reload(event: BatfishReloadEvent): void;
+  /**
+   * Mark the initial successful compilation as settled so reconnecting
+   * browser pages can safely reload against emitted assets and HTML.
+   */
+  markReady?(): void;
   /** Register middleware ahead of the built-in static handlers. */
   use?(middleware: BatfishDevServerMiddleware): (() => void) | void;
   exit(): void;

@@ -117,6 +117,18 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
     every newly connected SSE client, so reloading the page or reconnecting
     while an error is active restores the overlay, while a cleared overlay is
     replayed as an empty error list to remove stale UI.
+  - The dev server tags every SSE connection with a `server` event carrying a
+    per-process `instanceId`, sent once the initial compilation has settled
+    (`BatfishDevServer.markReady`, called by `HMRBridge` after the first
+    successful compilation; the result is remembered if the compilation
+    finishes before server attachment). The inline client remembers the first
+    id seen in the page and reloads when a reconnecting EventSource reports a
+    different one, so open pages recover automatically after restarting
+    `batfish start` instead of keeping stale module graphs, HMR hashes, or
+    overlay state. Gating the event on initial compilation avoids reloading a
+    reconnecting page into the cleared output directory before its HTML exists.
+    The same-id reconnect path (network blips, bfcache restore) stays
+    reload-free.
 
 ## Consequences
 
@@ -143,3 +155,6 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
   template edits there may remount the component and reset state.
 - Inline HTML fallback clients still reload when no HMR handler is present
   (`__batfishHmrHandler` missing) or when the server emits `reload`.
+- Restarting the dev server reloads pages that were already open once their
+  SSE connection reconnects to the new process; reconnecting to the same
+  process keeps the page state intact.

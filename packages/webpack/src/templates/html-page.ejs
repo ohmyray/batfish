@@ -142,9 +142,24 @@
         }
         if (!window.EventSource) return;
         var source = null;
+        var knownServerInstance = null;
         function connect() {
           if (source) return;
           source = new EventSource('<%= publicAssetsUrl %>_batfish/live-reload');
+          source.addEventListener('server', function (event) {
+            var data = {};
+            try {
+              data = JSON.parse((event && event.data) || '{}') || {};
+            } catch (error) {}
+            var instanceId = typeof data.instanceId === 'string' ? data.instanceId : '';
+            if (!instanceId) return;
+            if (knownServerInstance && knownServerInstance !== instanceId) {
+              knownServerInstance = instanceId;
+              window.location.reload();
+              return;
+            }
+            knownServerInstance = instanceId;
+          });
           source.addEventListener('css', function () {
             var links = document.querySelectorAll('link[rel="stylesheet"]');
             for (var i = 0; i < links.length; i += 1) {

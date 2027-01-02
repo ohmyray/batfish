@@ -23,6 +23,13 @@ describe('dev HTML template', () => {
     expect(template).toContain('source.close()');
   });
 
+  test('reloads the page after reconnecting to a restarted dev server', () => {
+    const template = readTemplate();
+    expect(template).toContain("source.addEventListener('server'");
+    expect(template).toContain('knownServerInstance !== instanceId');
+    expect(template).toContain('window.location.reload();');
+  });
+
   test('marks the default viewport meta so Vue head updates replace it', () => {
     const template = readTemplate();
     expect(template).toContain(
