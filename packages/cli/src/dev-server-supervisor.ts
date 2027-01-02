@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
+import { collectConfigDependencies } from './config-dependencies';
 
 export const DEV_SERVER_CHILD_ENV = 'BATFISH_DEV_SERVER_CHILD';
 export const DEV_SERVER_CONFIG_LOADED_MESSAGE = 'batfish/config-loaded';
@@ -75,6 +76,14 @@ export function startDevServerSupervisor(
   let restarting = false;
   let pendingRestart = false;
   let restartTimer: ReturnType<typeof setTimeout> | undefined;
+  const watchedDependencies = new Set<string>();
+
+  const cleanupDependencyWatchers = () => {
+    watchedDependencies.forEach((filename) => {
+      fs.unwatchFile(filename, onDependencyChange);
+    });
+    watchedDependencies.clear();
+  };
 
   const cleanupWatcher = () => {
     if (restartTimer) {
@@ -82,7 +91,33 @@ export function startDevServerSupervisor(
       restartTimer = undefined;
     }
     fs.unwatchFile(configPath, onConfigChange);
+    cleanupDependencyWatchers();
   };
+
+  function refreshDependencyWatchers(): void {
+    let nextDependencies: Set<string>;
+    try {
+      nextDependencies = new Set(collectConfigDependencies(configPath));
+    } catch {
+      nextDependencies = new Set();
+    }
+    watchedDependencies.forEach((filename) => {
+      if (!nextDependencies.has(filename)) {
+        fs.unwatchFile(filename, onDependencyChange);
+      }
+    });
+    nextDependencies.forEach((filename) => {
+      if (!watchedDependencies.has(filename)) {
+        fs.watchFile(
+          filename,
+          { interval: CONFIG_POLL_INTERVAL_MS },
+          onDependencyChange
+        );
+      }
+    });
+    watchedDependencies.clear();
+    nextDependencies.forEach((filename) => watchedDependencies.add(filename));
+  }
 
   const startChild = (configRestart = false) => {
     if (closing) return;
@@ -170,6 +205,18 @@ export function startDevServerSupervisor(
     // missing; wait for the recreated file's own stat change instead of
     // restarting into a missing-config state.
     if (!current.mtimeMs || current.mtimeMs === 0) return;
+    refreshDependencyWatchers();
+    scheduleRestart();
+  }
+
+  function onDependencyChange(current: fs.Stats, previous: fs.Stats): void {
+    if (
+      current.mtimeMs === previous.mtimeMs &&
+      current.size === previous.size
+    ) {
+      return;
+    }
+    refreshDependencyWatchers();
     scheduleRestart();
   }
 
@@ -178,6 +225,7 @@ export function startDevServerSupervisor(
     { interval: CONFIG_POLL_INTERVAL_MS },
     onConfigChange
   );
+  refreshDependencyWatchers();
   startChild();
 
   return {

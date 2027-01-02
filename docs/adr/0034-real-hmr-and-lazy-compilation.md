@@ -169,7 +169,15 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
     by the edited config), the supervisor logs that the configuration failed
     to load and keeps watching the config file, so saving a fixed config
     starts a new server without rerunning the CLI. Initial startup failures
-    and unexpected exits after a successful config load still propagate.
+    and unexpected exits after a successful config load still propagate. The
+    supervisor also scans the configuration module for relative local imports
+    (recursively across static imports, re-exports, dynamic imports, and
+    CommonJS `require` calls, resolving extensionless files and directory
+    indexes while ignoring packages and `node_modules`) and polls those files
+    with the same `fs.watchFile` interval. Editing a config helper restarts the
+    server just like editing the config itself; the watch set is refreshed when
+    the config or any dependency changes, and missing local import candidates
+    are watched so creating an expected file can retry a failed load.
   - Recover from failed lazy route chunks instead of leaving the previous page
     with a stuck progress indicator. The inline dev client dispatches a
     `batfish:dev-overlay` window event whenever the compile-error overlay
@@ -215,7 +223,9 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
   configuration, and programmatic `start()` callers keep running in-process
   without a supervisor. When saving the config produces a module that fails to
   load, the supervisor stays alive and waits for the next save to retry; fixing
-  the config restarts the server and open pages reload automatically.
+  the config restarts the server and open pages reload automatically. Editing a
+  local module imported by the config also triggers the same restart and page
+  reload, so shared config helpers stay in sync during development.
 - When a route chunk fails to load because its page does not compile in
   development, clicking that route keeps the current page until the overlay
   clears, then completes the navigation to the fixed page without a full

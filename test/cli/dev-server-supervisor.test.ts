@@ -84,6 +84,68 @@ setInterval(() => {}, 1000);
     expect(onExit).not.toHaveBeenCalled();
   });
 
+  test('restarts when config dependencies change, including nested imports', async () => {
+    const configPath = path.join(root, 'batfish.config.mjs');
+    const settingsPath = path.join(root, 'settings.mjs');
+    const nestedPath = path.join(root, 'nested.mjs');
+    const startsPath = path.join(root, 'dependency-starts.log');
+    const pidsPath = path.join(root, 'dependency-pids.log');
+    const childScript = path.join(root, 'dependency-dev-server.mjs');
+    fs.writeFileSync(
+      configPath,
+      "import settings from './settings.mjs';\nexport default () => settings;\n"
+    );
+    fs.writeFileSync(settingsPath, 'export default { value: 1 };\n');
+    fs.writeFileSync(nestedPath, 'export default 1;\n');
+    fs.writeFileSync(
+      childScript,
+      `import fs from 'node:fs';
+fs.appendFileSync(${JSON.stringify(startsPath)}, 'start\\n');
+fs.appendFileSync(${JSON.stringify(pidsPath)}, String(process.pid) + '\\n');
+if (process.send) process.send({ type: 'batfish/config-loaded' });
+process.on('disconnect', () => process.exit(0));
+setInterval(() => {}, 1000);
+`
+    );
+    const logs: string[] = [];
+    const onExit = vi.fn();
+    const supervisor = startDevServerSupervisor({
+      configPath,
+      binPath: childScript,
+      args: [],
+      env: process.env,
+      log: (message) => logs.push(message),
+      onExit
+    });
+
+    await waitForFileLines(startsPath, 1);
+    fs.writeFileSync(settingsPath, 'export default { value: 2 };\n');
+    await waitForFileLines(startsPath, 2);
+
+    // Editing a dependency to import another local file must add the new file
+    // to the watch set after the restart.
+    fs.writeFileSync(
+      settingsPath,
+      "import nested from './nested.mjs';\nexport default { nested };\n"
+    );
+    await waitForFileLines(startsPath, 3);
+    fs.writeFileSync(nestedPath, 'export default 2;\n');
+    await waitForFileLines(startsPath, 4);
+
+    expect(
+      logs.filter((message) => message.includes('Restarting'))
+    ).toHaveLength(3);
+    expect(onExit).not.toHaveBeenCalled();
+    const pids = fs
+      .readFileSync(pidsPath, 'utf8')
+      .trim()
+      .split('\n')
+      .filter(Boolean)
+      .map((value) => Number(value));
+    await supervisor.stop();
+    expect(() => process.kill(pids[pids.length - 1], 0)).toThrow();
+  });
+
   test('keeps watching after a config restart child fails to load the config', async () => {
     const configPath = path.join(root, 'batfish.config.mjs');
     const startsPath = path.join(root, 'starts.log');

@@ -125,6 +125,7 @@ function writeProject() {
     `import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import helper from './config-helper.mjs';
 const root = path.dirname(fileURLToPath(import.meta.url));
 const inlineImports = {
   postcssPlugin: 'e2e-inline-imports',
@@ -149,7 +150,8 @@ export default function config() {
     cacheDir: path.join(root, '.batfish_tmp'),
     styles: [
       path.join(root, 'src/style.css'),
-      path.join(root, 'src/imported.css')
+      path.join(root, 'src/imported.css'),
+      ...(helper.extraStyles ? [path.join(root, helper.extraStyles)] : [])
     ],
     postcss: { plugins: [inlineImports] },
     inlineJs: [{ filename: path.join(root, 'src/inline.js') }],
@@ -158,6 +160,10 @@ export default function config() {
   };
 }
 `
+  );
+  fs.writeFileSync(
+    path.join(projectDirectory, 'config-helper.mjs'),
+    'export default { extraStyles: null };\n'
   );
   fs.writeFileSync(
     path.join(projectDirectory, 'src', 'pages', 'index.js'),
@@ -1138,7 +1144,40 @@ export default class Page extends React.Component {
       30000
     );
 
-    // 4f. Editing a stylesheet pulled in through @import recompiles the global
+    // 4f. Editing a local module imported by the config restarts the server
+    // with the updated configuration; the newly configured stylesheet applies
+    // after the automatic page reload.
+    const configRestartMarker =
+      'Config changed. Restarting development server ...';
+    const configRestartCount = devLogs.split(configRestartMarker).length;
+    await refreshCdp.evaluate(
+      `window.__E2E_CONFIG_DEPENDENCY_MARKER__ = 'dependency-kept'`
+    );
+    await refreshCdp.waitFor(
+      `window.__E2E_CONFIG_DEPENDENCY_MARKER__ === 'dependency-kept'`,
+      'config dependency marker before editing helper',
+      10000
+    );
+    fs.writeFileSync(
+      path.join(projectDirectory, 'src', 'config-added.css'),
+      '#refresh-label { letter-spacing: 7px; }\n'
+    );
+    fs.writeFileSync(
+      path.join(projectDirectory, 'config-helper.mjs'),
+      "export default { extraStyles: 'src/config-added.css' };\n"
+    );
+    await waitFor(
+      () => devLogs.split(configRestartMarker).length > configRestartCount,
+      'restart after editing a config dependency',
+      30000
+    );
+    await refreshCdp.waitFor(
+      `window.__E2E_CONFIG_DEPENDENCY_MARKER__ === undefined && getComputedStyle(document.querySelector('#refresh-label')).letterSpacing === '7px'`,
+      'page reload and new configuration after editing a config dependency',
+      30000
+    );
+
+    // 4g. Editing a stylesheet pulled in through @import recompiles the global
     // stylesheet, cache-busts only the Batfish stylesheet link, and preserves
     // page state without leaving external stylesheet links untouched.
     await refreshCdp.waitFor(
@@ -1176,7 +1215,7 @@ export default class Page extends React.Component {
       );
     }
 
-    // 4g. Changing a copied static asset updates matching DOM references in
+    // 4h. Changing a copied static asset updates matching DOM references in
     // place (preserving page state) and falls back to a full reload when the
     // changed file is not referenced by the DOM.
     await refreshCdp.waitFor(
@@ -1207,7 +1246,7 @@ export default class Page extends React.Component {
       30000
     );
 
-    // 4h. A lazy route chunk that fails while a compile-error overlay is shown
+    // 4i. A lazy route chunk that fails while a compile-error overlay is shown
     // waits for the overlay to clear after the error is fixed, then resumes
     // the pending navigation without a page reload or duplicate start callbacks.
     await refreshCdp.evaluate(
@@ -1258,7 +1297,7 @@ export default function RecoveryPage() {
       30000
     );
 
-    // 4i. Vue SFC template HMR preserves component state and DOM node
+    // 4j. Vue SFC template HMR preserves component state and DOM node
     // identity through rspack-vue-loader.
     const vueDevPort = await getFreePort();
     vueDevServer = spawn(
@@ -1482,7 +1521,7 @@ export default function RecoveryPage() {
     );
 
     console.log(
-      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, CSS live reload, imported stylesheet hot reload, static asset live refresh and reload fallback, stylesheet error overlay persistence and recovery, dev server restart reload, automatic config change restart reload, config fix recovery without rerunning the CLI, route chunk recovery after compile fix, page HMR without full reload, React Fast Refresh state preservation, Vue template HMR state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
+      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, CSS live reload, imported stylesheet hot reload, static asset live refresh and reload fallback, stylesheet error overlay persistence and recovery, dev server restart reload, automatic config change restart reload, config fix recovery without rerunning the CLI, config dependency restart reload, route chunk recovery after compile fix, page HMR without full reload, React Fast Refresh state preservation, Vue template HMR state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
     );
   } finally {
     try {
