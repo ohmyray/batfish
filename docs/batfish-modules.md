@@ -299,6 +299,7 @@ Absolute paths to the client/runtime assets owned by the webpack package.
 | `spaClientEntryPath` | `runtimeEntry('entries/render-batfish-spa-app')` | Client entry for SPA mode. |
 | `emptyApplicationWrapperPath` | `runtimeEntry( 'app/components/empty-application-wrapper' )` | Default wrapper used when `appWrapper` is not configured. |
 | `defaultNotFoundPath` | `runtimeEntry('app/components/default-not-found')` | Built-in 404 page module used when no custom 404 page exists. |
+| `legacyReactDomClientPath` | `runtimeEntry('render/legacy-react-dom-client')` | Legacy fallback aliased to `react-dom/client` on React < 18. |
 
 ### `WebpackRuntimePaths`
 

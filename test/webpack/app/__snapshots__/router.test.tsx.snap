@@ -1,25 +1,45 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`Router > renders the initial page with a window passes current location details 1`] = `
-<StartingComponent
-  location={
+<ContextProvider
+  value={
     {
       "hash": "#grr",
       "pathname": "/magic/",
       "search": "?foo=bar",
     }
   }
-/>
+>
+  <StartingComponent
+    location={
+      {
+        "hash": "#grr",
+        "pathname": "/magic/",
+        "search": "?foo=bar",
+      }
+    }
+  />
+</ContextProvider>
 `;
 
 exports[`Router > renders the initial page without a window 1`] = `
-<StartingComponent
-  location={
+<ContextProvider
+  value={
     {
       "hash": "",
       "pathname": "/magic/",
       "search": "",
     }
   }
-/>
+>
+  <StartingComponent
+    location={
+      {
+        "hash": "",
+        "pathname": "/magic/",
+        "search": "",
+      }
+    }
+  />
+</ContextProvider>
 `;

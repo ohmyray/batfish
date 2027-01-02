@@ -1,4 +1,5 @@
 import ReactDOM from 'react-dom';
+import { createRoot, hydrateRoot } from 'react-dom/client';
 import { captureServerVueIslands } from '../public/vue-island-registry';
 
 const ROOT_KEY = '__batfishReactRoot';
@@ -20,20 +21,20 @@ export function renderAppIntoDom(AppElement: any) {
     !process.env.DEV_SERVER &&
     !process.env.BATFISH_SPA &&
     !process.env.BATFISH_STATIC_STUB;
-  if (hydrate && reactDom.hydrateRoot) {
+  if (hydrate && hydrateRoot) {
     let root = getStoredRoot(container);
     if (!root) {
-      root = reactDom.hydrateRoot(container, AppElement);
+      root = hydrateRoot(container, AppElement);
       storeRoot(container, root);
     } else {
       root.render(AppElement);
     }
     return;
   }
-  if (reactDom.createRoot) {
+  if (createRoot) {
     let root = getStoredRoot(container);
     if (!root) {
-      root = reactDom.createRoot(container);
+      root = createRoot(container);
       storeRoot(container, root);
     }
     root.render(AppElement);

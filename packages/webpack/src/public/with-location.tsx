@@ -2,6 +2,26 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import type { BatfishLocation } from '@israyyo/batfish-types';
 
+const legacyLocationShape = PropTypes.shape({
+  pathname: PropTypes.string.isRequired,
+  hash: PropTypes.string,
+  search: PropTypes.string
+}).isRequired;
+
+/**
+ * React context used by the router to provide the current location to
+ * descendants. Kept on this module so the router and the public HOC share the
+ * same context instance after publishing.
+ *
+ * @internal
+ */
+export const LocationContext: React.Context<
+  BatfishLocation | undefined
+> | null =
+  typeof (React as any).createContext === 'function'
+    ? (React as any).createContext(undefined)
+    : null;
+
 /**
  * Inject an abbreviated browser `Location` object into a component's props.
  *
@@ -33,25 +53,40 @@ export function withLocation<P extends { location: BatfishLocation }>(
 ): React.ComponentType<Omit<P, 'location'>> & {
   WrappedComponent: React.ComponentType<P>;
 } {
-  function WithLocation(
-    props: Omit<P, 'location'>,
-    context: { location: BatfishLocation }
-  ) {
-    const componentProps = {
-      ...props,
-      location: context.location
-    } as P;
-    return <Component {...componentProps} />;
+  let WithLocation: any;
+  const Context = LocationContext;
+  if (Context) {
+    WithLocation = function WithLocation(props: Omit<P, 'location'>) {
+      return (
+        <Context.Consumer>
+          {(location) =>
+            React.createElement(Component, {
+              ...props,
+              location
+            } as P)
+          }
+        </Context.Consumer>
+      );
+    };
+  } else {
+    // React < 16.3 only supports the legacy context API.
+    WithLocation = function WithLocation(
+      props: Omit<P, 'location'>,
+      context: { location: BatfishLocation }
+    ) {
+      return React.createElement(Component, {
+        ...props,
+        location: context.location
+      } as P);
+    };
+    WithLocation.contextTypes = {
+      location: legacyLocationShape
+    };
   }
 
-  WithLocation.contextTypes = {
-    location: PropTypes.shape({
-      pathname: PropTypes.string.isRequired,
-      hash: PropTypes.string,
-      search: PropTypes.string
-    }).isRequired
-  };
-
+  WithLocation.displayName = `withLocation(${
+    Component.displayName || Component.name || 'Component'
+  })`;
   WithLocation.WrappedComponent = Component;
   return WithLocation as React.ComponentType<Omit<P, 'location'>> & {
     WrappedComponent: React.ComponentType<P>;

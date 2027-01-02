@@ -53,6 +53,7 @@ function createWebpackConfigClient(
   // version that the pages are getting. Alias them below.
   let reactPath: string | undefined;
   let reactDomPath: string | undefined;
+  let reactDomClientPath: string | undefined;
   let reactHelmetPath: string | undefined;
   let vuePath: string | undefined;
   if (vueEnabled) {
@@ -64,6 +65,16 @@ function createWebpackConfigClient(
       batfishConfig.srcDir,
       'react-dom'
     );
+    try {
+      reactDomClientPath = resolveFrom(
+        batfishConfig.srcDir,
+        'react-dom/client'
+      );
+    } catch {
+      // React < 18 does not expose react-dom/client; use the runtime shim so
+      // render-app-into-dom can fall back to ReactDOM.render/hydrate.
+      reactDomClientPath = webpackRuntimePaths.legacyReactDomClientPath;
+    }
     reactHelmetPath = resolveModuleDirectoryFrom(
       batfishConfig.srcDir,
       'react-helmet'
@@ -161,6 +172,7 @@ function createWebpackConfigClient(
     } else {
       alias.react = reactPath as string;
       alias['react-dom'] = reactDomPath as string;
+      alias['react-dom/client'] = reactDomClientPath as string;
       alias['react-helmet'] = reactHelmetPath as string;
     }
 

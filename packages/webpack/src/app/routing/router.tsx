@@ -5,6 +5,7 @@ import scrollRestorer from '@mapbox/scroll-restorer';
 import linkToLocation from '@mapbox/link-to-location';
 import querySelectorContainsNode from '@mapbox/query-selector-contains-node';
 import { batfishContext } from 'batfish-internal/context';
+import { LocationContext } from '../../public/with-location';
 import { routeTo } from '@israyyo/batfish/modules/route-to';
 import { prefixUrl } from '@israyyo/batfish/modules/prefix-url';
 import { findMatchingRoute } from './find-matching-route';
@@ -33,7 +34,6 @@ const {
 prefixUrl._configure(base, origin);
 
 class Router extends React.PureComponent<any, any> {
-  static childContextTypes: any;
   _popstateHandler: any = null;
   _unhijackLinks: any = null;
   _unprefetchLinks: any = null;
@@ -74,10 +74,6 @@ class Router extends React.PureComponent<any, any> {
       };
     }
     return null;
-  }
-
-  getChildContext() {
-    return { location: this.state.location };
   }
 
   componentDidMount() {
@@ -220,18 +216,32 @@ class Router extends React.PureComponent<any, any> {
     const { PageComponent } = this.state;
     if (!PageComponent) return null;
 
-    return (
+    const page = (
       <PageComponent location={this.state.location} {...this.state.pageProps} />
+    );
+    if (!LocationContext) return page;
+
+    return (
+      <LocationContext.Provider value={this.state.location}>
+        {page}
+      </LocationContext.Provider>
     );
   }
 }
 
-Router.childContextTypes = {
-  location: PropTypes.shape({
-    pathname: PropTypes.string.isRequired,
-    hash: PropTypes.string,
-    search: PropTypes.string
-  }).isRequired
-};
+// React 15 has no createContext API. Only expose the legacy context hooks on
+// that version so React 16.3+ never triggers its legacy-context warnings.
+if (!LocationContext) {
+  (Router.prototype as any).getChildContext = function (this: any) {
+    return { location: this.state.location };
+  };
+  (Router as any).childContextTypes = {
+    location: PropTypes.shape({
+      pathname: PropTypes.string.isRequired,
+      hash: PropTypes.string,
+      search: PropTypes.string
+    }).isRequired
+  };
+}
 
 export { Router };

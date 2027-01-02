@@ -14,6 +14,7 @@ import linkToLocation from '@mapbox/link-to-location';
 import * as getWindowModule from '../../../packages/webpack/src/app/routing/get-window';
 import { changePage } from '../../../packages/webpack/src/app/routing/change-page';
 import { findMatchingRoute } from '../../../packages/webpack/src/app/routing/find-matching-route';
+import { withLocation } from '../../../packages/webpack/src/public/with-location';
 import { asMock } from '../../test-util/mock';
 const mockrouteTo = asMock(routeTo);
 const mockscrollRestorer = asMock(scrollRestorer);
@@ -110,6 +111,21 @@ describe('Router', () => {
 
   afterEach(() => {
     mockgetWindowModule.getWindow.mockRestore();
+  });
+
+  test('provides the current location through React context to withLocation components', () => {
+    const LocationPage = withLocation(function LocationPage({ location }: any) {
+      return <span id="with-location-path">{location.pathname}</span>;
+    });
+    const wrapper = mount(
+      React.createElement(Router, {
+        startingPath: '/magic/',
+        startingComponent: LocationPage,
+        pageProps: pageProps
+      })
+    );
+    expect(wrapper.find('#with-location-path').text()).toBe('/magic/');
+    expect(LocationPage.WrappedComponent).toBeTruthy();
   });
 
   test('renders the initial page without a window', () => {

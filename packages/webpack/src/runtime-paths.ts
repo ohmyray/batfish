@@ -51,7 +51,9 @@ export const webpackRuntimePaths = Object.freeze({
     'app/components/empty-application-wrapper'
   ),
   /** Built-in 404 page module used when no custom 404 page exists. */
-  defaultNotFoundPath: runtimeEntry('app/components/default-not-found')
+  defaultNotFoundPath: runtimeEntry('app/components/default-not-found'),
+  /** Legacy fallback aliased to `react-dom/client` on React < 18. */
+  legacyReactDomClientPath: runtimeEntry('render/legacy-react-dom-client')
 });
 
 /** Type of the frozen `webpackRuntimePaths` map. */

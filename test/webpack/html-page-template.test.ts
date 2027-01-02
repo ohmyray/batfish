@@ -24,13 +24,23 @@ describe('dev HTML template', () => {
     );
   });
 
-  test('removes the fallback viewport meta when the page adds its own', () => {
+  test('ships a marked fallback icon that prevents /favicon.ico requests', () => {
     const template = fs.readFileSync(templatePath, 'utf8');
-    expect(template).toContain('function syncViewportMeta()');
+    expect(template).toContain(
+      '<link rel="icon" href="data:," data-batfish-vue-head="">'
+    );
+  });
+
+  test('removes fallback head tags when the page adds its own', () => {
+    const template = fs.readFileSync(templatePath, 'utf8');
+    expect(template).toContain('function syncHeadFallbacks()');
     expect(template).toContain(
       `'head meta[name="viewport"][data-batfish-vue-head]'`
     );
-    expect(template).toContain('new MutationObserver(syncViewportMeta)');
+    expect(template).toContain(
+      `'head link[rel~="icon"][data-batfish-vue-head]'`
+    );
+    expect(template).toContain('new MutationObserver(syncHeadFallbacks)');
   });
 
   test('shows and clears the development compile-error overlay', () => {

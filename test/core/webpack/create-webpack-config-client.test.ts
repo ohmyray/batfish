@@ -73,6 +73,16 @@ describe('createWebpackConfigClient', () => {
     });
   });
 
+  test('aliases react-dom/client to the project React DOM client entry', () => {
+    return mockcreateWebpackConfigClient(createBatfishConfig()).then(
+      (webpackConfig: any) => {
+        expect(webpackConfig.resolve.alias['react-dom/client']).toMatch(
+          /react-dom[\\/]client\.js$/
+        );
+      }
+    );
+  });
+
   test('vendor cache group matches node_modules modules', () => {
     return mockcreateWebpackConfigClient(createBatfishConfig()).then(
       (webpackConfig: any) => {

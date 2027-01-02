@@ -60,6 +60,7 @@ exports[`createWebpackConfigClient > default Webpack config 1`] = `
     "alias": {
       "react": "<PROJECT_ROOT>/node_modules/react",
       "react-dom": "<PROJECT_ROOT>/node_modules/react-dom",
+      "react-dom/client": "<PROJECT_ROOT>/node_modules/react-dom/client.js",
       "react-helmet": "<PROJECT_ROOT>/node_modules/react-helmet",
     },
     "fallback": {
@@ -134,6 +135,7 @@ exports[`createWebpackConfigClient > default production Webpack config 1`] = `
     "alias": {
       "react": "<PROJECT_ROOT>/node_modules/react",
       "react-dom": "<PROJECT_ROOT>/node_modules/react-dom",
+      "react-dom/client": "<PROJECT_ROOT>/node_modules/react-dom/client.js",
       "react-helmet": "<PROJECT_ROOT>/node_modules/react-helmet",
     },
     "fallback": {
@@ -211,6 +213,7 @@ exports[`createWebpackConfigClient > with all Batfish config options that make a
     "alias": {
       "react": "<PROJECT_ROOT>/node_modules/react",
       "react-dom": "<PROJECT_ROOT>/node_modules/react-dom",
+      "react-dom/client": "<PROJECT_ROOT>/node_modules/react-dom/client.js",
       "react-helmet": "<PROJECT_ROOT>/node_modules/react-helmet",
     },
     "fallback": {

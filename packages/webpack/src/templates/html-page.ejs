@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1" data-batfish-vue-head="">
+    <link rel="icon" href="data:," data-batfish-vue-head="">
     <title>Hello Batfish</title>
     <% if (cssBasename) { %>
     <link rel="stylesheet" href="<%= publicAssetsUrl %><%= cssBasename %>" />
@@ -12,26 +13,43 @@
     <div id="batfish-content"></div>
     <script>
       (function () {
-        // The template ships a fallback viewport meta for pages that do not
-        // render their own head tags. Once a page framework (React Helmet or
-        // Vue head) adds its own viewport meta, remove the fallback so mobile
-        // browsers never receive two viewport declarations.
-        function syncViewportMeta() {
-          var fallback = document.querySelector(
+        // The template ships fallback viewport and icon tags for pages that do
+        // not render their own head tags. Once a page framework (React Helmet
+        // or Vue head) adds its own viewport meta or icon, remove the fallback
+        // so mobile browsers never receive duplicate viewports and pages keep
+        // their explicit favicon. The empty icon also prevents the browser
+        // from requesting /favicon.ico before client head tags are applied.
+        function syncHeadFallbacks() {
+          var fallbackViewport = document.querySelector(
             'head meta[name="viewport"][data-batfish-vue-head]'
           );
-          if (!fallback) return;
-          var metas = document.querySelectorAll('head meta[name="viewport"]');
-          for (var i = 0; i < metas.length; i += 1) {
-            if (metas[i] !== fallback) {
-              fallback.remove();
-              return;
+          if (fallbackViewport) {
+            var viewports = document.querySelectorAll(
+              'head meta[name="viewport"]'
+            );
+            for (var i = 0; i < viewports.length; i += 1) {
+              if (viewports[i] !== fallbackViewport) {
+                fallbackViewport.remove();
+                break;
+              }
+            }
+          }
+          var fallbackIcon = document.querySelector(
+            'head link[rel~="icon"][data-batfish-vue-head]'
+          );
+          if (fallbackIcon) {
+            var icons = document.querySelectorAll('head link[rel~="icon"]');
+            for (var j = 0; j < icons.length; j += 1) {
+              if (icons[j] !== fallbackIcon) {
+                fallbackIcon.remove();
+                break;
+              }
             }
           }
         }
-        syncViewportMeta();
+        syncHeadFallbacks();
         if (window.MutationObserver && document.head) {
-          new MutationObserver(syncViewportMeta).observe(document.head, {
+          new MutationObserver(syncHeadFallbacks).observe(document.head, {
             childList: true,
             subtree: true
           });
