@@ -105,6 +105,27 @@ describe('dev HTML template', () => {
     expect(template).toContain('reloadForRoutes(data.routes);');
   });
 
+  test('shows a dismissible overlay for uncaught runtime errors', () => {
+    const template = readTemplate();
+    expect(template).toContain(
+      "var runtimeOverlayId = 'batfish-runtime-overlay'"
+    );
+    expect(template).toContain('function showRuntimeErrorOverlay()');
+    expect(template).toContain('function pushRuntimeError(error)');
+    expect(template).toContain('function installRuntimeErrorHandlers()');
+    expect(template).toContain("window.addEventListener('error'");
+    expect(template).toContain("window.addEventListener('unhandledrejection'");
+    expect(template).toContain("'Unhandled promise rejection: '");
+    expect(template).toContain('ResizeObserver loop');
+    expect(template).toContain('batfish-dev-error-dismiss');
+    expect(template).toContain(
+      "overlay.setAttribute('aria-label', 'Runtime error')"
+    );
+    expect(template).toContain('function formatRuntimeErrorDetails(error)');
+    expect(template).toContain('clearRuntimeErrorOverlay();');
+    expect(template).toContain('.batfish-dev-error-shell');
+  });
+
   test('lets compile error file paths open in the local editor', () => {
     const template = readTemplate();
     expect(template).toContain('var openEditorUrl = ');

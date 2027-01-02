@@ -1397,6 +1397,41 @@ export default function RecoveryPage() {
       30000
     );
 
+    // 4i-2. Uncaught errors and unhandled rejections show a dismissible runtime
+    // overlay without involving the compile-error SSE payload.
+    await refreshCdp.evaluate(
+      `setTimeout(() => { throw new Error('E2E runtime boom'); }, 0)`
+    );
+    await refreshCdp.waitFor(
+      `document.getElementById('batfish-runtime-overlay')?.getAttribute('role') === 'alertdialog' && document.getElementById('batfish-runtime-overlay')?.textContent?.includes('E2E runtime boom')`,
+      'runtime error overlay for uncaught exceptions',
+      10000
+    );
+    await refreshCdp.evaluate(
+      `document.querySelector('#batfish-runtime-overlay .batfish-dev-error-dismiss')?.click()`
+    );
+    await refreshCdp.waitFor(
+      `!document.getElementById('batfish-runtime-overlay')`,
+      'dismissing the runtime error overlay',
+      10000
+    );
+    await refreshCdp.evaluate(
+      `(() => { Promise.reject(new Error('E2E rejection boom')); })()`
+    );
+    await refreshCdp.waitFor(
+      `document.getElementById('batfish-runtime-overlay')?.textContent?.includes('Unhandled promise rejection') && document.getElementById('batfish-runtime-overlay')?.textContent?.includes('E2E rejection boom')`,
+      'runtime error overlay for unhandled rejections',
+      10000
+    );
+    await refreshCdp.evaluate(
+      `document.querySelector('#batfish-runtime-overlay .batfish-dev-error-dismiss')?.click()`
+    );
+    await refreshCdp.waitFor(
+      `!document.getElementById('batfish-runtime-overlay')`,
+      'dismissing the unhandled rejection overlay',
+      10000
+    );
+
     // 4j. Vue SFC template HMR preserves component state and DOM node
     // identity through rspack-vue-loader.
     const vueDevPort = await getFreePort();
@@ -1621,7 +1656,7 @@ export default function RecoveryPage() {
     );
 
     console.log(
-      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, --open browser launch once per CLI run, CSS live reload, imported stylesheet hot reload, static asset live refresh and reload fallback, stylesheet error overlay persistence and recovery, dev server disconnect notice, dev server restart reload, automatic config change restart reload, config fix recovery without rerunning the CLI, config dependency restart reload, opening compile-error files in the editor, route chunk recovery after compile fix, page HMR without full reload, React Fast Refresh state preservation, Vue template HMR state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
+      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, --open browser launch once per CLI run, CSS live reload, imported stylesheet hot reload, static asset live refresh and reload fallback, stylesheet error overlay persistence and recovery, dev server disconnect notice, dev server restart reload, automatic config change restart reload, config fix recovery without rerunning the CLI, config dependency restart reload, opening compile-error files in the editor, route chunk recovery after compile fix, runtime error overlay, page HMR without full reload, React Fast Refresh state preservation, Vue template HMR state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
     );
   } finally {
     try {

@@ -237,6 +237,13 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
   `--open`, the default browser opens the actual local URL (including the
   configured base path and auto-selected port) once per `batfish start`
   invocation; later config restarts reuse the already-open tab and reload it.
+- Uncaught browser errors and unhandled promise rejections show a separate
+  dismissible runtime-error overlay with the message and stack, captured from
+  inline dev-client listeners installed before the page bundle runs. Browser
+  extension errors, `Script error.` without details, and benign
+  `ResizeObserver` loop notifications are ignored; the runtime overlay is
+  replaced by compile/stylesheet overlays and clears on the next HMR event or
+  page reload.
 - Compile and stylesheet error file paths in the development overlay are
   buttons that ask the dev server to open the file in the local editor at the
   reported line/column (including Rspack's `╭─[line:column]` code frames and

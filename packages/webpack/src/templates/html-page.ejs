@@ -55,6 +55,7 @@
           });
         }
         var overlayId = 'batfish-dev-overlay';
+        var runtimeOverlayId = 'batfish-runtime-overlay';
         var overlayStyleId = 'batfish-dev-overlay-style';
         var openEditorUrl = '<%= publicAssetsUrl %>_batfish/open-in-editor';
         function ensureOverlayStyle() {
@@ -62,21 +63,25 @@
           var style = document.createElement('style');
           style.id = overlayStyleId;
           style.textContent = [
-            'html.batfish-dev-error .batfish-route-progress { display: none !important; }',
-            '#batfish-dev-overlay { position: fixed; inset: 0; z-index: 2147483646; overflow: auto; padding: 32px 20px 48px; background: rgba(8, 12, 20, 0.92); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #e5edf7; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 14px; line-height: 1.55; }',
-            '#batfish-dev-overlay * { box-sizing: border-box; }',
-            '#batfish-dev-overlay .batfish-dev-error-panel { max-width: 1000px; margin: 4vh auto 0; overflow: hidden; border: 1px solid rgba(248, 113, 113, 0.42); border-radius: 14px; background: #111827; box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5); }',
-            '#batfish-dev-overlay .batfish-dev-error-header { display: flex; align-items: center; gap: 10px; padding: 16px 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); color: #fecaca; font-weight: 650; }',
-            '#batfish-dev-overlay .batfish-dev-error-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #f87171; box-shadow: 0 0 0 4px rgba(248, 113, 113, 0.16); }',
-            '#batfish-dev-overlay .batfish-dev-error-body { padding: 4px 20px; }',
-            '#batfish-dev-overlay .batfish-dev-error-entry { padding: 14px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }',
-            '#batfish-dev-overlay .batfish-dev-error-entry:last-child { border-bottom: 0; }',
-            '#batfish-dev-overlay .batfish-dev-error-file { display: inline-block; margin: 0 0 8px; padding: 2px 6px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: #93c5fd; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; text-align: left; word-break: break-all; cursor: pointer; }',
-            '#batfish-dev-overlay .batfish-dev-error-file:hover { border-color: rgba(147, 197, 253, 0.35); background: rgba(147, 197, 253, 0.08); text-decoration: underline; }',
-            '#batfish-dev-overlay .batfish-dev-error-file:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }',
-            '#batfish-dev-overlay .batfish-dev-error-message { margin: 0; padding: 14px 16px; overflow-x: auto; border-radius: 8px; background: rgba(255, 255, 255, 0.04); color: #f3f4f6; font: 12.5px/1.55 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; white-space: pre; overflow-wrap: normal; }',
-            '#batfish-dev-overlay .batfish-dev-error-footer { padding: 14px 20px 18px; color: #94a3b8; font-size: 12.5px; }',
-            '@media (max-width: 640px) { #batfish-dev-overlay { padding: 16px 12px 28px; } #batfish-dev-overlay .batfish-dev-error-panel { margin-top: 2vh; } #batfish-dev-overlay .batfish-dev-error-header { padding: 14px; } #batfish-dev-overlay .batfish-dev-error-body { padding: 2px 14px; } #batfish-dev-overlay .batfish-dev-error-message { padding: 12px; font-size: 12px; } #batfish-dev-overlay .batfish-dev-error-footer { padding: 12px 14px 14px; } }',
+            'html.batfish-dev-error .batfish-route-progress, html.batfish-runtime-error .batfish-route-progress { display: none !important; }',
+            '.batfish-dev-error-shell { position: fixed; inset: 0; z-index: 2147483646; overflow: auto; padding: 32px 20px 48px; background: rgba(8, 12, 20, 0.92); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #e5edf7; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 14px; line-height: 1.55; }',
+            '.batfish-runtime-error-shell { z-index: 2147483645; }',
+            '.batfish-dev-error-shell * { box-sizing: border-box; }',
+            '.batfish-dev-error-shell .batfish-dev-error-panel { max-width: 1000px; margin: 4vh auto 0; overflow: hidden; border: 1px solid rgba(248, 113, 113, 0.42); border-radius: 14px; background: #111827; box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5); }',
+            '.batfish-dev-error-shell .batfish-dev-error-header { display: flex; align-items: center; gap: 10px; padding: 16px 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); color: #fecaca; font-weight: 650; }',
+            '.batfish-dev-error-shell .batfish-dev-error-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #f87171; box-shadow: 0 0 0 4px rgba(248, 113, 113, 0.16); }',
+            '.batfish-dev-error-shell .batfish-dev-error-dismiss { margin-left: auto; flex: none; padding: 4px 10px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 6px; background: transparent; color: #fecaca; font: inherit; font-size: 12px; line-height: 1.4; cursor: pointer; }',
+            '.batfish-dev-error-shell .batfish-dev-error-dismiss:hover { background: rgba(255, 255, 255, 0.08); }',
+            '.batfish-dev-error-shell .batfish-dev-error-dismiss:focus-visible { outline: 2px solid #fca5a5; outline-offset: 2px; }',
+            '.batfish-dev-error-shell .batfish-dev-error-body { padding: 4px 20px; }',
+            '.batfish-dev-error-shell .batfish-dev-error-entry { padding: 14px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }',
+            '.batfish-dev-error-shell .batfish-dev-error-entry:last-child { border-bottom: 0; }',
+            '.batfish-dev-error-shell .batfish-dev-error-file { display: inline-block; margin: 0 0 8px; padding: 2px 6px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: #93c5fd; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; text-align: left; word-break: break-all; cursor: pointer; }',
+            '.batfish-dev-error-shell .batfish-dev-error-file:hover { border-color: rgba(147, 197, 253, 0.35); background: rgba(147, 197, 253, 0.08); text-decoration: underline; }',
+            '.batfish-dev-error-shell .batfish-dev-error-file:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }',
+            '.batfish-dev-error-shell .batfish-dev-error-message { margin: 0; padding: 14px 16px; overflow-x: auto; border-radius: 8px; background: rgba(255, 255, 255, 0.04); color: #f3f4f6; font: 12.5px/1.55 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; white-space: pre; overflow-wrap: normal; }',
+            '.batfish-dev-error-shell .batfish-dev-error-footer { padding: 14px 20px 18px; color: #94a3b8; font-size: 12.5px; }',
+            '@media (max-width: 640px) { .batfish-dev-error-shell { padding: 16px 12px 28px; } .batfish-dev-error-shell .batfish-dev-error-panel { margin-top: 2vh; } .batfish-dev-error-shell .batfish-dev-error-header { padding: 14px; } .batfish-dev-error-shell .batfish-dev-error-body { padding: 2px 14px; } .batfish-dev-error-shell .batfish-dev-error-message { padding: 12px; font-size: 12px; } .batfish-dev-error-shell .batfish-dev-error-footer { padding: 12px 14px 14px; } }',
             '#batfish-dev-disconnect { position: fixed; inset: 0; z-index: 2147483647; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(8, 12, 20, 0.86); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #e5edf7; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 14px; line-height: 1.55; }',
             '#batfish-dev-disconnect .batfish-dev-disconnect-panel { width: min(460px, 100%); overflow: hidden; border: 1px solid rgba(251, 191, 36, 0.4); border-radius: 14px; background: #111827; box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5); }',
             '#batfish-dev-disconnect .batfish-dev-disconnect-header { display: flex; align-items: center; gap: 10px; padding: 16px 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); color: #fde68a; font-weight: 650; }',
@@ -181,12 +186,14 @@
             clearDevError();
             return;
           }
+          clearRuntimeErrorOverlay();
           ensureOverlayStyle();
           document.documentElement.classList.add('batfish-dev-error');
           var overlay = document.getElementById(overlayId);
           if (!overlay) {
             overlay = document.createElement('div');
             overlay.id = overlayId;
+            overlay.className = 'batfish-dev-error-shell';
             overlay.setAttribute('role', 'alertdialog');
             overlay.setAttribute('aria-modal', 'true');
             overlay.setAttribute('aria-label', 'Compile error');
@@ -245,6 +252,174 @@
           } catch (error) {}
           notifyDevOverlay(true);
         }
+        var runtimeErrors = [];
+        function formatRuntimeErrorDetails(error) {
+          var message = String((error && error.message) || 'Unknown runtime error');
+          var stack = String((error && error.stack) || '').trim();
+          if (!stack) return message;
+          var lines = stack.split('\n');
+          var first = lines.length > 0 ? String(lines[0] || '').trim() : '';
+          var firstWithoutType = first.replace(/^[A-Za-z]*Error:\s*/, '');
+          if (
+            first &&
+            (first === message ||
+              message.indexOf(first) !== -1 ||
+              (firstWithoutType && message.indexOf(firstWithoutType) !== -1))
+          ) {
+            lines.shift();
+          }
+          var frames = lines.join('\n').trim();
+          return frames ? message + '\n' + frames : message;
+        }
+        function clearRuntimeErrorOverlay() {
+          runtimeErrors = [];
+          document.documentElement.classList.remove('batfish-runtime-error');
+          var overlay = document.getElementById(runtimeOverlayId);
+          if (!overlay) return;
+          if (
+            document.activeElement &&
+            overlay.contains(document.activeElement) &&
+            typeof document.activeElement.blur === 'function'
+          ) {
+            document.activeElement.blur();
+          }
+          if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+        }
+        function showRuntimeErrorOverlay() {
+          if (runtimeErrors.length === 0) {
+            clearRuntimeErrorOverlay();
+            return;
+          }
+          ensureOverlayStyle();
+          document.documentElement.classList.add('batfish-runtime-error');
+          var overlay = document.getElementById(runtimeOverlayId);
+          if (!overlay) {
+            overlay = document.createElement('div');
+            overlay.id = runtimeOverlayId;
+            overlay.className = 'batfish-dev-error-shell batfish-runtime-error-shell';
+            overlay.setAttribute('role', 'alertdialog');
+            overlay.setAttribute('aria-modal', 'true');
+            overlay.setAttribute('aria-label', 'Runtime error');
+            overlay.tabIndex = -1;
+            (document.body || document.documentElement).appendChild(overlay);
+          }
+          while (overlay.firstChild) overlay.removeChild(overlay.firstChild);
+          var panel = document.createElement('div');
+          panel.className = 'batfish-dev-error-panel';
+          var header = document.createElement('div');
+          header.className = 'batfish-dev-error-header';
+          var dot = document.createElement('span');
+          dot.className = 'batfish-dev-error-dot';
+          var title = document.createElement('span');
+          title.textContent =
+            runtimeErrors.length > 1
+              ? 'Runtime errors (' + runtimeErrors.length + ')'
+              : 'Runtime error';
+          header.appendChild(dot);
+          header.appendChild(title);
+          var dismiss = document.createElement('button');
+          dismiss.type = 'button';
+          dismiss.className = 'batfish-dev-error-dismiss';
+          dismiss.textContent = 'Dismiss';
+          dismiss.setAttribute('aria-label', 'Dismiss runtime error overlay');
+          dismiss.addEventListener('click', clearRuntimeErrorOverlay);
+          header.appendChild(dismiss);
+          panel.appendChild(header);
+          var body = document.createElement('div');
+          body.className = 'batfish-dev-error-body';
+          for (var i = 0; i < runtimeErrors.length; i += 1) {
+            var entry = document.createElement('div');
+            entry.className = 'batfish-dev-error-entry';
+            var message = document.createElement('pre');
+            message.className = 'batfish-dev-error-message';
+            message.textContent = formatRuntimeErrorDetails(runtimeErrors[i]);
+            entry.appendChild(message);
+            body.appendChild(entry);
+          }
+          panel.appendChild(body);
+          var footer = document.createElement('div');
+          footer.className = 'batfish-dev-error-footer';
+          footer.textContent =
+            'Fix the error and save. Batfish clears this overlay on the next HMR update or page reload.';
+          panel.appendChild(footer);
+          overlay.appendChild(panel);
+          try {
+            overlay.focus({ preventScroll: true });
+          } catch (error) {}
+        }
+        function pushRuntimeError(error) {
+          if (!error || !error.message) return;
+          for (var i = 0; i < runtimeErrors.length; i += 1) {
+            if (
+              runtimeErrors[i].message === error.message &&
+              runtimeErrors[i].stack === error.stack
+            ) {
+              return;
+            }
+          }
+          runtimeErrors.push(error);
+          if (runtimeErrors.length > 5) {
+            runtimeErrors = runtimeErrors.slice(runtimeErrors.length - 5);
+          }
+          showRuntimeErrorOverlay();
+        }
+        function installRuntimeErrorHandlers() {
+          if (window.__batfishRuntimeErrorHandlersInstalled) return;
+          window.__batfishRuntimeErrorHandlersInstalled = true;
+          window.addEventListener('error', function (event) {
+            var filename = typeof event.filename === 'string' ? event.filename : '';
+            if (/^(?:chrome|moz|safari|safari-web)-extension:/i.test(filename)) {
+              return;
+            }
+            var errorObject =
+              event.error && typeof event.error === 'object' ? event.error : null;
+            var message =
+              typeof event.message === 'string' && event.message
+                ? event.message
+                : errorObject && errorObject.message
+                  ? String(errorObject.message)
+                  : 'Unknown runtime error';
+            if (
+              /^ResizeObserver loop (?:limit exceeded|completed with undelivered notifications)\.?$/i.test(
+                message
+              )
+            ) {
+              return;
+            }
+            if (message === 'Script error.' && !errorObject && !filename) return;
+            var stack =
+              errorObject && errorObject.stack ? String(errorObject.stack) : '';
+            if (!stack && filename) {
+              stack =
+                filename +
+                ':' +
+                (typeof event.lineno === 'number' ? event.lineno : 0) +
+                ':' +
+                (typeof event.colno === 'number' ? event.colno : 0);
+            }
+            pushRuntimeError({ message: message, stack: stack });
+          });
+          window.addEventListener('unhandledrejection', function (event) {
+            var reason = event ? event.reason : undefined;
+            var message = '';
+            var stack = '';
+            if (reason && typeof reason === 'object') {
+              message =
+                typeof reason.message === 'string' && reason.message
+                  ? reason.message
+                  : String(reason);
+              stack = typeof reason.stack === 'string' ? reason.stack : '';
+            } else {
+              message = String(reason);
+            }
+            if (!message) message = 'Unknown promise rejection';
+            pushRuntimeError({
+              message: 'Unhandled promise rejection: ' + message,
+              stack: stack
+            });
+          });
+        }
+        installRuntimeErrorHandlers();
         var disconnectNoticeId = 'batfish-dev-disconnect';
         var disconnectNoticeTimer = null;
         var disconnectNoticeDelay = 1500;
@@ -560,6 +735,7 @@
             try {
               data = JSON.parse((event && event.data) || '{}') || {};
             } catch (error) {}
+            clearRuntimeErrorOverlay();
             if (typeof window.__batfishHmrHandler === 'function') {
               try {
                 window.__batfishHmrHandler(data);
