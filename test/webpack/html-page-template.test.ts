@@ -56,6 +56,19 @@ describe('dev HTML template', () => {
     expect(template).toContain('new MutationObserver(syncHeadFallbacks)');
   });
 
+  test('notifies clients when the dev compile-error overlay becomes visible or clears', () => {
+    const template = readTemplate();
+    expect(template).toContain('function notifyDevOverlay(visible)');
+    expect(template).toContain("new CustomEvent('batfish:dev-overlay'");
+    expect(template).toContain('detail: { visible: visible }');
+    expect(template).toContain(
+      'if (existing && existing.parentNode) existing.parentNode.removeChild(existing);\n          notifyDevOverlay(false);'
+    );
+    expect(template).toContain(
+      '} catch (error) {}\n          notifyDevOverlay(true);\n        }'
+    );
+  });
+
   test('shows and clears the development compile-error overlay', () => {
     const template = readTemplate();
     expect(template).toContain("source.addEventListener('overlay'");

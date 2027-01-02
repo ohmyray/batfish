@@ -129,6 +129,18 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
     reconnecting page into the cleared output directory before its HTML exists.
     The same-id reconnect path (network blips, bfcache restore) stays
     reload-free.
+  - Recover from failed lazy route chunks instead of leaving the previous page
+    with a stuck progress indicator. The inline dev client dispatches a
+    `batfish:dev-overlay` window event whenever the compile-error overlay
+    becomes visible or clears. `changePage` detects chunk-load errors from the
+    route's `getPage()` promise: in development it waits for an active overlay
+    to clear (or for a newly shown overlay within 5 seconds) and then retries
+    the pending page load while keeping `changeStart` callbacks single-fired
+    and navigation tokens current, so a newer navigation cancels the retry; in
+    production a stale page chunk triggers a one-time hard navigation to the
+    target URL guarded by a 10-second `sessionStorage` cooldown, preventing
+    refresh loops when the target itself cannot load. Non-chunk errors are
+    rethrown immediately.
 
 ## Consequences
 
@@ -158,3 +170,9 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
 - Restarting the dev server reloads pages that were already open once their
   SSE connection reconnects to the new process; reconnecting to the same
   process keeps the page state intact.
+- When a route chunk fails to load because its page does not compile in
+  development, clicking that route keeps the current page until the overlay
+  clears, then completes the navigation to the fixed page without a full
+  reload. In production, a stale page chunk reloads the target URL at most once
+  within the cooldown window so users recover after a new deployment without
+  entering a refresh loop.

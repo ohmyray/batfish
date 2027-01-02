@@ -77,10 +77,20 @@
           ].join('\n');
           (document.head || document.documentElement).appendChild(style);
         }
+        function notifyDevOverlay(visible) {
+          try {
+            window.dispatchEvent(
+              new CustomEvent('batfish:dev-overlay', {
+                detail: { visible: visible }
+              })
+            );
+          } catch (error) {}
+        }
         function clearDevError() {
           document.documentElement.classList.remove('batfish-dev-error');
           var existing = document.getElementById(overlayId);
           if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+          notifyDevOverlay(false);
         }
         function showDevError(data) {
           var errors = data && Array.isArray(data.errors) ? data.errors : [];
@@ -139,6 +149,7 @@
           try {
             overlay.focus({ preventScroll: true });
           } catch (error) {}
+          notifyDevOverlay(true);
         }
         if (!window.EventSource) return;
         var source = null;

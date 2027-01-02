@@ -158,6 +158,14 @@ export default class AboutPage extends React.Component {
 `
   );
   fs.writeFileSync(
+    path.join(projectDirectory, 'src', 'pages', 'recovery.js'),
+    `import React from 'react';
+export default function RecoveryPage() {
+  return <div><p id="recovery">E2E recovery initial</p></div>;
+}
+`
+  );
+  fs.writeFileSync(
     path.join(projectDirectory, 'src', 'pages', 'refresh.js'),
     `import React, { useState } from 'react';
 export default function RefreshPage() {
@@ -169,6 +177,7 @@ export default function RefreshPage() {
       <button id="refresh-inc" onClick={() => setCount((n) => n + 1)}>+1</button>
       <span id="refresh-count">{count}</span>
       <input id="refresh-input" value={text} onChange={(event) => setText(event.target.value)} />
+      <a id="refresh-recovery-link" href="/e2e/recovery/">Recovery</a>
     </div>
   );
 }
@@ -1019,7 +1028,55 @@ export default class Page extends React.Component {
       30000
     );
 
-    // 4d. Vue SFC template HMR preserves component state and DOM node
+    // 4d. A lazy route chunk that fails while a compile-error overlay is shown
+    // waits for the overlay to clear after the error is fixed, then resumes
+    // the pending navigation without a page reload or duplicate start callbacks.
+    await refreshCdp.evaluate(
+      `window.__E2E_CHUNK_RECOVERY_MARKER__ = 'before-chunk-recovery'`
+    );
+    const recoveryPagePath = path.join(
+      projectDirectory,
+      'src',
+      'pages',
+      'recovery.js'
+    );
+    fs.writeFileSync(
+      recoveryPagePath,
+      `import React from 'react';
+export default function RecoveryPage() {
+  return <div>; }
+}
+`
+    );
+    await refreshCdp.evaluate(
+      `document.querySelector('#refresh-recovery-link')?.click()`
+    );
+    await refreshCdp.waitFor(
+      `document.getElementById('batfish-dev-overlay')?.textContent?.includes('recovery.js')`,
+      'route chunk compile error overlay',
+      30000
+    );
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    await refreshCdp.waitFor(
+      `location.pathname === '/e2e/refresh/' && document.querySelector('#refresh-label')?.textContent?.includes('E2E refresh updated') && window.__E2E_CHUNK_RECOVERY_MARKER__ === 'before-chunk-recovery'`,
+      'pending route navigation while compile error is visible',
+      10000
+    );
+    fs.writeFileSync(
+      recoveryPagePath,
+      `import React from 'react';
+export default function RecoveryPage() {
+  return <div><p id="recovery">E2E recovery recovered</p></div>;
+}
+`
+    );
+    await refreshCdp.waitFor(
+      `!document.getElementById('batfish-dev-overlay') && location.pathname === '/e2e/recovery/' && document.querySelector('#recovery')?.textContent?.includes('E2E recovery recovered') && window.__E2E_CHUNK_RECOVERY_MARKER__ === 'before-chunk-recovery'`,
+      'route chunk recovery after compile fix',
+      30000
+    );
+
+    // 4e. Vue SFC template HMR preserves component state and DOM node
     // identity through rspack-vue-loader.
     const vueDevPort = await getFreePort();
     vueDevServer = spawn(
@@ -1243,7 +1300,7 @@ export default class Page extends React.Component {
     );
 
     console.log(
-      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, CSS live reload, stylesheet error overlay persistence and recovery, dev server restart reload, page HMR without full reload, React Fast Refresh state preservation, Vue template HMR state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
+      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, CSS live reload, stylesheet error overlay persistence and recovery, dev server restart reload, route chunk recovery after compile fix, page HMR without full reload, React Fast Refresh state preservation, Vue template HMR state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
     );
   } finally {
     try {

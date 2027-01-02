@@ -72,6 +72,7 @@ describe('changePage', () => {
   let mockWindow: any;
   let setRouterState: any;
   let nextLocation: any;
+  const originalDevServer = process.env.DEV_SERVER;
 
   beforeEach(() => {
     setRouterState = vi.fn();
@@ -91,10 +92,21 @@ describe('changePage', () => {
       },
       scrollTo: vi.fn()
     };
+    mockfindMatchingRouteModule.mockMatchingRoute.getPage.mockReset();
+    mockfindMatchingRouteModule.mockMatchingRoute.getPage.mockResolvedValue(
+      mockfindMatchingRouteModule.mockMatchinRoutePageModule
+    );
+    mock_invokeRouteChangeStartCallbacks.mockReturnValue(Promise.resolve());
+    delete process.env.DEV_SERVER;
     vi.spyOn(mockgetWindowModule, 'getWindow').mockReturnValue(mockWindow);
   });
 
   afterEach(() => {
+    if (originalDevServer === undefined) {
+      delete process.env.DEV_SERVER;
+    } else {
+      process.env.DEV_SERVER = originalDevServer;
+    }
     mockgetWindowModule.getWindow.mockRestore();
   });
 
@@ -270,5 +282,143 @@ describe('changePage', () => {
         '/bar/baz/?a=1#sec'
       );
     });
+  });
+
+  test('reloads to the target URL once when a production page chunk fails', async () => {
+    const storage = new Map<string, string>();
+    mockWindow.sessionStorage = {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => storage.set(key, value)
+    };
+    mockWindow.location.assign = vi.fn();
+    const chunkError = new Error('Loading chunk about failed.');
+    mockfindMatchingRouteModule.mockMatchingRoute.getPage.mockRejectedValueOnce(
+      chunkError
+    );
+    await expect(
+      mockchangePage(
+        {
+          pathname: '/bar/baz/',
+          search: '?a=1',
+          hash: '#sec'
+        },
+        setRouterState,
+        { pushState: true }
+      )
+    ).rejects.toBe(chunkError);
+    expect(mockWindow.location.assign).toHaveBeenCalledTimes(1);
+    expect(mockWindow.location.assign).toHaveBeenCalledWith(
+      '/bar/baz/?a=1#sec'
+    );
+    expect(mockWindow.history.pushState).not.toHaveBeenCalled();
+    expect(setRouterState).not.toHaveBeenCalled();
+    expect(mock_invokeRouteChangeStartCallbacks).toHaveBeenCalledTimes(1);
+  });
+
+  test('does not reload for errors that are not chunk load failures', async () => {
+    const storage = new Map<string, string>();
+    mockWindow.sessionStorage = {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => storage.set(key, value)
+    };
+    mockWindow.location.assign = vi.fn();
+    const error = new Error('Unexpected rendering failure');
+    mockfindMatchingRouteModule.mockMatchingRoute.getPage.mockRejectedValueOnce(
+      error
+    );
+    await expect(mockchangePage(nextLocation, setRouterState)).rejects.toBe(
+      error
+    );
+    expect(mockWindow.location.assign).not.toHaveBeenCalled();
+    expect(setRouterState).not.toHaveBeenCalled();
+  });
+
+  test('waits for the dev overlay to clear, then retries the failed chunk once', async () => {
+    process.env.DEV_SERVER = 'true';
+    let overlayListener: ((event: any) => void) | undefined;
+    mockWindow.addEventListener = vi.fn((type: string, listener: any) => {
+      if (type === 'batfish:dev-overlay') overlayListener = listener;
+    });
+    mockWindow.removeEventListener = vi.fn();
+    mockWindow.document = {
+      documentElement: { classList: { contains: () => false } },
+      getElementById: () => null
+    };
+    mockfindMatchingRouteModule.mockMatchingRoute.getPage.mockRejectedValueOnce(
+      new Error('Loading chunk about failed.')
+    );
+
+    const result = mockchangePage(nextLocation, setRouterState, {
+      pushState: true
+    });
+    await vi.waitFor(() => {
+      expect(mockWindow.addEventListener).toHaveBeenCalledTimes(1);
+    });
+    expect(
+      mockfindMatchingRouteModule.mockMatchingRoute.getPage
+    ).toHaveBeenCalledTimes(1);
+    expect(setRouterState).not.toHaveBeenCalled();
+    expect(mock_invokeRouteChangeStartCallbacks).toHaveBeenCalledTimes(1);
+
+    overlayListener!({ detail: { visible: true } });
+    expect(
+      mockfindMatchingRouteModule.mockMatchingRoute.getPage
+    ).toHaveBeenCalledTimes(1);
+    overlayListener!({ detail: { visible: false } });
+    await result;
+
+    expect(
+      mockfindMatchingRouteModule.mockMatchingRoute.getPage
+    ).toHaveBeenCalledTimes(2);
+    expect(mock_invokeRouteChangeStartCallbacks).toHaveBeenCalledTimes(1);
+    expect(setRouterState).toHaveBeenCalledTimes(1);
+    expect(mockWindow.history.pushState).toHaveBeenCalledWith(
+      {},
+      null,
+      '/bar/baz/'
+    );
+    expect(mockWindow.removeEventListener).toHaveBeenCalled();
+  });
+
+  test('cancels a pending dev recovery when another navigation starts', async () => {
+    process.env.DEV_SERVER = 'true';
+    mockWindow.addEventListener = vi.fn();
+    mockWindow.removeEventListener = vi.fn();
+    mockWindow.document = {
+      documentElement: { classList: { contains: () => false } },
+      getElementById: () => null
+    };
+    const chunkError = new Error('Loading chunk about failed.');
+    mockfindMatchingRouteModule.mockMatchingRoute.getPage.mockRejectedValueOnce(
+      chunkError
+    );
+
+    const first = mockchangePage(nextLocation, setRouterState);
+    const firstAssertion = expect(first).rejects.toBe(chunkError);
+    await vi.waitFor(() => {
+      expect(mockWindow.addEventListener).toHaveBeenCalledTimes(1);
+    });
+    await mockchangePage(nextLocation, setRouterState);
+    await firstAssertion;
+
+    expect(setRouterState).toHaveBeenCalledTimes(1);
+    expect(mockWindow.removeEventListener).toHaveBeenCalled();
+    expect(
+      mockfindMatchingRouteModule.mockMatchingRoute.getPage
+    ).toHaveBeenCalledTimes(2);
+  });
+
+  test('does not wait for the dev overlay on non-chunk errors', async () => {
+    process.env.DEV_SERVER = 'true';
+    mockWindow.addEventListener = vi.fn();
+    const error = new Error('Boom');
+    mockfindMatchingRouteModule.mockMatchingRoute.getPage.mockRejectedValueOnce(
+      error
+    );
+    await expect(mockchangePage(nextLocation, setRouterState)).rejects.toBe(
+      error
+    );
+    expect(mockWindow.addEventListener).not.toHaveBeenCalled();
+    expect(setRouterState).not.toHaveBeenCalled();
   });
 });
