@@ -26,6 +26,8 @@ Shared options
 
 start options
   -p, --port       Server port. Default: 8080.
+  --open           Open the local URL in the default browser once
+                   the development server is ready.
   -i, --include    Build only the specified page(s). Value
                    is a glob relative to the root of your site.
   --production     Build as though for production.
@@ -79,6 +81,7 @@ Examples
 
 - `-c, --config <path>`：指定 Batfish 配置模块路径。
 - `-p, --port <port>`：指定开发服务器或静态服务器端口，默认 `8080`。
+- `--open`：开发服务器就绪后，在默认浏览器中打开本地访问地址。
 - `-i, --include <glob>`：仅构建匹配的页面，通常用于加快开发构建。
 - `-b, --browsers <query>`：指定开发构建支持的浏览器范围。
 - `-d, --debug`：以调试模式构建，而非生产优化模式。

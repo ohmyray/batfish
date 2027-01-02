@@ -555,7 +555,7 @@ Batfish 运行时扩展后的完整 Cordis context，扩展 `Context`，包含 `
 
 ### `BatfishCliFlags`
 
-Batfish CLI 参数解析器生成的带类型 flags：`config?`、`verbose`、`stats`、`debug`、`port?`、`target?`、`dir?`、`include?`、`browsers?`、`production?`、`clear?` 以及任意自定义 flag 索引签名。
+Batfish CLI 参数解析器生成的带类型 flags：`config?`、`verbose`、`stats`、`debug`、`port?`、`open?`、`target?`、`dir?`、`include?`、`browsers?`、`production?`、`clear?` 以及任意自定义 flag 索引签名。
 
 ### `BatfishParsedCliArgs`
 

@@ -5,6 +5,7 @@ import { collectConfigDependencies } from './config-dependencies';
 
 export const DEV_SERVER_CHILD_ENV = 'BATFISH_DEV_SERVER_CHILD';
 export const DEV_SERVER_CONFIG_LOADED_MESSAGE = 'batfish/config-loaded';
+export const DEV_SERVER_READY_MESSAGE = 'batfish/server-ready';
 
 const CONFIG_POLL_INTERVAL_MS = 150;
 const CONFIG_RESTART_DEBOUNCE_MS = 120;
@@ -21,6 +22,8 @@ export interface DevServerSupervisorOptions {
   env?: NodeJS.ProcessEnv;
   /** Reports lifecycle messages such as config restarts. */
   log?: (message: string) => void;
+  /** Called once when the first development server becomes ready. */
+  onServerReady?: (url: string) => void;
   /** Called when the child exits without an explicit stop or restart. */
   onExit: (code: number | null) => void;
 }
@@ -28,6 +31,13 @@ export interface DevServerSupervisorOptions {
 export interface DevServerSupervisorHandle {
   /** Stop watching the config and terminate the running dev server child. */
   stop(): Promise<void>;
+}
+
+function buildLocalServerUrl(port: number, base: string): string {
+  const normalizedBase = String(base || '').replace(/^\/+|\/+$/g, '');
+  return `http://localhost:${port}/${
+    normalizedBase ? `${normalizedBase}/` : ''
+  }`;
 }
 
 function terminateChild(child: ChildProcess): Promise<void> {
@@ -76,6 +86,7 @@ export function startDevServerSupervisor(
   let restarting = false;
   let pendingRestart = false;
   let restartTimer: ReturnType<typeof setTimeout> | undefined;
+  let serverReadyReported = false;
   const watchedDependencies = new Set<string>();
 
   const cleanupDependencyWatchers = () => {
@@ -138,6 +149,21 @@ export function startDevServerSupervisor(
       if (nextChild !== child) return;
       if (message && message.type === DEV_SERVER_CONFIG_LOADED_MESSAGE) {
         configLoaded = true;
+      }
+      if (
+        message &&
+        message.type === DEV_SERVER_READY_MESSAGE &&
+        !serverReadyReported
+      ) {
+        serverReadyReported = true;
+        if (typeof message.port === 'number') {
+          options.onServerReady?.(
+            buildLocalServerUrl(
+              message.port,
+              typeof message.base === 'string' ? message.base : ''
+            )
+          );
+        }
       }
     });
     nextChild.on('error', () => {

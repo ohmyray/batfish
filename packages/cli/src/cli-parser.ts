@@ -11,6 +11,7 @@ const FLAG_DEFINITIONS: Record<string, BatfishCliFlagDefinition> = {
   verbose: { type: 'boolean', alias: 'V' },
   stats: { type: 'boolean', alias: 's' },
   port: { type: 'number', alias: 'p' },
+  open: { type: 'boolean' },
   debug: { type: 'boolean', alias: 'd' },
   target: { type: 'string' },
   dir: { type: 'string' },

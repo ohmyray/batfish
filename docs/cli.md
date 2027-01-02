@@ -26,6 +26,8 @@ Shared options
 
 start options
   -p, --port       Server port. Default: 8080.
+  --open           Open the local URL in the default browser once
+                   the development server is ready.
   -i, --include    Build only the specified page(s). Value
                    is a glob relative to the root of your site.
   --production     Build as though for production.

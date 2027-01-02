@@ -5,16 +5,18 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as nodeModule from 'node:module';
 import type {
+  BatfishCommandEmitter,
   BatfishConfigInput,
-  BatfishEventEmitter,
   BatfishParsedCliArgs,
   BatfishProgress
 } from '@israyyo/batfish-types';
 import parseCli from './cli-parser';
 import { resolveConfigPath } from './config-path';
+import { openBrowser } from './open-browser';
 import {
   DEV_SERVER_CHILD_ENV,
   DEV_SERVER_CONFIG_LOADED_MESSAGE,
+  DEV_SERVER_READY_MESSAGE,
   exitWhenSupervisorDisconnects,
   startDevServerSupervisor
 } from './dev-server-supervisor';
@@ -55,6 +57,8 @@ ${chalk.bold('Shared options')}
 
 ${chalk.bold(`${chalk.magenta('start')} options`)}
   -p, --port       Server port. Default: 8080.
+  --open           Open the local URL in the default browser once
+                   the development server is ready.
   -i, --include    Build only the specified page(s). Value
                    is a glob relative to the root of your site.
   --production     Build as though for production.
@@ -169,6 +173,9 @@ if (
     args: rawArgs,
     env: process.env,
     log: (message: string) => batfishLog.log(chalk.cyan(message)),
+    onServerReady: cli.flags.open
+      ? (url: string) => openBrowser(url)
+      : undefined,
     onExit: (code: number | null) => {
       process.exit(code === null ? 1 : code);
     }
@@ -271,7 +278,20 @@ const projectDirectory = path.dirname(configPath);
   }
 
   const executeCommand = unwrapDefault(await import(commandPaths[command]));
-  const emitter: BatfishEventEmitter = executeCommand(config, projectDirectory);
+  const emitter: BatfishCommandEmitter = executeCommand(
+    config,
+    projectDirectory
+  );
+  if (process.connected && typeof process.send === 'function' && emitter.ctx) {
+    emitter.ctx.on('batfish/start/ready', (port: number) => {
+      if (!process.connected || typeof process.send !== 'function') return;
+      process.send({
+        type: DEV_SERVER_READY_MESSAGE,
+        port,
+        base: typeof config.base === 'string' ? config.base : ''
+      });
+    });
+  }
   // Setting process.title is relatively expensive on macOS. Only do it for
   // interactive runs, where the title in process listings is actually seen.
   if (process.stdout.isTTY) {

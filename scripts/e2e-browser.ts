@@ -16,6 +16,20 @@ const configPath = path.join(projectDirectory, 'batfish.config.mjs');
 const vueProjectDirectory = path.join(tempRoot, 'vue-site');
 const vueConfigPath = path.join(vueProjectDirectory, 'batfish.config.mjs');
 const vuePagePath = path.join(vueProjectDirectory, 'src', 'pages', 'index.vue');
+const fakeBrowserPath = path.join(
+  tempRoot,
+  process.platform === 'win32' ? 'fake-browser.cmd' : 'fake-browser.sh'
+);
+const browserLogPath = path.join(tempRoot, 'browser-urls.log');
+
+function readBrowserUrls(): string[] {
+  if (!fs.existsSync(browserLogPath)) return [];
+  return fs
+    .readFileSync(browserLogPath, 'utf8')
+    .trim()
+    .split(/\r?\n/)
+    .filter(Boolean);
+}
 
 function findChrome(): string {
   const candidates = [
@@ -120,6 +134,18 @@ function writeProject() {
   fs.mkdirSync(path.join(projectDirectory, 'src', 'pages'), {
     recursive: true
   });
+  if (process.platform === 'win32') {
+    fs.writeFileSync(
+      fakeBrowserPath,
+      '@echo off\r\necho(%~1>>"%~dp0browser-urls.log"\r\n'
+    );
+  } else {
+    fs.writeFileSync(
+      fakeBrowserPath,
+      '#!/bin/sh\nprintf \'%s\\n\' "$1" >> "$(dirname "$0")/browser-urls.log"\n'
+    );
+    fs.chmodSync(fakeBrowserPath, 0o755);
+  }
   fs.writeFileSync(
     configPath,
     `import fs from 'node:fs';
@@ -824,10 +850,14 @@ async function main() {
     const devPort = await getFreePort();
     devServer = spawn(
       process.execPath,
-      [cliBin, 'start', '-c', configPath, '-p', String(devPort)],
+      [cliBin, 'start', '--open', '-c', configPath, '-p', String(devPort)],
       {
         cwd: projectDirectory,
-        env: { ...process.env, FORCE_COLOR: '0' },
+        env: {
+          ...process.env,
+          FORCE_COLOR: '0',
+          BROWSER: fakeBrowserPath
+        },
         stdio: ['ignore', 'pipe', 'pipe']
       }
     );
@@ -853,6 +883,11 @@ async function main() {
       },
       'development server to serve HTML',
       60000
+    );
+    await waitFor(
+      () => readBrowserUrls().includes(`http://localhost:${devPort}/e2e/`),
+      '--open to launch the local development URL',
+      30000
     );
 
     await cdp.navigate(`http://127.0.0.1:${devPort}/e2e/`);
@@ -1035,10 +1070,14 @@ export default class Page extends React.Component {
     await stopChildProcess(devServer);
     devServer = spawn(
       process.execPath,
-      [cliBin, 'start', '-c', configPath, '-p', String(devPort)],
+      [cliBin, 'start', '--open', '-c', configPath, '-p', String(devPort)],
       {
         cwd: projectDirectory,
-        env: { ...process.env, FORCE_COLOR: '0' },
+        env: {
+          ...process.env,
+          FORCE_COLOR: '0',
+          BROWSER: fakeBrowserPath
+        },
         stdio: ['ignore', 'pipe', 'pipe']
       }
     );
@@ -1068,6 +1107,11 @@ export default class Page extends React.Component {
     await refreshCdp.waitFor(
       `window.__E2E_RESTART_MARKER__ === undefined && document.querySelector('#refresh-label')?.textContent?.includes('E2E refresh updated')`,
       'page reload after dev server restart',
+      30000
+    );
+    await waitFor(
+      () => readBrowserUrls().length === 2,
+      '--open to launch the local URL after a manual CLI restart',
       30000
     );
 
@@ -1176,6 +1220,17 @@ export default class Page extends React.Component {
       'page reload and new configuration after editing a config dependency',
       30000
     );
+    const browserUrls = readBrowserUrls();
+    if (
+      browserUrls.length !== 2 ||
+      browserUrls.some((url) => url !== `http://localhost:${devPort}/e2e/`)
+    ) {
+      throw new Error(
+        `--open should launch once per CLI process: ${JSON.stringify(
+          browserUrls
+        )}`
+      );
+    }
 
     // 4g. Editing a stylesheet pulled in through @import recompiles the global
     // stylesheet, cache-busts only the Batfish stylesheet link, and preserves
@@ -1521,7 +1576,7 @@ export default function RecoveryPage() {
     );
 
     console.log(
-      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, CSS live reload, imported stylesheet hot reload, static asset live refresh and reload fallback, stylesheet error overlay persistence and recovery, dev server restart reload, automatic config change restart reload, config fix recovery without rerunning the CLI, config dependency restart reload, route chunk recovery after compile fix, page HMR without full reload, React Fast Refresh state preservation, Vue template HMR state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
+      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, --open browser launch once per CLI run, CSS live reload, imported stylesheet hot reload, static asset live refresh and reload fallback, stylesheet error overlay persistence and recovery, dev server restart reload, automatic config change restart reload, config fix recovery without rerunning the CLI, config dependency restart reload, route chunk recovery after compile fix, page HMR without full reload, React Fast Refresh state preservation, Vue template HMR state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
     );
   } finally {
     try {

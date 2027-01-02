@@ -1686,6 +1686,7 @@ Typed flags produced by the Batfish CLI argument parser.
 | `stats` | `boolean` | Enable Rspack stats output for builds. |
 | `debug` | `boolean` | Enable debug mode. |
 | `port?` | `number` | Development server port. |
+| `open?` | `boolean` | Open the local development URL in the default browser when ready. |
 | `target?` | `string` | Babel target for `write-babelrc`. |
 | `dir?` | `string` | Output directory for `write-babelrc`. |
 | `include?` | `string \| string[]` | Page glob(s) to include during `start`. |

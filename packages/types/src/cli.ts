@@ -10,6 +10,8 @@ export interface BatfishCliFlags {
   debug: boolean;
   /** Development server port. */
   port?: number;
+  /** Open the local development URL in the default browser when ready. */
+  open?: boolean;
   /** Babel target for `write-babelrc`. */
   target?: string;
   /** Output directory for `write-babelrc`. */

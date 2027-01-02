@@ -178,6 +178,14 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
     server just like editing the config itself; the watch set is refreshed when
     the config or any dependency changes, and missing local import candidates
     are watched so creating an expected file can retry a failed load.
+  - Add `batfish start --open`. Once the development server reports readiness,
+    the supervised child sends the actual port and configured base path to the
+    supervisor over IPC. The supervisor constructs the local URL and launches
+    the platform browser opener (`open` on macOS, PowerShell `Start-Process` on
+    Windows, `xdg-open` on Linux, or the `BROWSER` override) detached from the
+    server process. Browser launching is guarded per CLI invocation, so manual
+    or config-triggered restarts and recovery from a failed config do not open
+    duplicate tabs.
   - Recover from failed lazy route chunks instead of leaving the previous page
     with a stuck progress indicator. The inline dev client dispatches a
     `batfish:dev-overlay` window event whenever the compile-error overlay
@@ -225,7 +233,10 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
   load, the supervisor stays alive and waits for the next save to retry; fixing
   the config restarts the server and open pages reload automatically. Editing a
   local module imported by the config also triggers the same restart and page
-  reload, so shared config helpers stay in sync during development.
+  reload, so shared config helpers stay in sync during development. With
+  `--open`, the default browser opens the actual local URL (including the
+  configured base path and auto-selected port) once per `batfish start`
+  invocation; later config restarts reuse the already-open tab and reload it.
 - When a route chunk fails to load because its page does not compile in
   development, clicking that route keeps the current page until the overlay
   clears, then completes the navigation to the fixed page without a full
