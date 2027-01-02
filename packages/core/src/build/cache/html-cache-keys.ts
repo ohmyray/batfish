@@ -7,6 +7,7 @@ import { hashStable } from '../../shared/utils/stable-hash';
 import { getFrameworkCompilerFingerprint } from '../../config/framework-compiler';
 import { hasVueSfcStylesheets } from '../css/vue-sfc-styles';
 import { getWebpackPersistentCacheFingerprint } from '../../webpack/cache/persistent-cache-fingerprint';
+import { getConfigEnvFingerprint } from '../../config/env-fingerprint';
 import type { BatfishRouteManifestEntry } from '../pages/route-manifest';
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -136,6 +137,7 @@ export function computeHtmlCacheKey(
     inlineJs,
     cssFilename: input.cssFilename ? path.basename(input.cssFilename) : '',
     cssHash,
+    envFingerprint: getConfigEnvFingerprint(batfishConfig),
     assets: input.assets || null,
     clientHash: input.clientHash || '',
     staticHash: input.staticHash || ''
@@ -199,9 +201,9 @@ export function computePageCacheKeys(
   const sharedKey = hashStable({
     version: CACHE_VERSION,
     packageVersion: getPackageVersion(),
-    runtimeFingerprint: `${getWebpackPersistentCacheFingerprint()}-${getFrameworkCompilerFingerprint(
+    runtimeFingerprint: `${getWebpackPersistentCacheFingerprint()}-${getConfigEnvFingerprint(
       batfishConfig
-    )}`,
+    )}-${getFrameworkCompilerFingerprint(batfishConfig)}`,
     config: batfishConfig,
     outDir: path.resolve(batfishConfig.outDir),
     base: batfishConfig.base,

@@ -2,6 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import constants from '../../../packages/core/src/shared/constants';
+import { setConfigEnvFingerprint } from '../../../packages/core/src/config/env-fingerprint';
 import {
   computeHtmlCacheKey,
   computePageCacheKeys,
@@ -190,6 +191,33 @@ describe('incremental HTML cache', () => {
     });
     expect(changedApp['/base/']).not.toBe(first['/base/']);
     expect(changedApp['/base/guide/']).not.toBe(first['/base/guide/']);
+  });
+
+  test('invalidates page cache keys when the config env fingerprint changes', () => {
+    const config = createConfig();
+    setConfigEnvFingerprint(config, 'env-fingerprint-1');
+    const routes = [
+      { path: '/base/', chunkName: 'home', is404: false },
+      { path: '/base/guide/', chunkName: 'guide', is404: false }
+    ];
+    const assets = {
+      manifest: { js: 'manifest.js' },
+      app: { js: 'app.js' },
+      vendor: { js: 'vendor.js' },
+      home: { js: 'home.js' },
+      guide: { js: 'guide.js' }
+    };
+    const input = {
+      assets,
+      clientChunkHashes: { home: 'home-a', guide: 'guide-a' },
+      routes
+    };
+    const first = computePageCacheKeys(config, input);
+
+    setConfigEnvFingerprint(config, 'env-fingerprint-2');
+    const updated = computePageCacheKeys(config, input);
+    expect(updated['/base/']).not.toBe(first['/base/']);
+    expect(updated['/base/guide/']).not.toBe(first['/base/guide/']);
   });
 
   test('skips page cache keys without chunk hashes and for routes without one', () => {

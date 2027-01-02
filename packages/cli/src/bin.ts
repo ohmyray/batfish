@@ -13,7 +13,7 @@ import type {
 import parseCli from './cli-parser';
 import { applyCliFlagOverrides } from './config-overrides';
 import { resolveConfigPath } from './config-path';
-import { loadEnvFiles } from './env-files';
+import { loadEnvFiles } from '@israyyo/batfish-core/env-files';
 import { openBrowser, resolveOpenUrl } from './open-browser';
 import {
   DEV_SERVER_CHILD_ENV,

@@ -6,6 +6,7 @@ import writeContextModule from '../../../packages/core/src/build/pages/write-con
 import validateConfig from '../../../packages/core/src/config/validate-config';
 import { asMock } from '../../test-util/mock';
 import { normalizePath } from '../../../packages/core/src/shared/utils/normalize-path';
+import { setConfigEnvFingerprint } from '../../../packages/core/src/config/env-fingerprint';
 const testRoot = path.resolve(__dirname, '../..');
 const mockcreateWebpackConfigBase = asMock(createWebpackConfigBase);
 const mockcreateBabelConfig = asMock(createBabelConfig);
@@ -112,6 +113,23 @@ describe('createWebpackConfigBase', () => {
     });
     expect(devConfig.devtool).toBe('cheap-module-source-map');
     expect(devConfig.output.pathinfo).toBe(false);
+  });
+
+  test('invalidates the persistent cache when the config env fingerprint changes', async () => {
+    const batfishConfig = createBatfishConfig({ production: true });
+    setConfigEnvFingerprint(batfishConfig, 'env-fingerprint-1');
+    const first = await mockcreateWebpackConfigBase(batfishConfig, {
+      target: 'browser'
+    });
+    expect(first.cache.version).toContain('-env-fingerprint-1-');
+
+    mockcreateWebpackConfigBase._clearCache();
+    setConfigEnvFingerprint(batfishConfig, 'env-fingerprint-2');
+    const second = await mockcreateWebpackConfigBase(batfishConfig, {
+      target: 'browser'
+    });
+    expect(second.cache.version).not.toBe(first.cache.version);
+    expect(second.cache.version).toContain('-env-fingerprint-2-');
   });
 
   test('uses Vue JSX Babel loader for JS/TS/JSX/TSX in Vue mode', async () => {

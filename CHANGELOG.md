@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Load `.env`, `.env.<mode>`, `.env.local`, and `.env.<mode>.local` files from the project directory before evaluating the Batfish config, preserving variables already set in the process environment; during `batfish start`, watch these files and automatically restart the development server with the updated environment (reusing the persistent cache) when they change, including when the CLI itself was launched through Bun
+- Include a fingerprint of the effective env file values in incremental build state, HTML cache keys, and Rspack persistent cache versions, so changing `.env` values invalidates production incremental builds even when environment variables are read from configuration closures, `data` selectors, or plugins instead of top-level config fields
 - Move the default `cacheDir` from `_batfish_tmp` at the project root to `node_modules/.cache/batfish` (and the isolated development workspace to `node_modules/.cache/batfish/dev/site` and `node_modules/.cache/batfish/dev/cache`), so temporary caches stay nested with other tool caches and existing explicit `cacheDir` configuration continues to work
 
 - Add `strictPort` configuration and `--strictPort` CLI flag for `start` and `serve-static` to fail with an error when the preferred port is already occupied instead of automatically selecting another port; kebab-case CLI flag names such as `--strict-port` are also normalized

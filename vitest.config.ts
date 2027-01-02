@@ -35,6 +35,10 @@ const aliases = [
     replacement: path.join(root, 'packages/core/src/index.ts')
   },
   {
+    find: /^@israyyo\/batfish-core\/env-files$/,
+    replacement: path.join(root, 'packages/core/src/env-files.ts')
+  },
+  {
     find: /^@israyyo\/batfish-webpack$/,
     replacement: path.join(root, 'packages/webpack/src/index.ts')
   },

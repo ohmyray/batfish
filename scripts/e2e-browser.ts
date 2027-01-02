@@ -547,6 +547,75 @@ export default class AboutPage extends React.Component {
   }
 }
 
+function verifyIncrementalBuildEnvInvalidation(): void {
+  const envRoot = path.join(tempRoot, 'env-cache-site');
+  const envConfigPath = path.join(envRoot, 'batfish.config.mjs');
+  const envPages = path.join(envRoot, 'src', 'pages');
+  const envOutput = path.join(envRoot, 'dist');
+  fs.mkdirSync(envPages, { recursive: true });
+  fs.writeFileSync(
+    envConfigPath,
+    `import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root = path.dirname(fileURLToPath(import.meta.url));
+export default function config() {
+  return {
+    base: '/env-cache',
+    srcDir: path.join(root, 'src/pages'),
+    outDir: path.join(root, 'dist'),
+    cacheDir: path.join(root, '.batfish_tmp'),
+    data: {
+      envLabel: () => process.env.BATFISH_E2E_CACHE_LABEL || 'env fallback'
+    },
+    incremental: true,
+    inlineCss: false
+  };
+}
+`
+  );
+  fs.writeFileSync(
+    path.join(envPages, 'index.js'),
+    `import React from 'react';
+import envLabel from '@israyyo/batfish/data/env-label';
+export default class Page extends React.Component {
+  render() {
+    return <div><p id="env-cache-label">{envLabel}</p></div>;
+  }
+}
+`
+  );
+  const envFilePath = path.join(envRoot, '.env');
+  const envHtmlPath = path.join(envOutput, 'index.html');
+  fs.writeFileSync(envFilePath, 'BATFISH_E2E_CACHE_LABEL=env first\n');
+
+  runCliBuildFor(envConfigPath, envRoot);
+  let envHtml = fs.readFileSync(envHtmlPath, 'utf8');
+  if (!envHtml.includes('env first')) {
+    throw new Error('Initial env incremental build did not render env value');
+  }
+
+  fs.writeFileSync(envFilePath, 'BATFISH_E2E_CACHE_LABEL=env second\n');
+  const envChangedBuild = runCliBuildFor(envConfigPath, envRoot);
+  envHtml = fs.readFileSync(envHtmlPath, 'utf8');
+  if (!envHtml.includes('env second') || envHtml.includes('env first')) {
+    throw new Error(
+      'Changing .env did not invalidate the incremental build output'
+    );
+  }
+  if (envChangedBuild.stdout.includes('Reused cached static HTML.')) {
+    throw new Error(
+      'Changing .env reused cached static HTML instead of rebuilding'
+    );
+  }
+
+  const envCachedBuild = runCliBuildFor(envConfigPath, envRoot);
+  if (!envCachedBuild.stdout.includes('Reused cached static HTML.')) {
+    throw new Error(
+      `Unchanged .env build did not reuse cached static HTML:\n${envCachedBuild.stdout}`
+    );
+  }
+}
+
 function extractStylesheetHref(html: string): string {
   const match = html.match(/<link rel="stylesheet" href="([^"]+)"/);
   if (!match) throw new Error('Could not find stylesheet link in static HTML');
@@ -744,6 +813,7 @@ async function main() {
   // directory.
   runCliBuild();
   verifyInlineCssTemplateCache();
+  verifyIncrementalBuildEnvInvalidation();
   const vueOutDir = runExampleBuild('vue');
   const vueIslandsOutDir = runExampleBuild('vue-islands');
   const vueIslandsHtml = fs.readFileSync(
@@ -1853,7 +1923,7 @@ export default function RecoveryPage() {
     );
 
     console.log(
-      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, --host binding, --strictPort conflict handling and --open with a path launching once per CLI run and after a base change, CSS live reload, imported stylesheet hot reload, static asset live refresh and reload fallback, stylesheet error overlay persistence and recovery, dev server disconnect notice, dev server restart reload, automatic config change restart reload, config fix recovery without rerunning the CLI, config dependency restart reload, opening compile-error files in the editor, route chunk recovery after compile fix, runtime error overlay, page HMR without full reload, React Fast Refresh state preservation, reload after catching up on updates missed while offline, Vue template HMR state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
+      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, env incremental cache invalidation, production render, --host binding, --strictPort conflict handling and --open with a path launching once per CLI run and after a base change, CSS live reload, imported stylesheet hot reload, static asset live refresh and reload fallback, stylesheet error overlay persistence and recovery, dev server disconnect notice, dev server restart reload, automatic config change restart reload, config fix recovery without rerunning the CLI, config dependency restart reload, opening compile-error files in the editor, route chunk recovery after compile fix, runtime error overlay, page HMR without full reload, React Fast Refresh state preservation, reload after catching up on updates missed while offline, Vue template HMR state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
     );
   } finally {
     try {

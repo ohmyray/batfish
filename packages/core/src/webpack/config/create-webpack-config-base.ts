@@ -11,6 +11,7 @@ import createBabelConfig from '../../config/create-babel-config';
 import { createFrameworkCompiler } from '../../config/framework-compiler';
 import getEnvBrowserslist from '../../config/get-env-browserslist';
 import { getWebpackPersistentCacheFingerprint } from '../cache/persistent-cache-fingerprint';
+import { getConfigEnvFingerprint } from '../../config/env-fingerprint';
 import { webpackRuntimePaths } from '@israyyo/batfish-webpack';
 import { BatfishTarget } from '@israyyo/batfish-types';
 import type {
@@ -75,7 +76,8 @@ function createWebpackConfigBase(
     batfishConfig.framework || 'react',
     String(Boolean(batfishConfig.vue?.islands)),
     options.target || '',
-    String(Boolean(options.devServer))
+    String(Boolean(options.devServer)),
+    getConfigEnvFingerprint(batfishConfig)
   ].join('|');
   const cached = cachedConfigs.get(cacheKey);
   if (cached) return cached;
@@ -441,9 +443,15 @@ function createWebpackConfigBase(
         cache: {
           type: 'persistent',
           name: options.target || 'default',
-          version: `${packageVersion}-${
-            batfishConfig.production ? 'production' : 'development'
-          }-${getWebpackPersistentCacheFingerprint()}-${framework.getCacheFingerprint()}`,
+          version: [
+            packageVersion,
+            batfishConfig.production ? 'production' : 'development',
+            getWebpackPersistentCacheFingerprint(),
+            getConfigEnvFingerprint(batfishConfig),
+            framework.getCacheFingerprint()
+          ]
+            .filter(Boolean)
+            .join('-'),
           buildDependencies: [currentFilePath],
           storage: {
             type: 'filesystem',

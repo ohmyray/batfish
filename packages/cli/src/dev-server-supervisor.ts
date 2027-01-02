@@ -3,7 +3,7 @@ import type { ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { collectConfigDependencies } from './config-dependencies';
-import { getEnvFileNames, readEnvFiles } from './env-files';
+import { getEnvFileNames, readEnvFiles } from '@israyyo/batfish-core/env-files';
 
 export const DEV_SERVER_CHILD_ENV = 'BATFISH_DEV_SERVER_CHILD';
 export const DEV_SERVER_CONFIG_LOADED_MESSAGE = 'batfish/config-loaded';

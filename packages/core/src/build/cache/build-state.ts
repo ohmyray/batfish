@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { hashStable } from '../../shared/utils/stable-hash';
 import { getFrameworkCompilerFingerprint } from '../../config/framework-compiler';
 import { getWebpackPersistentCacheFingerprint } from '../../webpack/cache/persistent-cache-fingerprint';
+import { getConfigEnvFingerprint } from '../../config/env-fingerprint';
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
 const BUILD_STATE_VERSION = 'v3';
@@ -97,9 +98,9 @@ function computeConfigKey(
   return hashStable({
     version: BUILD_STATE_VERSION,
     packageVersion: getPackageVersion(),
-    runtimeFingerprint: `${getWebpackPersistentCacheFingerprint()}-${getFrameworkCompilerFingerprint(
+    runtimeFingerprint: `${getWebpackPersistentCacheFingerprint()}-${getConfigEnvFingerprint(
       batfishConfig
-    )}`,
+    )}-${getFrameworkCompilerFingerprint(batfishConfig)}`,
     rawConfig
   });
 }

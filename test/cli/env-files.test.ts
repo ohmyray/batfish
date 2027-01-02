@@ -5,7 +5,7 @@ import {
   getEnvFileNames,
   loadEnvFiles,
   readEnvFiles
-} from '../../packages/cli/src/env-files';
+} from '../../packages/core/src/env-files';
 
 describe('env files', () => {
   let root: string;

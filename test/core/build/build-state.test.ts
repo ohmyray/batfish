@@ -8,6 +8,7 @@ import {
   loadBuildState,
   saveBuildState
 } from '../../../packages/core/src/build/cache/build-state';
+import { setConfigEnvFingerprint } from '../../../packages/core/src/config/env-fingerprint';
 
 describe('incremental build state fast path', () => {
   let root: string;
@@ -71,6 +72,17 @@ describe('incremental build state fast path', () => {
   }
 
   test('restores only when config, sources, dependencies, and outputs all match', async () => {
+    expect(await check()).toBe(false);
+    await save();
+    expect(await check()).toBe(true);
+  });
+
+  test('invalidates when the config env fingerprint changes', async () => {
+    setConfigEnvFingerprint(batfishConfig, 'env-fingerprint-1');
+    await save();
+    expect(await check()).toBe(true);
+
+    setConfigEnvFingerprint(batfishConfig, 'env-fingerprint-2');
     expect(await check()).toBe(false);
     await save();
     expect(await check()).toBe(true);

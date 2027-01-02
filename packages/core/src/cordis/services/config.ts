@@ -8,6 +8,11 @@ import {
 } from '../../config/default-directories';
 import { isEmpty } from '../../shared/utils/helpers';
 import { hasVueSfcStylesheets } from '../../build/css/vue-sfc-styles';
+import {
+  computeEnvFingerprint,
+  getEnvModeForCommand,
+  setConfigEnvFingerprint
+} from '../../config/env-fingerprint';
 import type {
   BatfishCommand,
   BatfishConfig,
@@ -52,6 +57,8 @@ export default class BatfishConfigService extends Service {
   readonly projectDirectory: string;
   readonly command?: BatfishCommand | string;
   readonly config: BatfishConfig;
+  /** Fingerprint of the effective env files used by this command. */
+  readonly envFingerprint: string;
 
   constructor(ctx: Context, options: BatfishConfigServiceOptions = {}) {
     const rawConfig = options.rawConfig || {};
@@ -61,11 +68,17 @@ export default class BatfishConfigService extends Service {
       validationOptions: options.validationOptions
     });
     isolateDevWorkspace(config, rawConfig, projectDirectory, options.command);
+    const envFingerprint = computeEnvFingerprint(
+      projectDirectory,
+      getEnvModeForCommand(options.command)
+    );
+    setConfigEnvFingerprint(config, envFingerprint);
     super(ctx, 'batfishConfig');
     this.rawConfig = rawConfig;
     this.projectDirectory = projectDirectory;
     this.command = options.command;
     this.config = config;
+    this.envFingerprint = envFingerprint;
   }
 
   get siteConfig(): BatfishConfig {
@@ -100,9 +113,10 @@ export default class BatfishConfigService extends Service {
   }
 
   get assetsConfig(): BatfishConfig {
-    return Object.assign({}, this.config, {
+    const config = Object.assign({}, this.config, {
       outDir: this.assetsDirectory
     });
+    return setConfigEnvFingerprint(config, this.envFingerprint);
   }
 
   get stylesheetsIsEmpty(): boolean {
