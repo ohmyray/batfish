@@ -94,8 +94,8 @@ Examples
 
 - `-c, --config <path>`：指定 Batfish 配置模块路径。
 - `--host [host]`：指定开发服务器监听的主机名或 IP 地址；不传值时监听所有接口。
-- `-p, --port <port>`：指定开发服务器或静态服务器端口，默认 `8080`。
-- `--strictPort`：首选端口被占用时直接报错，而不是自动改用其他端口；适用于 `start` 与 `serve-static`。
+- `-p, --port <port>`：指定开发服务器或静态服务器端口，默认 `8080`；设为 `0` 时由操作系统自动分配可用端口。
+- `--strictPort`：首选端口被占用时直接报错，而不是自动改用其他端口；适用于 `start` 与 `serve-static`。也可用 `--no-strict-port` 或 `--strictPort=false` 关闭配置文件中的设置。
 - `--open [path]`：开发服务器就绪后，在默认浏览器中打开本地访问地址；可选 `path` 会相对于站点 `base` 路径打开指定页面。
 - `-i, --include <glob>`：仅构建匹配的页面，通常用于加快开发构建。
 - `-b, --browsers <query>`：指定开发构建支持的浏览器范围。

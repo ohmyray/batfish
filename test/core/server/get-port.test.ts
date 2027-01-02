@@ -30,6 +30,18 @@ describe('port helpers', () => {
     }
   });
 
+  test('detects loopback conflicts when probing for a wildcard host', async () => {
+    const { server, port } = await listenOnRandomPort('127.0.0.1');
+    try {
+      const nextPort = await getPortHelpers.getPort(port);
+      expect(nextPort).not.toBe(port);
+      const nextWildcardPort = await getPortHelpers.getPort(port, '0.0.0.0');
+      expect(nextWildcardPort).not.toBe(port);
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+
   test('strict port errors identify the occupied port', async () => {
     const { server, port } = await listenOnRandomPort();
     try {

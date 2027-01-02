@@ -11,6 +11,7 @@ import type {
   BatfishProgress
 } from '@israyyo/batfish-types';
 import parseCli from './cli-parser';
+import { applyCliFlagOverrides } from './config-overrides';
 import { resolveConfigPath } from './config-path';
 import { openBrowser, resolveOpenUrl } from './open-browser';
 import {
@@ -258,43 +259,7 @@ if (process.connected && typeof process.send === 'function') {
   process.send({ type: DEV_SERVER_CONFIG_LOADED_MESSAGE });
 }
 
-if (cli.flags.production) {
-  config.production = cli.flags.production;
-} else if (command === BatfishCommand.Build) {
-  config.production = true;
-}
-if (cli.flags.debug) {
-  config.production = !cli.flags.debug;
-}
-if (cli.flags.port) {
-  config.port = cli.flags.port;
-}
-if (cli.flags.strictPort) {
-  config.strictPort = true;
-}
-if (command === BatfishCommand.Start && cli.flags.host !== undefined) {
-  config.host = cli.flags.host === '' ? '0.0.0.0' : cli.flags.host;
-}
-if (cli.flags.verbose) {
-  config.verbose = cli.flags.verbose;
-}
-if (cli.flags.stats) {
-  config.webpack = Object.assign({}, config.webpack, { stats: true });
-}
-if (command === BatfishCommand.Start && cli.flags.include) {
-  const pages =
-    config.pages && typeof config.pages === 'object' ? config.pages : {};
-  config.pages = Object.assign({}, pages, {
-    include: ([] as string[]).concat(cli.flags.include)
-  });
-}
-if (cli.flags.clear === false) {
-  config.emptyOutDir = false;
-}
-if (command === BatfishCommand.Start && cli.flags.browsers) {
-  config.devBrowsers =
-    cli.flags.browsers === 'false' ? false : cli.flags.browsers;
-}
+applyCliFlagOverrides(config, cli.flags, command);
 
 const projectDirectory = path.dirname(configPath);
 

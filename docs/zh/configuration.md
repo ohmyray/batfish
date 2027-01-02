@@ -903,7 +903,7 @@ Rspack devtool 设置按 `devtool` 分组，区分开发构建与生产构建。
 
 设为 `true` 时，如果首选端口已被占用，会直接报错而不是自动选择其他端口。
 该配置同时适用于 `batfish start` 与 `batfish serve-static`。
-`batfish start --strictPort` 与 `batfish serve-static --strictPort` 可在单次运行时启用。
+`batfish start --strictPort` 与 `batfish serve-static --strictPort` 可在单次运行时启用；`--no-strict-port` 或 `--strictPort=false` 可在单次运行时关闭配置文件中的设置。
 端口设为 `0` 时仍会由操作系统自动分配可用端口。
 
 ### verbose

@@ -1,4 +1,5 @@
 import net from 'net';
+import os from 'os';
 import { exec } from 'child_process';
 import pify from 'pify';
 import chalk from 'chalk';
@@ -37,25 +38,63 @@ function getProcessForPort(port: number) {
   });
 }
 
-function isAvailableOnIPv6(port: number): Promise<boolean> {
+function isAvailableOnHost(port: number, host: string): Promise<boolean> {
   return new Promise((resolve: any) => {
     const server = net.createServer();
     server.unref();
     server.on('error', (error: NodeJS.ErrnoException) => {
-      // IPv6 disabled or unsupported is not a port conflict.
+      // Disabled or unsupported address families are not a port conflict.
       resolve(error.code !== 'EADDRINUSE');
     });
-    server.listen({ port, host: '::' }, () => {
+    server.listen({ port, host }, () => {
       server.close(() => resolve(true));
     });
   });
 }
 
+function getWildcardProbeHosts(): string[] {
+  const hosts = ['0.0.0.0', '127.0.0.1', '::', '::1'];
+  for (const addresses of Object.values(os.networkInterfaces())) {
+    for (const address of addresses || []) {
+      // Link-local IPv6 hosts require a scope id and are not used for
+      // conflict detection.
+      if (address.family === 'IPv6' && /^fe80:/i.test(address.address)) {
+        continue;
+      }
+      hosts.push(address.address);
+    }
+  }
+  return Array.from(new Set(hosts));
+}
+
+async function isAvailableForWildcard(port: number): Promise<boolean> {
+  for (const host of getWildcardProbeHosts()) {
+    if (!(await isAvailableOnHost(port, host))) return false;
+  }
+  return true;
+}
+
+async function getWildcardPort(preferredPort: number): Promise<number> {
+  const candidate = await getAvailablePort({
+    port: preferredPort,
+    host: '0.0.0.0'
+  });
+  if (await isAvailableForWildcard(candidate)) return candidate;
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const next = await getAvailablePort({ port: 0, host: '0.0.0.0' });
+    if (next !== preferredPort && (await isAvailableForWildcard(next))) {
+      return next;
+    }
+  }
+  return getAvailablePort({ port: 0, host: '0.0.0.0' });
+}
+
 function getPort(port: number, host?: string) {
   const normalizedHost = typeof host === 'string' ? host.trim() : '';
-  // Probe the exact host the server will bind to. On Windows a wildcard
-  // 0.0.0.0 probe can succeed even while another process listens on
-  // 127.0.0.1, which would otherwise defer the conflict to server.listen().
+  // Probe the exact host the server will bind to. A wildcard probe can
+  // succeed while another process listens on a specific address such as
+  // 127.0.0.1 (observed on both Windows and macOS), which would otherwise
+  // defer the conflict to server.listen() or serve two processes on one port.
   if (
     normalizedHost &&
     normalizedHost !== '0.0.0.0' &&
@@ -64,17 +103,7 @@ function getPort(port: number, host?: string) {
   ) {
     return getAvailablePort({ port, host: normalizedHost });
   }
-  // adding ipv4 host is necessary as node defaults
-  // to using ipv6 host which leads to false positives
-  // ref: https://github.com/sindresorhus/get-port/issues/8
-  return getAvailablePort({ port, host: '0.0.0.0' }).then(
-    (availablePort: number) => {
-      if (availablePort !== port) return availablePort;
-      return isAvailableOnIPv6(port).then((available: boolean) =>
-        available ? port : getAvailablePort({ port: 0, host: '0.0.0.0' })
-      );
-    }
-  );
+  return getWildcardPort(port);
 }
 
 function portInUsageMessages(port: number) {

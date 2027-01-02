@@ -956,6 +956,36 @@ async function main() {
         `--strictPort did not fail on an occupied port (status ${strictPortResult.status}, signal ${strictPortResult.signal}): ${strictPortOutput}`
       );
     }
+    const wildcardStrictPortResult = spawnSync(
+      process.execPath,
+      [
+        cliBin,
+        'start',
+        '--strictPort',
+        '-c',
+        configPath,
+        '-p',
+        String(devPort)
+      ],
+      {
+        cwd: projectDirectory,
+        env: { ...process.env, FORCE_COLOR: '0' },
+        encoding: 'utf8',
+        timeout: 30000
+      }
+    );
+    const wildcardStrictPortOutput = `${wildcardStrictPortResult.stdout || ''}${
+      wildcardStrictPortResult.stderr || ''
+    }`;
+    if (
+      wildcardStrictPortResult.status === 0 ||
+      wildcardStrictPortResult.signal ||
+      !wildcardStrictPortOutput.includes(`Port ${devPort} is already in use.`)
+    ) {
+      throw new Error(
+        `--strictPort without --host did not detect the loopback listener (status ${wildcardStrictPortResult.status}, signal ${wildcardStrictPortResult.signal}): ${wildcardStrictPortOutput}`
+      );
+    }
 
     await cdp.navigate(`http://127.0.0.1:${devPort}/e2e/`);
     await cdp.waitFor(

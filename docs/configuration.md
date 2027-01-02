@@ -987,7 +987,7 @@ Default: `false`.
 
 If `true`, fail with an error when the preferred port is already in use instead of selecting another port.
 This applies to both `batfish start` and `batfish serve-static`.
-The `batfish start --strictPort` and `batfish serve-static --strictPort` CLI flags enable it for a single run.
+The `batfish start --strictPort` and `batfish serve-static --strictPort` CLI flags enable it for a single run; `--no-strict-port` or `--strictPort=false` disable a config-file setting for a single run.
 A port of `0` still asks the operating system to choose an available port.
 
 ### verbose

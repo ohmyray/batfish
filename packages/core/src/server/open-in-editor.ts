@@ -74,8 +74,12 @@ function formatEditorTarget(location: EditorLocation): string {
   return `${location.file}:${location.line}${column}`;
 }
 
-function stripExecutableExtension(value: string): string {
-  return path
+function stripExecutableExtension(
+  value: string,
+  platform: NodeJS.Platform
+): string {
+  const pathImplementation = platform === 'win32' ? path.win32 : path.posix;
+  return pathImplementation
     .basename(value)
     .replace(/\.(?:cmd|bat|exe)$/i, '')
     .toLowerCase();
@@ -83,9 +87,10 @@ function stripExecutableExtension(value: string): string {
 
 function editorArgsForCommand(
   command: string,
-  location: EditorLocation
+  location: EditorLocation,
+  platform: NodeJS.Platform
 ): string[] {
-  const name = stripExecutableExtension(command);
+  const name = stripExecutableExtension(command, platform);
   const target = formatEditorTarget(location);
   if (GOTO_EDITORS.has(name)) return ['-g', target];
   return [target];
@@ -193,7 +198,7 @@ function explicitEditorCommands(
   const args =
     extraArgs.length > 0
       ? [...extraArgs, location.file]
-      : editorArgsForCommand(executable, location);
+      : editorArgsForCommand(executable, location, platform);
   return [buildCommand(executable, args, platform, env)];
 }
 
@@ -227,7 +232,12 @@ export function resolveEditorCommands(
     ordered.unshift(preferred);
   }
   const commands = ordered.map((editor) =>
-    buildCommand(editor, editorArgsForCommand(editor, location), platform, env)
+    buildCommand(
+      editor,
+      editorArgsForCommand(editor, location, platform),
+      platform,
+      env
+    )
   );
 
   if (platform === 'darwin') {

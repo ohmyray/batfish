@@ -3,6 +3,9 @@
 ## Unreleased
 
 - Add `strictPort` configuration and `--strictPort` CLI flag for `start` and `serve-static` to fail with an error when the preferred port is already occupied instead of automatically selecting another port; kebab-case CLI flag names such as `--strict-port` are also normalized
+- Preserve `--port 0` for OS-assigned ports and honor explicit negative or `false` CLI overrides (`--no-strict-port`, `--strictPort=false`, `--no-browsers`) instead of ignoring them in favor of config-file values; malformed non-numeric port flags are still ignored
+- Probe loopback and local interface addresses as well as wildcard hosts when checking port availability so strict-port checks and automatic port fallback detect listeners bound to `127.0.0.1` or another specific address on macOS and Windows
+- Use platform-specific basename rules when detecting editor executable names so Windows `.cmd`/`.bat` paths resolve editor arguments consistently across platforms
 - Keep generated context, route manifest, and page modules in `cacheDir` when validating configuration so starting another command or failing a strict port check cannot delete files used by a running development server; port conflicts are also detected against a specific configured host instead of only wildcard addresses
 - Apply chained HMR hot updates one step at a time until the browser runtime reaches the hash from the latest server notification, and include the current compilation hash with server-ready events so freshly loaded pages reload when their scripts were fetched between compilations. This prevents pages left permanently loading when several open tabs trigger lazy compilation back-to-back during a development server restart.
 
