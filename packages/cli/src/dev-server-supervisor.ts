@@ -33,9 +33,29 @@ export interface DevServerSupervisorHandle {
   stop(): Promise<void>;
 }
 
-function buildLocalServerUrl(port: number, base: string): string {
+function formatBrowserHost(host: unknown): string {
+  if (typeof host !== 'string') return 'localhost';
+  const trimmed = host.trim();
+  if (
+    !trimmed ||
+    trimmed === '0.0.0.0' ||
+    trimmed === '::' ||
+    trimmed === '[::]'
+  ) {
+    return 'localhost';
+  }
+  return trimmed.includes(':') && !trimmed.startsWith('[')
+    ? `[${trimmed}]`
+    : trimmed;
+}
+
+function buildLocalServerUrl(
+  port: number,
+  base: string,
+  host?: unknown
+): string {
   const normalizedBase = String(base || '').replace(/^\/+|\/+$/g, '');
-  return `http://localhost:${port}/${
+  return `http://${formatBrowserHost(host)}:${port}/${
     normalizedBase ? `${normalizedBase}/` : ''
   }`;
 }
@@ -157,7 +177,8 @@ export function startDevServerSupervisor(
       ) {
         const url = buildLocalServerUrl(
           message.port,
-          typeof message.base === 'string' ? message.base : ''
+          typeof message.base === 'string' ? message.base : '',
+          message.host
         );
         if (url !== lastServerUrl) {
           lastServerUrl = url;

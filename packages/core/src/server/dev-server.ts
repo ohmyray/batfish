@@ -183,6 +183,10 @@ export default function startServer(
     app.use(serveStatic(batfishConfig.outDir));
 
     const server = http.createServer(app);
+    const host =
+      typeof batfishConfig.host === 'string' && batfishConfig.host.trim()
+        ? batfishConfig.host.trim()
+        : undefined;
     const heartbeat = setInterval(() => {
       clients.forEach((client) => {
         if (!client.writableEnded) client.write(': ping\n\n');
@@ -203,7 +207,7 @@ export default function startServer(
       clearInterval(heartbeat);
       reject(error);
     });
-    server.listen(actualPort, () => {
+    const handleListening = () => {
       const address = server.address();
       const port =
         typeof address === 'object' && address ? address.port : actualPort;
@@ -240,6 +244,11 @@ export default function startServer(
         },
         exit: close
       });
-    });
+    };
+    if (host) {
+      server.listen(actualPort, host, handleListening);
+    } else {
+      server.listen(actualPort, handleListening);
+    }
   });
 }

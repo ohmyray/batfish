@@ -73,6 +73,25 @@ describe('development server', () => {
     }
   });
 
+  test('listens on the configured host', async () => {
+    const server = await startServer(
+      {
+        base: '/site',
+        assetsDir: 'assets',
+        outDir,
+        host: '127.0.0.1'
+      } as any,
+      0
+    );
+    try {
+      const result = await httpGet(`http://127.0.0.1:${server.port}/site/`);
+      expect(result.status).toBe(200);
+      expect(result.body).toBe('home page');
+    } finally {
+      server.exit();
+    }
+  });
+
   test('assigns a fresh instance id when the development server restarts', async () => {
     const readInstanceId = (port: number) =>
       new Promise<string>((resolve, reject) => {

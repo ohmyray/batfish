@@ -95,7 +95,7 @@ setInterval(() => {}, 1000);
 fs.appendFileSync(${JSON.stringify(startsPath)}, 'start\\n');
 if (process.send) {
   process.send({ type: 'batfish/config-loaded' });
-  process.send({ type: 'batfish/server-ready', port: 4321, base: '/docs/' });
+  process.send({ type: 'batfish/server-ready', port: 4321, base: '/docs/', host: '0.0.0.0' });
 }
 process.on('disconnect', () => process.exit(0));
 setInterval(() => {}, 1000);
@@ -143,7 +143,8 @@ if (process.send) {
   process.send({
     type: 'batfish/server-ready',
     port: changed ? 4322 : 4321,
-    base: changed ? '/docs-next/' : '/docs/'
+    base: changed ? '/docs-next/' : '/docs/',
+    host: changed ? '127.0.0.1' : '0.0.0.0'
   });
 }
 process.on('disconnect', () => process.exit(0));
@@ -174,7 +175,7 @@ setInterval(() => {}, 1000);
       () => {
         expect(urls).toEqual([
           'http://localhost:4321/docs/',
-          'http://localhost:4322/docs-next/'
+          'http://127.0.0.1:4322/docs-next/'
         ]);
       },
       { timeout: 5000 }

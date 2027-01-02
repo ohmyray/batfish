@@ -25,6 +25,8 @@ Shared options
   -V, --verbose    Log extra stats.
 
 start options
+  --host [host]    Hostname or IP address for the server. Without a value,
+                   listens on all interfaces.
   -p, --port       Server port. Default: 8080.
   --open           Open the local URL in the default browser once
                    the development server is ready.
@@ -60,6 +62,8 @@ Examples
     batfish build -c conf/bf.ts
   Start with an alternate port.
     batfish start -p 9966
+  Start on a specific host.
+    batfish start --host 127.0.0.1
   Start but only build the /about pages.
     batfish start -i about/**
   Start but only build the /about/history page.
@@ -80,6 +84,7 @@ Examples
 ## 常用参数
 
 - `-c, --config <path>`：指定 Batfish 配置模块路径。
+- `--host [host]`：指定开发服务器监听的主机名或 IP 地址；不传值时监听所有接口。
 - `-p, --port <port>`：指定开发服务器或静态服务器端口，默认 `8080`。
 - `--open`：开发服务器就绪后，在默认浏览器中打开本地访问地址。
 - `-i, --include <glob>`：仅构建匹配的页面，通常用于加快开发构建。

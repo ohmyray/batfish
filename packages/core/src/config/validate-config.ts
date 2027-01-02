@@ -283,6 +283,10 @@ const configSchema: Record<string, any> = {
     nested: pagesConfigSchema,
     description: 'object'
   },
+  host: {
+    validator: (x: any) => isString(x) && x.trim().length > 0,
+    description: 'non-empty string'
+  },
   port: {
     validator: isNumber,
     description: 'number'

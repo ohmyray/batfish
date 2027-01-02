@@ -222,6 +222,12 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
   editing a component script reloads that component and resets its state as
   Vue documents. Projects still on legacy `vue-loader` keep building, though
   template edits there may remount the component and reset state.
+- Support binding the development server to a configured host through
+  `host` and `batfish start --host [host]` (bare `--host` binds `0.0.0.0`).
+  Local URLs, browser opening, and server startup messages use the configured
+  host (bracketing IPv6 addresses), while wildcard or omitted hosts keep
+  showing localhost plus the external address and a specific host suppresses
+  the separate external URL.
 - The live-reload SSE stream assigns monotonically increasing event ids to
   server, overlay, and update events, and reconnecting pages supply the last
   seen id either through the standard `Last-Event-ID` header or a `since` query

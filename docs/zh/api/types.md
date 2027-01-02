@@ -245,6 +245,7 @@ type BatfishCordisPlugin = Component | BatfishPluginEntry;
 | `emptyOutDir?` | `boolean` | 构建前是否清空 `outDir`。 |
 | `incremental?` | `boolean` | 是否按页面缓存静态 HTML，并在编译、资源、CSS 与配置输入未变化时跳过完全未变化的构建。 |
 | `pages?` | `BatfishPagesConfigInput` | 按用途分组的页面包含、复制与忽略配置。 |
+| `host?` | `string` | 开发服务器监听的主机名或 IP 地址。 |
 | `port?` | `number` | 开发服务器首选端口。 |
 | `verbose?` | `boolean` | 是否输出额外构建诊断信息。 |
 | `spa?` | `boolean` | 是否以单页应用模式构建。 |
@@ -395,7 +396,7 @@ type BatfishConfigInput = SiteConfigInput;
 
 ### `SiteConfig`
 
-应用默认值并完整校验后的 Batfish 配置，没有默认值的属性仍为可选。其字段与 `SiteConfigInput` 对应，必填属性包含 `base`、`assetsDir`、`appWrapper`、`styles`、`browsers`、`devBrowsers`、`srcDir`、`outDir`、`cacheDir`、`router`、`webpack`、`babel`、`postcss`、`assetsInclude`、`markdown`、`pageCss`、`inlineCss`、`promisePolyfill`、`production`、`devtool`、`emptyOutDir`、`incremental`、`pages`、`port`、`verbose`、`spa` 与 `sitemap` 等。
+应用默认值并完整校验后的 Batfish 配置，没有默认值的属性仍为可选。其字段与 `SiteConfigInput` 对应，必填属性包含 `base`、`assetsDir`、`appWrapper`、`styles`、`browsers`、`devBrowsers`、`srcDir`、`outDir`、`cacheDir`、`router`、`webpack`、`babel`、`postcss`、`assetsInclude`、`markdown`、`pageCss`、`inlineCss`、`promisePolyfill`、`production`、`devtool`、`emptyOutDir`、`incremental`、`pages`、`port`、`verbose`、`spa` 与 `sitemap` 等，另有可选的 `host`。
 
 ### `BatfishConfig`
 
@@ -555,7 +556,7 @@ Batfish 运行时扩展后的完整 Cordis context，扩展 `Context`，包含 `
 
 ### `BatfishCliFlags`
 
-Batfish CLI 参数解析器生成的带类型 flags：`config?`、`verbose`、`stats`、`debug`、`port?`、`open?`、`target?`、`dir?`、`include?`、`browsers?`、`production?`、`clear?` 以及任意自定义 flag 索引签名。
+Batfish CLI 参数解析器生成的带类型 flags：`config?`、`verbose`、`stats`、`debug`、`host?`、`port?`、`open?`、`target?`、`dir?`、`include?`、`browsers?`、`production?`、`clear?` 以及任意自定义 flag 索引签名。
 
 ### `BatfishParsedCliArgs`
 

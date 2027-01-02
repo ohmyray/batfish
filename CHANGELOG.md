@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Support `host` configuration and `batfish start --host [host]` (bare `--host` listens on all interfaces) to bind the development server to a specific hostname or IP, format IPv6 hosts for URLs, suppress the external URL when bound to a specific host, and use the configured host for `--open` and printed URLs
 - Resume the development server's SSE stream with event ids so a page that reconnects after missing hot updates (for example after an offline period or a bfcache restore) reloads once to catch up instead of staying stale
 - Re-run the `--open` browser launch when a config restart changes the development server's port or base path (deduplicating identical URLs across restarts), and mention the terminal URL in the disconnect notice when the old page cannot reconnect
 - Show a dismissible browser overlay for uncaught runtime errors and unhandled promise rejections, including stack details, while ignoring extension/ResizeObserver noise; the runtime overlay yields to compile/stylesheet overlays and clears on the next HMR update or page reload

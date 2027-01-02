@@ -22,4 +22,28 @@ describe('server init message', () => {
     expect(message).toContain('http://localhost:8080/docs/');
     expect(message).toContain('Serving built files from dist');
   });
+
+  test('uses the configured development host without showing an external URL for a specific host', () => {
+    const message = stripAnsi(
+      serverInitMessage({ ...config, host: '192.168.1.20' }, 8080)
+    );
+    expect(message).toContain('http://192.168.1.20:8080/docs/');
+    expect(message).not.toContain('http://localhost:8080/docs/');
+    expect(message).not.toContain('Available externally at');
+  });
+
+  test('shows localhost and external URLs for wildcard development hosts', () => {
+    const message = stripAnsi(
+      serverInitMessage({ ...config, host: '0.0.0.0' }, 8080)
+    );
+    expect(message).toContain('http://localhost:8080/docs/');
+  });
+
+  test('formats IPv6 hosts as bracketed URLs', () => {
+    const loopback = stripAnsi(
+      serverInitMessage({ ...config, host: '::1' }, 8080)
+    );
+    expect(loopback).toContain('http://[::1]:8080/docs/');
+    expect(loopback).not.toContain('Available externally at');
+  });
 });

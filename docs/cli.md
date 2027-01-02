@@ -25,6 +25,8 @@ Shared options
   -V, --verbose    Log extra stats.
 
 start options
+  --host [host]    Hostname or IP address for the server. Without a value,
+                   listens on all interfaces.
   -p, --port       Server port. Default: 8080.
   --open           Open the local URL in the default browser once
                    the development server is ready.
@@ -60,6 +62,8 @@ Examples
     batfish build -c conf/bf.ts
   Start with an alternate port.
     batfish start -p 9966
+  Start on a specific host.
+    batfish start --host 127.0.0.1
   Start but only build the /about pages.
     batfish start -i about/**
   Start but only build the /about/history page.

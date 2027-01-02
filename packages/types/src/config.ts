@@ -389,6 +389,8 @@ export interface SiteConfigInput {
   incremental?: boolean;
   /** Page matching and copying options grouped under `pages`. */
   pages?: BatfishPagesConfigInput;
+  /** Hostname or IP address the development server listens on. */
+  host?: string;
   /** Preferred development server port. */
   port?: number;
   /** Whether to log extra build diagnostics. */
@@ -438,6 +440,8 @@ export interface SiteConfig {
   emptyOutDir: boolean;
   incremental: boolean;
   pages: BatfishPagesConfig;
+  /** Hostname or IP address the development server listens on. */
+  host?: string;
   port: number;
   verbose: boolean;
   spa: boolean;

@@ -712,6 +712,7 @@ Every property is optional; `validateConfig` applies defaults and validates it.
 | `emptyOutDir?` | `boolean` | Whether to clear `outDir` before building. |
 | `incremental?` | `boolean` | Whether to cache rendered static HTML per page and skip completely unchanged builds when compilation, asset, CSS, and configuration inputs are unchanged. |
 | `pages?` | `BatfishPagesConfigInput` | Page matching and copying options grouped under `pages`. |
+| `host?` | `string` | Hostname or IP address the development server listens on. |
 | `port?` | `number` | Preferred development server port. |
 | `verbose?` | `boolean` | Whether to log extra build diagnostics. |
 | `spa?` | `boolean` | Whether to build in single-page-application mode. |
@@ -763,6 +764,7 @@ Properties that have no default remain optional.
 | `emptyOutDir` | `boolean` |  |
 | `incremental` | `boolean` |  |
 | `pages` | `BatfishPagesConfig` |  |
+| `host?` | `string` | Hostname or IP address the development server listens on. |
 | `port` | `number` |  |
 | `verbose` | `boolean` |  |
 | `spa` | `boolean` |  |
@@ -1685,6 +1687,7 @@ Typed flags produced by the Batfish CLI argument parser.
 | `verbose` | `boolean` | Enable verbose output. |
 | `stats` | `boolean` | Enable Rspack stats output for builds. |
 | `debug` | `boolean` | Enable debug mode. |
+| `host?` | `string` | Development server hostname or IP address. |
 | `port?` | `number` | Development server port. |
 | `open?` | `boolean` | Open the local development URL in the default browser when ready. |
 | `target?` | `string` | Babel target for `write-babelrc`. |

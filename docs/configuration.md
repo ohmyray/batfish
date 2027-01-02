@@ -79,6 +79,7 @@ You can specify an alternate location with `--config` / `-c`.
   - [webpack.clientTransform](#webpackclienttransform)
   - [webpack.staticTransform](#webpackstatictransform)
   - [pageCss](#pagecss)
+  - [host](#host)
   - [port](#port)
   - [verbose](#verbose)
 
@@ -959,6 +960,16 @@ Set to `false` to disable Batfish's minimal loader for compiling `.css` with Pos
 Read more in ["Page-specific CSS"].
 
 Turning this off will allow you to use different Rspack loaders for `.css` files — whatever suits your preferences.
+
+### host
+
+Type: `string`.
+Default: all interfaces.
+
+Hostname or IP address the development server (`batfish start`) listens on.
+When omitted, the server listens on all interfaces and also prints an external URL when one is available.
+Set a loopback host such as `127.0.0.1` to restrict access to the local machine.
+The `batfish start --host [host]` CLI flag overrides this option; using `--host` without a value listens on all interfaces (`0.0.0.0`).
 
 ### port
 

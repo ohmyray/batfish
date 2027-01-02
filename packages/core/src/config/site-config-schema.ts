@@ -114,6 +114,7 @@ export const siteConfigSchema = z
     emptyOutDir: z.boolean().optional(),
     incremental: z.boolean().optional(),
     pages: pagesConfigSchema.optional(),
+    host: z.string().optional(),
     port: z.number().optional(),
     verbose: z.boolean().optional(),
     spa: z.boolean().optional(),

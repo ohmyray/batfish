@@ -8,6 +8,8 @@ export interface BatfishCliFlags {
   stats: boolean;
   /** Enable debug mode. */
   debug: boolean;
+  /** Development server hostname or IP address. */
+  host?: string;
   /** Development server port. */
   port?: number;
   /** Open the local development URL in the default browser when ready. */

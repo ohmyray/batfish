@@ -84,6 +84,14 @@ describe('parseCli', () => {
     });
   });
 
+  test('parses optional --host values', () => {
+    expect(parseCli(['start', '--host', '127.0.0.1']).flags.host).toBe(
+      '127.0.0.1'
+    );
+    expect(parseCli(['start', '--host=0.0.0.0']).flags.host).toBe('0.0.0.0');
+    expect(parseCli(['start', '--host']).flags.host).toBe('');
+  });
+
   test('handles missing and invalid values', () => {
     expect(parseCli(['build', '--config']).flags.config).toBe('');
     expect(Number.isNaN(parseCli(['build', '--port', 'abc']).flags.port)).toBe(

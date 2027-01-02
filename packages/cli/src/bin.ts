@@ -56,6 +56,8 @@ ${chalk.bold('Shared options')}
   -V, --verbose    Log extra stats.
 
 ${chalk.bold(`${chalk.magenta('start')} options`)}
+  --host [host]    Hostname or IP address for the server. Without a value,
+                   listens on all interfaces.
   -p, --port       Server port. Default: 8080.
   --open           Open the local URL in the default browser once
                    the development server is ready.
@@ -91,6 +93,8 @@ ${chalk.bold('Examples')}
     ${chalk.cyan('batfish build -c conf/bf.ts')}
   Start with an alternate port.
     ${chalk.cyan('batfish start -p 9966')}
+  Start on a specific host.
+    ${chalk.cyan('batfish start --host 127.0.0.1')}
   Start but only build the /about pages.
     ${chalk.cyan('batfish start -i about/**')}
   Start but only build the /about/history page.
@@ -248,6 +252,9 @@ if (cli.flags.debug) {
 if (cli.flags.port) {
   config.port = cli.flags.port;
 }
+if (command === BatfishCommand.Start && cli.flags.host !== undefined) {
+  config.host = cli.flags.host === '' ? '0.0.0.0' : cli.flags.host;
+}
 if (cli.flags.verbose) {
   config.verbose = cli.flags.verbose;
 }
@@ -293,7 +300,8 @@ const projectDirectory = path.dirname(configPath);
       process.send({
         type: DEV_SERVER_READY_MESSAGE,
         port,
-        base: typeof config.base === 'string' ? config.base : ''
+        base: typeof config.base === 'string' ? config.base : '',
+        host: typeof config.host === 'string' ? config.host : undefined
       });
     });
   }

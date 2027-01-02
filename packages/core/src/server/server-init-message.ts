@@ -10,13 +10,29 @@ import joinUrlParts from '../shared/utils/join-url-parts';
 // base is included and users know where to go.g
 export type ServerInitMessageMode = 'development' | 'static';
 
+function isWildcardHost(host: string): boolean {
+  return host === '0.0.0.0' || host === '::' || host === '[::]';
+}
+
+function formatHostForUrl(host: string): string {
+  return host.includes(':') && !host.startsWith('[') ? `[${host}]` : host;
+}
+
 function serverInitMessage(
   batfishConfig: BatfishConfig,
   actualPort: number,
   mode: ServerInitMessageMode = 'development'
 ) {
+  const configuredHost =
+    mode === 'development' && typeof batfishConfig.host === 'string'
+      ? batfishConfig.host.trim()
+      : '';
+  const usesWildcardHost = !configuredHost || isWildcardHost(configuredHost);
+  const displayHost = usesWildcardHost
+    ? 'localhost'
+    : formatHostForUrl(configuredHost);
   const localUrl = joinUrlParts(
-    `http://localhost:${actualPort}`,
+    `http://${displayHost}:${actualPort}`,
     batfishConfig.base,
     ''
   );
@@ -29,7 +45,7 @@ function serverInitMessage(
     localUrl
   )}`;
 
-  const ip = address.ip();
+  const ip = usesWildcardHost ? address.ip() : undefined;
   if (ip) {
     const externalUrl = joinUrlParts(
       `http://${ip}:${actualPort}`,
