@@ -185,7 +185,6 @@
             try {
               data = JSON.parse((event && event.data) || '{}') || {};
             } catch (error) {}
-            clearDevError();
             reloadForRoutes(data.routes);
           });
           source.addEventListener('hmr', function (event) {
@@ -193,7 +192,6 @@
             try {
               data = JSON.parse((event && event.data) || '{}') || {};
             } catch (error) {}
-            clearDevError();
             if (typeof window.__batfishHmrHandler === 'function') {
               try {
                 window.__batfishHmrHandler(data);

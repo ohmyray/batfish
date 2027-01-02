@@ -7,9 +7,15 @@ const templatePath = path.join(
   '../../packages/webpack/src/templates/html-page.ejs'
 );
 
+// Windows checkouts may use CRLF; assertions target the template source, not
+// the platform line ending.
+function readTemplate(): string {
+  return fs.readFileSync(templatePath, 'utf8').replace(/\r\n?/g, '\n');
+}
+
 describe('dev HTML template', () => {
   test('closes the live reload stream on pagehide and reconnects after a bfcache restore', () => {
-    const template = fs.readFileSync(templatePath, 'utf8');
+    const template = readTemplate();
     expect(template).toContain(
       "window.addEventListener('pagehide', disconnect)"
     );
@@ -18,21 +24,21 @@ describe('dev HTML template', () => {
   });
 
   test('marks the default viewport meta so Vue head updates replace it', () => {
-    const template = fs.readFileSync(templatePath, 'utf8');
+    const template = readTemplate();
     expect(template).toContain(
       '<meta name="viewport" content="width=device-width, initial-scale=1" data-batfish-vue-head="">'
     );
   });
 
   test('ships a marked fallback icon that prevents /favicon.ico requests', () => {
-    const template = fs.readFileSync(templatePath, 'utf8');
+    const template = readTemplate();
     expect(template).toContain(
       '<link rel="icon" href="data:," data-batfish-vue-head="">'
     );
   });
 
   test('removes fallback head tags when the page adds its own', () => {
-    const template = fs.readFileSync(templatePath, 'utf8');
+    const template = readTemplate();
     expect(template).toContain('function syncHeadFallbacks()');
     expect(template).toContain(
       `'head meta[name="viewport"][data-batfish-vue-head]'`
@@ -44,7 +50,7 @@ describe('dev HTML template', () => {
   });
 
   test('shows and clears the development compile-error overlay', () => {
-    const template = fs.readFileSync(templatePath, 'utf8');
+    const template = readTemplate();
     expect(template).toContain("source.addEventListener('overlay'");
     expect(template).toContain('function showDevError(data)');
     expect(template).toContain('function clearDevError()');
@@ -53,9 +59,18 @@ describe('dev HTML template', () => {
     expect(template).toContain(
       'html.batfish-dev-error .batfish-route-progress'
     );
-    expect(template).toContain('clearDevError();\n            reloadForRoutes');
-    expect(template).toContain(
+    // HMR/reload events must not clear the overlay on their own: the server
+    // sends explicit overlay updates, so stylesheet errors stay visible while
+    // a JavaScript hot update is applied underneath.
+    expect(template).not.toContain(
+      'clearDevError();\n            reloadForRoutes(data.routes);'
+    );
+    expect(template).not.toContain(
       'clearDevError();\n            if (typeof window.__batfishHmrHandler'
     );
+    expect(template).toContain(
+      "if (typeof window.__batfishHmrHandler === 'function')"
+    );
+    expect(template).toContain('reloadForRoutes(data.routes);');
   });
 });

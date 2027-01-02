@@ -110,7 +110,9 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
     Rspack errors independently, coalesces both sources into one overlay
     payload, and only removes the overlay when every source has recovered;
     after a stylesheet fix it clears the overlay before emitting the `css`
-    stylesheet refresh.
+    stylesheet refresh. The inline dev client updates the overlay only from
+    explicit `overlay` events, not `hmr`/`reload` notifications, so a
+    stylesheet error stays visible while JavaScript HMR applies underneath.
 
 ## Consequences
 

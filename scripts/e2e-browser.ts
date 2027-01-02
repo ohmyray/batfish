@@ -843,6 +843,25 @@ async function main() {
       'stylesheet error overlay',
       30000
     );
+    // A JavaScript hot update must apply without dismissing the still-active
+    // stylesheet error overlay.
+    const indexPagePath = path.join(
+      projectDirectory,
+      'src',
+      'pages',
+      'index.js'
+    );
+    fs.writeFileSync(
+      indexPagePath,
+      fs
+        .readFileSync(indexPagePath, 'utf8')
+        .replace('E2E initial content', 'E2E content during CSS error')
+    );
+    await cdp.waitFor(
+      `document.querySelector('#app')?.textContent?.includes('E2E content during CSS error') && document.getElementById('batfish-dev-overlay')?.textContent?.includes('Unclosed block') && getComputedStyle(document.querySelector('#app')).color === 'rgb(0, 128, 0)' && window.__E2E_MARKER__ === 'still-here'`,
+      'JavaScript HMR while stylesheet error overlay is visible',
+      30000
+    );
     fs.writeFileSync(
       path.join(projectDirectory, 'src', 'style.css'),
       '#app { color: rgb(0, 0, 255); }\n'
@@ -1159,7 +1178,7 @@ export default class Page extends React.Component {
     );
 
     console.log(
-      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, CSS live reload, stylesheet error overlay recovery, page HMR without full reload, React Fast Refresh state preservation, Vue template HMR state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
+      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, CSS live reload, stylesheet error overlay persistence and recovery, page HMR without full reload, React Fast Refresh state preservation, Vue template HMR state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
     );
   } finally {
     try {
