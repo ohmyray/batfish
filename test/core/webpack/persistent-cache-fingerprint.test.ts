@@ -1,7 +1,10 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { computeDirectoryFingerprint } from '../../../packages/core/src/webpack/cache/persistent-cache-fingerprint';
+import {
+  computeDirectoryFingerprint,
+  getWebpackPersistentCacheFingerprint
+} from '../../../packages/core/src/webpack/cache/persistent-cache-fingerprint';
 
 describe('computeDirectoryFingerprint', () => {
   let root: string;
@@ -44,5 +47,11 @@ describe('computeDirectoryFingerprint', () => {
     const single = computeDirectoryFingerprint([root]);
     const combined = computeDirectoryFingerprint([root, root]);
     expect(combined).toBe(single);
+  });
+
+  test('produces a stable 64-character persistent cache fingerprint', () => {
+    const first = getWebpackPersistentCacheFingerprint();
+    expect(first).toMatch(/^[a-f0-9]{64}$/);
+    expect(getWebpackPersistentCacheFingerprint()).toBe(first);
   });
 });

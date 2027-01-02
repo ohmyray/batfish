@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { webpackRuntimePaths } from '@israyyo/batfish-webpack';
 import { slash } from '../../shared/utils/normalize-path';
@@ -69,8 +70,20 @@ export function computeDirectoryFingerprint(directories: string[]): string {
 }
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
 
 let cachedFingerprint: string | undefined;
+
+function getRspackCoreVersion(): string {
+  try {
+    const packageJson = require('@rspack/core/package.json');
+    return typeof packageJson.version === 'string'
+      ? packageJson.version
+      : 'unknown';
+  } catch (error) {
+    return 'unknown';
+  }
+}
 
 export function getWebpackPersistentCacheFingerprint(): string {
   if (!cachedFingerprint) {
@@ -78,10 +91,19 @@ export function getWebpackPersistentCacheFingerprint(): string {
     const webpackRuntimeDirectory = path.dirname(
       webpackRuntimePaths.publicDirectory
     );
-    cachedFingerprint = computeDirectoryFingerprint([
+    const runtimeFingerprint = computeDirectoryFingerprint([
       coreRuntimeDirectory,
       webpackRuntimeDirectory
     ]);
+    // Rspack upgrades can change caching, chunk ids, or HMR output formats.
+    // Hash the installed bundler version too so Batfish caches built with an
+    // older Rspack release are never reused.
+    cachedFingerprint = crypto
+      .createHash('sha256')
+      .update(runtimeFingerprint)
+      .update('\0')
+      .update(`rspack:${getRspackCoreVersion()}`)
+      .digest('hex');
   }
   return cachedFingerprint;
 }

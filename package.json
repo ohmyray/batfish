@@ -70,7 +70,7 @@
     "@israyyo/batfish-core": "workspace:3.2.0",
     "@israyyo/batfish-types": "workspace:3.2.0",
     "@israyyo/batfish-webpack": "workspace:3.2.0",
-    "@rspack/core": "^2.3.7"
+    "@rspack/core": "^2.4.0"
   },
   "peerDependencies": {
     "@babel/plugin-transform-react-jsx-self": "^7.12.13",

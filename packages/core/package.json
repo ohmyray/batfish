@@ -73,7 +73,7 @@
     "@mapbox/link-hijacker": "^1.1.0",
     "@mapbox/link-to-location": "^1.0.0",
     "@mapbox/scroll-restorer": "^1.1.0",
-    "@rspack/core": "^2.3.7",
+    "@rspack/core": "^2.4.0",
     "address": "^1.1.2",
     "autoprefixer": "^10.7.1",
     "babel-loader": "^8.2.2",
