@@ -28,8 +28,9 @@ start options
   --host [host]    Hostname or IP address for the server. Without a value,
                    listens on all interfaces.
   -p, --port       Server port. Default: 8080.
-  --open           Open the local URL in the default browser once
-                   the development server is ready.
+  --open [path]    Open the local URL in the default browser once
+                   the development server is ready. With a path, open
+                   that page under the site base path.
   -i, --include    Build only the specified page(s). Value
                    is a glob relative to the root of your site.
   --production     Build as though for production.
@@ -64,6 +65,8 @@ Examples
     batfish start -p 9966
   Start on a specific host.
     batfish start --host 127.0.0.1
+  Open a specific page when starting.
+    batfish start --open /about/
   Start but only build the /about pages.
     batfish start -i about/**
   Start but only build the /about/history page.
@@ -86,7 +89,7 @@ Examples
 - `-c, --config <path>`：指定 Batfish 配置模块路径。
 - `--host [host]`：指定开发服务器监听的主机名或 IP 地址；不传值时监听所有接口。
 - `-p, --port <port>`：指定开发服务器或静态服务器端口，默认 `8080`。
-- `--open`：开发服务器就绪后，在默认浏览器中打开本地访问地址。
+- `--open [path]`：开发服务器就绪后，在默认浏览器中打开本地访问地址；可选 `path` 会相对于站点 `base` 路径打开指定页面。
 - `-i, --include <glob>`：仅构建匹配的页面，通常用于加快开发构建。
 - `-b, --browsers <query>`：指定开发构建支持的浏览器范围。
 - `-d, --debug`：以调试模式构建，而非生产优化模式。

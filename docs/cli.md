@@ -28,8 +28,9 @@ start options
   --host [host]    Hostname or IP address for the server. Without a value,
                    listens on all interfaces.
   -p, --port       Server port. Default: 8080.
-  --open           Open the local URL in the default browser once
-                   the development server is ready.
+  --open [path]    Open the local URL in the default browser once
+                   the development server is ready. With a path, open
+                   that page under the site base path.
   -i, --include    Build only the specified page(s). Value
                    is a glob relative to the root of your site.
   --production     Build as though for production.
@@ -64,6 +65,8 @@ Examples
     batfish start -p 9966
   Start on a specific host.
     batfish start --host 127.0.0.1
+  Open a specific page when starting.
+    batfish start --open /about/
   Start but only build the /about pages.
     batfish start -i about/**
   Start but only build the /about/history page.

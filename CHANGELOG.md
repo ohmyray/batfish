@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Allow `batfish start --open [path]` to open a site-relative page under the configured base path (for example `--open /about/` or `--open=/guide/`) while preserving bare `--open` behavior and URL deduplication across config restarts
 - Support `host` configuration and `batfish start --host [host]` (bare `--host` listens on all interfaces) to bind the development server to a specific hostname or IP, format IPv6 hosts for URLs, suppress the external URL when bound to a specific host, and use the configured host for `--open` and printed URLs
 - Resume the development server's SSE stream with event ids so a page that reconnects after missing hot updates (for example after an offline period or a bfcache restore) reloads once to catch up instead of staying stale
 - Re-run the `--open` browser launch when a config restart changes the development server's port or base path (deduplicating identical URLs across restarts), and mention the terminal URL in the disconnect notice when the old page cannot reconnect

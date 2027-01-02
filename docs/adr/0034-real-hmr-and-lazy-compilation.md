@@ -249,9 +249,11 @@ modules, so strict ESM entries must use `import.meta.webpackHot` instead.
   local module imported by the config also triggers the same restart and page
   reload, so shared config helpers stay in sync during development. With
   `--open`, the default browser opens the actual local URL (including the
-  configured base path and auto-selected port) once per `batfish start`
+  configured base path, host, and auto-selected port) once per `batfish start`
   invocation and again only if a config restart changes that URL; later config
-  restarts with the same URL reuse the already-open tab and reload it.
+  restarts with the same URL reuse the already-open tab and reload it. Passing
+  `--open [path]` opens that path relative to the configured base path (for
+  example `--open /about/` with base `/docs/` opens `/docs/about/`).
 - Uncaught browser errors and unhandled promise rejections show a separate
   dismissible runtime-error overlay with the message and stack, captured from
   inline dev-client listeners installed before the page bundle runs. Browser

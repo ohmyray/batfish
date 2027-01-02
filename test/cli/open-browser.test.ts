@@ -1,9 +1,28 @@
 import {
   openBrowser,
-  resolveOpenBrowserCommand
+  resolveOpenBrowserCommand,
+  resolveOpenUrl
 } from '../../packages/cli/src/open-browser';
 
 describe('open browser helper', () => {
+  test('resolves optional open paths against the site base path', () => {
+    expect(resolveOpenUrl('http://localhost:8080/docs/')).toBe(
+      'http://localhost:8080/docs/'
+    );
+    expect(resolveOpenUrl('http://localhost:8080/docs/', '')).toBe(
+      'http://localhost:8080/docs/'
+    );
+    expect(resolveOpenUrl('http://localhost:8080/docs/', '/about/')).toBe(
+      'http://localhost:8080/docs/about/'
+    );
+    expect(resolveOpenUrl('http://localhost:8080/docs/', 'guide/start')).toBe(
+      'http://localhost:8080/docs/guide/start'
+    );
+    expect(resolveOpenUrl('http://localhost:8080/', '/about/')).toBe(
+      'http://localhost:8080/about/'
+    );
+  });
+
   test('resolves platform browser commands', () => {
     expect(
       resolveOpenBrowserCommand('http://localhost:8080/docs/', 'darwin', {})

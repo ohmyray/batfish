@@ -92,6 +92,13 @@ describe('parseCli', () => {
     expect(parseCli(['start', '--host']).flags.host).toBe('');
   });
 
+  test('parses optional --open paths', () => {
+    expect(parseCli(['start', '--open']).flags.open).toBe('');
+    expect(parseCli(['start', '--open', '/about/']).flags.open).toBe('/about/');
+    expect(parseCli(['start', '--open=/guide/']).flags.open).toBe('/guide/');
+    expect(parseCli(['start', '--no-open']).flags.open).toBe(false);
+  });
+
   test('handles missing and invalid values', () => {
     expect(parseCli(['build', '--config']).flags.config).toBe('');
     expect(Number.isNaN(parseCli(['build', '--port', 'abc']).flags.port)).toBe(

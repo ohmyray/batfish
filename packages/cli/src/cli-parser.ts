@@ -12,7 +12,7 @@ const FLAG_DEFINITIONS: Record<string, BatfishCliFlagDefinition> = {
   stats: { type: 'boolean', alias: 's' },
   host: { type: 'string' },
   port: { type: 'number', alias: 'p' },
-  open: { type: 'boolean' },
+  open: { type: 'string' },
   debug: { type: 'boolean', alias: 'd' },
   target: { type: 'string' },
   dir: { type: 'string' },

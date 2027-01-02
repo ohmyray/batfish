@@ -1689,7 +1689,7 @@ Typed flags produced by the Batfish CLI argument parser.
 | `debug` | `boolean` | Enable debug mode. |
 | `host?` | `string` | Development server hostname or IP address. |
 | `port?` | `number` | Development server port. |
-| `open?` | `boolean` | Open the local development URL in the default browser when ready. |
+| `open?` | `boolean \| string` | Open the local development URL in the default browser when ready, optionally at a site-relative path. |
 | `target?` | `string` | Babel target for `write-babelrc`. |
 | `dir?` | `string` | Output directory for `write-babelrc`. |
 | `include?` | `string \| string[]` | Page glob(s) to include during `start`. |

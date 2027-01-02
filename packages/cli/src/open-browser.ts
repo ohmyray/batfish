@@ -77,6 +77,26 @@ export function resolveOpenBrowserCommand(
 }
 
 /**
+ * Resolve an optional `--open` path against the development server's local URL,
+ * keeping the configured base path (for example `http://host:port/base/` plus
+ * `/guide/` opens `http://host:port/base/guide/`).
+ */
+export function resolveOpenUrl(
+  serverUrl: string,
+  openPath?: string | boolean
+): string {
+  if (typeof openPath !== 'string') return serverUrl;
+  const target = openPath.trim();
+  if (!target) return serverUrl;
+  try {
+    const base = serverUrl.endsWith('/') ? serverUrl : `${serverUrl}/`;
+    return new URL(target.replace(/^\/+/, ''), base).toString();
+  } catch {
+    return serverUrl;
+  }
+}
+
+/**
  * Open a URL in the default browser without blocking the development server.
  * Failures are returned as `false` instead of throwing so a missing browser
  * launcher never interrupts `batfish start`.

@@ -12,7 +12,7 @@ import type {
 } from '@israyyo/batfish-types';
 import parseCli from './cli-parser';
 import { resolveConfigPath } from './config-path';
-import { openBrowser } from './open-browser';
+import { openBrowser, resolveOpenUrl } from './open-browser';
 import {
   DEV_SERVER_CHILD_ENV,
   DEV_SERVER_CONFIG_LOADED_MESSAGE,
@@ -59,8 +59,9 @@ ${chalk.bold(`${chalk.magenta('start')} options`)}
   --host [host]    Hostname or IP address for the server. Without a value,
                    listens on all interfaces.
   -p, --port       Server port. Default: 8080.
-  --open           Open the local URL in the default browser once
-                   the development server is ready.
+  --open [path]    Open the local URL in the default browser once
+                   the development server is ready. With a path, open
+                   that page under the site base path.
   -i, --include    Build only the specified page(s). Value
                    is a glob relative to the root of your site.
   --production     Build as though for production.
@@ -95,6 +96,8 @@ ${chalk.bold('Examples')}
     ${chalk.cyan('batfish start -p 9966')}
   Start on a specific host.
     ${chalk.cyan('batfish start --host 127.0.0.1')}
+  Open a specific page when starting.
+    ${chalk.cyan('batfish start --open /about/')}
   Start but only build the /about pages.
     ${chalk.cyan('batfish start -i about/**')}
   Start but only build the /about/history page.
@@ -171,18 +174,26 @@ if (
   command === BatfishCommand.Start &&
   process.env[DEV_SERVER_CHILD_ENV] !== '1'
 ) {
-  let openedServerUrl: string | undefined;
+  let openedBrowserUrl: string | undefined;
+  const openValue = cli.flags.open;
+  const openRequested =
+    openValue !== undefined &&
+    openValue !== false &&
+    openValue !== 'false' &&
+    openValue !== '0';
+  const openPath = openValue === 'true' ? '' : openValue;
   const supervisor = startDevServerSupervisor({
     configPath,
     binPath: process.argv[1],
     args: rawArgs,
     env: process.env,
     log: (message: string) => batfishLog.log(chalk.cyan(message)),
-    onServerReady: cli.flags.open
+    onServerReady: openRequested
       ? (url: string) => {
-          if (url === openedServerUrl) return;
-          openedServerUrl = url;
-          openBrowser(url);
+          const targetUrl = resolveOpenUrl(url, openPath);
+          if (targetUrl === openedBrowserUrl) return;
+          openedBrowserUrl = targetUrl;
+          openBrowser(targetUrl);
         }
       : undefined,
     onExit: (code: number | null) => {

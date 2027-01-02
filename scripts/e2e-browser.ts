@@ -873,6 +873,7 @@ async function main() {
         cliBin,
         'start',
         '--open',
+        '/about/',
         '--host',
         '127.0.0.1',
         '-c',
@@ -915,7 +916,8 @@ async function main() {
       60000
     );
     await waitFor(
-      () => readBrowserUrls().includes(`http://127.0.0.1:${devPort}/e2e/`),
+      () =>
+        readBrowserUrls().includes(`http://127.0.0.1:${devPort}/e2e/about/`),
       '--open to launch the local development URL',
       30000
     );
@@ -1139,6 +1141,7 @@ export default class Page extends React.Component {
         cliBin,
         'start',
         '--open',
+        '/about/',
         '--host',
         '127.0.0.1',
         '-c',
@@ -1312,7 +1315,9 @@ export default class Page extends React.Component {
     const browserUrls = readBrowserUrls();
     if (
       browserUrls.length !== 2 ||
-      browserUrls.some((url) => url !== `http://127.0.0.1:${devPort}/e2e/`)
+      browserUrls.some(
+        (url) => url !== `http://127.0.0.1:${devPort}/e2e/about/`
+      )
     ) {
       throw new Error(
         `--open should launch once per CLI process: ${JSON.stringify(
@@ -1505,7 +1510,10 @@ export default function RecoveryPage() {
       30000
     );
     await waitFor(
-      () => readBrowserUrls().includes(`http://127.0.0.1:${devPort}/e2e-next/`),
+      () =>
+        readBrowserUrls().includes(
+          `http://127.0.0.1:${devPort}/e2e-next/about/`
+        ),
       '--open to launch the new URL after a base path change',
       30000
     );
@@ -1739,7 +1747,7 @@ export default function RecoveryPage() {
     );
 
     console.log(
-      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, --host binding and --open browser launch once per CLI run and after a base change, CSS live reload, imported stylesheet hot reload, static asset live refresh and reload fallback, stylesheet error overlay persistence and recovery, dev server disconnect notice, dev server restart reload, automatic config change restart reload, config fix recovery without rerunning the CLI, config dependency restart reload, opening compile-error files in the editor, route chunk recovery after compile fix, runtime error overlay, page HMR without full reload, React Fast Refresh state preservation, reload after catching up on updates missed while offline, Vue template HMR state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
+      'Browser E2E passed: CSS-only cache reuse, inline CSS template cache, production render, --host binding and --open with a path launching once per CLI run and after a base change, CSS live reload, imported stylesheet hot reload, static asset live refresh and reload fallback, stylesheet error overlay persistence and recovery, dev server disconnect notice, dev server restart reload, automatic config change restart reload, config fix recovery without rerunning the CLI, config dependency restart reload, opening compile-error files in the editor, route chunk recovery after compile fix, runtime error overlay, page HMR without full reload, React Fast Refresh state preservation, reload after catching up on updates missed while offline, Vue template HMR state preservation, Vue SFC/TSX hydration, Vue SPA navigation, scoped styles, 404, mobile layout, and Vue island SSR/hydration.'
     );
   } finally {
     try {
